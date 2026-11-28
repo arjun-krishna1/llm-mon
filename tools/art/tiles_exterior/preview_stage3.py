@@ -126,7 +126,7 @@ def mtnview(cat):
         for y in range(15, 18):
             m.tile('ground', x, y, 'crosswalk')
     # flooded corner (east end of the street): overlay on paving
-    fl = rect(33, 15, 40, 18) | rect(35, 13, 38, 14)
+    fl = rect(33, 14, 40, 18)
     by = cat['autotiles']['flooded_street']['byConnection']
     for (x, y) in fl:
         conn = ''.join(d for d, (dx, dy) in (('n', (0, -1)), ('e', (1, 0)), ('s', (0, 1)),

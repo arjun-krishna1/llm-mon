@@ -684,7 +684,7 @@ def departure_board_sfo(frame):
     for k, (dst, t, stt) in enumerate(rows):
         y = 3 + k * 6
         text3(c, 3, y, dst, Y[2])
-        text3(c, 33, y, t, WH[2])
+        text3(c, 35, y, t, WH[2])
         col = P.HP_GREEN[1] if stt == 'BOARD' else WH[1]
         if stt == 'BOARD' and frame == 1:
             col = P.HP_GREEN[0]

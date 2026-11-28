@@ -227,3 +227,114 @@ add a palette swap in `THEMES2` for its accent. Every new floor has `_shadow`
   centre.
 - `departure_board` text is baked (SOMA 9:41 / MENLO 9:58 / P.ALTO 10:12);
   posters are blank frames on purpose.
+
+## Stage 3: library, Embedding Hall, Stream Tower, SFO terminal and cabin
+
+Appended after Stage 2 (`tools/art/tiles_interior/stage3.py`, called at the end
+of `build.py`); no older id moved (`python3 tools/art/tiles_exterior/check_stability.py`
+checks every old catalog entry, pixel, property and animation of both
+tilesets against git). Generated sources (prompts in `gen_prompts_stage3.py`):
+`int_reading_table`, `int_props_library` (card catalogue, globe, rolling
+ladder, potted palm), `int_statues_embedding` (six silhouettes), `int_init_dial`
+(machine body; the dial is redrawn in code), `int_norm_fountain`,
+`int_props_airport` (metal detector, x-ray, duty-free shelf, gate seats).
+Everything else is code-drawn. Demo rooms: `rooms_stage3.py` ->
+`preview/s3_room_*.png` (3x), `preview/s3_frame_*.png` (240x160 at 4x) and
+`preview/s3_anim_*.gif` (tower flood, terminal, Embedding Hall).
+
+### New wall themes (`walls.<theme>`) and floors
+
+| theme | look | floor |
+|---|---|---|
+| `library` | cream plaster over dark-oak panelling, green leather band | `floor_library` (oak parquet, `_alt`) |
+| `gym_embedding` | the gym design in deep indigo with starlight, gold band (Gym 3) | `floor_starfield` (dark with faint stars, seamless, `_alt`) |
+| `gym_norm` | the gym design in white and aqua, chrome band (Gym 4) | `floor_gym_norm` (white tiles, aqua grout, `_alt`) |
+| `terminal` | airport glass wall: sky, apron, a plane taxis past (2 frames, 900 ms, also on `u_left/u_right`) | `floor_terminal` (grey terrazzo, `_alt`), `floor_terminal_carpet` (gate-area carpet, `_alt`) |
+| `cabin` | aircraft cabin wall with an oval window, clouds drift (2 frames) | `floor_cabin`, `floor_cabin_aisle_v` (runner along a COLUMN), `floor_cabin_aisle_h` (along a row) |
+
+Every new floor has `_shadow` (and `_alt_shadow`) for row 2, as before.
+
+### Library (TRAIN / DEV / TEST wings)
+
+| name | size | place | layout | notes |
+|---|---|---|---|---|
+| `shelf_1x2`, `shelf_2x2`, `shelf_3x2` | 1x2 / 2x2 / 3x2 | floor | O.. / B.. | free-standing book stacks; top row in `over` (walk behind). Rows of stacks with a free row between them form aisles |
+| `shelf_1x2_empty`, `shelf_2x2_empty`, `shelf_3x2_empty` | same | floor | same | the same stacks emptied (dust marks, one toppled book, a lone card): the TEST wing after the theft. Swap by map version or script |
+| `plaque_train`, `plaque_dev`, `plaque_test` | 2x1 | wall_face (row 0 or 1) | bb | readable brass wing plates |
+| `grand_stair` | 4x3 | wall_face, **ground** layer | BBBB / BbbB / BbbB | red-carpeted grand staircase: rows 0-1 replace the wall face, row 2 sits on the first floor row; walk up the middle two columns, warp on row 1 or 2 |
+| `reading_table` | 3x2 | floor | BBB / BBB | oak table with two green banker's lamps |
+| `card_catalogue` | 1x2 | wall | B / B | drawer cabinet |
+| `globe`, `rolling_ladder`, `plant_palm` | 1x2 | floor | O / B | |
+
+Autotiles: `counter_library` (librarian desk: dark oak, green lip; same pieces
+and rules as `counter_heal`: `l m r s` on detail, `*_top` on over one row up),
+`rope_velvet` (green velvet rope: `post l m r`, solid, same as `rope_barrier`,
+which also still exists in red), `runner_green` (carpet runner, detail layer,
+walkable): 1 wide `h_w h h_e` along a row or `v_n v v_s` along a column; 2 wide
+`v2_l` + `v2_r` side by side (or `h2_t` over `h2_b`) for one wide runner.
+
+### Embedding Hall (Gym 3)
+
+- Statues `statue_<shape>_<tint>` (1x2, floor, O / B): shapes `bird`, `fox`,
+  `serpent`, `sprout`, `robot`, `fish`; tints `gold`, `cyan`, `rose` (18
+  stamps; same plinth, so a cluster of one tint reads as "similar things sit
+  close"). `embed_plaque` (1x1, solid): indigo stand with a gold plate for the
+  sign object.
+- Glowing floor rings `ring_gold`, `ring_cyan`, `ring_rose`: 9-piece autotiles
+  (`nw n ne w c e sw s se`, ground layer, walkable, 2-frame pulse 700/500 ms).
+  The ring is drawn through the eight outer cells; best at 5x4 or 3x3 around a
+  cluster (the `c` piece is plain starfield).
+- Constellation lines on the starfield (ground): `constellation_h`, `_v`,
+  `_d1` (NW-SE), `_d2` (NE-SW), `_node` (a bright star where lines meet).
+- Doors (wall_face, 2x2, bb / bb): `wing_door_train`, `wing_door_dev`,
+  `wing_door_test` (closed, label over the lintel) and `wing_door_open` (swap
+  in by script; warp on the floor cell in front). `side_door` (1x2, b / b):
+  small door left ajar with flickering light in the crack (600/250 ms) - the
+  tempting early peek.
+
+### Stream Tower (Gym 4)
+
+- Floor channel: `channel_trickle`, `channel_healthy`, `channel_flood`, each a
+  by-connection autotile (`byConnection[conn]` with `conn` = channel
+  neighbours `n e s w`, plus the fence aliases `h v corner_* t_* end_* cross
+  post`). Ground layer, `water` + `solid`, 3 frames (220 ms). Trickle: dry stone
+  bed with a thin thread; healthy: full; flood: brimming, foam at the lips,
+  water slops onto the floor edge.
+- `flood_floor` (by connection, 3 frames, `puddle: true`): shallow water over
+  the floor tiles next to a flooded channel; detail layer, walkable.
+- `init_dial_low`, `init_dial_mid`, `init_dial_high` (2x2, floor, BB / BB):
+  the INIT DIAL machine at its three settings (needle in the blue / green / red
+  zone, matching lamp); swap by script.
+- `norm_fountain` (2x2, floor, BB / BB): animated (3 frames, 200 ms).
+- `sleep_mat` (1x2, floor, b / b): put the sleeping trainer NPC on it.
+- `floor_plaque_1` .. `floor_plaque_5`: 1x1 aqua plates for wall row 0.
+- `tower_window_low` (floors 1-2: trees and rooftops), `tower_window_mid`
+  (floor 3: rooftops low in the frame), `tower_window_high` (floors 4-5: sky
+  and clouds): 2x2 wall_face.
+- `stairs_up_tower`, `stairs_down_tower`: white/aqua versions of the stairs
+  (same rules as `stairs_up` / `stairs_down`).
+
+### SFO terminal and cabin
+
+| name | size | place | layout | notes |
+|---|---|---|---|---|
+| `departure_board_sfo` | 5x1 | wall_face (row 0) | bbbbb | TORONTO 10:40 BOARD / SEATTLE 11:05 SOON, rows flip (2 x 1.5 s) |
+| `security_gate` | 1x2 | floor | O / b | walk-through metal detector (the floor cell is walkable) |
+| `xray_scanner` | 3x2 | floor | OOO / BBB | baggage scanner with belt |
+| `dutyfree_shelf` | 2x2 | wall | BB / BB | perfume and gift boxes |
+| `gate_seats` | 3x1 | floor | BBB | three connected seats facing down |
+
+Tiles and autotiles: `counter_checkin` (check-in desks; counter rules),
+`checkin_sign_1` .. `_4` (hanging number, wall row 0), `carousel` (baggage
+carousel, 9-piece `nw n ne w c e sw s se`, detail layer, solid, 3 frames: the
+slatted belt runs clockwise and the bags ride round; any size >= 3x3, repeat
+`n`/`s`/`w`/`e`/`c` to stretch), `cabin_seat_s` / `cabin_seat_n` (airline
+seat, headrest at the top / bottom; solid).
+
+### Stage 3 limits
+
+- The departure board text is baked (TORONTO / SEATTLE), as in Stage 2.
+- Statue tints are colour families of one stone design, not different
+  materials; the plinth stays grey on all of them.
+- `wing_door_*` are art only: block or open the doorway with the engine's
+  `door` object or a warp as needed.

@@ -80,6 +80,8 @@ def write(path, sh):
         'pigeon': 'pigeon, walkable overlay, detail layer, 2-frame peck (700/300 ms)',
         'scooter': 'rental e-scooter lying in the grass, solid, detail layer',
     }
+    import docs_stage3
+    notes.update(docs_stage3.TILE_NOTES)
     for n, i in sh.tiles.items():
         w('| `%s` | %d | %s |' % (n, i, notes.get(n, '')))
     w('')
@@ -142,6 +144,7 @@ def write(path, sh):
         'forest_spur_w': 'forest-edge breaker for a WEST edge (see "Forest edges")',
         'forest_spur_e': 'forest-edge breaker for an EAST edge (see "Forest edges")',
     }
+    snotes.update(docs_stage3.STAMP_NOTES)
     for n, st in sh.stamps.items():
         ov = 0
         if 'over' in st['layers']:
@@ -249,6 +252,7 @@ def write(path, sh):
     w('')
     w('2x3 stamps that break the straight vertical cut of a forest wall with a half-offset tree. For a west edge: at an edge tree anchor `(ax, ay)` (no tree at `ax-2`) that has another edge tree at `(ax, ay+2)`, stamp `forest_spur_w` at `(ax-1, ay+1)` AFTER drawing the forest: column 0 is the outside cell (crown top `over`, rest solid) and column 1 replaces the forest tiles of the edge column. East edge: `forest_spur_e` at `(ax+1, ay+1)` for an anchor with no tree at `ax+2` (column 1 is outside). Use on every second or third edge tree (position hash) so the edge reads irregular; never on two consecutive anchors.')
     w('')
+    docs_stage3.section(w)
     w('## Ledges in practice')
     w('')
     w('A down-ledge line on Route 101: `ledge_s_end_w, ledge_s x N, ledge_s_end_e`. To leave a gap you '
@@ -260,7 +264,9 @@ def write(path, sh):
     w('## Tile id stability')
     w('')
     w('New art is only ever appended after the last existing row (see the "Round 3" block at the end '
-      'of `build()`), so existing tile ids never move. Keep it that way: add new sections at the end.')
+      'of `build()`), so existing tile ids never move. Keep it that way: add new sections at the end. '
+      '`python3 tools/art/tiles_exterior/check_stability.py [REV]` verifies both tilesets against git '
+      '(every old catalog entry, tile pixel, property and animation unchanged).')
     w('')
     w('## Known limits')
     w('')
@@ -272,5 +278,7 @@ def write(path, sh):
     w('- Rail curves have a one-tile radius (tight, GBA style); there are no T-junction / switch pieces.')
     w('- Building art is pixelized from generated images, so outlines are slightly less regular than '
       'the hand-placed ground tiles.')
+    for line in docs_stage3.LIMITS:
+        w(line)
     with open(path, 'w') as f:
         f.write('\n'.join(L) + '\n')

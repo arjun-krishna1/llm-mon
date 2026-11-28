@@ -65,28 +65,28 @@ Stamps: copy `layers.base` into `detail` and `layers.over` into `over` at the sa
 | `goose` | 1286 | Canada goose, solid, detail layer, 2-frame head bob (900/400 ms) |
 | `pigeon` | 1288 | pigeon, walkable overlay, detail layer, 2-frame peck (700/300 ms) |
 | `scooter` | 1290 | rental e-scooter lying in the grass, solid, detail layer |
-| `arcade_v` | 2306 |  |
-| `arcade_v_end` | 2307 |  |
-| `bike_colourful` | 2817 |  |
-| `marsh_grass` | 2928 |  |
-| `marsh_grass_top` | 2930 |  |
-| `shoreline_reeds` | 2932 |  |
-| `shoreline_reeds_b` | 2933 |  |
-| `rough_water` | 3216 |  |
-| `rough_water_b` | 3219 |  |
-| `horizon_sky` | 3222 |  |
-| `horizon_hills_a` | 3223 |  |
-| `horizon_hills_b` | 3224 |  |
-| `horizon_flat` | 3225 |  |
-| `horizon_haze` | 3226 |  |
-| `buoy` | 3227 |  |
-| `bridge_pylon` | 3229 |  |
-| `pier_post` | 3230 |  |
-| `runway_light_a` | 3456 |  |
-| `runway_light_b` | 3459 |  |
-| `runway_light_c` | 3462 |  |
-| `chainlink_gate_closed` | 3465 |  |
-| `chainlink_gate_open` | 3466 |  |
+| `arcade_v` | 2306 | quad arcade wing running north-south, seen from above (red roof between sandstone parapets). Solid, detail layer. Stack it north of an `arcade_corner_*` column |
+| `arcade_v_end` | 2307 | south end cap of an `arcade_v` wing that stops in the open (hip + sandstone gable). Solid |
+| `bike_colourful` | 2817 | parked bicycle (teal frame, yellow basket), solid, detail layer |
+| `marsh_grass` | 2928 | pickleweed / cordgrass encounter patch for the shoreline. `grass: true`, 2-frame sway; same rules as tall_grass |
+| `marsh_grass_top` | 2930 | top row of a marsh_grass patch |
+| `shoreline_reeds` | 2932 | tall marsh reeds overlay (solid): detail layer on a marsh / bay shore cell |
+| `shoreline_reeds_b` | 2933 | second reed clump layout |
+| `rough_water` | 3216 | choppy whitecapped water (3 frames). `water: true, solid: true, rough_water: true`: Normalize calms it (the engine treats it as floor kind=rough_water). Same base blue as the bay centre, so a patch sits inside `bay` without an edge |
+| `rough_water_b` | 3219 | second chop layout; mix with rough_water by position hash |
+| `horizon_sky` | 3222 | distant-horizon scenery (solid): sky. North edge of a bay map, row 0 |
+| `horizon_hills_a` | 3223 | far hills on the horizon line (row 1). `hills_a`, `hills_b` and `flat` all start/end at the same height: mix them freely along the row |
+| `horizon_hills_b` | 3224 | smaller double hump |
+| `horizon_flat` | 3225 | horizon line with no hills |
+| `horizon_haze` | 3226 | hazy far water (row 2). Paint the `bay` area INCLUDING this row (so the next row has no shore), then overwrite the row with horizon_haze |
+| `buoy` | 3227 | channel buoy overlay for a water cell (solid), bobs and blinks (2x600 ms) |
+| `bridge_pylon` | 3229 | concrete causeway pier standing in the water: detail layer on the water cell directly south of the deck |
+| `pier_post` | 3230 | timber piling in the water beside a pier (solid overlay) |
+| `runway_light_a` | 3456 | tarmac edge light (ground tile), 3-frame chase. Lay a, b, c, a, b, c... along a runway edge and the lit lamp runs along the row |
+| `runway_light_b` | 3459 | phase 2 of the chase |
+| `runway_light_c` | 3462 | phase 3 of the chase |
+| `chainlink_gate_closed` | 3465 | sliding gate in a `fence_chainlink` run (solid, red warning plate). Swap with chainlink_gate_open by script |
+| `chainlink_gate_open` | 3466 | the same gate slid open: posts only, painted track (walkable) |
 
 ## Stamps (`stamps`)
 
@@ -145,40 +145,40 @@ Stamps: copy `layers.base` into `detail` and `layers.over` into `over` at the sa
 | `robotaxi` | 3x2 | 1 | - | parked driverless taxi (stamp only, not a moving object). Roof row `over` |
 | `forest_spur_w` | 2x3 | 1 | - | forest-edge breaker for a WEST edge (see "Forest edges") |
 | `forest_spur_e` | 2x3 | 1 | - | forest-edge breaker for an EAST edge (see "Forest edges") |
-| `arcade_l` | 1x3 | 2 | - |  |
-| `arcade_m` | 1x3 | 2 | - |  |
-| `arcade_open` | 1x3 | 2 | - |  |
-| `arcade_r` | 1x3 | 2 | - |  |
-| `arcade_corner_l` | 1x3 | 2 | - |  |
-| `arcade_corner_r` | 1x3 | 2 | - |  |
-| `kiosk_poster` | 1x2 | 1 | - |  |
-| `university_gate` | 5x4 | 3 | - |  |
-| `library_main` | 9x8 | 4 | (4,7) |  |
-| `gym_embedding` | 7x6 | 2 | (3,5) |  |
-| `bookshop` | 5x7 | 4 | (2,6) |  |
-| `bungalow` | 5x4 | 1 | (2,3) |  |
-| `bungalow_blue` | 5x4 | 1 | (2,3) |  |
-| `dorm` | 6x8 | 4 | (2,7), (3,7) |  |
-| `palm_tree` | 2x4 | 3 | - |  |
-| `eucalyptus` | 2x4 | 3 | - |  |
-| `food_truck` | 4x3 | 1 | - |  |
-| `fountain_quad` | 3x3 | 1 | - |  |
-| `gym_norm` | 6x9 | 5 | (2,8), (3,8) |  |
-| `office_low` | 8x5 | 2 | (3,4), (4,4) |  |
-| `office_low_b` | 8x5 | 2 | (3,4), (4,4) |  |
-| `shuttle_bus` | 5x3 | 1 | - |  |
-| `sculpture_a` | 1x2 | 1 | - |  |
-| `sculpture_b` | 1x2 | 1 | - |  |
-| `sculpture_c` | 1x2 | 1 | - |  |
-| `dry_fountain` | 2x2 | 0 | - |  |
-| `windsock` | 1x2 | 1 | - |  |
-| `luggage_cart` | 2x1 | 0 | - |  |
-| `terminal_facade` | 14x5 | 2 | (6,4), (7,4) |  |
-| `control_tower` | 3x7 | 5 | - |  |
-| `jet_bridge` | 4x3 | 2 | - |  |
-| `fuel_truck` | 3x2 | 1 | - |  |
-| `airliner` | 10x5 | 3 | - |  |
-| `cargo_plane` | 6x3 | 1 | - |  |
+| `arcade_l` | 1x3 | 2 | - | quad arcade column, west end: row 0 red tile roof `over`, row 1 eave + arch head `over`, row 2 sandstone piers with a dark arch (solid). Lay l, m.., r west to east |
+| `arcade_m` | 1x3 | 2 | - | arcade bay with a closed (dark) arch |
+| `arcade_open` | 1x3 | 2 | - | arcade bay whose arch is a walk-through (row 2 walkable, the quad paving shows through) |
+| `arcade_r` | 1x3 | 2 | - | arcade column, east end |
+| `arcade_corner_l` | 1x3 | 2 | - | west end where a north-south wing joins: the wing ridge comes down into the roof row. Put `arcade_v` in the cells above it |
+| `arcade_corner_r` | 1x3 | 2 | - | east-end corner, same as corner_l |
+| `kiosk_poster` | 1x2 | 1 | - | round advertising column covered in posters, green cap. Top row `over` |
+| `university_gate` | 5x4 | 3 | - | sandstone triumphal arch with a red tile cap. Rows 0-2 `over`, bottom row: piers solid, the middle cell (x=2) walkable |
+| `library_main` | 9x8 | 4 | (4,7) | University library landmark (Palo Alto): sandstone, red tile roofs, clock tower, arcade, steps; door (4,7) |
+| `gym_embedding` | 7x6 | 2 | (3,5) | Embedding Gym (Gym 3): planetarium dome, facade of navy glass with three dot clusters joined by faint lines |
+| `bookshop` | 5x7 | 4 | (2,6) | two-storey bookshop, burgundy shopfront with a book-cart |
+| `bungalow` | 5x4 | 1 | (2,3) | craftsman bungalow, sage siding, brown shingle roof |
+| `bungalow_blue` | 5x4 | 1 | (2,3) | second colourway: pale blue siding, slate roof |
+| `dorm` | 6x8 | 4 | (2,7), (3,7) | three-storey student dorm, cream stucco, red tile roof, pennant in a window; double door |
+| `palm_tree` | 2x4 | 3 | - | tall fan palm (2x4). Rows 0-2 `over`, bottom row (trunk foot) solid |
+| `eucalyptus` | 2x4 | 3 | - | tall eucalyptus with peeling pale bark (2x4). Rows 0-2 `over`, bottom row solid |
+| `food_truck` | 4x3 | 1 | - | mint taco truck with an awning. Roof row `over` |
+| `fountain_quad` | 3x3 | 1 | - | the plaza fountain recut in sandstone with a terracotta rim band, animated (3x220 ms). Spout row `over` |
+| `gym_norm` | 6x9 | 5 | (2,8), (3,8) | Norm Gym (Gym 4): five-storey glass tower with a waterfall running down the facade into a basin (3 frames, 160 ms), double door at the foot |
+| `office_low` | 8x5 | 2 | (3,4), (4,4) | long two-storey office, terracotta panels and teal glass; double door |
+| `office_low_b` | 8x5 | 2 | (3,4), (4,4) | second colourway: slate-blue panels |
+| `shuttle_bus` | 5x3 | 1 | - | white company shuttle bus with an aqua stripe (stamp only). Roof row `over` |
+| `sculpture_a` | 1x2 | 1 | - | office-park sculpture: orange twisted ribbon loop. Top `over` |
+| `sculpture_b` | 1x2 | 1 | - | office-park sculpture: three balanced pebbles |
+| `sculpture_c` | 1x2 | 1 | - | office-park sculpture: blue zig-zag spike |
+| `dry_fountain` | 2x2 | 0 | - | dry stone fountain, cracked empty basin, fallen leaves (solid) |
+| `windsock` | 1x2 | 1 | - | airfield windsock, 3-frame flutter. Sock `over`, pole foot solid |
+| `luggage_cart` | 2x1 | 0 | - | baggage tug pulling a cart of suitcases (solid) |
+| `terminal_facade` | 14x5 | 2 | (6,4), (7,4) | SFO terminal: wave roof, glass front, entrance canopy; double door (6,4),(7,4) |
+| `control_tower` | 3x7 | 5 | - | airport control tower. Rows 0-4 `over`, rows 5-6 solid |
+| `jet_bridge` | 4x3 | 2 | - | passenger boarding bridge on wheeled legs (rotunda west, bellows east). Upper rows `over`, bottom row solid |
+| `fuel_truck` | 3x2 | 1 | - | airport fuel tanker. Top row `over` |
+| `airliner` | 10x5 | 3 | - | parked twin-jet airliner, nose WEST. Rows 0-2 `over` (tail, wing), rows 3-4 solid. Same art as the cutscene sprite `sprites/fx/plane.png` |
+| `cargo_plane` | 6x3 | 1 | - | Benchmark Corp twin-prop cargo plane, white and gold with the original bar-chart ring on the tail. Top row `over` |
 
 Buildings: every `base` cell is `solid` except the door cell(s) on the bottom row, which carry `door: true` (walkable; put the `warp` object there). The path should run along the row directly below the stamp (the door step is drawn inside the stamp). Roof rows above the footprint are `over` and walkable, so the player can pass behind a building. Leave one free row between a building's over rows and anything solid above it if you want that walk-behind lane.
 
@@ -247,13 +247,39 @@ Four 1x3 column stamps, laid side by side west to east along the road: `overpass
 
 2x3 stamps that break the straight vertical cut of a forest wall with a half-offset tree. For a west edge: at an edge tree anchor `(ax, ay)` (no tree at `ax-2`) that has another edge tree at `(ax, ay+2)`, stamp `forest_spur_w` at `(ax-1, ay+1)` AFTER drawing the forest: column 0 is the outside cell (crown top `over`, rest solid) and column 1 replaces the forest tiles of the edge column. East edge: `forest_spur_e` at `(ax+1, ay+1)` for an anchor with no tree at `ax+2` (column 1 is outside). Use on every second or third edge tree (position hash) so the edge reads irregular; never on two consecutive anchors.
 
+## Stage 3: Palo Alto, Mountain View, bay crossing, SFO (appended block)
+
+Appended after Stage 2 (`build_stage3.py`, code-drawn art in `stage3.py`; generated sources `ext_university_gate`, `ext_library_main`, `ext_gym_embedding`, `ext_bookshop`, `ext_bungalow`, `ext_dorm`, `ext_palm_tree` (trunk only, crown in code), `ext_eucalyptus`, `ext_food_truck`, `ext_gym_norm`, `ext_office_low`, `ext_shuttle_bus`, `ext_sculptures`, `ext_terminal_facade`, `ext_control_tower`, `ext_airliner`, `ext_cargo_plane`, `ext_fuel_truck`, `ext_jet_bridge`, `ext_ferry`; prompts in `gen_sources_stage3.py`). Demo scenes: `preview_stage3.py` -> `preview/s3_*.png` and `s3_anim_3x.gif`. Cutscene sprites written by the build: `sprites/fx/plane.png` (the airliner, nose west) and `sprites/fx/ferry.png` (facing west).
+
+Stage 3 stamps are packed cell by cell in the sheet (no reserved empty slots), so they do not appear assembled in `tileset_4x.png`; always place them through the catalog.
+
+### plaza, bike_lane, tarmac, bay, marsh, salt_pond_pink, salt_pond_orange - 47-piece blob sets
+
+Same layout, keys and rules as `path` / `pavement` (`blob[key]`, 13 named pieces, own grass margin). `plaza` is sandstone paving for the university quad (`c_variants` = [plain, worn]). `bike_lane` is slate asphalt with a white painted edge line; centre-only extras: `glyph_h`, `glyph_v` (white bicycle), `arrow_n/e/s/w`; use a lane 3 rows wide so the glyph row has no edge. `tarmac` is apron asphalt; centre-only paint: `line_h`, `line_v`, `line_x` (white, dashed h/v), `taxi_h`, `taxi_v`, `taxi_es`, `taxi_sw`, `taxi_ne`, `taxi_nw` (yellow taxi line and quarter curves, same connection names as rail), `stop_bar`, `hatch` and stand numbers `num_1` .. `num_9`. `bay` is open bay water with riprap stones where it meets grass (4 frames, `water`, `solid`; `c_variants` x3 like `water`). `marsh` is brackish shallow water with a muddy bank (2 frames, `water`, `solid`). `salt_pond_pink` / `salt_pond_orange` are evaporation ponds with a white salt crust and an earth levee (static, `water`, `solid`).
+
+### boardwalk, pier, flooded_street - by connection
+
+`boardwalk` (warm planks) and `pier` (weathered grey planks with piling heads) are opaque, walkable ground pieces: paint them OVER the water/marsh cells they cross (they replace the water there, so the cell is walkable) and look up `byConnection[conn]` exactly like fences (`n e s w`, aliases `h`, `v`, `corner_*`, `t_*`, ...). Open sides get an edge beam and posts. Dress with `pier_post`, `shoreline_reeds`. `flooded_street` is a transparent shallow-water overlay for paving (3 frames, `puddle: true` so the engine splashes): put it on `detail2` (or `detail`) over pavement / sidewalk cells, connection = flooded neighbours; open sides get a ragged wet rim.
+
+### bridge_deck (causeway)
+
+Opaque, walkable concrete deck pieces on the ground layer, painted over the water cells: `nw n ne / w c e / sw s se` for a deck 2+ rows tall, `row_w row row_e` for a 1-row deck, `col_n col col_s` for a 1-column deck. Railings go on `over`: `rail_n` on every cell of the north edge row, `rail_s` on the south edge row (faces the viewer), `rail_w` / `rail_e` down the sides. `abut_w` / `abut_e` are the shore cells where the deck lands (deck to the east / west). Put `bridge_pylon` (detail) on the water cells just south of the deck every 4-6 columns. See `deck()` in `preview_stage3.py`.
+
+### quad arcade
+
+1x3 column stamps laid west to east along the south side of a quad: `arcade_l` (or `arcade_corner_l`), then `arcade_m` / `arcade_open` as wide as needed, then `arcade_r` (or `arcade_corner_r`). Rows 0-1 are roof and arch head on `over`; row 2 is the pier row (solid, walkable on `arcade_open`). North-south wings: `arcade_v` (solid) in the cells directly above a corner column's roof, `arcade_v_end` where a wing stops in the open. The plaza should run under row 2 (the opens show it through).
+
+### Bay map edge
+
+Row 0 `horizon_sky`, row 1 a mix of `horizon_flat` / `horizon_hills_a` / `horizon_hills_b`, row 2 `horizon_haze` (after painting `bay` over rows 2+), then open bay. All horizon tiles are solid scenery.
+
 ## Ledges in practice
 
 A down-ledge line on Route 101: `ledge_s_end_w, ledge_s x N, ledge_s_end_e`. To leave a gap you can walk up, put `steps` between an `ledge_s_end_e` and an `ledge_s_end_w`. For a raised plateau: left side `ledge_w_end_n` then `ledge_w` x N, bottom-left `ledge_corner_sw`, bottom `ledge_s` x N, bottom-right `ledge_corner_se`, right side `ledge_e` x N topped by `ledge_e_end_n`. Ledges are ground tiles (grass baked in); the plateau top and the lower ground are ordinary grass.
 
 ## Tile id stability
 
-New art is only ever appended after the last existing row (see the "Round 3" block at the end of `build()`), so existing tile ids never move. Keep it that way: add new sections at the end.
+New art is only ever appended after the last existing row (see the "Round 3" block at the end of `build()`), so existing tile ids never move. Keep it that way: add new sections at the end. `python3 tools/art/tiles_exterior/check_stability.py [REV]` verifies both tilesets against git (every old catalog entry, tile pixel, property and animation unchanged).
 
 ## Known limits
 
@@ -263,3 +289,6 @@ New art is only ever appended after the last existing row (see the "Round 3" blo
 - Stage 2 stamps have the size their art needed, not always the size first requested: `gym_gradient` 7x6, `gym_bigram` 7x8, `campus_hq` 10x6, `campus_wing` 6x4, `house_ranch` 8x4, `vc_office` 6x5, `security_booth` 2x3, `coffee_cart` 2x3, `station_shelter` 4x3, `train_car_*` 6x3.
 - Rail curves have a one-tile radius (tight, GBA style); there are no T-junction / switch pieces.
 - Building art is pixelized from generated images, so outlines are slightly less regular than the hand-placed ground tiles.
+- Stage 3 stamps have the size their art needed: `library_main` 9x8, `gym_embedding` 7x6, `gym_norm` 6x9 (asked 7x9: the tower is slim), `terminal_facade` 14x5 (asked 12x6: the generated facade is wide and low; pair it with `control_tower` 3x7), `bookshop` 5x7, `bungalow*` 5x4, `dorm` 6x8, `office_low*` 8x5, `university_gate` 5x4.
+- The exterior sheet is now about 3.7k px tall; GPUs with a 4096 px texture limit are close. Stage 4+ should start a second exterior tileset (e.g. `exterior2.png`) instead of appending many more rows here.
+- `rough_water`, `bay`, `marsh` and the salt ponds have their own edges: separate them from other materials by a grass cell, except rough_water, which sits inside a bay without an edge.

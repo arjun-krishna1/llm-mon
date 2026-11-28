@@ -41,6 +41,14 @@ Design sources: `docs/STORY_BIBLE.md` (world, gyms, League, roster),
   new stage and must pass before a stage is called done.
 - At most three build sessions run at once (usage limits).
 
+## Notes for later stages
+
+- The exterior tileset image is 3696px tall, near the 4096px texture limit on
+  some GPUs. Stage 4 onward must add a SECOND exterior tileset (e.g.
+  `exterior2`) instead of appending rows; maps already embed several tilesets.
+- Route 101's first grass can beat a Lv5 starter now that wilds have lab moves
+  (one autopilot loss with GPT 5.5). Rebalance before the next deploy.
+
 ## Stages
 
 Status: ☐ not started · ◐ in progress · ☑ done and deployed

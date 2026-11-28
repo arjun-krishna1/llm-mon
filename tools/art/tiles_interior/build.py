@@ -133,3 +133,5 @@ if __name__ == '__main__':
     build()
     import preview
     preview.main()
+    import rooms_stage3
+    rooms_stage3.main()
