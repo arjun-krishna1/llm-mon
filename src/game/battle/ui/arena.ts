@@ -400,6 +400,14 @@ export class ArenaLayer {
     this.lampT!.setColor(on ? 0xffb0a0 : 0x9098b0)
   }
 
+  /** Remove the lamp entirely (the finale after phase 1). */
+  hideLamp(): void {
+    this.lampOn = false
+    this.lampG?.clear()
+    this.lampT?.setText('')
+    this.lampHint?.setText('')
+  }
+
   tickLamp(): void {
     if (this.lampG && this.lampOn) this.drawLamp()
   }

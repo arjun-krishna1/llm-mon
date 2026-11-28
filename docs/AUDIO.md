@@ -11,7 +11,8 @@ files). Code lives in `src/game/audio/` and has no Phaser dependency.
 | `compose.ts` | Helpers: chord charts → bass lines / accompaniment / riffs |
 | `instruments.ts` | Instrument (ADSR, vibrato, arpeggio…) and drum-kit presets |
 | `synth.ts` | Voices: pulse 12.5/25/50 %, triangle, 4-bit wave, LFSR noise (long + short period) |
-| `sfx.ts` | Every sound effect + the jingles |
+| `sfx.ts` | Every sound effect + the jingles (merges `sfx_stage2.ts`) |
+| `sfx_stage2.ts` | Stage 2: field skills, puzzle kit, battle systems, world, ambience beds, badge / notebook / evolution jingles |
 | `cries.ts` | Creature cries: parametric recipes, roster presets, hash fallback |
 | `tracks/*.ts` | One file per music track; `tracks/index.ts` registers them |
 | `dev/` | Audition page, offline render harness, static analysis |
@@ -57,10 +58,49 @@ Behaviour:
 - SFX ids beyond §4.7: `buy`, `phone` (two rings, ~1 s), `truck` (~1.25 s rumble + drive-off),
   `pc_on`, `pc_off`, `dex_register`. No separate catch fanfare: use `orb_catch` then `victory`.
 - `victory` is a music track: 4-bar fanfare intro, then a looping vamp.
+- Stage 2 jingles (same pause/resume behaviour): `badge_get` (~4.3 s, D major, quotes the
+  title motif), `notebook` (~1.8 s "new page" sparkle), `evolution_done` (~3.8 s fanfare).
+  After `evolution_done`, `playMusic(previous)` during the jingle makes that resume instead
+  of the `evolution` loop.
 - Re-triggers of the same sfx within 25 ms are dropped (`text` 40 ms, `bump` 120 ms,
   `grass` 50 ms), so calling `sfx('text')` per character is fine.
 - Scheduling: `setInterval` every 25 ms schedules notes up to 200 ms ahead on the
   AudioContext clock (1.5 s while the tab is hidden, to survive timer throttling).
+
+## Stage 2 ids
+
+Music (all loop; battle themes have an intro sting, use `{ fadeMs: 0 }`):
+
+| id | use | key, tempo | intro + loop |
+| --- | --- | --- | --- |
+| `gym` | inside any gym (puzzle rooms) | B minor, 100 | 2 + 32 bars (77 s) |
+| `battle_leader` | gym leader battle | G minor, 162 | 4 + 32 bars (47 s) |
+| `leader_last` | the leader's last LLMMON (switch with `{ fadeMs: 0 }` or a short fade) | A minor, 180 | 1 + 24 bars (32 s) |
+| `caltrain_line` | Caltrain Line route | E major, 120 | 2 + 32 bars (64 s) |
+| `menlo_park` | Menlo Park town | Ab major, 96 | 32 bars (80 s) |
+| `benchmark_corp` | Benchmark Corp campus | F major, 126 | 32 bars (61 s) |
+| `overfit_encounter` | a Team Overfit agent spots you | D major, 150 | 1 + 16 bars (26 s) |
+| `battle_overfit` | Team Overfit battle | C major, 158 | 2 + 32 bars (49 s) |
+| `proxy_theme` | Proxy the mascot (campus tour, cutscenes) | G major 3/4, 104 | 1 + 32 bars (55 s) |
+| `evolution` | evolution scene | Eb major, 108 | 2 + 24 bars (53 s) |
+| `station` | ticket hall / on the train | Db major, 112 | 24 bars (51 s) |
+
+Motifs exported for later stages: `TITLE_MOTIF` (title.ts), `PROXY_MOTIF` (proxy_theme.ts;
+written to survive minor mode, slowing down and fragmenting), `LEADER_MEL_A` /
+`LEADER_MEL_C` (battle_leader.ts), `STATION_CHIME` (station.ts).
+
+SFX (one-shots unless marked loop; loops go through `sfxLoop(id)` / `stopSfx(id)`):
+
+| group | ids |
+| --- | --- |
+| field skills (`skill_<id>`, played by the cut-in) | `skill_backprop` (reverse whoosh up, 0.6 s), `skill_sample` (dice rattle, 1.0 s), `skill_embed` (heavy slide + thunk, 0.7 s), `skill_normalize` (calming wash, 1.4 s), `skill_chain` (links + latch, 0.7 s), `skill_dilate` (soft bloom, 1.1 s), `skill_attend` (lock-on + whoosh, 0.8 s), `skill_merge` (two clacks fusing into one tone, 1.0 s) |
+| puzzle kit | `switch_on`, `switch_off`, `gate_open` (0.7 s), `block_push`, `block_land`, `ice_slide`, `teleport`, `node_up`, `node_down` (per nudge), `graph_solved` (V7 → I resolve, 1.3 s), `counter_tick`, `timer_done`, `budget_out` |
+| battle systems | `ability_pop`, `held_item`, `evolve_pulse` (one glow swell; loopable, 0.62 s period), `tamper_glitch` (quiet on purpose), `key_turn`, `refuse`, `obey`, `eval_on`, `eval_off`, `temperature_tick` |
+| world | `train_arrive` (3.2 s), `train_depart` (3.2 s), `crossing_bell` (loop, 0.55 s period), `turnstile`, `elevator_ding` |
+| ambience (loop, 3 s period, equal-power crossfaded beds) | `amb_rain`, `amb_snow` (near-silent wind), `amb_fog` (very soft), `amb_station` (crowd murmur suggestion) — `Atmosphere` starts `amb_<weather>` automatically |
+
+Ticks (`counter_tick`, `temperature_tick`, `node_up/down`) have a 30-40 ms re-trigger gap,
+`block_push` / `ice_slide` 80 ms, so they can be called per step.
 
 ## Pattern format
 
@@ -84,6 +124,9 @@ Each channel of a section is one string of whitespace-separated tokens:
 | `( … )x4` | repeat group |
 
 Channels: `p1` (pulse lead), `p2` (pulse harmony), `w` (wave: bass), `n` (noise: drums).
+Drum tokens added in stage 2: `ch` / `chs` (accented / soft train chug). Instruments added:
+`musicbox` / `tine` (music-box tines, the `tine` wave: fundamental plus soft even harmonics).
+`transpose(pattern, n)` shifts a melody (leader_last reuses battle_leader that way).
 All channels of a section must have equal length (checked).
 
 ## Adding a track
@@ -162,7 +205,9 @@ if (new URLSearchParams(location.search).has('audiotest')) {
 - `dev/harness.html` + `dev/render.ts` — offline renders with `OfflineAudioContext` and
   reports peak, RMS, active length, loop-seam discontinuity (largest sample jump within
   ±5 ms of each seam vs. the 99.9th percentile jump of the whole render) and loop-pass
-  envelope correlation. Drive with Playwright: `window.__audioTest.songReport(id)`,
+  envelope correlation. `sfxReport` also gives `durationSec` and, for loopable sfx, four
+  repetitions with `levelSpreadDb` (100 ms RMS range across the overlapped repetitions:
+  ~0.7 dB for rain, 2-3.5 dB where a bed has deliberate gusts) and per-seam jump ratios. Drive with Playwright: `window.__audioTest.songReport(id)`,
   `.sfxReport(id)`, `.pcm(kind, id)`.
 
 ## Harmony rules

@@ -237,6 +237,10 @@ export class EvolutionScene extends Phaser.Scene {
       this.moteSpeed = Math.min(3, this.moteSpeed + 0.12)
       this.drawGlow(0.25 + Math.min(0.6, t / 6000))
     }
+    if (params.fast) {
+      // ?fast=1 skips the animation but still leaves a short real window for B (autopilot)
+      await new Promise<void>((r) => this.time.delayedCall(400, r))
+    }
     if (watch.pressed) return false
     // end on the new silhouette, full size
     this.oldW.setScale(0.05).setVisible(false)

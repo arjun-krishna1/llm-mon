@@ -83,6 +83,15 @@ function waveCoeffs(w: Wave): [Float32Array, Float32Array] {
       im[1] = 1
       return [re, im]
     }
+    case 'tine': {
+      const re = new Float32Array(7)
+      const im = new Float32Array(7)
+      im[1] = 1
+      im[2] = 0.14
+      im[4] = 0.05
+      im[6] = 0.015
+      return [re, im]
+    }
     case 'bell': {
       const re = new Float32Array(9)
       const im = new Float32Array(9)

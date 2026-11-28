@@ -228,7 +228,7 @@ export const SAFETY_PAGES: PageData[] = [
     id: 'safety_not_destiny', tab: 'safety', order: 13, title: 'Not destiny',
     lines: [
       'Some mistakes with very powerful AI might never be undone.',
-      'Others, like Barak, think we could survive even an unaligned one.',
+      'Barak and others think we could survive even an unaligned one.',
       'Either way, tools and cooperation make the bad ending less likely.',
     ],
     credit: 'The Summit',

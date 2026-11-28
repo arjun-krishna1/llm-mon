@@ -64,8 +64,25 @@ export function mountAudioTest(root: HTMLElement = document.body): void {
     musicGrid.appendChild(b)
     musicButtons.set(id, b)
   }
+  const groups: [string, (id: string) => boolean][] = [
+    ['Field skills', (id) => id.startsWith('skill_')],
+    ['Puzzle kit', (id) => ['switch_on', 'switch_off', 'gate_open', 'block_push', 'block_land', 'ice_slide', 'teleport', 'node_up', 'node_down', 'graph_solved', 'counter_tick', 'timer_done', 'budget_out'].includes(id)],
+    ['Battle systems', (id) => ['ability_pop', 'held_item', 'evolve_pulse', 'tamper_glitch', 'key_turn', 'refuse', 'obey', 'eval_on', 'eval_off', 'temperature_tick'].includes(id)],
+    ['World', (id) => ['train_arrive', 'train_depart', 'crossing_bell', 'turnstile', 'elevator_ding'].includes(id)],
+  ]
+  const grouped = (id: string) => id.startsWith('amb_') || groups.some(([, f]) => f(id))
+  const sfxButton = (id: string) =>
+    button(SFX[id].jingle ? `♪ ${id}` : id, () => {
+      audio.unlock()
+      audio.sfx(id)
+    })
+  for (const [name, f] of groups) {
+    const g = h2(name)
+    for (const id of Object.keys(SFX).filter(f)) g.appendChild(sfxButton(id))
+  }
   const sfxGrid = h2('SFX (jingles marked ♪)')
   for (const [id, def] of Object.entries(SFX)) {
+    if (grouped(id)) continue
     sfxGrid.appendChild(
       button(def.jingle ? `♪ ${id}` : id, () => {
         audio.unlock()
@@ -82,8 +99,8 @@ export function mountAudioTest(root: HTMLElement = document.body): void {
     }
     cryGrid.appendChild(b)
   }
-  const loopGrid = h2('Looping sfx')
-  for (const id of ['exp', 'low_hp']) {
+  const loopGrid = h2('Looping sfx and ambience (sfxLoop / stopSfx)')
+  for (const id of Object.keys(SFX).filter((id) => SFX[id].loopPeriod)) {
     let on = false
     const b = button(`${id} (loop)`, () => {
       audio.unlock()

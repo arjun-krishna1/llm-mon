@@ -10,6 +10,7 @@ export type Wave =
   | 'wave4' // 4-bit, 32-step stepped triangle (wave-channel bass)
   | 'sine'
   | 'bell' // a few bright harmonics, for chimes
+  | 'tine' // music-box tine: fundamental plus soft even harmonics only
 
 export interface Instrument {
   wave: Wave
@@ -55,6 +56,9 @@ export const INSTRUMENTS: Record<string, Instrument> = {
   brokensoft: { wave: 'pulse25s', gain: 0.1, a: 0.004, d: 0.18, s: 0.3, r: 0.06, gate: 0.9 },
   pad: { wave: 'pulse50s', gain: 0.075, a: 0.08, d: 0.3, s: 0.8, r: 0.2 },
   bell: { wave: 'bell', gain: 0.14, a: 0.002, d: 0.5, s: 0.0, r: 0.2, gate: 1 },
+  // music-box tines (proxy_theme): pure-ish tone, long free ring; `tine` is the softer accompaniment
+  musicbox: { wave: 'tine', gain: 0.17, a: 0.001, d: 0.9, s: 0.0, r: 0.3, gate: 1 },
+  tine: { wave: 'tine', gain: 0.1, a: 0.001, d: 0.6, s: 0.0, r: 0.25, gate: 1 },
   // --- wave channel ----------------------------------------------------------
   bass: { wave: 'wave4', gain: 0.3, a: 0.004, d: 0.05, s: 0.85, r: 0.03, gate: 0.9 },
   basslong: { wave: 'wave4', gain: 0.3, a: 0.006, d: 0.1, s: 0.8, r: 0.06, gate: 0.97 },
@@ -115,4 +119,7 @@ export const DRUMS: Record<string, DrumDef> = {
   tl: { tone: { wave: 'tri', from: 170, to: 80, time: 0.12, gain: 0.48, decay: 0.2 }, noise: { type: 'long', rate: 0.3, gain: 0.04, decay: 0.03, lp: 1500 } },
   th: { tone: { wave: 'tri', from: 330, to: 170, time: 0.08, gain: 0.42, decay: 0.13 }, noise: { type: 'long', rate: 0.5, gain: 0.04, decay: 0.03, lp: 2200 } },
   m: { noise: { type: 'short', rate: 2.2, gain: 0.05, decay: 0.05, bp: 3200 } }, // metallic tick
+  // train chug (caltrain_line): accented and soft steam-ish puffs, band-limited
+  ch: { noise: { type: 'long', rate: 0.55, rateEnd: 0.4, gain: 0.11, decay: 0.07, bp: 1400 } },
+  chs: { noise: { type: 'long', rate: 0.5, gain: 0.05, decay: 0.045, bp: 1700 } },
 }

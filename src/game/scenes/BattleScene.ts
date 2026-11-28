@@ -440,7 +440,7 @@ export class BattleScene extends Phaser.Scene {
     const a = v.arena
     if (!a) return
     if (a.temperature !== undefined && this.hasRule('temperature')) this.arena.setTemperature(a.temperature, true)
-    if (a.evalLight !== undefined && (a.rules.includes('eval_light') || a.phase === 1)) {
+    if (a.evalLight !== undefined && (a.rules.includes('eval_light') || a.phase === 1) && !(this.finalePhase > 1)) {
       const has = (state.bag.eval_suite ?? 0) > 0
       this.arena.setLamp(a.evalLight, has ? 'C' : '')
     }
@@ -671,7 +671,7 @@ export class BattleScene extends Phaser.Scene {
     if (add && !this.plateRules.includes(add)) this.plateRules.push(add)
     let hint = ''
     if (this.hasRule('bigram_table')) hint = 'C: TABLE'
-    const text = this.finalePhase ? `PHASE ${this.finalePhase} · ${PHASE_TITLES[this.finalePhase - 1] ?? ''}` : this.plateRules.join(' + ').toUpperCase()
+    const text = this.finalePhase ? `PHASE ${this.finalePhase} - ${PHASE_TITLES[this.finalePhase - 1] ?? ''}` : this.plateRules.join(' + ').toUpperCase()
     this.arena.setPlate(text || null, hint)
   }
 
@@ -1055,7 +1055,7 @@ export class BattleScene extends Phaser.Scene {
     this.updatePlate()
     if (phase !== 1) {
       // the light no longer matters after phase 1
-      this.arena.setLamp(false, '')
+      this.arena.hideLamp()
       this.stage.setEvalCone(false)
       this.stage.setIdle(phase >= 3 ? 'polite' : 'breathe', phase >= 3 ? 0.5 : 1)
     }

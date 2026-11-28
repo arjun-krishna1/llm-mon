@@ -87,8 +87,9 @@ module.exports = async function world(ctx) {
       onStarterConfirm: async () => { await g.shot('starter_confirm', 'Starter confirm') },
     }
     // walk north toward Route 101 (the trigger spans the road)
-    await g.walkTo({ x: 21, y: 84 })
-    const s = await g.waitIdle()
+    // the rescue + lab scene (Yilong, Grok, Notebook) runs well over 3 minutes at reading speed
+    await g.walkTo({ x: 21, y: 84 }, { stopOnInterrupt: true })
+    const s = await g.waitIdle(undefined, 600000)
     g.handlers = {}
     check(s.info.map === 'lab', 'rescue ends in the lab', s.info.map)
     check(!!s.flags.rescue_done && !!s.flags.got_dex, 'rescue_done + got_dex')
@@ -253,8 +254,11 @@ module.exports = async function world(ctx) {
       console.log('   before rival: party', JSON.stringify(pre.party), 'bag', JSON.stringify(pre.bag))
     }
     g.handlers = { ...battleShooter('rival'), onText: shootOn(g, [[/Finally!/, 'rival_ambush'], [/Grok doesn\u2019t stop/, 'rival_grok_line'], [/asked if we\u2019d met/, 'rival_not_related'], [/Stand still/, 'rival_heal'], [/You won\. Fair and square/, 'rival_after'], [/respect Patch/, 'rival_patch']]) }
-    await g.walkTo({ x: 21, y: 33 }, { run: true })
+    // the ambush (lines, heal, three-mon battle, Patch) can run past the default 3-minute drive at reading speed
+    await g.walkTo({ x: 21, y: 33 }, { run: true, stopOnInterrupt: true })
+    await g.waitIdle(undefined, 600000)
     s = await g.snap()
+    if (s.flags.rival_beaten && s.info.map === 'overworld') { await g.walkTo({ x: 21, y: 33 }, { run: true }); s = await g.snap() }
     g.rivalFirst = { beaten: !!s.flags.rival_beaten, map: s.info.map }
     if (!s.flags.rival_beaten) {
       // lost (white-out): walk back from the respawn point like a player would, and try again
@@ -303,7 +307,7 @@ module.exports = async function world(ctx) {
     await g.talkTo('sn_recruiter', { onText: shootOn(g, [[/parade balloon/, 'recruiter_after']]) })
     let sb = await g.snap()
     check(!!sb.flags.bc_stress_ball, 'met the Benchmark Corp recruiter (stress ball)')
-    for (let i = 0; i < 2; i++) await g.readAt(16, 32, { onText: shootOn(g, [[/HIRING/, 'billboard_hiring'], [/MEET PROXY/, 'billboard_proxy']]) })
+    for (let i = 0; i < 2; i++) await g.readAt(16, 31, { onText: shootOn(g, [[/HIRING/, 'billboard_hiring'], [/MEET PROXY/, 'billboard_proxy']]) })
     await g.shot('soma_plaza', 'SoMa plaza')
   })
 

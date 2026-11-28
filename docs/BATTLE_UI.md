@@ -13,6 +13,13 @@ src/game/battle/ui/anims.ts           move animations (one per `anim` key, tinte
 src/game/battle/ui/menus.ts           command 2x2, move menu, level-up window, forget-move screen
 src/game/battle/ui/util.ts            promise tweens/waits, generated FX textures, text fitting
 src/game/battle/ui/starterSelect.ts   launchStarterSelect() for scripts
+src/game/battle/ui/arena.ts           rule plate + first-time card, phase banner, ability banner, held-item pops,
+                                      bigram table, token meter, temperature dial, EVAL lamp, keyholes, Probe caption
+src/game/battle/ui/learn.ts           the "forget a move?" flow (battle + evolution scene)
+src/game/battle/ui/shoulder.ts        L / R for the dial (Q/E or PageUp/PageDown, gamepad LB/RB)
+src/game/battle/ui/evolution.ts       launchEvolution() for evolution items / scripts
+src/game/scenes/EvolutionScene.ts     the evolution sequence (battle- or item-driven)
+tools/playtest/battle_kit.cjs         one scripted fight per arena rule + evolutions + finale, headless
 ```
 
 ## Launching a battle
@@ -49,7 +56,9 @@ Playtest hook: with `?debug=1`, `__llmmon.battleInfo()` returns `{ phase, text, 
 prompt, outcome, view }` while a battle runs. `phase` is one of `intro`, `text`,
 `text-wait` (waiting for A), `command`, `nickname-yesno`, `nickname`, `moves`, `party`, `bag`, `bag-party`, `anim`,
 `damage`, `faint`, `exp`, `levelup`, `learn-yesno`, `learn-pick`, `learn-stop`,
-`catch`, `playback`, `end`. `?fast=1` zeroes every animation/hold (A is still needed on
+`catch`, `playback`, `evolve`, `end`. `battleInfo().arena` adds the presentation state (plate, table open,
+dial, lamp, budget, tamper `{ hp, labels, lie, probed }`, `offScript`, enemy `idle`) and `disabled` (greyed commands).
+While the evolution scene runs, `__llmmon.evolutionInfo()` → `{ phase: 'intro'|'text'|'morph'|'done'|'cancelled'|'learn*'|'end', text, box, from, to, evolved }`. `?fast=1` zeroes every animation/hold (A is still needed on
 `text-wait` lines; a whole battle takes ~2 s of mashing A).
 
 ## Starter select
@@ -147,3 +156,76 @@ run / lose. SFX: `orb_throw`, `hit`, `hit_super`, `hit_weak`, `faint`, `stat_up`
 `stat_down`, `exp` (loop while the bar fills), `level_up`, `item_get` (move learned),
 `low_hp` (loop while the active mon is ≤ 25 % HP), `orb_shake`, `orb_catch`, `orb_break`,
 `run`, `bump`, `select`, `cancel`, `text`.
+
+
+## Stage 1: what the scene renders (BATTLE_API §3 stage-1 events)
+
+| event / prompt | presentation |
+| --- | --- |
+| prompt `evolve` | battle fades to black, `EvolutionScene` runs and answers the core (`host.decide/learn`); the core's "What? X is evolving!" line is held back for it |
+| unknown prompt kind | `console.warn` + the battle ends cleanly (never loops); 50 refusals in a row also end it |
+| `prompt.disabled` / `input_disabled` | greyed commands (A = bump + the core's refusal line). Each newly greyed entry is shown on a small replica of the menu (top right) fading to grey with a soft click. Greyed BAG still opens a Probe-only bag. Engine `tamper.disable('RUN')` greys too |
+| `set_temperature` | dial (top right, LO/HI, three notches 0.2 / 1.0 / 1.8). On the command menu **Q/E** (L/R; PageUp/PageDown; pad LB/RB) nudges one notch; SELECT cycles (touch). Free action: the core's line plays and the menu reopens |
+| `set_eval_light` | lamp (top right, red pulse when on, "C" hint when the Eval Suite is held). SELECT on the command menu toggles it; syncs `state.evalLight` |
+| `ability` | banner slides in from the owner's edge (foe: top right, you: bottom left), owner in mini caps + ability name, leaves after ~1.1 s while the effect line reads |
+| `held_item` | item icon (berry / chip / doc / bag, `heldItemIcon`) pops over the mon with a ring; consumed items crumble and leave the HUD. HUD plates show a 7px held-item marker |
+| `protect` | hex shield flash |
+| `form_change` | squash-stretch white flash, sprite swap, cry, plate redrawn |
+| `stages_reset` | grey sweep wipes over the affected sprites |
+| `damage.bench` / bench `faint` | player pips slide in above the plate and the slot flashes red / greys |
+| `damage.hidden` (`hideNumbers`) | no HP numbers on the player plate, no super-effective flash/shake/sfx (bars only) |
+| `arena_rule` | persistent plate top centre (rule names; "C: TABLE" hint). First time ever (flag `arena_seen_<id>`) an ARENA RULE card drops in while the explanation waits for A; afterwards the explanation is skipped (terse) |
+| `arena_table` | two-column "YOU USED → IT ANSWERS" panel (top left), open for the first command, SELECT toggles; your last move's row is lit gold ("now"), the move under the cursor in the move menu is lit blue ("next") |
+| `arena_budget` | vertical token meter (top right), spent cells flash and go dark; cut-off flashes red + shakes. Move menu shows `COST n TOK` per move. The core's duplicate "X used Y!" after a cut-off line is not shown |
+| `arena_temperature` / `move_hallucinated` | needle swings; the chosen move's name scrambles glyph by glyph into the sampled one over the attacker |
+| `copy_move` | star ring + "COPIED <MOVE>" caption |
+| `warmup` | enemy idle breathes slowly during warm-up, then leans in faster every turn (`Stage.setIdle`) |
+| `refusal` / `obedience_check` | your mon shakes its head under a grey cross, or gives a calm double nod with a heart |
+| `overfit` | Team Overfit sprites tear (colour-split row bands) more often with every off-script turn (switch / item / status move); clean on turn one |
+| `eval_light` | lamp + a soft studio light on the foe; posture polite (slow upright idle) when on, lunging idle when off |
+| `phase_change` | navy band "PHASE n OF 4 / TITLE" crosses the field; plate becomes "PHASE n - TITLE"; phase 4 shows the keyholes |
+| `tamper_hp` | the foe's bar empties and re-renders itself to full in 12 steps; hits dip it by the real amount then it redraws itself. With the Probe (`view.arena.probed`) the true value shows as a dimmed remainder + green tick |
+| `tamper_label` | move menu shows the false names; with the Probe the true name is a small green caption under each |
+| `tamper_text` | the next effectiveness line is replaced by the lie (or said after a hit that had none); with the Probe a green "PROBE: …" caption shows the truth |
+| `tamper_reveal` | green scan line sweeps the field, every faked display snaps to the truth |
+| `copy_spawn` | player pips slide in, a calm mascot face pops into the copy's slot (the core's one-liner follows) |
+| `key_turn` | keyholes row (top left: AMODEI, ALTMAN, HASSABIS, …; unmet = "---"); the key drops in, turns (narrows/widens) and the name lights gold |
+| `item_used.side === 'enemy'` | item icon arcs in from the right onto the foe (its heal follows) |
+| `dex_register` | seen + caught (also `result.dexRegister` in `finish`) |
+
+Backgrounds and portraits: `battle/bg_<request.background>` and `battle/<trainer.sprite>` load from
+the files that exist in `public/assets/game/sprites/battle` (known at build time via
+`import.meta.glob`, so a missing one never 404s): grass background, a Proxy trainer falls back to its
+creature sprite, any other missing portrait to `battle/trainer_m_front`.
+
+HUD names use the engine's `fitLabel` (dialog → condensed → mini caps), so "GPT 5.5 Thinking" no
+longer runs into the LV label.
+
+## Evolution
+
+`EvolutionScene` (registered last, draws over everything): dark navy stage with a floor glow; the
+creature pulses white three times, then the two white silhouettes trade places by scale with an
+accelerating cadence (~4.2 s, a soft tick per swap, motes rising faster), a white flash, the new form
+in colour with a star burst and its cry, "Congratulations!…" + the `key_item_get` fanfare, the
+PromptDex line (first time), then the learn-move flow. B during the morph cancels
+("Huh? X stopped evolving!"). Outside battle:
+
+```ts
+import { launchEvolution } from '../battle/ui/evolution'
+const to = evolutionTarget(mon, { item: 'skip_link' })
+if (to && await launchEvolution(scene, { mon, toSpeciesId: to })) state.bag.skip_link--
+```
+
+(it calls `evolveMon` itself and teaches the new moves; do not also call `applyItemOutsideBattle`,
+which evolves immediately).
+
+## Autopilot
+
+`tools/playtest/lib/game.cjs`: the battle driver answers the evolution scene (A by default;
+`handlers.evolve = 'cancel'` presses B in the morph), avoids greyed commands, plans
+`{ action: 'select' | 'eval' }` (SELECT) and `{ action: 'temp', dir: 'L' | 'R' }` (Q/E), aims medicine at
+the active mon. `node tools/playtest/battle_kit.cjs [--slow] [--strips] [--only id,…] [--strict]` plays
+22 fights (every arena rule, the finale, evolution accept/cancel/learn/item) and fails on a hang or a
+console error (boot 404s for undrawn creature art and unknown trainer music ids are reported, not
+counted, unless `--strict`). Debug kit: `window.__llmmonBattleKit = { core, launchEvolution, state }`
+with `?debug=1`.

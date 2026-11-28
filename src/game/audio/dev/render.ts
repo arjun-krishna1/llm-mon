@@ -25,9 +25,16 @@ export async function renderSong(id: string, passes = 2, sampleRate = SR, mute: 
   return { buf, intro, loop }
 }
 
+/** Seconds until a one-shot sfx is silent (its play() return value on a throwaway context). */
+function playEnd(id: string): number {
+  const c = new OfflineAudioContext(1, 128, 22050)
+  return SFX[id].play!(c, c.createGain(), 0, 0)
+}
+
+/** Render an sfx: jingles whole, loopable sfx as 4 repetitions (as sfxLoop would), one-shots whole. */
 export async function renderSfx(id: string, sampleRate = SR, mute: string[] = []): Promise<AudioBuffer> {
   const def = SFX[id]
-  const len = def.jingle ? jingleSeconds(def.jingle) + 1 : 2.5
+  const len = def.jingle ? jingleSeconds(def.jingle) + 1 : def.loopPeriod ? Math.max(2.5, 4 * def.loopPeriod + playEnd(id) + 0.2) : Math.max(2.5, playEnd(id) + 0.5)
   const ctx = new OfflineAudioContext(2, Math.ceil(len * sampleRate), sampleRate)
   if (def.jingle) {
     const p = new SongPlayer(ctx, compileSong(def.jingle), ctx.destination)
@@ -153,7 +160,24 @@ export async function songReport(id: string) {
 
 export async function sfxReport(id: string) {
   const buf = await renderSfx(id)
-  return { id, ...stats(buf), jingle: !!SFX[id].jingle }
+  const def = SFX[id]
+  const base = { id, ...stats(buf), jingle: !!def.jingle, durationSec: def.jingle ? jingleSeconds(def.jingle) : playEnd(id) }
+  if (!def.loopPeriod) return base
+  // loopable: level steadiness across the repetitions (100 ms RMS windows between the 2nd and
+  // 4th trigger, where every repetition overlaps its neighbours) and seam sample jumps
+  const P = def.loopPeriod
+  const m = buf.getChannelData(0)
+  const sr = buf.sampleRate
+  const win = Math.floor(0.1 * sr)
+  const rms: number[] = []
+  for (let a = Math.floor((0.01 + P) * sr); a + win < Math.floor((0.01 + 3 * P) * sr); a += win) {
+    let s = 0
+    for (let i = a; i < a + win; i++) s += m[i] * m[i]
+    rms.push(Math.sqrt(s / win))
+  }
+  const db = rms.map((r) => 20 * Math.log10(r + 1e-9))
+  const seams = [1, 2, 3].map((k) => seamCheck(buf, 0.01 + k * P).ratio)
+  return { ...base, loopPeriod: P, levelSpreadDb: Math.max(...db) - Math.min(...db), seams }
 }
 
 export { analyzeSong, noteDump }

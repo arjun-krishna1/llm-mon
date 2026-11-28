@@ -1,6 +1,7 @@
 // Sound effects: synthesized one-shots, plus jingles written in the pattern format.
 
 import { pitchToMidi } from './pattern.ts'
+import { STAGE2_SFX } from './sfx_stage2.ts'
 import type { SongDef } from './song.ts'
 import { midiToHz, noise, tone, type Tracker } from './synth.ts'
 
@@ -19,10 +20,10 @@ export interface SfxDef {
   minGap?: number
 }
 
-const jingle = (id: string, bpm: number, ch: SongDef['channels'], loop: SongDef['loop'], chords?: string): SongDef => ({
+const jingle = (id: string, bpm: number, ch: SongDef['channels'], loop: SongDef['loop'], chords?: string, key = 'C major'): SongDef => ({
   id,
   bpm,
-  key: 'C major',
+  key,
   chords: chords ? { loop: chords } : undefined,
   once: true,
   channels: ch,
@@ -324,4 +325,6 @@ export const SFX: Record<string, SfxDef> = {
       return tone(c, d, { wave: 'pulse25', from: hz('E6'), t: t + 0.22, dur: 0.12, gain: 0.04, hold: 0.03 }, tr)
     },
   },
+  // stage 2: skills, puzzle kit, battle systems, world, ambience, badge/notebook/evolution jingles
+  ...STAGE2_SFX,
 }

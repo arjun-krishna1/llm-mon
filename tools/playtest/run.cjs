@@ -47,6 +47,9 @@ async function main() {
   const srv = await serve(DIST, PORT)
   const g = await Game.launch({ port: PORT, outDir: OUT, fast: GAME_FAST, quick: FAST, seed: SEED, starter: STARTER, query: 'new=1', dist: DIST })
   const tStart = Date.now()
+  // which files 404 (console errors only say "Failed to load resource")
+  const notFound = new Set()
+  g.page.on('response', (r) => { if (r.status() === 404) notFound.add(r.url().replace(/^https?:\/\/[^/]+\//, '')) })
   const checks = []
   const check = (ok, what, detail = '') => { checks.push({ ok, what, detail, seg: g.segment && g.segment.name }); console.log(`   ${ok ? 'PASS' : 'FAIL'} ${what} ${detail}`) }
   const musicIs = async (id, what) => { await sleep(FAST ? 100 : 600); const s = await g.snap(); check(s.music === id, `music ${id} ${what || ''}`, `(got ${s.music})`) }
@@ -169,10 +172,12 @@ async function main() {
       fast: GAME_FAST, quick: FAST, seed: SEED, starter: STARTER, totalMs: total, completed: !stop,
       segments: g.segments.map((s) => ({ name: s.name, ms: s.ms, music: [...new Set(s.audio.filter((a) => a.k === 'playMusic').map((a) => a.id))], sfx: countBy(s.audio.filter((a) => a.k === 'sfx').map((a) => a.id)) })),
       checks, notes: g.notes, encounters: g.encounters.map((e) => ({ ...e, last: undefined })), errors: g.errors.filter((e) => !/GL Driver Message|GPU stall/.test(e.s)),
+      notFound: [...notFound].sort(),
       beats: g.beats.map((b) => ({ ...b, file: path.relative(OUT, b.file), file4: path.relative(OUT, b.file4) })), strips: g.strips || [], texts: g.texts || [],
     }
     fs.writeFileSync(path.join(OUT, 'result.json'), JSON.stringify(res, null, 1))
-    console.log(`\nTOTAL ${(total / 60000).toFixed(1)} min, completed=${!stop}, checks failed=${checks.filter((c) => !c.ok).length}, errors=${res.errors.length}`)
+    const other404 = res.notFound.filter((u) => !/sprites\/mons\//.test(u))
+    console.log(`\nTOTAL ${(total / 60000).toFixed(1)} min, completed=${!stop}, checks failed=${checks.filter((c) => !c.ok).length}, errors=${res.errors.length} (404s: ${res.notFound.length} files, ${other404.length} not creature sprites${other404.length ? ': ' + other404.join(' ') : ''})`)
     await g.close()
     srv.close()
   }

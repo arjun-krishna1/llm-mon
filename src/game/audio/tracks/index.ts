@@ -14,6 +14,17 @@ import { route_101 } from './route_101.ts'
 import { soma_node } from './soma_node.ts'
 import { title } from './title.ts'
 import { victory } from './victory.ts'
+import { gym } from './gym.ts'
+import { battle_leader } from './battle_leader.ts'
+import { leader_last } from './leader_last.ts'
+import { caltrain_line } from './caltrain_line.ts'
+import { menlo_park } from './menlo_park.ts'
+import { benchmark_corp } from './benchmark_corp.ts'
+import { overfit_encounter } from './overfit_encounter.ts'
+import { battle_overfit } from './battle_overfit.ts'
+import { proxy_theme } from './proxy_theme.ts'
+import { evolution } from './evolution.ts'
+import { station } from './station.ts'
 
 /** Every music id in docs/VERTICAL_SLICE_PLAN.md §4.7, plus round-3 additions. */
 export const SONGS: Record<string, SongDef> = {
@@ -32,4 +43,15 @@ export const SONGS: Record<string, SongDef> = {
   battle_rival,
   rival_encounter,
   ending,
+  gym,
+  battle_leader,
+  leader_last,
+  caltrain_line,
+  menlo_park,
+  benchmark_corp,
+  overfit_encounter,
+  battle_overfit,
+  proxy_theme,
+  evolution,
+  station,
 }
