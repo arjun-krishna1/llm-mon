@@ -9,7 +9,9 @@
     "lint": "eslint .",
     "test": "vitest run",
     "preview": "vite preview",
-    "assets": "python3 tools/build_assets.py"
+    "assets": "python3 tools/build_assets.py",
+    "predev": "node tools/gen_asset_index.mjs",
+    "prebuild": "node tools/gen_asset_index.mjs"
   },
   "dependencies": {
     "phaser": "3.90.0"

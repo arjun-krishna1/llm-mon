@@ -33,7 +33,7 @@ export const leader_last: SongDef = {
   mood: 'short, intense: the leader theme pushed higher and faster',
   key: 'A minor',
   bpm: 180,
-  gain: 0.93,
+  gain: 0.85,
   echo: { beats: 0.5, feedback: 0.15, wet: 0.16 },
   channels: { p1: { inst: 'lead12' }, p2: { inst: 'arpfast' }, w: { inst: 'bass' } },
   chords: { intro: I, loop: `${A} | ${B} | ${C}` },

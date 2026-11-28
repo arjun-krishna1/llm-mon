@@ -27,7 +27,7 @@ export const menlo_park: SongDef = {
   mood: 'leafy, affluent, laid-back, slightly too polished',
   key: 'Ab major',
   bpm: 96,
-  gain: 1.0,
+  gain: 0.87,
   echo: { beats: 0.75, feedback: 0.16, wet: 0.2 },
   channels: { p1: { inst: 'leadsoft' }, p2: { inst: 'brokensoft' }, w: { inst: 'basssoft' }, n: { gain: 0.85 } },
   chords: { loop: `${A} | ${A} | ${B} | ${A}` },

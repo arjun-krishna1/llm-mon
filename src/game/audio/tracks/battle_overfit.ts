@@ -47,7 +47,7 @@ export const battle_overfit: SongDef = {
   mood: 'confident and drilled, then off-script: it only knows the rehearsed part',
   key: 'C major',
   bpm: 158,
-  gain: 0.95,
+  gain: 1.35,
   echo: { beats: 0.5, feedback: 0.15, wet: 0.15 },
   channels: { p1: { inst: 'lead' }, p2: { inst: 'arpfast' }, w: { inst: 'bassstac' } },
   chords: { intro: I, loop: `${A} | ${A2} | ${B} | ${B2}` },

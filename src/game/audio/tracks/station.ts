@@ -27,7 +27,7 @@ export const station: SongDef = {
   mood: 'light, rhythmic, announcement chimes',
   key: 'Db major',
   bpm: 112,
-  gain: 1.0,
+  gain: 1.5,
   echo: { beats: 0.75, feedback: 0.16, wet: 0.2 },
   channels: { p1: { inst: 'pluck' }, p2: { inst: 'brokensoft' }, w: { inst: 'bassstac' }, n: { gain: 0.85 } },
   chords: { loop: `${A} | ${B} | ${A}` },

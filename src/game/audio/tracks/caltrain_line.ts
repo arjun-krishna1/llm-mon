@@ -34,7 +34,7 @@ export const caltrain_line: SongDef = {
   mood: 'relaxed travelling tune over a chugging train rhythm',
   key: 'E major',
   bpm: 120,
-  gain: 1.0,
+  gain: 0.94,
   echo: { beats: 0.75, feedback: 0.16, wet: 0.18 },
   channels: { p1: { inst: 'leadsoft' }, p2: { inst: 'broken' }, w: { inst: 'bass' }, n: { gain: 0.9 } },
   chords: { intro: I, loop: `${A} | ${B} | ${A} | ${C}` },

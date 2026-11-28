@@ -31,7 +31,7 @@ export const gym: SongDef = {
   mood: 'focused, a little mysterious, walking pulse',
   key: 'B minor',
   bpm: 100,
-  gain: 1.0,
+  gain: 0.85,
   echo: { beats: 0.75, feedback: 0.16, wet: 0.18 },
   channels: { p1: { inst: 'leadsoft' }, p2: { inst: 'brokensoft' }, w: { inst: 'basssoft' }, n: { gain: 0.75 } },
   chords: { intro: I, loop: `${A} | ${B} | ${A} | ${C}` },

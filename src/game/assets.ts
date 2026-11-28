@@ -2,6 +2,7 @@
 // under public/assets/game/ without extension, e.g. 'chars/player',
 // 'fx/shadow', 'ui/frame_dialog', 'battle/bg_grass', 'mons/glm_front'.
 
+import { MON_SPRITE_IDS } from './generated/assetIndex'
 import Phaser from 'phaser'
 import { COLORS, FONT } from './config'
 import { allSpeciesIds } from './adapters/monInfo'
@@ -20,6 +21,8 @@ export interface ImageAsset {
   frames?: 'grid' | 'auto2' | 'strip4'
   /** Missing file → no placeholder (a procedural texture is made later instead). */
   optional?: boolean
+  /** Known not to exist on disk yet: never requested, placeholder generated instead. */
+  skip?: boolean
   /** Optional procedural fallback instead of the magenta box. */
   fallback?: (ctx: CanvasRenderingContext2D, w: number, h: number) => void
 }
@@ -187,9 +190,10 @@ export function imageManifest(): ImageAsset[] {
     }
   })
   for (const id of allSpeciesIds()) {
-    list.push({ key: `mons/${id}_front`, w: 64, h: 64 })
-    list.push({ key: `mons/${id}_back`, w: 64, h: 64 })
-    list.push({ key: `mons/${id}_icon`, w: 32, h: 16, frames: 'auto2' })
+    const skip = !MON_SPRITE_IDS.has(id)
+    list.push({ key: `mons/${id}_front`, w: 64, h: 64, skip })
+    list.push({ key: `mons/${id}_back`, w: 64, h: 64, skip })
+    list.push({ key: `mons/${id}_icon`, w: 32, h: 16, frames: 'auto2', skip })
   }
   return list
 }
@@ -211,7 +215,7 @@ export function isPlaceholder(key: string): boolean {
 /** Queue every manifest asset (and fonts) on a scene's loader. */
 export function queueAssets(load: Phaser.Loader.LoaderPlugin): ImageAsset[] {
   const list = imageManifest()
-  for (const a of list) load.image(a.key, assetUrl(a.key))
+  for (const a of list) if (!a.skip) load.image(a.key, assetUrl(a.key))
   load.bitmapFont(FONT.dialog, `${ASSET_ROOT}fonts/dialog.png`, `${ASSET_ROOT}fonts/dialog.xml`)
   load.bitmapFont(FONT.mini, `${ASSET_ROOT}fonts/mini.png`, `${ASSET_ROOT}fonts/mini.xml`)
   return list

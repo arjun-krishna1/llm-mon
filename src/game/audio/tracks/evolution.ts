@@ -27,7 +27,7 @@ export const evolution: SongDef = {
   mood: 'rising, shimmering, expectant',
   key: 'Eb major',
   bpm: 108,
-  gain: 1.0,
+  gain: 0.86,
   echo: { beats: 0.5, feedback: 0.16, wet: 0.2 },
   channels: { p1: { inst: 'flute' }, p2: { inst: 'arpfast' }, w: { inst: 'basssoft' }, n: { gain: 0.8 } },
   chords: { intro: I, loop: `${S1} | ${S1} | ${S3}` },

@@ -249,10 +249,10 @@ export const STAGE2_SFX: Record<string, SfxDef> = {
     play: (c, d, t, _i, tr) => {
       let end = t
       ;['G4', 'D5', 'G5', 'B5'].forEach((p, k) => {
-        end = tone(c, d, { wave: 'pulse50s', from: hz(p), t: t + k * 0.05, dur: 1.0, gain: 0.03, a: 0.25 + k * 0.05, hold: 0.2, pan: (k - 1.5) * 0.2 }, tr)
+        end = tone(c, d, { wave: 'pulse50s', from: hz(p), t: t + k * 0.05, dur: 1.0, gain: 0.042, a: 0.25 + k * 0.05, hold: 0.2, pan: (k - 1.5) * 0.2 }, tr)
       })
-      noise(c, d, { type: 'long', rate: 0.8, t, dur: 0.9, gain: 0.06, a: 0.4, bp: 300, sweepTo: 2500 }, tr)
-      tone(c, d, { wave: 'pulse12', from: hz('G5'), arp: [0, 7, 12, 16], arpStep: 0.06, t: t + 0.25, dur: 0.7, gain: 0.025, a: 0.2 }, tr)
+      noise(c, d, { type: 'long', rate: 0.8, t, dur: 0.9, gain: 0.085, a: 0.4, bp: 300, sweepTo: 2500 }, tr)
+      tone(c, d, { wave: 'pulse12', from: hz('G5'), arp: [0, 7, 12, 16], arpStep: 0.06, t: t + 0.25, dur: 0.7, gain: 0.035, a: 0.2 }, tr)
       return end
     },
   },
@@ -527,14 +527,14 @@ export const STAGE2_SFX: Record<string, SfxDef> = {
     bed(c, d, t, i, 3, { gain: 0.026, bp: 420, q: 0.8, rate: 0.6, mod: wobble(i, 3, 6, 0.7) }, tr),
   ),
   amb_fog: amb((c, d, t, i, tr) => {
-    bed(c, d, t, i, 4, { gain: 0.022, lp: 320, rate: 0.5, mod: wobble(i, 4, 5, 0.4) }, tr)
-    return bed(c, d, t, i, 5, { gain: 0.006, bp: 2600, q: 0.7, mod: wobble(i, 5, 5, 0.5) }, tr)
+    bed(c, d, t, i, 4, { gain: 0.04, lp: 320, rate: 0.5, mod: wobble(i, 4, 5, 0.4) }, tr)
+    return bed(c, d, t, i, 5, { gain: 0.011, bp: 2600, q: 0.7, mod: wobble(i, 5, 5, 0.5) }, tr)
   }),
   amb_station: amb((c, d, t, i, tr) => {
     // crowd murmur suggested by band-limited noise with a syllable-rate wobble, plus hall rumble
-    bed(c, d, t, i, 6, { gain: 0.02, bp: 380, q: 1.6, pan: -0.3, mod: wobble(i, 6, 22, 0.9) }, tr)
-    bed(c, d, t, i, 7, { gain: 0.017, bp: 720, q: 1.6, pan: 0.25, mod: wobble(i, 7, 25, 0.9) }, tr)
-    bed(c, d, t, i, 8, { gain: 0.011, bp: 1250, q: 1.8, mod: wobble(i, 8, 19, 0.9) }, tr)
-    return bed(c, d, t, i, 9, { gain: 0.02, lp: 160, rate: 0.4 }, tr)
+    bed(c, d, t, i, 6, { gain: 0.06, bp: 380, q: 1.6, pan: -0.3, mod: wobble(i, 6, 22, 0.9) }, tr)
+    bed(c, d, t, i, 7, { gain: 0.05, bp: 720, q: 1.6, pan: 0.25, mod: wobble(i, 7, 25, 0.9) }, tr)
+    bed(c, d, t, i, 8, { gain: 0.033, bp: 1250, q: 1.8, mod: wobble(i, 8, 19, 0.9) }, tr)
+    return bed(c, d, t, i, 9, { gain: 0.05, lp: 160, rate: 0.4 }, tr)
   }),
 }

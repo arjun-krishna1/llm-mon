@@ -39,7 +39,7 @@ export const battle_leader: SongDef = {
   mood: 'bold, driving, heroic second half',
   key: 'G minor',
   bpm: 162,
-  gain: 0.95,
+  gain: 0.9,
   echo: { beats: 0.5, feedback: 0.18, wet: 0.18 },
   channels: { p1: { inst: 'lead' }, p2: { inst: 'broken' }, w: { inst: 'bass' } },
   chords: { intro: I, loop: `${LEADER_A} | ${B} | ${LEADER_C} | ${C2}` },

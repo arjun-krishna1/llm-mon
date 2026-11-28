@@ -24,7 +24,7 @@ export const overfit_encounter: SongDef = {
   mood: 'peppy, self-assured, a smug strut',
   key: 'D major',
   bpm: 150,
-  gain: 1.0,
+  gain: 1.35,
   echo: { beats: 0.5, feedback: 0.15, wet: 0.16 },
   channels: { p1: { inst: 'stac' }, p2: { inst: 'broken' }, w: { inst: 'bassstac' } },
   chords: { intro: I, loop: `${A} | ${A2}` },
