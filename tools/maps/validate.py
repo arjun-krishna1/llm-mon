@@ -110,6 +110,27 @@ def run(maps, strict_scripts=False):
                 return (o['x'], o['y'])
         return None
 
+    # map connections (seamless edges, ENGINE_API §11.7): {mapId: [(dir, nbId, offset)]}
+    import json as _json
+    conns = {}
+    for m in maps:
+        c = m.props.get('connections')
+        if c:
+            for d, v in _json.loads(c).items():
+                v = v if isinstance(v, dict) else {'map': v}
+                if v.get('map') in by:
+                    conns.setdefault(m.id, []).append((d, v['map'], int(v.get('offset', 0))))
+
+    def across(mid, x, y):
+        """Off-map cell (x, y) of `mid` -> (neighbour id, nx, ny) if a connection covers it."""
+        for d, nid, off in conns.get(mid, []):
+            nb = by[nid]
+            ox = -nb.w if d == 'west' else by[mid].w if d == 'east' else off
+            oy = -nb.h if d == 'north' else by[mid].h if d == 'south' else off
+            if 0 <= x - ox < nb.w and 0 <= y - oy < nb.h:
+                return nid, x - ox, y - oy
+        return None
+
     seen = set()
     q = deque()
     sp = spawn_pos(*START)
@@ -140,11 +161,19 @@ def run(maps, strict_scripts=False):
         for d, (dx, dy) in DIRS.items():
             nx, ny = x + dx, y + dy
             if not (0 <= nx < m.w and 0 <= ny < m.h):
+                a = across(mid, nx, ny)
+                if a and not by[a[0]].solid(a[1], a[2]) and (a[1], a[2]) not in blockers[a[0]]:
+                    k = a
+                    if k not in seen:
+                        seen.add(k)
+                        q.append(k)
                 continue
             pr = m.props_at(nx, ny)
             led = pr.get('ledge')
             if led:
-                if led == d:
+                # Backprop (Gradient Badge) hops UP a ledge: counted as reachable
+                up = {'down': 'up', 'up': 'down', 'left': 'right', 'right': 'left'}.get(led) == d
+                if led == d or up:
                     lx, ly = nx + dx, ny + dy
                     if 0 <= lx < m.w and 0 <= ly < m.h and not m.solid(lx, ly) and (lx, ly) not in blockers[mid] \
                             and not m.props_at(lx, ly).get('ledge'):
@@ -175,8 +204,11 @@ def run(maps, strict_scripts=False):
         # reachable cells must keep a solid border (camera never shows void, no off-map steps)
         for (mid, x, y) in seen:
             if mid == m.id and (x in (0, m.w - 1) or y in (0, m.h - 1)):
-                E(m, 'reachable cell %d,%d on the map border' % (x, y))
-        if not m.props.get('indoor'):
+                # an edge with a map connection is meant to be walked across
+                out = [(-1, y)] * (x == 0) + [(m.w, y)] * (x == m.w - 1) + [(x, -1)] * (y == 0) + [(x, m.h)] * (y == m.h - 1)
+                if not any(across(m.id, ox, oy) for ox, oy in out):
+                    E(m, 'reachable cell %d,%d on the map border' % (x, y))
+        if not m.props.get('indoor') and m.id not in conns:
             pad = min(min(x for (mid, x, y) in seen if mid == m.id), min(y for (mid, x, y) in seen if mid == m.id),
                       min(m.w - 1 - x for (mid, x, y) in seen if mid == m.id),
                       min(m.h - 1 - y for (mid, x, y) in seen if mid == m.id))

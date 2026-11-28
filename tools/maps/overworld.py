@@ -167,6 +167,21 @@ EDITS = [
 POCKET = {74: '."""""""""""""".', 75: 'TT""".y...""TTTT', 76: 'TT"".....r."TTTT', 77: 'TT".o.......TTTT', 78: 'TT.w.====.B#""..', 79: 'TTTT.====.##""".', 80: 'TTTTp====.."""""', 81: 'TTTT...==.."""".', 82: 'TTTTu..==...""..', 83: 'TTTT.y.==.r.""..'}
 
 
+# Stage 2 (CONTENT-S2A): the Gradient Gym facade, the Caltrain station lane east of the
+# south square (overworld rows 30-32 -> map `caltrain_line` across the east edge) and the
+# Backprop ledge pockets. Applied after EDITS.
+S2A_LEGEND = {'&': ('stamp', 'gym_gradient')}
+S2A_EDITS = [(9, 10, '#'), (9, 12, '&')]                                   # gym_gradient 7x6, door (12,17)
+S2A_EDITS += [(x, y, '_') for x in range(29, 44) for y in (30, 31, 32)]   # station lane (pavement)
+S2A_EDITS += [(x, 29, 'h') for x in range(30, 36)]                      # hedge along the lane
+S2A_EDITS += [(36, 30, 'h'), (36, 32, 'h'), (35, 30, 's')]                 # gate hedge + sign
+S2A_EDITS += [(38, 28, '.'), (39, 28, '.'), (38, 29, 'v'), (39, 29, 'v')]  # SoMa Backprop pocket
+S2A_EDITS += [(14, 40, '.'), (15, 40, '.'), (14, 41, '.'), (15, 41, '.'), (14, 42, 'v'), (15, 42, 'v')]  # Route 101 W
+S2A_EDITS += [(32, 40, '.'), (33, 40, '.'), (32, 41, '.'), (33, 41, '.'), (32, 42, 'v'), (33, 42, 'v'),
+              (31, 40, 'b'), (31, 41, 'q')]                                 # Route 101 E
+CALTRAIN_OFF = 16   # overworld row = caltrain_line row + 16 (tools/maps/caltrain.py OFF)
+
+
 def rows():
     out = []
     for block in (SOMA, ROUTE, HAYES):
@@ -177,7 +192,7 @@ def rows():
     for y, chunk in POCKET.items():
         r = out[y]
         out[y] = r[:14] + chunk + r[30:]
-    for x, y, ch in EDITS:
+    for x, y, ch in EDITS + S2A_EDITS:
         out[y] = out[y][:x] + ch + out[y][x + 1:]
     return out
 
@@ -185,9 +200,11 @@ def rows():
 def build():
     R = rows()
     m = MapDef('overworld', W, len(R), tilesets=['exterior'],
-               props={'name': 'HAYES VALLEY', 'music': 'hayes_valley', 'onEnter': 'overworld.enter'})
-    m.paint(R, LEGEND, scatter=35)
+               props={'name': 'HAYES VALLEY', 'music': 'hayes_valley', 'onEnter': 'overworld.enter',
+                      'connections': '{"east":{"map":"caltrain_line","offset":%d}}' % CALTRAIN_OFF})
+    m.paint(R, {**LEGEND, **S2A_LEGEND}, scatter=35)
     objects(m)
+    s2a_objects(m)
     return m
 
 
@@ -249,8 +266,6 @@ def objects(m):
     m.door(31, 26, 'mart', 'entrance', 'mart_door')
     m.door(12, 26, 'soma_house', 'entrance', 'soma_house_door')
     m.spawn('soma_south', 21, 33, facing='up')
-    m.sign(12, 17, script='soma.gym_door')
-    m.block(12, 17)
     for x in (32, 33):
         m.sign(x, 18, script='soma.apartment')
         m.block(x, 18)
@@ -266,8 +281,7 @@ def objects(m):
     m.sign(18, 34, script='soma.town_sign', anySide=True)
     m.sign(21, 9, script='soma.road_closed')
     m.npc('sn_guard', 22, 10, 'man', script='soma.guard', facing='down')
-    # stepping away from the closed road after hearing about it rolls the end card (once)
-    m.trigger(21, 12, 3, 1, 'soma.end', ifFlag='heard_road_closed', unlessFlag='saw_end_card')
+    # (the end card moved to the end of the Caltrain Line: caltrain.ts `cal.south_gate`)
     # rival Yilong: meets you outside your house, ambushes you at the north end of Route 101
     m.trigger(12, 98, 1, 1, 'rival.intro', ifFlag='arrived', unlessFlag='met_rival')
     m.trigger(13, 99, 1, 1, 'rival.intro', ifFlag='arrived', unlessFlag='met_rival')
@@ -318,3 +332,16 @@ def eggs(m):
     m.npc('cameo_dario', 20, 17, 'man', script='egg.dario', facing='down')
     m.npc('cameo_sam', 28, 19, 'techie', script='egg.sam', facing='left', movement='wander', radius=2)
     m.npc('cameo_jensen', 32, 27, 'man', script='egg.jensen', facing='left')
+
+
+def s2a_objects(m):
+    """Stage 2 (CONTENT-S2A): Gradient Gym door + sign, the station lane gate, Backprop pockets."""
+    m.door(12, 17, 'gym1', 'entrance', 'gym_door')
+    m.sign(13, 17, script='soma.gym_door')
+    m.sign(35, 30, script='soma.platform_sign')
+    m.npc('sn_gate_guard', 36, 31, 'guard', script='soma.platform_guard', facing='left', hideIfFlag='badge_gradient')
+    m.npc('sn_gate_guard2', 35, 32, 'guard', script='soma.platform_guard', facing='up', showIfFlag='badge_gradient')
+    m.spawn('station_lane', 33, 31, facing='right')
+    m.item(38, 28, 'great_orb', 'item_soma_ledge_orb')
+    m.item(14, 40, 'big_patch', 'item_route_ledge_patch')
+    m.item(32, 40, 'firewall', 'item_route_ledge_firewall')

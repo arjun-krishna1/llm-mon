@@ -152,7 +152,7 @@ def leaderboard():
         for r, row in enumerate(g):
             for q, ch in enumerate(row):
                 if ch == '#':
-                    a[y0 + r * sc:y0 + (r + 1) * sc, x + q * sc:x + (q + 1) * sc, :3] = (246, 232, 186)
+                    a[y0 + r * sc:y0 + (r + 1) * sc, x + q * sc:x + (q + 1) * sc, :3] = (244, 220, 150)
                     # 1px shadow edge lower-right for a printed, solid look
         for r, row in enumerate(g):
             for q, ch in enumerate(row):
@@ -163,9 +163,9 @@ def leaderboard():
                         inside = rr < 7 and qq < 5 and g[rr][qq] == '#'
                         if not inside:
                             if dy:
-                                a[yb:yb + 1, x + q * sc:x + (q + 1) * sc, :3] = (204, 184, 122)
+                                a[yb:yb + 1, x + q * sc:x + (q + 1) * sc, :3] = (200, 170, 98)
                             else:
-                                a[y0 + r * sc:y0 + (r + 1) * sc, xb:xb + 1, :3] = (204, 184, 122)
+                                a[y0 + r * sc:y0 + (r + 1) * sc, xb:xb + 1, :3] = (200, 170, 98)
         x += (6 if c != '.' else 4) * sc
     # horizon line
     a[hz, :, :3] = (176, 184, 200)

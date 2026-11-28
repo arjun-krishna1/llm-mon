@@ -101,6 +101,23 @@ without extension (matches `src/game/assets.ts`).
   (blue shirt, grey fleece vest, khakis), `founder` (blond messy hair, black hoodie, jeans),
   `busker` (red flannel, acoustic guitar slung across the body), `commuter` (cream trench
   coat, bag strap), `guard` (navy uniform and cap, gold badge, belt).
+- **ART-C3 additions** (`people.py`, appended; the earlier cast is unchanged): gym leaders
+  `leader_bengio` (silver ponytail, glasses, tweed coat, burgundy scarf), `leader_ioffe` (dark
+  hair, sky-blue shirt, grey utility vest, khakis), `leader_hinton` (white hair and short beard,
+  navy dojo robe over red, grey scarf), `leader_vandenoord` (blond, teal hoodie, headphones,
+  orange sneakers), `leader_vaswani` (black hair, beard, long green rain coat, gold scarf),
+  `leader_sennrich` (light brown hair, beard, red shirt, leather apron); the Frontier Four
+  `league_radford` (tousled brown, slate coat over charcoal), `league_howard` (sandy hair,
+  glasses, orange track jacket), `league_li` (long black hair, crimson coat), `league_russell`
+  (silver hair, navy suit, tie and lanyard); `turing` (dark side-parted hair, brown tweed coat
+  over a cream vest); seven generic lab-head cameo bodies `labhead_a` … `labhead_g` (overworld
+  only, no portraits, no likenesses: navy shirt / grey hoodie / grey-haired coat / red hair and
+  glasses / crimson top under a white coat / green quarter-zip / violet bomber); gym-trainer
+  archetypes `ace_m`, `ace_f`, `scholar`, `engineer` (yellow hard hat, hi-vis vest),
+  `kid_scientist` (kid height, goggles), `ninja_student` (kid height, red headband), `hiker`
+  (red beanie, beard, big pack), `commuter_f` (black bob, tan trench, bag strap). New details:
+  `det_scarf`, `det_beard`, `det_goggles`, `det_hivis`, `det_backpack`. Review:
+  `preview/c3_chars_4x.png`.
 - `proxy` (key `chars/proxy`, 48×96, standard layout; `tools/art/sprites/mascot.py`) —
   Proxy's mascot form for towns: a small round white-and-gold puffball (gold-tipped ears,
   gold forehead star, big blue eyes, pink cheeks, gold chart-arrow tail), matching
@@ -126,6 +143,12 @@ Ids: `claude_fable`, `gpt_5_5`, `glm`, `hallucihound`, `gemma_4`,
 `claude_opus`, `command_a`, `deepseek_flash`, `deepseek_pro`, `glm_max`,
 `gpt_5_5_xhigh`, `kimi`.
 
+- ART-C3: the whole roster (107 species) now has front, back and icon; the last 41, including
+  the six legendaries (larger 64×63 box) and AGI (soft, ink-free edges, mirrored back), are
+  listed in `docs/ART_CREATURES.md`. Small fixes: grok_heavy, resnet, gelu and perceptron_mk1
+  get hand-placed 2×3 eyes (`TUNE['final']` / `mons2.eyes`), and the pinned
+  `overfit_grunt_f_front` gets two hand-placed eyes on top of the pinned file at build time
+  (`portraits.PEOPLE[...]['pin_fix']`; the pinned PNG itself is untouched).
 - ART-C2 creature fixes (see `docs/ART_AUDIT.md` item 4): `calm.py` filters for backs
   (`unstroke` + `calm` on the Proxy backs' white fur, `calm` on glove/softmax, `keep_main`
   drops residual's detached arc on the back), claude_sonnet's back regenerated with the black
@@ -228,6 +251,43 @@ floor), `bg_library` (bookshelves, ladder, lamps, dark wood floor, red rug). Eac
 with a yellow safety ring, `campus` with a gold inlay ring, `library` a round red rug). Review:
 `preview/c2_backgrounds_4x.png`.
 
+**ART-C3 portraits** (`portraits.py`, 64×64, full body, bottom-anchored, pinned in
+`tools/art/sprites/pinned/`, made exactly like the ART-C2 set: 2–3 pinned refs, mode reduction,
+hand-placed face). Original characters that suggest the role, never a likeness:
+
+| file | who |
+| --- | --- |
+| `bengio_front.png` | Gym 3 (Embedding): gentle scholar, silver ponytail, round gold glasses, tweed jacket, burgundy scarf, open book |
+| `ioffe_front.png` | Gym 4 (Norm): calm engineer, sky-blue polo, grey utility vest, holds a brass init dial |
+| `hinton_front.png` | Gym 5 (Backprop Dojo): tall dojo master, white hair and beard, navy robe, red belt, grey scarf, scroll, two-finger teaching gesture |
+| `vandenoord_front.png` | Gym 6 (Wave Tower): sound engineer, wavy blond hair, teal sound-wave hoodie, headphones, tuning fork |
+| `vaswani_front.png` | Gym 7 (Attention): dark beard, long green rain coat, gold scarf, a large gold key |
+| `sennrich_front.png` | Gym 8 (Token Works): letterpress master, checked shirt, leather apron, wooden type block |
+| `radford_front.png` | Frontier Four, Scale: slate coat over a charcoal hoodie, stopwatch |
+| `howard_front.png` | Frontier Four, Fine-tuning: glasses, orange track jacket, whistle, big wrench |
+| `li_front.png` | Frontier Four, Evaluation: long black hair, crimson coat, gold rosette, magnifying glass |
+| `russell_front.png` | Frontier Four, Alignment: silver hair, navy three-piece suit, lanyard, thick textbook, "wait" palm |
+| `karpathy_front.png` | Champion: the same man as the pinned `prof_front` (swept brown hair, glasses, lab coat, green tee, jeans) in a battle pose, coat flaring, pointing; generated with `prof_front` as the first reference. `trainers.ts` still uses `prof_front` for the champion: switch the sprite key to use it |
+| `turing_front.png` | Secret boss: 1940s look, tweed jacket, sweater vest, a white chess knight, a loop of paper tape |
+| `ace_m_front.png`, `ace_f_front.png` | Ace Trainers: navy/white jackets with gold trim, gloves (her orb recoloured to the game's violet prompt orb) |
+| `scholar_front.png`, `engineer_front.png`, `kid_scientist_front.png`, `ninja_student_front.png`, `hiker_front.png`, `commuter_f_front.png` | gym-trainer archetypes; the kid and the dojo student are drawn shorter (box 62×50 / 62×56) |
+
+Review: `preview/c3_portraits_battle_4x.png` (each on its own background) and
+`preview/c3_portraits_lineup_4x.png` (next to the pinned set).
+
+**ART-C3 battle backgrounds** (`battle_bgs.py`, 240×112 + `platform_enemy_<id>` /
+`platform_player_<id>` 128×32 in the floor's own ramp): `bg_league` (white marble hall, blue
+banners, gold inlay ring), `bg_snow` (pine clearing, snow field), `bg_rain_city` (rainy harbour
+street, needle tower, wet cobbles), `bg_datacentre` (server-rack aisles, raised floor tiles),
+`bg_dojo` (paper screens, snowy pines, tatami), `bg_tower` (night tower top, ripple carvings,
+cyan ring pads), `bg_water` (calm lake; ripple-ring pads), and `bg_leaderboard`, drawn in code
+(`battle_bgs.leaderboard`, no generation): the Leaderboard World of SAFETY_ARC §5, a pale
+silent world whose floor is a ranking table (alternating rows growing towards the viewer,
+column rules converging on one vanishing point, small mint/grey bar cells, the top row faintly
+gold), a matching ceiling of faint rows, and one huge chunky number `100.0` hanging in the sky
+(the enemy stands in front of it). Calm, clean, eerie; no faces. Review:
+`preview/c3_backgrounds_4x.png`.
+
 `player_front`, `prof_front`, `trainer_m_front`, `trainer_f_front`,
 `rival_front` and `trainer_back` are naturalistic people: normal teen/adult
 proportions, small eyes, real hands and clothing folds. They were generated from the earlier
@@ -238,6 +298,18 @@ them to the tile palette turned olive and grey cloth brown. `player_front`
 also gets a small face clean-up (eyes and fringe).
 
 ## UI — `ui/`
+
+### Badges (final, ART-C3)
+
+`ui/badge_<id>.png` (16×16) and `ui/badge_<id>_big.png` (32×32) for `gradient likelihood
+embedding normal chain wave attention merge`, built by `tools/art/sprites/badges_final.py`
+(also run by `build.py`; replaces the placeholders of `tools/ui/badges.py`, same silhouettes
+and base colours). Hand-placed pixel emblems at each size on a four-tone enamel face with a
+raised rim: a ball rolling down a slope (gradient), a die over probability bars (likelihood),
+a tight cluster plus one far point (embedding), a bell curve over a level line (normal), two
+joined links (chain), a dilated 4→2→1 tree (wave), an eye (attention), two blocks fusing into
+one (merge). Review: `preview/c3_badges_4x.png`. Item icons: the engine has no item-icon slot
+yet (the bag lists names only; `fx/item_ball` is the only item sprite), so none were drawn.
 
 ### 9-slice frames (24×24, 8px corners, centre 8×8 is flat paper `#fcfaf0`)
 

@@ -25,6 +25,10 @@ def all_maps():
     import interiors
     out = [overworld.build()]
     out += interiors.build_all()
+    import gym1      # Stage 2 (CONTENT-S2A): Gradient Gym
+    import caltrain  # Stage 2 (CONTENT-S2A): Caltrain Line
+    out += gym1.build_all()
+    out += caltrain.build_all()
     return out
 
 

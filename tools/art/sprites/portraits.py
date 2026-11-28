@@ -112,108 +112,137 @@ PEOPLE = {
 
     # ---- ART-C3: gym leaders 3-8, the Frontier Four, the champion, Turing, gym archetypes.
     # Original characters that suggest the role (STORY_BIBLE §5-§6); never a likeness.
-    'bengio_front': dict(refs=['prof_front', 'trainer_m_front', 'trainer_f_front'], p=(
+    'bengio_front': dict(face=dict(skin=(33, 8, 38, 11), skin_from=(35, 8), eyes=(33, 37, 9),
+                                   mouth=[(35, 11), (36, 11)],
+                                   px=[(32, 9, (214, 170, 60, 255)), (35, 9, (214, 170, 60, 255)), (36, 9, (214, 170, 60, 255)), (39, 9, (214, 170, 60, 255)),
+                                       (33, 8, (150, 140, 150, 255)), (34, 8, (150, 140, 150, 255)),
+                                       (37, 8, (150, 140, 150, 255)), (38, 8, (150, 140, 150, 255))]),
+                         refs=['prof_front', 'trainer_m_front', 'trainer_f_front'], p=(
         "Gym Leader of the Embedding Gym in a university library town, a gentle, thoughtful scholar "
         "in his sixties (an original character, not a likeness of anyone): silver hair tied back in a "
         "short ponytail, round gold spectacles, a kind smile, a moss-green tweed jacket over a cream "
         "sweater, a long burgundy scarf, dark trousers, brown shoes, holding an open book in one hand "
         "while a small cluster of glowing star-dots floats above its pages.")),
-    'ioffe_front': dict(refs=['trainer_m_front', 'prof_front', 'rival_front'], p=(
+    'ioffe_front': dict(face=dict(skin=(30, 8, 37, 11), skin_from=(33, 10), eyes=(31, 35, 9),
+                                  mouth=[(33, 12), (34, 12)],
+                                  px=[(31, 8, INK), (32, 8, INK), (35, 8, INK), (36, 8, INK)]),
+                        refs=['trainer_m_front', 'prof_front', 'rival_front'], p=(
         "Gym Leader of the Norm Gym, a calm, precise engineer in his forties (an original character, "
         "not a likeness of anyone): short neat dark hair, a level, confident half-smile, a sky-blue "
         "polo shirt under an open grey utility vest with many pockets, a small pin shaped like a bell "
         "curve, khaki trousers, sturdy boots, holding up a big round brass dial knob in one hand, "
         "standing perfectly balanced.")),
-    'hinton_front': dict(refs=['prof_front', 'trainer_m_front', 'rival_front'], p=(
+    'hinton_front': dict(face=dict(skin=(30, 8, 35, 10), skin_from=(31, 8), eyes=(30, 34, 9),
+                                   mouth=[(32, 12), (33, 12)],
+                                   px=[(30, 8, (200, 196, 204, 255)), (31, 8, (200, 196, 204, 255)),
+                                       (34, 8, (200, 196, 204, 255)), (35, 8, (200, 196, 204, 255))]),
+                         refs=['prof_front', 'trainer_m_front', 'rival_front'], p=(
         "Gym Leader of the Backprop Dojo in a snowy city, a tall, wise and kindly dojo master in his "
         "seventies (an original character, not a likeness of anyone): white hair cut short, a neat "
         "short white beard, warm crinkled eyes, a deep navy martial-arts training robe with a red "
         "belt, a long knitted grey scarf for the snow, wooden sandals with socks, holding a rolled "
         "calligraphy scroll in one hand and raising two fingers of the other as if teaching.")),
-    'vandenoord_front': dict(refs=['trainer_m_front', 'rival_front', 'player_front'], p=(
+    'vandenoord_front': dict(face=dict(skin=(32, 8, 37, 10), skin_from=(34, 11), eyes=(32, 36, 9)),
+                        refs=['trainer_m_front', 'rival_front', 'player_front'], p=(
         "Gym Leader of the Wave Tower, an energetic sound-engineer type in his thirties (an original "
         "character, not a likeness of anyone): wavy shoulder-length blond hair, a big grin, large "
         "over-ear headphones round his neck, a teal hoodie with a white sound-wave stripe across the "
         "chest, dark jeans, orange high-top sneakers, holding up a silver tuning fork that gives off "
         "small ripple rings.")),
-    'vaswani_front': dict(refs=['trainer_m_front', 'prof_front', 'rival_front'], p=(
+    'vaswani_front': dict(face=dict(skin=(33, 7, 37, 9), skin_from=(34, 7), eyes=(33, 36, 8)),
+                        refs=['trainer_m_front', 'prof_front', 'rival_front'], p=(
         "Gym Leader of the Attention Gym in a rainy harbour city, a calm, focused man in his forties "
         "(an original character, not a likeness of anyone): short black hair, a trimmed dark beard, a "
         "thoughtful smile, a long dark green rain jacket open over a white shirt and a gold scarf, "
         "dark trousers, boots, holding up a large ornate glowing gold key in one hand.")),
-    'sennrich_front': dict(refs=['trainer_m_front', 'prof_front', 'rival_front'], p=(
+    'sennrich_front': dict(face=dict(skin=(31, 9, 36, 11), skin_from=(33, 11), eyes=(31, 35, 9), px=[(31, 8, (120, 62, 34, 255)), (32, 8, (120, 62, 34, 255)), (35, 8, (120, 62, 34, 255)), (36, 8, (120, 62, 34, 255))]),
+                        refs=['trainer_m_front', 'prof_front', 'rival_front'], p=(
         "Gym Leader of the Token Works, a cheerful letterpress print-shop master in his forties (an "
         "original character, not a likeness of anyone): light brown hair, a short beard, a broad "
         "smile, a red-and-white checked shirt with rolled sleeves under a brown leather work apron, "
         "ink on his fingers, grey trousers, work boots, holding up a big wooden type block.")),
-    'radford_front': dict(refs=['rival_front', 'trainer_m_front', 'player_front'], p=(
+    'radford_front': dict(face=dict(skin=(31, 10, 38, 13), skin_from=(34, 13), eyes=(32, 36, 11), mouth=[(34, 14), (35, 14)]),
+                        refs=['rival_front', 'trainer_m_front', 'player_front'], p=(
         "A member of the Frontier Four, the master of Scale, a quiet, intensely focused young "
         "researcher (an original character, not a likeness of anyone): tousled light-brown hair, a "
         "small confident smile, a charcoal hoodie under a long open slate-blue coat with silver trim, "
         "black trousers, white sneakers, holding a silver stopwatch up in one hand, a few small "
         "glowing chevrons rising beside him.")),
-    'howard_front': dict(refs=['prof_front', 'trainer_m_front', 'rival_front'], p=(
+    'howard_front': dict(face=dict(skin=(30, 9, 36, 11), skin_col=(255, 197, 149, 255), eyes=(30, 34, 10), px=[(29, 10, (150, 150, 166, 255)), (32, 10, (150, 150, 166, 255)), (33, 10, (150, 150, 166, 255)), (36, 10, (150, 150, 166, 255))]),
+                        refs=['prof_front', 'trainer_m_front', 'rival_front'], p=(
         "A member of the Frontier Four, the master of Fine-tuning, a friendly, energetic coach in his "
         "fifties (an original character, not a likeness of anyone): short sandy-grey hair, rectangular "
         "glasses, a big welcoming grin, an orange zip-up track jacket over a white T-shirt, navy track "
         "pants, sneakers, a whistle on a cord, holding a big silver wrench resting on his shoulder.")),
-    'li_front': dict(refs=['trainer_f_front', 'rival_front', 'prof_front'], p=(
+    'li_front': dict(face=dict(skin=(32, 10, 37, 12), skin_from=(34, 13), eyes=(32, 35, 10), mouth=[(34, 13), (35, 13)]),
+                        refs=['trainer_f_front', 'rival_front', 'prof_front'], p=(
         "A member of the Frontier Four, the master of Evaluation, a poised, warm and elegant woman in "
         "her forties (an original character, not a likeness of anyone): long black hair in a low side "
         "ponytail, a gentle confident smile, a long crimson coat over a black top, a gold ribbon "
         "rosette pinned on the coat, black trousers, low heels, holding a large brass magnifying "
         "glass up in one hand.")),
-    'russell_front': dict(refs=['prof_front', 'trainer_m_front', 'trainer_f_front'], p=(
+    'russell_front': dict(face=dict(skin=(30, 8, 37, 9), skin_from=(33, 7), eyes=(31, 35, 8), px=[(31, 7, (200, 196, 204, 255)), (32, 7, (200, 196, 204, 255)), (35, 7, (200, 196, 204, 255)), (36, 7, (200, 196, 204, 255))]),
+                        refs=['prof_front', 'trainer_m_front', 'trainer_f_front'], p=(
         "A member of the Frontier Four, the master of Alignment, a distinguished, kindly older "
         "gentleman (an original character, not a likeness of anyone): neat silver hair, a calm "
         "patient smile, a navy three-piece suit with a light blue tie, a conference lanyard round his "
         "neck, polished brown shoes, a very thick green textbook under one arm, his other hand raised "
         "palm-out as if to say 'wait a moment'.")),
-    'karpathy_front': dict(refs=['prof_front', 'trainer_m_front', 'rival_front'], p=(
+    'karpathy_front': dict(face=dict(skin=(31, 8, 37, 10), skin_from=(33, 11), eyes=(31, 35, 9), mouth=[(34, 12), (35, 12)], px=[(33, 9, (120, 104, 112, 255)), (34, 9, (120, 104, 112, 255)), (30, 9, (120, 104, 112, 255)), (37, 9, (120, 104, 112, 255))]),
+                        refs=['prof_front', 'trainer_m_front', 'rival_front'], p=(
         "The Champion: EXACTLY the same man as the first attached reference (the professor): the "
         "same swept-up brown hair, the same glasses, the same white lab coat, green T-shirt, belt, "
         "dark blue jeans and brown shoes, same face and build. Now in a battle-ready champion pose: "
         "standing tall, coat flaring open behind him, one arm thrust forward pointing at the "
         "opponent, a confident determined smile. Small gold champion pin on the lab coat lapel.")),
-    'turing_front': dict(refs=['prof_front', 'trainer_m_front', 'rival_front'], p=(
+    'turing_front': dict(face=dict(skin=(31, 8, 36, 10), skin_from=(33, 11), eyes=(31, 34, 9), mouth=[(33, 12), (34, 12)]),
+                        refs=['prof_front', 'trainer_m_front', 'rival_front'], p=(
         "A mysterious, gentle secret boss with an old-fashioned 1940s look (an original character, "
         "not a likeness of anyone): neat dark hair with a side parting, a faint knowing smile, a "
         "brown tweed jacket over a cream knitted sweater vest, a white shirt and a dark knitted tie, "
         "grey flannel trousers, brown brogues, holding a single white chess knight piece in one "
         "hand, a long curl of paper tape looping round him.")),
-    'ace_m_front': dict(refs=['trainer_m_front', 'rival_front', 'player_front'], p=(
+    'ace_m_front': dict(face=dict(skin=(30, 10, 35, 12), eyes=(30, 34, 11), mouth=[(32, 13), (33, 13)]),
+                        refs=['trainer_m_front', 'rival_front', 'player_front'], p=(
         "An Ace Trainer, a sharp, confident young man: swept-back dark teal hair, a determined grin, "
         "a fitted navy jacket with white and gold trim and a high collar, black fingerless gloves, "
         "white trousers, navy boots, one arm thrust forward pointing.")),
-    'ace_f_front': dict(refs=['trainer_f_front', 'rival_front', 'trainer_m_front'], p=(
+    'ace_f_front': dict(face=dict(skin=(28, 11, 35, 12), eyes=(29, 33, 11), recolor=[((16, 11, 25, 19), lambda r, g, b: r > 170 and g < 120, (140, 108, 220, 255)), ((16, 11, 25, 19), lambda r, g, b: r > 225 and g > 225 and b > 225, (226, 214, 250, 255))]),
+                        refs=['trainer_f_front', 'rival_front', 'trainer_m_front'], p=(
         "An Ace Trainer, a sharp, confident young woman: long blonde hair with a navy hairband, a "
         "bright smile, a fitted white jacket with navy and gold trim, black fingerless gloves, a navy "
         "skirt over dark leggings, white boots, one hand on her hip, the other holding a capsule "
         "ball.")),
-    'scholar_front': dict(refs=['trainer_m_front', 'prof_front', 'trainer_f_front'], p=(
+    'scholar_front': dict(face=dict(skin=(30, 9, 36, 11), eyes=(30, 34, 10), px=[(29, 10, (150, 150, 166, 255)), (32, 10, (150, 150, 166, 255)), (33, 10, (150, 150, 166, 255)), (36, 10, (150, 150, 166, 255))]),
+                        refs=['trainer_m_front', 'prof_front', 'trainer_f_front'], p=(
         "A Scholar trainer, a bookish young man: neat brown hair, big round glasses, an earnest smile, "
         "a mustard sweater vest over a white shirt with a small dark bow tie, brown trousers, loafers, "
         "a tall stack of books held against his chest.")),
-    'engineer_front': dict(refs=['trainer_m_front', 'rival_front', 'prof_front'], p=(
+    'engineer_front': dict(face=dict(skin=(31, 10, 35, 12), eyes=(31, 34, 11)),
+                        refs=['trainer_m_front', 'rival_front', 'prof_front'], p=(
         "An Engineer trainer, a cheerful technician woman: short dark curly hair under a yellow hard "
         "hat, a friendly grin, an orange hi-vis vest over a navy work shirt, a tool belt with a "
         "wrench, grey cargo trousers, work boots, a coil of cable over one shoulder.")),
-    'kid_scientist_front': dict(refs=['trainer_f_front', 'player_front', 'trainer_m_front'], p=(
+    'kid_scientist_front': dict(face=dict(skin=(29, 24, 35, 26), eyes=(30, 34, 25), mouth=[(32, 28), (33, 28)]),
+                        box=(62, 50), refs=['trainer_f_front', 'player_front', 'trainer_m_front'], p=(
         "A Kid Scientist trainer, an excited child of about ten: messy red hair, big goggles pushed up "
         "on the forehead, a huge happy grin, an oversized white lab coat with rolled sleeves over a "
         "green T-shirt, shorts, red sneakers, holding up a bubbling test tube. Shorter than the "
         "adult references.")),
-    'ninja_student_front': dict(refs=['trainer_m_front', 'rival_front', 'player_front'], p=(
+    'ninja_student_front': dict(face=dict(skin=(28, 21, 34, 22), eyes=(28, 32, 21), mouth=[(30, 24), (31, 24)]),
+                        box=(62, 56), refs=['trainer_m_front', 'rival_front', 'player_front'], p=(
         "A Dojo Student trainer, a playful teenage ninja trainee: spiky black hair with a long red "
         "headband whose tails flutter, a cheeky grin, a dark blue training gi with a white belt, "
         "wrapped forearms, dark trousers tucked into tabi boots, crouched in a ready stance with "
         "one hand forward.")),
-    'hiker_front': dict(refs=['trainer_m_front', 'prof_front', 'rival_front'], p=(
+    'hiker_front': dict(face=dict(skin=(28, 8, 34, 10), eyes=(29, 33, 9)),
+                        refs=['trainer_m_front', 'prof_front', 'rival_front'], p=(
         "A Hiker trainer, a big, jolly, sturdy man: a bushy brown beard, a red knitted beanie, a "
         "warm laugh, a green-and-black flannel shirt under an open puffy orange vest, brown "
         "trousers, chunky hiking boots, a huge backpack with a rolled sleeping mat, one fist raised "
         "cheerfully.")),
-    'commuter_f_front': dict(refs=['trainer_f_front', 'rival_front', 'trainer_m_front'], p=(
+    'commuter_f_front': dict(face=dict(skin=(30, 11, 35, 13), eyes=(30, 34, 12)),
+                        refs=['trainer_f_front', 'rival_front', 'trainer_m_front'], p=(
         "A Commuter trainer, a busy but friendly office worker woman: short black bob haircut, a "
         "polite smile, a belted tan trench coat over a lilac blouse, dark trousers, flat shoes, a "
         "tote bag on one shoulder, holding a closed blue umbrella and a paper coffee cup.")),
@@ -239,7 +268,15 @@ def paint_face(im, face):
     px = im.load()
     if 'skin' in face:
         x0, y0, x1, y1 = face['skin']
-        sk = face.get('skin_col') or px[face['skin_from']]
+        if face.get('skin_col'):
+            sk = face['skin_col']
+        elif face.get('skin_from'):
+            sk = px[face['skin_from']]
+        else:   # ART-C3: the commonest skin-like colour in the box
+            from collections import Counter
+            cand = Counter(px[x, y] for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)
+                           if px[x, y][3] and px[x, y][0] > 200 and 130 < px[x, y][1] < 225 and px[x, y][2] < 200)
+            sk = cand.most_common(1)[0][0] if cand else (255, 197, 149, 255)
         for y in range(y0, y1 + 1):
             for x in range(x0, x1 + 1):
                 if px[x, y][3]:
@@ -255,6 +292,11 @@ def paint_face(im, face):
         px[x, y] = INK
     for x, y, c in face.get('px', []):
         px[x, y] = c
+    for (x0, y0, x1, y1), pred, col in face.get('recolor', []):   # e.g. a held orb in game colours
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                if px[x, y][3] and pred(*px[x, y][:3]):
+                    px[x, y] = col
     for cx, cy, col in face.get('balls', []):      # small juggling balls (islands the reducer drops)
         hi = tuple(min(255, v + 80) for v in col[:3]) + (255,)
         lo = tuple(int(v * 0.65) for v in col[:3]) + (255,)
@@ -283,7 +325,8 @@ def make(key):
     s = PEOPLE[key]
     w, h = s.get('size', (64, 64))
     src = M2.load(p)
-    arr = M2.reduce_mode(src, w - 2, h - 2, colors=16, line_w=1.0, contrast=2.5, min_island=3)
+    bw, bh = s.get('box', (w - 2, h - 2))   # ART-C3: kids/teens are drawn shorter
+    arr = M2.reduce_mode(src, bw, bh, colors=16, line_w=1.0, contrast=2.5, min_island=3)
     spr = battle.solid_outline(Image.fromarray(arr))
     im = M.place(np.array(spr), w, h, margin_bottom=s.get('mb', 0))
     if s.get('face'):

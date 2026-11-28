@@ -123,7 +123,7 @@ def('egg.busker', async (s) => {
 })
 
 def('egg.caltrain', (s) => rotate(s, 'ct', [
-  ['CALTRAIN: 4th & King, a short walk south.', 'Next train: delayed.\nNext next train: also delayed.'],
+  ['CALTRAIN: 4th & King, through the gate east.', 'Next train: delayed.\nNext next train: also delayed.'],
   ['Someone has written on the timetable:\n“bring a book. bring two books.”'],
 ]))
 
