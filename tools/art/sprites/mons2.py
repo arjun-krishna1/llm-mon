@@ -340,10 +340,12 @@ PROMPTS = {
         "strings of glowing glyph dots. Large proud head with big eyes in front, looking left. "
         + S64 + " Palette: violet, amber, gold trim.")),
     'pixelcnn': dict(name='PixelCNN', line='Generative 2', p=(
-        "A small round painter-bird with a long paintbrush-shaped tail tipped with coral paint, "
-        "perched on the top edge of a square glowing canvas made of a big chunky grid of cells: the "
-        "cells are filled with colour from the top-left corner row by row down to where the bird "
-        "sits, the rest of the grid is still empty and pale. " + S64 + " Palette: navy, coral, cream.")),
+        "The creature IS a bird and there is no other animal: a plump round navy-blue painter BIRD, "
+        "large in the frame, with a big friendly face and big eyes, a little beret-like crest, and a "
+        "long tail shaped like a paintbrush whose tip is dipped in coral paint. It perches on the top "
+        "edge of a small square glowing canvas below it, made of a big chunky 4x4 grid of cells: the "
+        "top rows of cells are filled with coral and cream colour from the top-left corner, the "
+        "bottom rows still empty and pale. " + S64 + " Palette: navy, coral, cream.")),
     'vq_vae': dict(name='VQ-VAE', line='Generative 2', p=(
         "A cute plum-coloured hermit octopus seated in a shell that is a neat chunky cube made of a "
         "4x4 grid of glowing square tiles (a codebook); two of its teal-tipped tentacles hold single "
@@ -739,6 +741,35 @@ def _ascendant_face(im):
         px[x, y] = (247, 186, 186, 255)
 
 
+def eyes(pos, iris, skin=None, skin_box=None, mouth=(), ink=(52, 30, 40, 255), glint=(255, 255, 255, 255),
+         px=()):
+    """ART-C3 touch: hand-place big readable eyes where the reduction lost them. pos = top-left
+    of each 2x3 eye (dark lid row, glint + iris, iris); skin_box repainted with `skin` first."""
+    iris = tuple(iris) + (255,) * (4 - len(iris))
+    deep = tuple(int(v * 0.6) for v in iris[:3]) + (255,)
+
+    def f(im):
+        p = im.load()
+        if skin_box:
+            x0, y0, x1, y1 = skin_box
+            for y in range(y0, y1 + 1):
+                for x in range(x0, x1 + 1):
+                    if p[x, y][3]:
+                        p[x, y] = tuple(skin) + (255,)
+        for x, y in pos:
+            p[x, y] = ink
+            p[x + 1, y] = ink
+            p[x, y + 1] = glint
+            p[x + 1, y + 1] = iris
+            p[x, y + 2] = iris
+            p[x + 1, y + 2] = deep
+        for x, y in mouth:
+            p[x, y] = ink
+        for x, y, c in px:
+            p[x, y] = tuple(c) + (255,) * (4 - len(c))
+    return f
+
+
 # Proxy's white fur: 1px fur strokes and teal/red specks survived the reduction on
 # the backs (art audit). Reduce without the dark-line vote, then clear strokes.
 _FUR = [lambda im: calm(unstroke(im, need=4), 4, 2)]
@@ -748,12 +779,17 @@ _CALM = [lambda im: calm(im, 4, 3)]
 TUNE = {
     'proxy_mascot': {'back_line_w': 0.0, 'back_post': _FUR},
     'glove': {'back_post': _CALM},
-    'grok_heavy': {'front_post': [lambda im: calm(im, 5, 2)], 'back_post': [lambda im: calm(im, 5, 2)],
+    'grok_heavy': {'final': [eyes([(30, 16)], (40, 200, 240), ink=(30, 24, 60, 255),
+                                  px=[(29, 17, (30, 24, 60)), (29, 18, (30, 24, 60)), (32, 17, (30, 24, 60)),
+                                      (32, 18, (30, 24, 60)), (30, 19, (236, 120, 230)), (31, 19, (236, 120, 230))])],
+                   'front_post': [lambda im: calm(im, 5, 2)], 'back_post': [lambda im: calm(im, 5, 2)],
                    'accents': [(lambda r, g, b: (b > 200) & (r < 120) & (g > 120), (0.4, 0.12, 0.56, 0.26), 0.2,
                                 [(-1, 0), (0, -1), (1, 0)])]},
     'gemini_pro': {'back_box': (76, 84), 'back_vis': 1.0, 'back_dy': -4},
     'rmsprop': {'back_box': (76, 84), 'back_vis': 0.95},
-    'resnet': {'accents': [(lambda r, g, b: (r < 70) & (g < 60) & (b < 70), (0.1, 0.03, 0.55, 0.16), 0.2)]},
+    'resnet': {'accents': [(lambda r, g, b: (r < 70) & (g < 60) & (b < 70), (0.1, 0.03, 0.55, 0.16), 0.2)],
+               'final': [eyes([(23, 13), (28, 13)], (176, 92, 24), skin=(255, 230, 170), skin_box=(22, 13, 30, 17),
+                              mouth=[(25, 17), (26, 17)])]},
     'softmax': {'back_post': _CALM},
     'residual': {'back_box': (84, 84), 'back_vis': 0.9, 'back_post': [keep_main]},
     'claude_sonnet': {'drop_small': 0.04, 'accents': [
@@ -761,7 +797,8 @@ TUNE = {
     'grok': {'keep_contrast': 90},
     'momentum': {'crop': (0.0, 0.0, 0.66, 1.0), 'back_box': (80, 84), 'back_crop': (0.3, 0.0, 1.0, 1.0)},
     'sgd': {'back_box': (84, 84)},
-    'gelu': {'back_box': (84, 84), 'back_vis': 0.86, 'accents': [
+    'gelu': {'final': [eyes([(14, 11), (19, 11)], (220, 40, 150), mouth=[(13, 16), (14, 16), (15, 16)])],
+             'back_box': (84, 84), 'back_vis': 0.86, 'accents': [
         (lambda r, g, b: (r > 190) & (g < 120) & (b > 110), (0.1, 0.16, 0.32, 0.24), 0.15, [(0, -1), (-1, 0)])]},
     'sigmoid': {'back_box': (76, 84), 'back_vis': 1.0, 'back_dx': 6, 'box': (64, 60)},
     'relu': {'back_box': (76, 84), 'back_vis': 1.0, 'back_dx': -6, 'box': (64, 60)},
@@ -837,6 +874,10 @@ def make_front(sid, src):
         fn(im)
     for fn in t.get('front_post', []):   # im -> im filters (calm.py)
         im = fn(im)
+    if t.get('final'):                   # ART-C3: hand-placed faces, after every filter
+        im = im.copy()
+        for fn in t['final']:
+            fn(im)
     return im
 
 
@@ -920,22 +961,34 @@ LINES = [
     ('Proxy', ['proxy_mascot', 'proxy_student', 'proxy_needle', 'proxy_ascendant']),
     ('Claude', ['claude_fable', 'claude_haiku', 'claude_sonnet', 'claude_opus']),
     ('GPT', ['gpt_5_4_mini', 'gpt_5_5', 'gpt_5_5_thinking', 'gpt_5_5_xhigh']),
+    ('GPT historic', ['gpt_1', 'gpt_2']),
     ('GLM', ['glm', 'glm_plus', 'glm_max']),
     ('Mistral', ['mistral_small', 'mistral_medium', 'mistral_large']),
     ('Gemini', ['gemini_flash', 'gemini_pro']),
     ('Cohere', ['command_r', 'command_a']),
-    ('Llama', ['llama_scout', 'llama_maverick']),
+    ('Llama', ['llama_scout', 'llama_maverick', 'llama_behemoth']),
+    ('Qwen', ['qwen', 'qwen_max']),
     ('Phi', ['phi_mini', 'phi']),
     ('Optimizer', ['sgd', 'momentum', 'adam', 'adamw']),
     ('Activation', ['sigmoid', 'tanh', 'relu', 'gelu']),
-    ('Perceptron', ['perceptron', 'mlp', 'resnet']),
+    ('Perceptron', ['perceptron', 'mlp', 'resnet', 'perceptron_mk1']),
     ('Embedding', ['n_gram', 'word2vec', 'embedding']),
     ('Norm', ['batchnorm', 'layernorm']),
-    ('Sequence', ['rnn', 'lstm', 'gru']),
+    ('Sequence', ['rnn', 'lstm', 'transformer_base', 'gru']),
+    ('Fine-tune', ['awd_lstm', 'ulmfit']),
+    ('Tokenizer', ['byte', 'bpe', 'wordpiece', 'sentencepiece']),
+    ('nanoGPT', ['mingpt', 'nanogpt', 'nanochat']),
     ('Vision', ['cnn', 'vgg', 'capsule']),
+    ('Legendary', ['lenet', 'alexnet', 'transformer']),
+    ('Legendary 2', ['alphago', 'agi']),
     ('Singles', ['dropout', 'residual', 'softmax', 'rmsprop']),
     ('Singles 2', ['entropy', 'glove', 'markov_chain', 'inception']),
-    ('Singles 3', ['eliza', 'boltzmann_machine', 'wavenet']),
+    ('Singles 3', ['eliza', 'boltzmann_machine', 'wavenet', 'temperature']),
+    ('Singles 4', ['pixelcnn', 'vq_vae', 'dcgan', 'clip']),
+    ('Singles 5', ['bert', 't5', 'attention_head', 'positional_encoding']),
+    ('Singles 6', ['whisper', 'lora', 'quantizer', 'distiller']),
+    ('Singles 7', ['rlhf', 'guardrail', 'classifier', 'constitution_ai']),
+    ('Singles 8', ['micrograd', 'makemore', 'char_rnn']),
 ]
 
 
@@ -954,12 +1007,15 @@ def lines():
     return out
 
 
-def gallery():
+def gallery(only=None):
     """Front + back (+ icon) of every set-2 creature on the battle meadow,
-    one row per evolution line, names underneath; returned scaled 3x."""
+    one row per evolution line, names underneath; returned scaled 3x.
+    only: restrict to lines containing one of these ids (the ART-C3 sheet)."""
     from common import new, scale
     from font import text5
     rows = lines()
+    if only:
+        rows = [(n, ids) for n, ids in rows if any(i in only for i in ids)]
     if not rows:
         return None
     cw, ch = 134, 78
@@ -983,6 +1039,9 @@ def gallery():
     return scale(im, 3)
 
 
+C3 = set(list(PROMPTS)[list(PROMPTS).index('qwen'):])   # drawn by ART-C3
+
+
 def battle_mock(enemy, player):
     import preview as PV
     from common import scale
@@ -998,6 +1057,9 @@ def previews():
     g = gallery()
     if g is not None:
         out['gallery'] = save(g, PREVIEW, 'creatures_gallery_3x.png')
+    g3 = gallery(C3)
+    if g3 is not None:
+        out['gallery_c3'] = save(g3, PREVIEW, 'creatures_c3_gallery_3x.png')
     for lname, ids in lines():
         if lname.startswith('Singles'):
             continue

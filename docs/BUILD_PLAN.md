@@ -49,7 +49,7 @@ Status: ☐ not started · ◐ in progress · ☑ done and deployed
 Reworked music, human-proportioned people, lab types, easter eggs and
 cameos, title copyright. Deploy as is.
 
-### Stage 1 — Foundations ◐
+### Stage 1 — Foundations ☑
 Everything later stages need, built once and built properly.
 
 - **ENGINE-F:** Notebook (lesson pages for both curricula, in the start
@@ -72,7 +72,7 @@ Everything later stages need, built once and built properly.
 - **CONTENT-0:** slice touch-up once the above lands: Yilong replaces Dana,
   Gradient Gym rename, Safety Notebook page 1, likeable Benchmark recruiter.
 
-### Stage 2 — Act 1a: Gradient Gym, Caltrain Line, Menlo Park ☐
+### Stage 2 — Act 1a: Gradient Gym, Caltrain Line, Menlo Park ◐
 Gym 1 (Rumelhart) complete with puzzle, leader mechanic, badge, Backprop.
 Caltrain Line route with platforms and first Team Overfit agents. Menlo
 Park: town, Benchmark Corp campus tour with Proxy as mascot, Gym 2
@@ -116,3 +116,4 @@ balance, pacing and bug pass. Accuracy review of all teaching text.
 ## Log
 
 - 2026-11-28: plan written; stage 0 deployed; stage 1 started.
+- 2026-11-28: stage 1 done and deployed (engine kit 64/64, battle kit 22/22, 235 tests, full autopilot passes; one wild-battle loss with GPT 5.5 on Route 101 noted for balance). Portraits restored to the original style and pinned; art audit done. Stage 2 started.
