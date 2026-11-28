@@ -237,6 +237,9 @@ def build():
     # ===== Stage 2: Caltrain Line, Menlo Park, Gradient Gym. APPENDED ONLY.
     import build_stage2
     build_stage2.build(sh)
+    # ===== Stage 3: Palo Alto, Mountain View, bay crossing, SFO. APPENDED ONLY.
+    import build_stage3
+    build_stage3.build(sh)
     return sh
 
 

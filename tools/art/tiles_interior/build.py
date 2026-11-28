@@ -117,6 +117,9 @@ def build():
         if img is not None:
             sh.stamp(stamp, img, layout, **k)
     stage2.build(sh, st, g)
+    # ===== Stage 3 (library, Embedding Hall, Stream Tower, SFO). APPENDED ONLY.
+    import stage3
+    stage3.build(sh, st, g)
     os.makedirs(OUT, exist_ok=True)
     im = sh.write(os.path.join(OUT, 'interior.png'),
                   os.path.join(OUT, 'interior.tsj'),

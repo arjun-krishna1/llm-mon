@@ -114,10 +114,11 @@ def('route.hiker', async (s) => {
 // ============================================================================ SoMa Node
 text('soma.town_sign', 'SOMA NODE\nThe city that never stops shipping.')
 text('soma.road_closed', 'ROAD CLOSED\nSurvey team at work. Thanks for waiting!')
-text('soma.gym_door',
-  'GRADIENT GYM\nLeader: Rumelhart',
-  'CLOSED FOR RENOVATION\nInstalling a new floor.',
-  'A note taped to the door:\n“Pardon the wires. Floor coming soon!”')
+def('soma.gym_door', (s) => say(s,
+  'SOMA NODE GRADIENT GYM\nLeader: Rumelhart',
+  s.hasBadge('gradient')
+    ? 'A new line under the name:\n“Latest badge holder: {player}.”'
+    : '“Every answer is downhill from here.”\nThe new floor is open!'))
 def('soma.apartment', (s) => eggLine(s, 'apt', [
   ['NODE HEIGHTS APARTMENTS\nResidents only. Badge in, please.',
     'A sticky note under the buzzer:\n\u201cAt a hackathon. Back in 48 hours. Or 72.\u201d'],
@@ -131,7 +132,7 @@ def('soma.cafe', (s) => eggLine(s, 'cafe', [
 def('soma.kiosk', async (s) => {
   s.sfx('pc_on')
   await eggLine(s, 'kiosk', [
-    ['NODE PLAZA API STATUS\nModel Center: OK. Token Mart: OK.', 'Gradient Gym: MAINTENANCE\n(new floor being installed)', 'Coffee: PARTIAL OUTAGE.'],
+    ['NODE PLAZA API STATUS\nModel Center: OK. Token Mart: OK.', 'Gradient Gym: OPEN\n(new floor, mind the wires)', 'Coffee: PARTIAL OUTAGE.'],
     ['NODE PLAZA API STATUS\nFog: OPERATIONAL (as always).', 'Parking: 503 SERVICE UNAVAILABLE.\nCaltrain: RETRYING...'],
   ])
   s.sfx('pc_off')
@@ -168,9 +169,8 @@ text('soma.fountain', 'The Node Plaza fountain. A plaque reads:\n“All requests
 def('soma.end_sign', async (s) => {
   s.setFlag('heard_road_closed')
   await say(s,
-    'THANK YOU FOR PLAYING!',
-    'You’ve reached the end of the LLMMON Mythos vertical slice.',
-    `${starterName(s)} and your PromptDex will be waiting for you in the next build.\fSee you on the road!`)
+    'ROAD NORTH: CLOSED\nSurvey in progress. Thanks for waiting!',
+    'Heading south? Caltrain runs from SoMa Node Station,\fthrough the gate east of the square.')
   s.setFlag(F.sawEnd)
 })
 
@@ -195,17 +195,26 @@ def('soma.end', async (s) => {
   await s.endCard()
 })
 
-def('soma.girl', (s) => say(s,
-  'They\u2019re putting a new floor in the Gradient Gym.\fIt\u2019s all wires and glowing numbers.',
-  'My brother says you solve it by walking backwards.\fI think he\u2019s making that up.'))
+def('soma.girl', (s) => (s.hasBadge('gradient')
+  ? say(s, 'You beat Rumelhart?! So my brother was right.\fYou really do solve it by walking backwards!',
+    'I\u2019m never telling him. He\u2019d be unbearable.')
+  : say(s,
+    'The Gradient Gym has a new floor.\fIt\u2019s all wires and glowing numbers.',
+    'My brother says you solve it by walking backwards.\fI think he\u2019s making that up.')))
 
-def('soma.techie', (s) => say(s,
-  'I came to SoMa Node to found a startup.',
-  'Then my LLMMON wrote the business plan, the code AND the pitch deck.\fNow I mostly hold the coffee.'))
+def('soma.techie', (s) => (s.hasBadge('gradient')
+  ? say(s, 'You got a badge from Rumelhart? Respect.',
+    'I tried his floor. I nudged everything up, because up is good.\fOUT went to 400. I left through the exit mat.')
+  : say(s,
+    'I came to SoMa Node to found a startup.',
+    'Then my LLMMON wrote the business plan, the code AND the pitch deck.\fNow I mostly hold the coffee.')))
 
-def('soma.woman', (s) => say(s,
-  'The Model Center heals your LLMMON for free,\fand the Token Mart sells Prompt Orbs.',
-  'Between the two of them, you’ve got the whole stack!'))
+def('soma.woman', (s) => (s.hasBadge('gradient')
+  ? say(s, 'Is that the Gradient Badge? Congratulations!',
+    'The Caltrain platform\u2019s through the gate east of the square.\fStock up on Patches first. It\u2019s a long line.')
+  : say(s,
+    'The Model Center heals your LLMMON for free,\fand the Token Mart sells Prompt Orbs.',
+    'Between the two of them, you’ve got the whole stack!')))
 
 def('soma.elder', (s) => eggLine(s, 'selder', [
   ['SoMa Node used to be warehouses as far as the eye could see.',

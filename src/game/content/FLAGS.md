@@ -59,3 +59,29 @@ warp('overworld','route_mouth')`.
 | `egg_pigeon` | You've heard the founder's pigeon pitch once. |
 | `egg_tensor` | Toggles the Hayes Valley woman between her usual line and her dog Tensor. |
 | `cameo_dario`, `cameo_sam`, `cameo_jensen` | Met the SoMa Node cameo (Dario gives a Debugger, Jensen a Prompt Orb, Sam a tip). |
+
+## Stage 2a: Gradient Gym + Caltrain Line (`gym1.ts`, `caltrain.ts`; maps `tools/maps/gym1.py`, `caltrain.py`)
+
+| flag | set by | meaning / used by |
+| --- | --- | --- |
+| `gym1_guide_item` | `gym1.guide` | The gym guide's one free Big Patch has been handed out. |
+| `gym1_r1_solved`, `gym1_r2_solved`, `gym1_r3_solved` | engine (graph `solveFlag`) | A room's graph has read 0 at least once. |
+| `gym1_r1_open`, `gym1_r2_open`, `gym1_r3_open` | engine (door `latch` flag) | The room's exit gate is latched open (survives the room's reset pad and reloads). |
+| `trainer_gym1_a/b/c_defeated` | engine | Linnea (room 1), Paul (room 2), Ronald (room 3) beaten; their scripts then give the room hint. |
+| `gym1_lost_once` | `gym1.rumelhart` | You lost to Rumelhart once (his kind line, then a normal white-out; the request uses `safety` so the line comes first). Changes his opening line. |
+| `badge_gradient`, `nb_build_gradients` | `gym1.rumelhart` (giveBadge / unlockPage) | Gradient Badge (BACKPROP) and BUILD page 1. Changes SoMa lines (gym sign, girl, woman, techie), opens the station gate, Yilong's badge line. |
+| `gym1_yard` | `gym1.rumelhart` (set after the badge, cleared after the lesson) | The BACKPROP lesson in `gym1_yard` is pending: Rumelhart stands in the garden (hidden in the hall meanwhile). |
+| `gym1_backprop_done` | `gym1.hopped` (trigger on the terrace above the garden ledge) | You hopped UP the ledge; Rumelhart clipped a Checkpoint on a LLMMON you chose (or put it in the bag). |
+| `gym1_rum_line` | `gym1.rumelhart` | Rotates his post-badge lines. |
+| `yilong_badge_line` | `soma.yilong` | Yilong's one-time "beat the gym an hour ago, obviously" line. |
+| `item_soma_ledge_orb`, `item_route_ledge_patch`, `item_route_ledge_firewall` | engine (items) | BACKPROP pockets: SoMa station lane (38,28), Route 101 west (14,40) and east (32,40). |
+| `cal_crossing_seen` | `cal.crossing` (trigger row 37) | The level-crossing cutscene (bells, booms, the 9:41 express) has played. |
+| `trainer_caltrain_1..8_defeated` | engine | Route trainers; their scripts teach one battle basic each. |
+| `item_cal_terrace_orb`, `item_cal_hidden_patch`, `item_cal_prompt_orbs`, `item_cal_hidden_debugger`, `item_cal_patch` | engine (items) | Caltrain Line items (terrace Great Orbs behind a ledge, two hidden). |
+| `cal_rested` | `cal.bench` | Rested on the Bayshore Halt bench (free heal, any number of times). |
+| `trainer_overfit_grunt_1_defeated`, `trainer_overfit_grunt_2_defeated` | engine | The first two Team Overfit agents (Kai, Bree). |
+| `cal_overfit_done`, `nb_safety_speeding_up` | `cal.overfit` | Both agents beaten; they ran south; SAFETY page 3 "Speeding itself up". |
+| `cal_end_card` | `cal.south_gate` (trigger at the Menlo Park gate, row 105) | The Stage 2a end card rolled ("The line to Menlo Park opens in the next build"); the gatekeepers step aside. CONTENT-S2B: set `END_CARD_AT_GATE = False` in `tools/maps/caltrain.py` once Menlo Park owns the end card. |
+| `egg_cal_<key>` | caltrain.ts `rotate()` | Line rotation counters (guard, train, ticket, platform, signal, elder, vc, barista, kid). |
+
+The old SoMa end-card trigger (row 12, `soma.end`) is gone; `heard_road_closed` / `saw_end_sign` are still set by the north guard and sign, and `saw_end_card` is no longer set by new games.

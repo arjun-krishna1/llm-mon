@@ -26,6 +26,9 @@ OFF = 16                     # caltrain row r == overworld row r + OFF
 PATH_X = (15, 16)            # the walking path's two columns
 MENLO = os.path.exists(os.path.join(MAP_DIR, 'menlo_park.tmj'))
 GATE_Y = 106                 # the Menlo Park gate row (fence with an opening at PATH_X)
+# The end card rolls at the gate (and two gatekeepers close it) until Menlo Park is playable.
+# CONTENT-S2B: set this to False when Menlo Park takes over the end card.
+END_CARD_AT_GATE = True
 
 LEGEND = {
     'T': 'forest', '.': 'grass', ',': 'calm', '=': ('area', 'path'), '_': ('area', 'pavement'),
@@ -62,7 +65,7 @@ def track_cells():
     t |= {(x, 40) for x in range(10, 31)} | {(9, 40)}
     t |= {(9, y) for y in range(41, 62)} | {(9, 62)}
     t |= {(x, 62) for x in range(10, 31)} | {(31, 62)}
-    t |= {(31, y) for y in range(63, (H if MENLO else GATE_Y + 1))}
+    t |= {(31, y) for y in range(63, GATE_Y + 1)}
     return t
 
 
@@ -142,6 +145,7 @@ def layout():
     G.fill(13, 63, 22, 63, 'P')
     G.fill(13, 64, 22, 64, 'F')
     if MENLO:
+        G.fill(14, GATE_Y + 1, 17, H - 1, ',')      # forest gap x 14..17 (whole trees either side)
         G.fill(PATH_X[0], GATE_Y, PATH_X[1], H - 1, '=')
     # ---------------------------------------------------------------- rails last (over everything)
     for (x, y) in track_cells():
@@ -327,11 +331,11 @@ def objects(m):
     m.trigger(PATH_X[0], 98, 2, 1, 'cal.overfit', unlessFlag='cal_overfit_done')
     # ---------------------------------------------------------------- Menlo Park gate
     m.sign(13, 104, script='cal.menlo_sign', anySide=True)
-    if not MENLO:
+    if END_CARD_AT_GATE:
         # end of the content that exists: the end card (CONTENT-S2B moves it into Menlo Park)
         m.trigger(PATH_X[0], 105, 2, 1, 'cal.south_gate')
-        m.npc('cal_gatekeeper', PATH_X[0], GATE_Y, 'guard', script='cal.gatekeeper', facing='up')
-        m.npc('cal_gatekeeper2', PATH_X[1], GATE_Y, 'commuter', script='cal.gatekeeper', facing='up')
+        m.npc('cal_gatekeeper', PATH_X[0], GATE_Y, 'guard', script='cal.gatekeeper', facing='up', hideIfFlag='cal_end_card')
+        m.npc('cal_gatekeeper2', PATH_X[1], GATE_Y, 'commuter', script='cal.gatekeeper', facing='up', hideIfFlag='cal_end_card')
 
 
 def build_all():

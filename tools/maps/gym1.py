@@ -149,7 +149,7 @@ def room2():
     m.obj('reset', 12, 9, id='r2_reset')
     m.stamp('gym_statue', 1, 8)
     mat(m, 7, 'gym1_r1', 'from_next')
-    m.npc('gym1_paul', 13, 8, 'ace_m', script='gym1.paul', facing='left', sight=5, trainer='gym1_b')
+    m.npc('gym1_paul', 13, 8, 'ace_m', script='gym1.paul', facing='left', sight=6, trainer='gym1_b')
     signs(m, [(2, 1), (3, 1), (4, 1)], 'gym1.board2')
     signs(m, [(1, 9)], 'gym1.statue_room')
     return m

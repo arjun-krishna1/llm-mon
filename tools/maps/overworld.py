@@ -213,6 +213,9 @@ def objects(m):
     # ---------------------------------------------------------------- zones
     m.zone(0, 0, W, 37, 'SOMA NODE', music='soma_node')
     m.zone(0, 37, W, 49, 'ROUTE 101', music='route_101', encounters='route_101')
+    # Stage 2a: the north end of Route 101 uses BATTLE-CORE's route_101_north table (Lv6-9 Perceptron/SGD/Sigmoid),
+    # so the grass near SoMa Node levels a team toward the Gradient Gym (smallest zone wins; same name: no banner)
+    m.zone(0, 37, W, 11, 'ROUTE 101', music='route_101', encounters='route_101_north')
     m.zone(0, 86, W, H - 86, 'HAYES VALLEY', music='hayes_valley')
 
     # ---------------------------------------------------------------- Hayes Valley

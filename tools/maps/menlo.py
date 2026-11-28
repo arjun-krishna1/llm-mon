@@ -119,7 +119,7 @@ def town_rows():
     fill(0, 0, W - 1, 5, 'T')
     fill(0, 39, W - 1, H - 1, 'T')
     fill(14, 0, 17, 5, ',')                         # north gap (the road plus grass margins)
-    fill(23, 39, 26, H - 1, ',')                    # south gap
+    fill(22, 39, 27, H - 1, ',')                    # south gap
     # NW lawn (Sand Hill side): mown stripes, done after paint
     fill(6, 6, 23, 12, 'L')
     # the north road: Caltrain Line -> Sand Hill Road
@@ -150,8 +150,8 @@ def town_rows():
                        (6, 23, 'y'), (22, 25, 'r'), (21, 27, 'p'), (22, 28, 'w'), (42, 23, 'q'), (13, 38, 'u')):
         g[y][x] = ch
     # the closed south gate: chain-link across the avenue
-    for x in (22, 23, 24, 25, 26, 27):
-        g[37][x] = 'c'
+    for x in range(22, 28):
+        g[38][x] = 'c'
     return [''.join(r) for r in g]
 
 
@@ -212,7 +212,7 @@ def town():
     # park
     S('oak_tree', 15, 32)
     S('oak_tree', 6, 34)
-    S('bench', 18, 36)
+    S('bench', 19, 31)
     S('kiosk', 21, 33)                 # the name-generator stall
     m.tile('detail', 10, 34, 'lilypad')
     m.tile('detail', 13, 35, 'reeds')
@@ -270,12 +270,12 @@ def town_objects(m, connected):
         m.sign(16, 1, script='menlo.north_closed')
     # ---------------------------------------------------------------- items
     m.item(8, 10, 'great_orb', 'item_menlo_lawn_orb', hidden=True)          # in the old oak's shade
-    m.item(43, 26, 'big_patch', 'item_menlo_hedge_patch', hidden=True)       # behind ranch house B
+    m.item(43, 28, 'big_patch', 'item_menlo_hedge_patch', hidden=True)       # behind ranch house B
     m.item(42, 37, 'great_orb', 'item_menlo_outskirts_orb')
-    m.item(7, 37, 'retry_berry', 'item_menlo_park_berry')
+    m.item(6, 38, 'retry_berry', 'item_menlo_park_berry')
     # ---------------------------------------------------------------- townsfolk
     m.npc('ml_commuter', 17, 4, 'commuter', script='menlo.commuter', facing='left', movement='look')
-    m.npc('ml_goosekid', 11, 12, 'girl', script='menlo.goose_kid', facing='left', movement='look')
+    m.npc('ml_goosekid', 14, 11, 'girl', script='menlo.goose_kid', facing='left', movement='look')
     m.npc('ml_founder', 20, 10, 'founder', script='menlo.founder', facing='right', movement='look')
     m.npc('ml_barista', 23, 9, 'barista', script='menlo.barista', facing='left')
     m.npc('ml_jogger', 12, 18, 'techie', script='menlo.jogger', facing='right', movement='wander', radius=3)
@@ -285,7 +285,7 @@ def town_objects(m, connected):
     m.npc('ml_stall', 22, 34, 'man', script='menlo.name_stall', facing='left')
     m.npc('ml_bettor', 19, 34, 'elder', script='menlo.bettor', facing='right', movement='look')
     m.npc('ml_juggler', 15, 37, 'busker', script='menlo.juggler', facing='down', movement='wander', radius=2)
-    m.npc('ml_worker', 23, 36, 'engineer', script='menlo.worker', facing='down', movement='look')
+    m.npc('ml_worker', 22, 37, 'engineer', script='menlo.worker', facing='down', movement='look')
     m.npc('ml_elder', 13, 31, 'elder', script='menlo.lane_elder', facing='down', movement='look')
     # Mark Zuckerberg (lab-head cameo, STORY_BIBLE 3): by the park bench nobody else can see
     m.npc('cameo_zuck', 16, 36, 'labhead_b', script='menlo.zuck', facing='right')
@@ -296,9 +296,9 @@ def town_objects(m, connected):
     m.npc('ml_edith', 35, 33, 'trainer_f', script='menlo.edith', facing='down', showIfFlag='badge_likelihood')
     m.trigger(36, 34, 2, 1, 'menlo.sample_demo', ifFlag='badge_likelihood', unlessFlag='sample_demo')
     # Yilong, once, after the badge (spawned by the trigger)
-    m.trigger(30, 31, 3, 1, 'menlo.yilong', ifFlag='badge_likelihood', unlessFlag='menlo_yilong')
+    m.trigger(29, 31, 5, 2, 'menlo.yilong', ifFlag='badge_likelihood', unlessFlag='menlo_yilong')
     # the south gate: road works; after the badge, the end card of this build
-    m.trigger(24, 36, 2, 1, 'menlo.south_gate', ifFlag='badge_likelihood', unlessFlag='saw_end_card_menlo')
+    m.trigger(24, 37, 2, 1, 'menlo.south_gate', ifFlag='badge_likelihood', unlessFlag='saw_end_card_menlo')
 
 
 # ============================================================================ interiors
@@ -424,6 +424,7 @@ def menlo_house_b():
 
 def campus_lobby():
     m = room('campus_lobby', 18, 14, 'campus', 'campus', 'benchmark_corp', 'BENCHMARK CORP', seed=31)
+    m.props['onEnter'] = 'campus.lobby_enter'
     S = m.stamp
     S('elevator_closed', 1, 0)
     S('poster_frame', 3, 0)
@@ -457,7 +458,7 @@ def campus_lobby():
     m.spawn('log', 4, 11, facing='up')
     m.npc('cl_reception', 3, 9, 'woman', script='campus.reception', facing='down')
     m.npc('cl_visitor', 14, 11, 'man', script='campus.visitor', facing='left', movement='look')
-    m.npc('cl_engineer', 15, 7, 'engineer', script='campus.engineer', facing='left', movement='look')
+    m.npc('cl_engineer', 15, 6, 'engineer', script='campus.engineer', facing='left', movement='look')
     m.npc('cl_proxy', 8, 4, 'proxy', script='campus.proxy', facing='down', showIfFlag='campus_tour_done')
     m.npc('cl_staffer', 3, 3, 'techie', script='campus.staffer', facing='down', movement='look')
     # sign the visitor log (the book on the counter)
@@ -475,17 +476,16 @@ def campus_lobby():
     signs(m, [(13, 4), (13, 6), (14, 6)], 'campus.server_glass')
     signs(m, [(2, 6), (3, 6), (4, 6)], 'campus.meeting_pod')
     signs(m, [(12, 10), (13, 10), (15, 11)], 'campus.beanbag')
-    m.trigger(4, 11, 2, 1, 'campus.greet', unlessFlag='campus_greeted')
     return m
 
 
 def campus_wing():
     m = room('campus_wing', 15, 11, 'campus', 'campus', 'benchmark_corp', 'OVERFIT FLOOR', seed=33)
     S = m.stamp
-    S('leaderboard_wall', 5, 0)
     S('whiteboard_chart', 1, 0)
-    S('poster_frame', 10, 0)
-    S('poster_frame', 12, 0)
+    S('poster_frame', 3, 0)
+    S('poster_frame', 7, 0)
+    S('leaderboard_wall', 10, 0)
     S('server_glass', 5, 2)                 # the alcove at x=7 between the two racks
     S('server_glass', 8, 2)
     S('plant_fig', 1, 3)
@@ -503,12 +503,11 @@ def campus_wing():
     m.npc('cw_grunt5', 3, 4, 'overfit_m', script='campus.grunt5', facing='right', movement='look')
     m.npc('cw_grunt6', 11, 4, 'overfit_f', script='campus.grunt6', facing='left', movement='look')
     m.npc('cw_coach', 3, 8, 'man', script='campus.coach', facing='right', movement='look')
-    for x in range(5, 9):
+    for x in range(10, 14):
         m.sign(x, 1, script='campus.wing_board')
     m.sign(1, 1, script='campus.wing_whiteboard')
     m.sign(2, 1, script='campus.wing_whiteboard')
-    m.sign(10, 1, script='campus.wing_poster')
-    m.sign(12, 1, script='campus.wing_poster2')
+    m.sign(3, 1, script='campus.wing_poster')
     signs(m, [(5, 3), (6, 3), (8, 3), (9, 3)], 'campus.server_glass')
     signs(m, [(1, 7), (2, 7), (3, 7), (11, 7), (12, 7), (13, 7)], 'campus.meeting_pod')
     return m
@@ -536,7 +535,7 @@ def gym2_hall():
     S('scoreboard', 3, 0)
     S('stairs_up', 7, 0)
     S('chalkboard', 10, 0)
-    seating(m, [(1, 2), (12, 13)])
+    seating(m, [(1, 2), (13, 13)])
     S('dice_statue', 3, 5)
     S('dice_statue', 11, 5)
     S('statue_plaque', 4, 6)
@@ -581,12 +580,13 @@ def gym2_table():
     the east rope line x = 10 runs wall to wall: the east zone (stairs) is reached through the end tile."""
     m = gym_room('gym2_table', 15, 12, 'BIGRAM GYM', 43)
     m.props['puzzleReset'] = 'enter'
+    m.props['onEnter'] = 'gym2.enter_table'
     S = m.stamp
     S('banner_gym_bigram', 1, 0)
     S('scoreboard', 5, 0)
     S('banner_gym_bigram', 9, 0)
     S('stairs_up', 12, 0)
-    seating(m, [(2, 3)])
+    seating(m, [(1, 2)])
     ropes = letter_grid(m, TABLE, 4, 4, 'table')
     ring = {(x, 3) for x in range(4, 11)} | {(x, 9) for x in range(4, 11)} | {(4, y) for y in range(3, 10)} \
         | {(10, y) for y in range(2, 11)}
@@ -596,14 +596,13 @@ def gym2_table():
     S('statue_plaque', 2, 6)
     S('trophy', 12, 9)
     m.obj('door', 11, 6, 1, 1, name='gate1', id='gate1', when='flag:gym2_table', latch='gym2_table')
-    m.obj('counter', 1, 2, 10, 9, name='surprise', id='surprise', label='SURPRISE', start=0, max=22, style='budget')
     m.warp(12, 1, 'gym2_dice', 'entrance', facing='up', sfx='stairs')
     m.warp(13, 1, 'gym2_dice', 'entrance', facing='up', sfx='stairs')
     m.spawn('stairs', 12, 2, facing='down')
     m.spawn('start_front', 3, 6, facing='right')
     m.spawn('exit_side', 12, 6, facing='right')
     mat(m, 6, 'gym2_hall', 'stairs', 'green')
-    m.npc('g2_edith', 1, 4, 'trainer_f', script='gym2.edith', facing='down', sight=3,
+    m.npc('g2_edith', 1, 8, 'trainer_f', script='gym2.edith', facing='right', sight=2,
           trainer='gym2_a', sightScript='gym2.edith')
     m.sign(2, 6, script='gym2.table_plaque', anySide=True)
     m.sign(5, 1, script='gym2.scoreboard')
@@ -617,6 +616,7 @@ def gym2_dice():
     way in at (2,5) and the dice statue on the ring at (3,4). East rope line x = 13 (gate 13,9)."""
     m = gym_room('gym2_dice', 17, 12, 'BIGRAM GYM', 45)
     m.props['puzzleReset'] = 'enter'
+    m.props['onEnter'] = 'gym2.enter_dice'
     S = m.stamp
     S('banner_gym_bigram', 1, 0)
     S('chalkboard', 6, 0)                    # the wall of names
@@ -647,8 +647,10 @@ def gym2_dice():
     m.spawn('stairs', 14, 2, facing='down')
     m.spawn('dot', 3, 5, facing='up')
     mat(m, 4, 'gym2_table', 'stairs', 'green')
-    m.npc('g2_ed', 10, 10, 'trainer_m', script='gym2.ed', facing='left', sight=4,
-          trainer='gym2_b', sightScript='gym2.ed')
+    # Gambler Ed guards the gate; once beaten he steps aside
+    m.npc('g2_ed', 12, 9, 'trainer_m', script='gym2.ed', facing='left', sight=5,
+          trainer='gym2_b', sightScript='gym2.ed', hideIfFlag='trainer_gym2_b_defeated')
+    m.npc('g2_ed_side', 12, 10, 'trainer_m', script='gym2.ed', facing='up', showIfFlag='trainer_gym2_b_defeated')
     return m
 
 
@@ -657,12 +659,13 @@ def gym2_smooth():
     (var pit_x_y, set by gym2.step); the SMOOTHING lever (toggle switch) at (2,8)."""
     m = gym_room('gym2_smooth', 15, 12, 'BIGRAM GYM', 47)
     m.props['puzzleReset'] = 'enter'
+    m.props['onEnter'] = 'gym2.enter_smooth'
     S = m.stamp
     S('banner_gym_bigram', 1, 0)
     S('scoreboard', 6, 0)
     S('banner_gym_bigram', 9, 0)
     S('stairs_up', 12, 0)
-    seating(m, [(2, 4)])
+    seating(m, [(1, 2)])
     ropes = letter_grid(m, SMOOTH, 4, 4, 'smooth')
     ring = {(x, 3) for x in range(4, 11)} | {(x, 9) for x in range(4, 11)} | {(4, y) for y in range(3, 10)} \
         | {(10, y) for y in range(2, 11)}
@@ -679,7 +682,6 @@ def gym2_smooth():
     S('trophy', 13, 9)
     m.obj('switch', 2, 8, name='smoothing', id='smoothing', mode='toggle')
     m.obj('door', 11, 6, 1, 1, name='gate3', id='gate3', when='flag:gym2_smooth', latch='gym2_smooth')
-    m.obj('counter', 1, 2, 10, 9, name='surprise', id='surprise', label='SURPRISE', start=0, max=26, style='budget')
     m.sign(1, 8, script='gym2.smoothing_plaque', anySide=True)
     m.sign(2, 5, script='gym2.smooth_plaque', anySide=True)
     m.sign(6, 1, script='gym2.scoreboard')
@@ -691,8 +693,10 @@ def gym2_smooth():
     m.spawn('start_front', 3, 6, facing='right')
     m.spawn('exit_side', 12, 6, facing='right')
     mat(m, 6, 'gym2_dice', 'stairs', 'green')
-    m.npc('g2_ada', 13, 4, 'trainer_f', script='gym2.ada', facing='down', sight=4,
-          trainer='gym2_c', sightScript='gym2.ada')
+    # Statistician Ada waits beyond the gate; once beaten she steps aside
+    m.npc('g2_ada', 12, 6, 'trainer_f', script='gym2.ada', facing='left', sight=1,
+          trainer='gym2_c', sightScript='gym2.ada', hideIfFlag='trainer_gym2_c_defeated')
+    m.npc('g2_ada_side', 13, 7, 'trainer_f', script='gym2.ada', facing='left', showIfFlag='trainer_gym2_c_defeated')
     return m
 
 
@@ -704,7 +708,7 @@ def gym2_leader():
     S('chalkboard', 6, 0)
     S('scoreboard', 10, 0)
     S('banner_gym_bigram', 13, 0)
-    seating(m, [(1, 4), (10, 13)])
+    seating(m, [(1, 2), (12, 13)])
     S('gym_dais', 6, 2)                      # Shannon on (7,2); the challenger walks up to (7,3)
     S('dice_statue', 3, 5)
     S('dice_statue', 11, 5)
@@ -720,7 +724,7 @@ def gym2_leader():
     m.sign(4, 1, script='gym2.scoreboard')
     m.sign(10, 1, script='gym2.scoreboard')
     m.sign(11, 1, script='gym2.scoreboard')
-    for x in (6, 7, 8):
+    for x in (6, 8):
         m.sign(x, 1, script='gym2.leader_chalkboard')
     signs(m, [(3, 6), (11, 6)], 'gym2.dice_decor')
     signs(m, [(2, 8), (12, 8)], 'gym2.trophy')

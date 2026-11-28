@@ -26,7 +26,7 @@ export const BUILD_PAGES: PageData[] = [
     lines: [
       'A network is a graph of tiny sums.',
       'A gradient says which way to nudge each number.',
-      'Backprop sends that blame back, worked out by Linnainmaa, Werbos, Hinton and Williams.',
+      'Backprop sends blame back; Linnainmaa, Werbos, Hinton and Williams found how.',
     ],
     // Tribute: David Rumelhart (first author of the 1986 paper) is no longer living.
     credit: 'In memory of David Rumelhart 1986',

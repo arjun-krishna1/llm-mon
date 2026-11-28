@@ -5,6 +5,10 @@
 //
 //   node tools/playtest/run.cjs [--fast] [--seed N] [--starter glm|claude_fable|gpt_5_5]
 //        [--dist DIR] [--port 5191] [--out DIR] [--until SEGMENT] [--no-build]
+//
+// Segments: here (title → leave_home), segments/world.cjs (Hayes Valley → soma_north, save_reload),
+// segments/stage2a.cjs (CONTENT-S2A: grind_gym1 → gym1_* → soma_badge → caltrain_* → caltrain_end,
+// called by world.cjs between soma_north and save_reload; the end card is now at the Caltrain Line's south gate).
 'use strict'
 const fs = require('fs')
 const path = require('path')

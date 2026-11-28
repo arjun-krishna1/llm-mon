@@ -27,7 +27,9 @@ node tools/playtest/run.cjs --fast
                       hayes_valley, neighbor, lab_aide, rescue, lab_after, route_101_south,
                       route_101_grass, route_101_mid, route_101_ledge, route_101_north,
                       start_menu, soma_node, model_center, notebook_map, token_mart, soma_house, soma_north,
-                      save_reload)
+                      grind_gym1, gym1_lobby, gym1_r1, gym1_r2, gym1_r3, gym1_leader, soma_badge,
+                      caltrain_station, caltrain_north, caltrain_crossing, caltrain_underpass, caltrain_halt,
+                      caltrain_south, caltrain_overfit, caltrain_end (segments/stage2a.cjs), save_reload)
 
 # targeted tests (white-out, level-up/learn, full party, Hayes escape/edges, mashing,
 # NPC-walk menu/talk, resize, reload mid-cutscene, animation strips)

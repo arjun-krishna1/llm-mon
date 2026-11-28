@@ -367,8 +367,8 @@ module.exports = async function world(ctx) {
   })
 
   await seg('soma_north', async () => {
-    await g.readAt(12, 17, { walk: { run: true }, onText: shootOn(g, [[/RENOVATION/, 'gym_door_sign']]) }) // gym door
-    await g.shot('gym', 'Gradient Gym (closed for a new floor)')
+    await g.readAt(13, 17, { walk: { run: true }, onText: shootOn(g, [[/GRADIENT GYM/, 'gym_door_sign']]) }) // gym sign (Stage 2: the door is open)
+    await g.shot('gym', 'Gradient Gym (open)')
     await g.readAt(32, 18, { walk: { run: true } }) // apartment door (locked)
     await g.talkTo('sn_techie', { walk: { run: true } })
     await g.talkTo('sn_girl', { walk: { run: true } })
@@ -376,28 +376,14 @@ module.exports = async function world(ctx) {
     await g.talkTo('yilong')
     await g.talkTo('sn_guard', { walk: { run: true } })
     await g.readAt(21, 9)
-    await g.readAt(23, 10, { onText: shootOn(g, [[/THANK YOU/, 'end_sign']]) })
-    let s = await g.snap()
-    check(!!s.flags.saw_end_sign, 'read the end sign')
-    // stepping away from the closed road (row 12): save prompt, then the end card, then the title
-    g.endSave = null
-    await g.walkTo({ x: 22, y: 13 }, { stopOnInterrupt: true })
-    await g.waitIdle({ choice: async () => { g.endSave = await g.snap(); return 0 } }, 12000).catch(() => {})
-    await sleep(FAST ? 300 : 1500)
-    await g.shot('end_card', 'End card')
-    await sleep(FAST ? 500 : 9000)
-    await g.shot('end_credits', 'End credits roll')
-    // the card waits for A at the end of the roll, then returns to the title
-    for (let i = 0; i < 60; i++) {
-      const t = await g.page.evaluate(() => window.__ptSnap && window.__ptSnap() && window.__ptSnap().title)
-      if (t === 'press') break
-      await g.press('A')
-      await sleep(3000)
-    }
-    await g.page.waitForFunction(() => window.__ptSnap && window.__ptSnap() && window.__ptSnap().title === 'press', null, { timeout: 20000 })
-    s = await g.snap()
-    check(!!s.flags.saw_end_card, 'end card shown, back at the title')
+    await g.readAt(23, 10, { onText: shootOn(g, [[/ROAD NORTH/, 'end_sign']]) })
+    const s = await g.snap()
+    check(!!s.flags.saw_end_sign, 'read the north road sign')
+    // Stage 2: the end card moved to the end of the Caltrain Line (segments/stage2a.cjs)
   })
+
+  // ======================================================== Stage 2a: Gradient Gym, Caltrain Line (ends with the end card)
+  await require('./stage2a.cjs')(ctx)
 
   // ======================================================== save → reload → continue
   await seg('save_reload', async () => {
@@ -424,6 +410,6 @@ module.exports = async function world(ctx) {
     const fb = JSON.stringify(Object.keys(before.flags).sort().map((k) => [k, before.flags[k]]))
     const fa = JSON.stringify(Object.keys(s.flags).sort().map((k) => [k, s.flags[k]]))
     check(fa === fb, 'flags persisted')
-    await musicIs('soma_node', 'after continue')
+    await musicIs(g.endMusic || 'soma_node', 'after continue')
   })
 }

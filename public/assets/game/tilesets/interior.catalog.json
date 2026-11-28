@@ -331,7 +331,243 @@
   "turnstile_closed": 658,
   "turnstile_open": 659,
   "train_seat_s": 717,
-  "train_seat_n": 718
+  "train_seat_n": 718,
+  "wall_library_u": 720,
+  "wall_library_l": 721,
+  "wall_library_u_left": 722,
+  "wall_library_l_left": 723,
+  "wall_library_u_right": 724,
+  "wall_library_l_right": 725,
+  "rim_library_l": 726,
+  "rim_library_r": 727,
+  "rim_library_b": 728,
+  "rim_library_bl": 729,
+  "rim_library_br": 730,
+  "rim_library_tl": 731,
+  "rim_library_tr": 732,
+  "wall_gym_embedding_u": 736,
+  "wall_gym_embedding_l": 737,
+  "wall_gym_embedding_u_left": 738,
+  "wall_gym_embedding_l_left": 739,
+  "wall_gym_embedding_u_right": 740,
+  "wall_gym_embedding_l_right": 741,
+  "rim_gym_embedding_l": 742,
+  "rim_gym_embedding_r": 743,
+  "rim_gym_embedding_b": 744,
+  "rim_gym_embedding_bl": 745,
+  "rim_gym_embedding_br": 746,
+  "rim_gym_embedding_tl": 747,
+  "rim_gym_embedding_tr": 748,
+  "wall_gym_norm_u": 752,
+  "wall_gym_norm_l": 753,
+  "wall_gym_norm_u_left": 754,
+  "wall_gym_norm_l_left": 755,
+  "wall_gym_norm_u_right": 756,
+  "wall_gym_norm_l_right": 757,
+  "rim_gym_norm_l": 758,
+  "rim_gym_norm_r": 759,
+  "rim_gym_norm_b": 760,
+  "rim_gym_norm_bl": 761,
+  "rim_gym_norm_br": 762,
+  "rim_gym_norm_tl": 763,
+  "rim_gym_norm_tr": 764,
+  "wall_terminal_u": 768,
+  "wall_terminal_l": 770,
+  "wall_terminal_u_left": 771,
+  "wall_terminal_l_left": 773,
+  "wall_terminal_u_right": 774,
+  "wall_terminal_l_right": 776,
+  "rim_terminal_l": 777,
+  "rim_terminal_r": 778,
+  "rim_terminal_b": 779,
+  "rim_terminal_bl": 780,
+  "rim_terminal_br": 781,
+  "rim_terminal_tl": 782,
+  "rim_terminal_tr": 783,
+  "wall_cabin_u": 784,
+  "wall_cabin_l": 786,
+  "wall_cabin_u_left": 787,
+  "wall_cabin_l_left": 789,
+  "wall_cabin_u_right": 790,
+  "wall_cabin_l_right": 792,
+  "rim_cabin_l": 793,
+  "rim_cabin_r": 794,
+  "rim_cabin_b": 795,
+  "rim_cabin_bl": 796,
+  "rim_cabin_br": 797,
+  "rim_cabin_tl": 798,
+  "rim_cabin_tr": 799,
+  "floor_library": 800,
+  "floor_library_alt": 801,
+  "floor_library_shadow": 802,
+  "floor_library_alt_shadow": 803,
+  "floor_starfield": 804,
+  "floor_starfield_alt": 805,
+  "floor_starfield_shadow": 806,
+  "floor_starfield_alt_shadow": 807,
+  "floor_gym_norm": 808,
+  "floor_gym_norm_alt": 809,
+  "floor_gym_norm_shadow": 810,
+  "floor_gym_norm_alt_shadow": 811,
+  "floor_terminal": 816,
+  "floor_terminal_alt": 817,
+  "floor_terminal_shadow": 818,
+  "floor_terminal_alt_shadow": 819,
+  "floor_terminal_carpet": 820,
+  "floor_terminal_carpet_alt": 821,
+  "floor_terminal_carpet_shadow": 822,
+  "floor_terminal_carpet_alt_shadow": 823,
+  "floor_cabin": 824,
+  "floor_cabin_shadow": 825,
+  "floor_cabin_aisle_v": 826,
+  "floor_cabin_aisle_h": 827,
+  "runner_green_h_w": 872,
+  "runner_green_h": 873,
+  "runner_green_h_e": 874,
+  "runner_green_v_n": 875,
+  "runner_green_v": 876,
+  "runner_green_v_s": 877,
+  "runner_green_v2_l": 878,
+  "runner_green_v2_r": 879,
+  "runner_green_h2_t": 880,
+  "runner_green_h2_b": 881,
+  "counter_library_l_top": 882,
+  "counter_library_l": 883,
+  "counter_library_m_top": 884,
+  "counter_library_m": 885,
+  "counter_library_r_top": 886,
+  "counter_library_r": 887,
+  "counter_library_s_top": 888,
+  "counter_library_s": 889,
+  "rope_velvet_post": 890,
+  "rope_velvet_l": 891,
+  "rope_velvet_m": 892,
+  "rope_velvet_r": 893,
+  "embed_plaque": 948,
+  "constellation_h": 949,
+  "constellation_v": 950,
+  "constellation_d1": 951,
+  "constellation_d2": 952,
+  "constellation_node": 953,
+  "ring_gold_nw": 960,
+  "ring_gold_n": 962,
+  "ring_gold_ne": 964,
+  "ring_gold_w": 966,
+  "ring_gold_c": 968,
+  "ring_gold_e": 969,
+  "ring_gold_sw": 971,
+  "ring_gold_s": 973,
+  "ring_gold_se": 975,
+  "ring_cyan_nw": 992,
+  "ring_cyan_n": 994,
+  "ring_cyan_ne": 996,
+  "ring_cyan_w": 998,
+  "ring_cyan_c": 1000,
+  "ring_cyan_e": 1001,
+  "ring_cyan_sw": 1003,
+  "ring_cyan_s": 1005,
+  "ring_cyan_se": 1007,
+  "ring_rose_nw": 1024,
+  "ring_rose_n": 1026,
+  "ring_rose_ne": 1028,
+  "ring_rose_w": 1030,
+  "ring_rose_c": 1032,
+  "ring_rose_e": 1033,
+  "ring_rose_sw": 1035,
+  "ring_rose_s": 1037,
+  "ring_rose_se": 1039,
+  "channel_trickle_h": 1072,
+  "channel_trickle_end_w": 1075,
+  "channel_trickle_end_e": 1078,
+  "channel_trickle_v": 1081,
+  "channel_trickle_end_n": 1084,
+  "channel_trickle_end_s": 1087,
+  "channel_trickle_corner_nw": 1090,
+  "channel_trickle_corner_ne": 1093,
+  "channel_trickle_corner_sw": 1096,
+  "channel_trickle_corner_se": 1099,
+  "channel_trickle_t_n": 1102,
+  "channel_trickle_t_s": 1105,
+  "channel_trickle_t_e": 1108,
+  "channel_trickle_t_w": 1111,
+  "channel_trickle_cross": 1114,
+  "channel_trickle_post": 1117,
+  "channel_healthy_h": 1120,
+  "channel_healthy_end_w": 1123,
+  "channel_healthy_end_e": 1126,
+  "channel_healthy_v": 1129,
+  "channel_healthy_end_n": 1132,
+  "channel_healthy_end_s": 1135,
+  "channel_healthy_corner_nw": 1138,
+  "channel_healthy_corner_ne": 1141,
+  "channel_healthy_corner_sw": 1144,
+  "channel_healthy_corner_se": 1147,
+  "channel_healthy_t_n": 1150,
+  "channel_healthy_t_s": 1153,
+  "channel_healthy_t_e": 1156,
+  "channel_healthy_t_w": 1159,
+  "channel_healthy_cross": 1162,
+  "channel_healthy_post": 1165,
+  "channel_flood_h": 1168,
+  "channel_flood_end_w": 1171,
+  "channel_flood_end_e": 1174,
+  "channel_flood_v": 1177,
+  "channel_flood_end_n": 1180,
+  "channel_flood_end_s": 1183,
+  "channel_flood_corner_nw": 1186,
+  "channel_flood_corner_ne": 1189,
+  "channel_flood_corner_sw": 1192,
+  "channel_flood_corner_se": 1195,
+  "channel_flood_t_n": 1198,
+  "channel_flood_t_s": 1201,
+  "channel_flood_t_e": 1204,
+  "channel_flood_t_w": 1207,
+  "channel_flood_cross": 1210,
+  "channel_flood_post": 1213,
+  "flood_floor_h": 1216,
+  "flood_floor_end_w": 1219,
+  "flood_floor_end_e": 1222,
+  "flood_floor_v": 1225,
+  "flood_floor_end_n": 1228,
+  "flood_floor_end_s": 1231,
+  "flood_floor_corner_nw": 1234,
+  "flood_floor_corner_ne": 1237,
+  "flood_floor_corner_sw": 1240,
+  "flood_floor_corner_se": 1243,
+  "flood_floor_t_n": 1246,
+  "flood_floor_t_s": 1249,
+  "flood_floor_t_e": 1252,
+  "flood_floor_t_w": 1255,
+  "flood_floor_cross": 1258,
+  "flood_floor_post": 1261,
+  "floor_plaque_1": 1289,
+  "floor_plaque_2": 1290,
+  "floor_plaque_3": 1291,
+  "floor_plaque_4": 1292,
+  "floor_plaque_5": 1293,
+  "checkin_sign_1": 1338,
+  "checkin_sign_2": 1339,
+  "checkin_sign_3": 1340,
+  "checkin_sign_4": 1341,
+  "counter_checkin_l_top": 1342,
+  "counter_checkin_l": 1343,
+  "counter_checkin_m_top": 1344,
+  "counter_checkin_m": 1345,
+  "counter_checkin_r_top": 1346,
+  "counter_checkin_r": 1347,
+  "counter_checkin_s_top": 1348,
+  "counter_checkin_s": 1349,
+  "carousel_nw": 1360,
+  "carousel_n": 1363,
+  "carousel_ne": 1366,
+  "carousel_w": 1369,
+  "carousel_c": 1372,
+  "carousel_e": 1375,
+  "carousel_sw": 1378,
+  "carousel_s": 1381,
+  "carousel_se": 1384,
+  "cabin_seat_s": 1387,
+  "cabin_seat_n": 1388
  },
  "stamps": {
   "stairs_up": {
@@ -1974,6 +2210,1205 @@
     ]
    },
    "note": "Carriage sliding doors over the window wall (wall face)."
+  },
+  "shelf_1x2": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      833
+     ]
+    ],
+    "over": [
+     [
+      832
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Library stack, top row in over (walk behind). Rows of stacks with a free row between them form aisles."
+  },
+  "shelf_1x2_empty": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      835
+     ]
+    ],
+    "over": [
+     [
+      834
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Emptied stack for the TEST wing after the theft (same footprint). Rows of stacks with a free row between them form aisles."
+  },
+  "shelf_2x2": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1,
+      -1
+     ],
+     [
+      838,
+      839
+     ]
+    ],
+    "over": [
+     [
+      836,
+      837
+     ],
+     [
+      -1,
+      -1
+     ]
+    ]
+   },
+   "note": "Library stack, top row in over (walk behind). Rows of stacks with a free row between them form aisles."
+  },
+  "shelf_2x2_empty": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1,
+      -1
+     ],
+     [
+      842,
+      843
+     ]
+    ],
+    "over": [
+     [
+      840,
+      841
+     ],
+     [
+      -1,
+      -1
+     ]
+    ]
+   },
+   "note": "Emptied stack for the TEST wing after the theft (same footprint). Rows of stacks with a free row between them form aisles."
+  },
+  "shelf_3x2": {
+   "w": 3,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1,
+      -1,
+      -1
+     ],
+     [
+      847,
+      848,
+      849
+     ]
+    ],
+    "over": [
+     [
+      844,
+      845,
+      846
+     ],
+     [
+      -1,
+      -1,
+      -1
+     ]
+    ]
+   },
+   "note": "Library stack, top row in over (walk behind). Rows of stacks with a free row between them form aisles."
+  },
+  "shelf_3x2_empty": {
+   "w": 3,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1,
+      -1,
+      -1
+     ],
+     [
+      842,
+      852,
+      853
+     ]
+    ],
+    "over": [
+     [
+      840,
+      850,
+      851
+     ],
+     [
+      -1,
+      -1,
+      -1
+     ]
+    ]
+   },
+   "note": "Emptied stack for the TEST wing after the theft (same footprint). Rows of stacks with a free row between them form aisles."
+  },
+  "plaque_train": {
+   "w": 2,
+   "h": 1,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      854,
+      855
+     ]
+    ]
+   },
+   "note": "Readable brass wing plate, wall row 0 or 1 (detail over the wall)."
+  },
+  "plaque_dev": {
+   "w": 2,
+   "h": 1,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      856,
+      857
+     ]
+    ]
+   },
+   "note": "Readable brass wing plate, wall row 0 or 1 (detail over the wall)."
+  },
+  "plaque_test": {
+   "w": 2,
+   "h": 1,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      858,
+      859
+     ]
+    ]
+   },
+   "note": "Readable brass wing plate, wall row 0 or 1 (detail over the wall)."
+  },
+  "grand_stair": {
+   "w": 4,
+   "h": 3,
+   "place": "wall_face",
+   "base_layer": "ground",
+   "layers": {
+    "base": [
+     [
+      860,
+      861,
+      862,
+      863
+     ],
+     [
+      864,
+      865,
+      866,
+      867
+     ],
+     [
+      868,
+      869,
+      870,
+      871
+     ]
+    ]
+   },
+   "note": "Ground layer: rows 0-1 replace the wall face, row 2 sits on the first floor row. Walk up the middle two columns; put the warp on row 1 (or 2)."
+  },
+  "reading_table": {
+   "w": 3,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      896,
+      897,
+      898
+     ],
+     [
+      899,
+      900,
+      901
+     ]
+    ]
+   },
+   "note": "Oak reading table with two green banker's lamps."
+  },
+  "card_catalogue": {
+   "w": 1,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      902
+     ],
+     [
+      903
+     ]
+    ]
+   }
+  },
+  "globe": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      905
+     ]
+    ],
+    "over": [
+     [
+      904
+     ],
+     [
+      -1
+     ]
+    ]
+   }
+  },
+  "rolling_ladder": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      907
+     ]
+    ],
+    "over": [
+     [
+      906
+     ],
+     [
+      -1
+     ]
+    ]
+   }
+  },
+  "plant_palm": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      909
+     ]
+    ],
+    "over": [
+     [
+      908
+     ],
+     [
+      -1
+     ]
+    ]
+   }
+  },
+  "statue_bird_gold": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      913
+     ]
+    ],
+    "over": [
+     [
+      912
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Embedding Hall statue (6 silhouettes x gold / cyan / rose); top in over."
+  },
+  "statue_bird_cyan": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      915
+     ]
+    ],
+    "over": [
+     [
+      914
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Embedding Hall statue (6 silhouettes x gold / cyan / rose); top in over."
+  },
+  "statue_bird_rose": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      917
+     ]
+    ],
+    "over": [
+     [
+      916
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Embedding Hall statue (6 silhouettes x gold / cyan / rose); top in over."
+  },
+  "statue_fox_gold": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      919
+     ]
+    ],
+    "over": [
+     [
+      918
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Embedding Hall statue (6 silhouettes x gold / cyan / rose); top in over."
+  },
+  "statue_fox_cyan": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      921
+     ]
+    ],
+    "over": [
+     [
+      920
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Embedding Hall statue (6 silhouettes x gold / cyan / rose); top in over."
+  },
+  "statue_fox_rose": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      923
+     ]
+    ],
+    "over": [
+     [
+      922
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Embedding Hall statue (6 silhouettes x gold / cyan / rose); top in over."
+  },
+  "statue_serpent_gold": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      925
+     ]
+    ],
+    "over": [
+     [
+      924
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Embedding Hall statue (6 silhouettes x gold / cyan / rose); top in over."
+  },
+  "statue_serpent_cyan": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      927
+     ]
+    ],
+    "over": [
+     [
+      926
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Embedding Hall statue (6 silhouettes x gold / cyan / rose); top in over."
+  },
+  "statue_serpent_rose": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      929
+     ]
+    ],
+    "over": [
+     [
+      928
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Embedding Hall statue (6 silhouettes x gold / cyan / rose); top in over."
+  },
+  "statue_sprout_gold": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      931
+     ]
+    ],
+    "over": [
+     [
+      930
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Embedding Hall statue (6 silhouettes x gold / cyan / rose); top in over."
+  },
+  "statue_sprout_cyan": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      933
+     ]
+    ],
+    "over": [
+     [
+      932
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Embedding Hall statue (6 silhouettes x gold / cyan / rose); top in over."
+  },
+  "statue_sprout_rose": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      935
+     ]
+    ],
+    "over": [
+     [
+      934
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Embedding Hall statue (6 silhouettes x gold / cyan / rose); top in over."
+  },
+  "statue_robot_gold": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      937
+     ]
+    ],
+    "over": [
+     [
+      936
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Embedding Hall statue (6 silhouettes x gold / cyan / rose); top in over."
+  },
+  "statue_robot_cyan": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      939
+     ]
+    ],
+    "over": [
+     [
+      938
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Embedding Hall statue (6 silhouettes x gold / cyan / rose); top in over."
+  },
+  "statue_robot_rose": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      941
+     ]
+    ],
+    "over": [
+     [
+      940
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Embedding Hall statue (6 silhouettes x gold / cyan / rose); top in over."
+  },
+  "statue_fish_gold": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      943
+     ]
+    ],
+    "over": [
+     [
+      942
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Embedding Hall statue (6 silhouettes x gold / cyan / rose); top in over."
+  },
+  "statue_fish_cyan": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      945
+     ]
+    ],
+    "over": [
+     [
+      944
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Embedding Hall statue (6 silhouettes x gold / cyan / rose); top in over."
+  },
+  "statue_fish_rose": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      947
+     ]
+    ],
+    "over": [
+     [
+      946
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Embedding Hall statue (6 silhouettes x gold / cyan / rose); top in over."
+  },
+  "wing_door_train": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1056,
+      1057
+     ],
+     [
+      1058,
+      1059
+     ]
+    ]
+   },
+   "note": "Wing double door with its label (closed); warp on the floor cell in front."
+  },
+  "wing_door_dev": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1060,
+      1061
+     ],
+     [
+      1058,
+      1059
+     ]
+    ]
+   },
+   "note": "Wing double door with its label (closed); warp on the floor cell in front."
+  },
+  "wing_door_test": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1062,
+      1063
+     ],
+     [
+      1058,
+      1059
+     ]
+    ]
+   },
+   "note": "Wing double door with its label (closed); warp on the floor cell in front."
+  },
+  "wing_door_open": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1064,
+      1065
+     ],
+     [
+      1066,
+      1067
+     ]
+    ]
+   },
+   "note": "Open wing doorway (swap in by script)."
+  },
+  "side_door": {
+   "w": 1,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1068
+     ],
+     [
+      1070
+     ]
+    ]
+   },
+   "note": "Small side door left ajar, light flickers in the crack: the tempting early peek."
+  },
+  "init_dial_low": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1264,
+      1265
+     ],
+     [
+      1266,
+      1267
+     ]
+    ]
+   },
+   "note": "INIT DIAL machine; swap low / mid / high by script."
+  },
+  "init_dial_mid": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1268,
+      1265
+     ],
+     [
+      1269,
+      1270
+     ]
+    ]
+   },
+   "note": "INIT DIAL machine; swap low / mid / high by script."
+  },
+  "init_dial_high": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1271,
+      1272
+     ],
+     [
+      1273,
+      1274
+     ]
+    ]
+   },
+   "note": "INIT DIAL machine; swap low / mid / high by script."
+  },
+  "norm_fountain": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1275,
+      1278
+     ],
+     [
+      1281,
+      1284
+     ]
+    ]
+   },
+   "note": "NORM FOUNTAIN (re-centres the flow); water shimmers (3 frames)."
+  },
+  "sleep_mat": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1287
+     ],
+     [
+      1288
+     ]
+    ]
+   },
+   "note": "Sleeping-trainer mat (walkable decor); put the sleeping NPC on it."
+  },
+  "tower_window_low": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1296,
+      1297
+     ],
+     [
+      1298,
+      1299
+     ]
+    ]
+   },
+   "note": "Picture window: low = floors 1-2, mid = floor 3, high = floors 4-5."
+  },
+  "tower_window_mid": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1300,
+      1301
+     ],
+     [
+      1302,
+      1303
+     ]
+    ]
+   },
+   "note": "Picture window: low = floors 1-2, mid = floor 3, high = floors 4-5."
+  },
+  "tower_window_high": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1304,
+      1305
+     ],
+     [
+      1306,
+      1307
+     ]
+    ]
+   },
+   "note": "Picture window: low = floors 1-2, mid = floor 3, high = floors 4-5."
+  },
+  "stairs_up_tower": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "ground",
+   "layers": {
+    "base": [
+     [
+      1308,
+      1309
+     ],
+     [
+      1310,
+      1311
+     ]
+    ]
+   },
+   "note": "Tower stairs up (white/aqua); same rules as stairs_up."
+  },
+  "stairs_down_tower": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "ground",
+   "layers": {
+    "base": [
+     [
+      1312,
+      1313
+     ],
+     [
+      1314,
+      1315
+     ]
+    ]
+   },
+   "note": "Tower stairs down; same rules as stairs_down."
+  },
+  "departure_board_sfo": {
+   "w": 5,
+   "h": 1,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1328,
+      1330,
+      1332,
+      1334,
+      1336
+     ]
+    ]
+   },
+   "note": "Departures board on wall row 0: TORONTO / SEATTLE rows flip."
+  },
+  "security_gate": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      1393
+     ]
+    ],
+    "over": [
+     [
+      1392
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Walk-through metal detector: arch in over, the floor cell is walkable."
+  },
+  "xray_scanner": {
+   "w": 3,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1,
+      -1,
+      -1
+     ],
+     [
+      1397,
+      1398,
+      1399
+     ]
+    ],
+    "over": [
+     [
+      1394,
+      1395,
+      1396
+     ],
+     [
+      -1,
+      -1,
+      -1
+     ]
+    ]
+   },
+   "note": "Baggage x-ray scanner with belt; set beside security_gate."
+  },
+  "dutyfree_shelf": {
+   "w": 2,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1400,
+      1401
+     ],
+     [
+      1402,
+      1403
+     ]
+    ]
+   },
+   "note": "Duty-free shelf (perfume, gift boxes)."
+  },
+  "gate_seats": {
+   "w": 3,
+   "h": 1,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1404,
+      1405,
+      1406
+     ]
+    ]
+   },
+   "note": "Row of three gate seats facing down; set in rows."
   }
  },
  "autotiles": {
@@ -2057,6 +3492,232 @@
    "r": 613,
    "s_top": 614,
    "s": 615
+  },
+  "runner_green": {
+   "h_w": 872,
+   "h": 873,
+   "h_e": 874,
+   "v_n": 875,
+   "v": 876,
+   "v_s": 877,
+   "v2_l": 878,
+   "v2_r": 879,
+   "h2_t": 880,
+   "h2_b": 881
+  },
+  "counter_library": {
+   "l_top": 882,
+   "l": 883,
+   "m_top": 884,
+   "m": 885,
+   "r_top": 886,
+   "r": 887,
+   "s_top": 888,
+   "s": 889
+  },
+  "rope_velvet": {
+   "post": 890,
+   "l": 891,
+   "m": 892,
+   "r": 893
+  },
+  "ring_gold": {
+   "nw": 960,
+   "n": 962,
+   "ne": 964,
+   "w": 966,
+   "c": 968,
+   "e": 969,
+   "sw": 971,
+   "s": 973,
+   "se": 975
+  },
+  "ring_cyan": {
+   "nw": 992,
+   "n": 994,
+   "ne": 996,
+   "w": 998,
+   "c": 1000,
+   "e": 1001,
+   "sw": 1003,
+   "s": 1005,
+   "se": 1007
+  },
+  "ring_rose": {
+   "nw": 1024,
+   "n": 1026,
+   "ne": 1028,
+   "w": 1030,
+   "c": 1032,
+   "e": 1033,
+   "sw": 1035,
+   "s": 1037,
+   "se": 1039
+  },
+  "channel_trickle": {
+   "h": 1072,
+   "end_w": 1075,
+   "end_e": 1078,
+   "v": 1081,
+   "end_n": 1084,
+   "end_s": 1087,
+   "corner_nw": 1090,
+   "corner_ne": 1093,
+   "corner_sw": 1096,
+   "corner_se": 1099,
+   "t_n": 1102,
+   "t_s": 1105,
+   "t_e": 1108,
+   "t_w": 1111,
+   "cross": 1114,
+   "post": 1117,
+   "byConnection": {
+    "ew": 1072,
+    "e": 1075,
+    "w": 1078,
+    "ns": 1081,
+    "s": 1084,
+    "n": 1087,
+    "es": 1090,
+    "sw": 1093,
+    "ne": 1096,
+    "nw": 1099,
+    "esw": 1102,
+    "new": 1105,
+    "nsw": 1108,
+    "nes": 1111,
+    "nesw": 1114,
+    "": 1117
+   }
+  },
+  "channel_healthy": {
+   "h": 1120,
+   "end_w": 1123,
+   "end_e": 1126,
+   "v": 1129,
+   "end_n": 1132,
+   "end_s": 1135,
+   "corner_nw": 1138,
+   "corner_ne": 1141,
+   "corner_sw": 1144,
+   "corner_se": 1147,
+   "t_n": 1150,
+   "t_s": 1153,
+   "t_e": 1156,
+   "t_w": 1159,
+   "cross": 1162,
+   "post": 1165,
+   "byConnection": {
+    "ew": 1120,
+    "e": 1123,
+    "w": 1126,
+    "ns": 1129,
+    "s": 1132,
+    "n": 1135,
+    "es": 1138,
+    "sw": 1141,
+    "ne": 1144,
+    "nw": 1147,
+    "esw": 1150,
+    "new": 1153,
+    "nsw": 1156,
+    "nes": 1159,
+    "nesw": 1162,
+    "": 1165
+   }
+  },
+  "channel_flood": {
+   "h": 1168,
+   "end_w": 1171,
+   "end_e": 1174,
+   "v": 1177,
+   "end_n": 1180,
+   "end_s": 1183,
+   "corner_nw": 1186,
+   "corner_ne": 1189,
+   "corner_sw": 1192,
+   "corner_se": 1195,
+   "t_n": 1198,
+   "t_s": 1201,
+   "t_e": 1204,
+   "t_w": 1207,
+   "cross": 1210,
+   "post": 1213,
+   "byConnection": {
+    "ew": 1168,
+    "e": 1171,
+    "w": 1174,
+    "ns": 1177,
+    "s": 1180,
+    "n": 1183,
+    "es": 1186,
+    "sw": 1189,
+    "ne": 1192,
+    "nw": 1195,
+    "esw": 1198,
+    "new": 1201,
+    "nsw": 1204,
+    "nes": 1207,
+    "nesw": 1210,
+    "": 1213
+   }
+  },
+  "flood_floor": {
+   "h": 1216,
+   "end_w": 1219,
+   "end_e": 1222,
+   "v": 1225,
+   "end_n": 1228,
+   "end_s": 1231,
+   "corner_nw": 1234,
+   "corner_ne": 1237,
+   "corner_sw": 1240,
+   "corner_se": 1243,
+   "t_n": 1246,
+   "t_s": 1249,
+   "t_e": 1252,
+   "t_w": 1255,
+   "cross": 1258,
+   "post": 1261,
+   "byConnection": {
+    "ew": 1216,
+    "e": 1219,
+    "w": 1222,
+    "ns": 1225,
+    "s": 1228,
+    "n": 1231,
+    "es": 1234,
+    "sw": 1237,
+    "ne": 1240,
+    "nw": 1243,
+    "esw": 1246,
+    "new": 1249,
+    "nsw": 1252,
+    "nes": 1255,
+    "nesw": 1258,
+    "": 1261
+   }
+  },
+  "counter_checkin": {
+   "l_top": 1342,
+   "l": 1343,
+   "m_top": 1344,
+   "m": 1345,
+   "r_top": 1346,
+   "r": 1347,
+   "s_top": 1348,
+   "s": 1349
+  },
+  "carousel": {
+   "nw": 1360,
+   "n": 1363,
+   "ne": 1366,
+   "w": 1369,
+   "c": 1372,
+   "e": 1375,
+   "sw": 1378,
+   "s": 1381,
+   "se": 1384
   }
  },
  "walls": {
@@ -2278,6 +3939,91 @@
    "rim_br": 458,
    "rim_tl": 459,
    "rim_tr": 460,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "library": {
+   "u": 720,
+   "l": 721,
+   "u_left": 722,
+   "l_left": 723,
+   "u_right": 724,
+   "l_right": 725,
+   "rim_l": 726,
+   "rim_r": 727,
+   "rim_b": 728,
+   "rim_bl": 729,
+   "rim_br": 730,
+   "rim_tl": 731,
+   "rim_tr": 732,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "gym_embedding": {
+   "u": 736,
+   "l": 737,
+   "u_left": 738,
+   "l_left": 739,
+   "u_right": 740,
+   "l_right": 741,
+   "rim_l": 742,
+   "rim_r": 743,
+   "rim_b": 744,
+   "rim_bl": 745,
+   "rim_br": 746,
+   "rim_tl": 747,
+   "rim_tr": 748,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "gym_norm": {
+   "u": 752,
+   "l": 753,
+   "u_left": 754,
+   "l_left": 755,
+   "u_right": 756,
+   "l_right": 757,
+   "rim_l": 758,
+   "rim_r": 759,
+   "rim_b": 760,
+   "rim_bl": 761,
+   "rim_br": 762,
+   "rim_tl": 763,
+   "rim_tr": 764,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "terminal": {
+   "u": 768,
+   "l": 770,
+   "u_left": 771,
+   "l_left": 773,
+   "u_right": 774,
+   "l_right": 776,
+   "rim_l": 777,
+   "rim_r": 778,
+   "rim_b": 779,
+   "rim_bl": 780,
+   "rim_br": 781,
+   "rim_tl": 782,
+   "rim_tr": 783,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "cabin": {
+   "u": 784,
+   "l": 786,
+   "u_left": 787,
+   "l_left": 789,
+   "u_right": 790,
+   "l_right": 792,
+   "rim_l": 793,
+   "rim_r": 794,
+   "rim_b": 795,
+   "rim_bl": 796,
+   "rim_br": 797,
+   "rim_tl": 798,
+   "rim_tr": 799,
    "void": 96,
    "rim_door_gap": 97
   }

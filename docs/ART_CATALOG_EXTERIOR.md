@@ -65,6 +65,28 @@ Stamps: copy `layers.base` into `detail` and `layers.over` into `over` at the sa
 | `goose` | 1286 | Canada goose, solid, detail layer, 2-frame head bob (900/400 ms) |
 | `pigeon` | 1288 | pigeon, walkable overlay, detail layer, 2-frame peck (700/300 ms) |
 | `scooter` | 1290 | rental e-scooter lying in the grass, solid, detail layer |
+| `arcade_v` | 2306 |  |
+| `arcade_v_end` | 2307 |  |
+| `bike_colourful` | 2817 |  |
+| `marsh_grass` | 2928 |  |
+| `marsh_grass_top` | 2930 |  |
+| `shoreline_reeds` | 2932 |  |
+| `shoreline_reeds_b` | 2933 |  |
+| `rough_water` | 3216 |  |
+| `rough_water_b` | 3219 |  |
+| `horizon_sky` | 3222 |  |
+| `horizon_hills_a` | 3223 |  |
+| `horizon_hills_b` | 3224 |  |
+| `horizon_flat` | 3225 |  |
+| `horizon_haze` | 3226 |  |
+| `buoy` | 3227 |  |
+| `bridge_pylon` | 3229 |  |
+| `pier_post` | 3230 |  |
+| `runway_light_a` | 3456 |  |
+| `runway_light_b` | 3459 |  |
+| `runway_light_c` | 3462 |  |
+| `chainlink_gate_closed` | 3465 |  |
+| `chainlink_gate_open` | 3466 |  |
 
 ## Stamps (`stamps`)
 
@@ -123,6 +145,40 @@ Stamps: copy `layers.base` into `detail` and `layers.over` into `over` at the sa
 | `robotaxi` | 3x2 | 1 | - | parked driverless taxi (stamp only, not a moving object). Roof row `over` |
 | `forest_spur_w` | 2x3 | 1 | - | forest-edge breaker for a WEST edge (see "Forest edges") |
 | `forest_spur_e` | 2x3 | 1 | - | forest-edge breaker for an EAST edge (see "Forest edges") |
+| `arcade_l` | 1x3 | 2 | - |  |
+| `arcade_m` | 1x3 | 2 | - |  |
+| `arcade_open` | 1x3 | 2 | - |  |
+| `arcade_r` | 1x3 | 2 | - |  |
+| `arcade_corner_l` | 1x3 | 2 | - |  |
+| `arcade_corner_r` | 1x3 | 2 | - |  |
+| `kiosk_poster` | 1x2 | 1 | - |  |
+| `university_gate` | 5x4 | 3 | - |  |
+| `library_main` | 9x8 | 4 | (4,7) |  |
+| `gym_embedding` | 7x6 | 2 | (3,5) |  |
+| `bookshop` | 5x7 | 4 | (2,6) |  |
+| `bungalow` | 5x4 | 1 | (2,3) |  |
+| `bungalow_blue` | 5x4 | 1 | (2,3) |  |
+| `dorm` | 6x8 | 4 | (2,7), (3,7) |  |
+| `palm_tree` | 2x4 | 3 | - |  |
+| `eucalyptus` | 2x4 | 3 | - |  |
+| `food_truck` | 4x3 | 1 | - |  |
+| `fountain_quad` | 3x3 | 1 | - |  |
+| `gym_norm` | 6x9 | 5 | (2,8), (3,8) |  |
+| `office_low` | 8x5 | 2 | (3,4), (4,4) |  |
+| `office_low_b` | 8x5 | 2 | (3,4), (4,4) |  |
+| `shuttle_bus` | 5x3 | 1 | - |  |
+| `sculpture_a` | 1x2 | 1 | - |  |
+| `sculpture_b` | 1x2 | 1 | - |  |
+| `sculpture_c` | 1x2 | 1 | - |  |
+| `dry_fountain` | 2x2 | 0 | - |  |
+| `windsock` | 1x2 | 1 | - |  |
+| `luggage_cart` | 2x1 | 0 | - |  |
+| `terminal_facade` | 14x5 | 2 | (6,4), (7,4) |  |
+| `control_tower` | 3x7 | 5 | - |  |
+| `jet_bridge` | 4x3 | 2 | - |  |
+| `fuel_truck` | 3x2 | 1 | - |  |
+| `airliner` | 10x5 | 3 | - |  |
+| `cargo_plane` | 6x3 | 1 | - |  |
 
 Buildings: every `base` cell is `solid` except the door cell(s) on the bottom row, which carry `door: true` (walkable; put the `warp` object there). The path should run along the row directly below the stamp (the door step is drawn inside the stamp). Roof rows above the footprint are `over` and walkable, so the player can pass behind a building. Leave one free row between a building's over rows and anything solid above it if you want that walk-behind lane.
 

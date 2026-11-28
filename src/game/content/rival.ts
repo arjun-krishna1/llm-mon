@@ -228,6 +228,15 @@ def('soma.yilong', async (s) => {
       'Yilong. Your rival. We battled on Route 101, remember?\fRoughly? Let’s say we did. I lost, graciously.')
     return
   }
+  if (s.hasBadge('gradient') && !s.flag('yilong_badge_line')) {
+    // Stage 2 (CONTENT-S2A): he has, of course, already beaten the gym
+    s.setFlag('yilong_badge_line')
+    await s.emote('self', 'note')
+    await line(s, YILONG,
+      'Oh, you got the Gradient Badge? Cute.\fI beat the gym an hour ago, obviously.',
+      'My badge is at the engraver’s. Getting it framed.\fDon’t check the plaque. It’s... pending.')
+    return
+  }
   const i = Number(s.getFlag('yilong_line') ?? 0)
   s.setFlag('yilong_line', i + 1)
   await s.emote('self', 'note')
