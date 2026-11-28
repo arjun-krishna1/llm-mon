@@ -1123,6 +1123,25 @@ NOTES = {
     'boltzmann_machine': 'snow-yak with amber nodes and threads in its coat',
     'wavenet': 'navy jellyfish, tentacles merging as a binary tree, sound-wave rings',
 }
+NOTES.update({
+    'qwen': 'violet/amber dragon pup, coiled, whisker-ribbons ending in glyph dots',
+    'qwen_max': 'ref qwen: lantern-dragon in an S-curve, amber rune bands; long thin body so the head is small at 64px',
+    'pixelcnn': 'navy painter-bird with a brush tail on a canvas filled from the top-left; v1 (a fox carrying the canvas) kept in raw/old/',
+    'vq_vae': 'plum hermit-octopus whose shell is a 4x4 codebook of gold tiles; tentacles slot tiles back',
+    'byte': 'charcoal cube beetle, a row of eight lit/unlit mint dots',
+    'bpe': 'ref byte: fused cube pairs with gold seams and a merged rune tile on its back',
+    'wordpiece': 'jigsaw-shelled tortoise, pieces lifting, amber joins',
+    'sentencepiece': 'plum sugar glider, glyph row with underscore space marks on the membrane',
+    'bert': 'amber cub with a mask patch over one eye, reading a scroll, left/right rune arrows',
+    't5': 'symmetrical silver fox with five fanned tails, each with a mint task tag',
+    'attention_head': 'owl spirit with a gold chest eye-gem and beams to three rune-key stones',
+    'positional_encoding': 'eel striped with overlaid waves of different wavelengths, rune plaques; the back is a near side view (an eel)',
+    'transformer_base': 'ref lstm: white mustelid-dragon, small wings, ring of rune-eye orbs joined by gold beams',
+    'temperature': 'salamander split ice / flame with a chest dial; its back is a 3/4 rear with the face turned (kept)',
+    'llama_behemoth': 'ref llama_maverick: huge cloud-fleece llama, rune yoke/saddle cloth, hoof runes',
+    'gpt_1': 'ref spr_gpt_5_5: the fox-dragon as a vintage hatchling on a cracked egg',
+    'gpt_2': 'ref gpt_1: lean adolescent with short wings and a pearly spiral horn',
+})
 
 
 def doc_rows():

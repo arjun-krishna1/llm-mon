@@ -24,6 +24,7 @@ import polish  # noqa: E402
 import icons  # noqa: E402
 import portraits  # noqa: E402
 import battle_bgs  # noqa: E402
+import badges_final  # noqa: E402
 import preview  # noqa: E402
 
 
@@ -41,6 +42,7 @@ def main():
     print('battle: ok')
     print('portraits (pinned):', len(portraits.build()))
     print('battle backgrounds:', sorted(battle_bgs.build()))
+    print('badges (final):', len(badges_final.build()))
     fx.build()
     print('fx: ok')
     ui.build()
@@ -51,6 +53,8 @@ def main():
         out.update(mons2.previews())
         import review_c2
         out.update(review_c2.build())
+        import review_c3
+        out.update(review_c3.build())
         for k, v in out.items():
             print('preview', k, v)
     print('done in %.1fs' % (time.time() - t))
