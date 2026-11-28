@@ -36,6 +36,9 @@ BACK = ("The SAME creature as in the attached image (same colours, markings, pro
         "the upper right, as the player's own creature in a monster-RPG battle. Full body, centred. "
         "No face visible except perhaps an ear or cheek edge. ")
 
+S64 = ("Designed to read as a tiny 64-pixel sprite: big simple shapes, few large details, a large "
+       "clear face with big eyes.")
+
 # id -> {'p': front prompt (creature brief), 'ref': species id whose front is the design ref,
 #        'line': evolution line name for the gallery, 'name': display name}
 PROMPTS = {
@@ -323,6 +326,208 @@ PROMPTS = {
         "like a binary tree: many tendrils at the bottom join in pairs, then pairs of pairs, up "
         "into the bell. Rings of cyan sound-wave runes pulse from the bell. Designed to read as a tiny 64-pixel sprite: big simple shapes, few large details, a large clear face with big eyes. Palette: navy, "
         "cyan, pale violet.")),
+
+    # ---- ART-C3: the rest of the roster (docs/ROSTER.md visual briefs), stage 5 first ----
+    'qwen': dict(name='Qwen', line='Qwen', p=(
+        "A slim violet-and-amber dragon pup sitting coiled, its tail wrapped round its paws, head "
+        "tilted with curiosity. Two long whisker-ribbons float from its snout, each ending in a few "
+        "tiny glowing abstract rune glyphs (no real letters). Amber belly and horn nubs, a little jade "
+        "on the fins. " + S64 + " Palette: violet, amber, a little jade.")),
+    'qwen_max': dict(name='Qwen Max', line='Qwen', ref='qwen', p=(
+        "Its evolution: the SAME violet-and-amber dragon pup as the attached image grown into a long "
+        "Eastern lantern-dragon flying in an S-curve, its long body ringed with glowing amber rune "
+        "bands like paper-lantern ribs, gold trim on the fins, whisker-ribbons now trailing long "
+        "strings of glowing glyph dots. Large proud head with big eyes in front, looking left. "
+        + S64 + " Palette: violet, amber, gold trim.")),
+    'pixelcnn': dict(name='PixelCNN', line='Generative 2', p=(
+        "A small round painter-bird with a long paintbrush-shaped tail tipped with coral paint, "
+        "perched on the top edge of a square glowing canvas made of a big chunky grid of cells: the "
+        "cells are filled with colour from the top-left corner row by row down to where the bird "
+        "sits, the rest of the grid is still empty and pale. " + S64 + " Palette: navy, coral, cream.")),
+    'vq_vae': dict(name='VQ-VAE', line='Generative 2', p=(
+        "A cute plum-coloured hermit octopus seated in a shell that is a neat chunky cube made of a "
+        "4x4 grid of glowing square tiles (a codebook); two of its teal-tipped tentacles hold single "
+        "tiles it has pulled out to slot back in. Big round eyes. " + S64 +
+        " Palette: plum, teal, gold tiles.")),
+    'byte': dict(name='Byte', line='Tokenizer', p=(
+        "A tiny cube-shaped beetle scurrying, its body a chunky dark charcoal cube with short legs, "
+        "and on its back eight round dots in a row of glowing lights: some bright mint (lit), some "
+        "dark (unlit). Cute big eyes on the front face of the cube, little antennae. " + S64 +
+        " Palette: charcoal, bright mint, a little white.")),
+    'bpe': dict(name='BPE', line='Tokenizer', ref='byte', p=(
+        "Its evolution: a larger, stronger beetle built from PAIRS of the charcoal cube beetles in "
+        "the attached image fused together, the fusion seams glowing gold; on its back a stacked "
+        "block of merged tiles forms one big abstract rune glyph. Square, sturdy, planted stance, "
+        "big eyes on the front block. " + S64 + " Palette: charcoal, mint, gold seams.")),
+    'wordpiece': dict(name='WordPiece', line='Tokenizer', p=(
+        "A sturdy tortoise walking, its domed shell made of big chunky jigsaw-puzzle pieces, a few "
+        "pieces lifted slightly apart; the joins between pieces glow amber with a small double-dash "
+        "rune mark. Friendly face, big eyes. " + S64 + " Palette: teal shell, cream, amber glow.")),
+    'sentencepiece': dict(name='SentencePiece', line='Tokenizer', p=(
+        "A long-tailed sugar glider gliding with its wing membranes stretched wide; the membrane "
+        "shows a row of simple abstract rune glyphs with small underscore-bar marks between them "
+        "where spaces would be. Big round eyes, small pink nose, fluffy tail. " + S64 +
+        " Palette: plum, cream, a little gold.")),
+    'bert': dict(name='BERT', line='Seattle', p=(
+        "A plump amber bear cub sitting and reading an open scroll held in both paws; a dark brown "
+        "mask-shaped patch of fur covers ONE eye (the other eye big and bright), and two glowing "
+        "rune arrows curve around its body, one pointing left and one pointing right. " + S64 +
+        " Palette: amber, brown, soft yellow.")),
+    't5': dict(name='T5', line='Seattle', p=(
+        "A neat silver fox sitting upright and perfectly symmetrical with FIVE big fluffy tails "
+        "fanned out behind it like a crest; each tail tip carries a small mint rune tag like a "
+        "label. Calm, clever face with big eyes. " + S64 + " Palette: silver, slate, a mint accent.")),
+    'attention_head': dict(name='Attention Head', line='Seattle', p=(
+        "An owl-like spirit with wings half open, its round face-disk a glass lens, and ONE large "
+        "golden eye-shaped gem glowing on its chest; a few thin golden beams of light reach out from "
+        "the chest gem to three small floating rune-key stones. Its own two eyes are big and kind. "
+        + S64 + " Palette: slate grey, white, gold beams.")),
+    'positional_encoding': dict(name='Positional Encoding', line='Seattle', p=(
+        "A long friendly eel swimming in an S-shaped pose, its body striped with wavy bands of "
+        "different wavelengths (fast thin waves and slow wide waves overlaid in teal, white and soft "
+        "orange); three small rune plaques float along its length. Big head with big eyes on the "
+        "left. " + S64 + " Palette: teal, white, soft orange.")),
+    'transformer_base': dict(name='Transformer (base)', line='Sequence', ref='lstm', p=(
+        "Its evolution: the SAME white stoat as the attached image transformed into a sleek white "
+        "mustelid-dragon sitting tall, small wings; the gate arches are gone; around its body float "
+        "a ring of six small glowing rune-eye orbs linked to each other by thin gold beams. Proud, "
+        "calm face with big eyes. " + S64 + " Palette: white, ice blue, gold beams.")),
+    'temperature': dict(name='Temperature', line='Sampling', p=(
+        "A rearing salamander split cleanly down the middle: one half made of crisp pale-blue ice "
+        "crystal, the other half of flickering ember-orange flame throwing a few sparks; a round "
+        "rune dial on its chest. Big clear face with big eyes. " + S64 +
+        " Palette: ice blue, white, ember orange.")),
+    'llama_behemoth': dict(name='Llama Behemoth', line='Llama', ref='llama_maverick', p=(
+        "Its final evolution: the SAME blue-grey llama as the attached image grown into a huge "
+        "mountain-llama with fleece thick as a cloud, small glowing hoof-print runes climbing its "
+        "legs and a rune-carved wooden yoke resting across its shoulders. Slow, heavy standing pose "
+        "filling the frame, wise calm face with big eyes. " + S64 +
+        " Palette: blue-grey, snow white, warm wood, gold runes.")),
+    'gpt_1': dict(name='GPT-1', line='GPT historic', refpath='spr_gpt_5_5_front', p=(
+        "Its ANCESTOR: a small, plainer, vintage hatchling of the teal fox-dragon in the attached "
+        "image: same long ears and ribbon tail but muted sepia-brown and faded teal, a single glowing "
+        "rune on its brow, sitting on top of a cracked egg shell. Big curious eyes. " + S64 +
+        " Muted vintage palette: sepia, faded teal, cream.")),
+    'gpt_2': dict(name='GPT-2', line='GPT historic', ref='gpt_1', p=(
+        "Its evolution: the SAME sepia fox-dragon hatchling as the attached image grown into a lean "
+        "adolescent with short wings and a spiral unicorn horn made of pearly light, teal runes "
+        "along the wing edges. Prancing pose, proud big eyes. " + S64 +
+        " Palette: sepia, teal, a touch of pearly white.")),
+    'dcgan': dict(name='DCGAN', line='Frontier', p=(
+        "A two-headed fox with one body: the left head an artist with a long ear shaped like a "
+        "paintbrush tip, the right head a stern judge with a round monocle-like rune ring over one "
+        "eye; the two heads turned towards each other. Two small empty rune picture-frames float "
+        "beside it. " + S64 + " Palette: rose pink, slate grey, cream.")),
+    'clip': dict(name='CLIP', line='Frontier', p=(
+        "A bird with its wings spread in a mirrored symmetrical display: one wing patterned like a "
+        "simple landscape picture (sky, sun, hill), the other covered in rows of abstract rune "
+        "glyph marks; a glowing clip of light pins the two wings together at its chest. Big eyes. "
+        + S64 + " Palette: sky blue, cream, coral.")),
+    'whisper': dict(name='Whisper', line='Frontier', p=(
+        "A fennec fox sitting with enormous tall ears held high; pale lilac sound-wave rune ripples "
+        "curve into its ears and a few tiny abstract glyph marks drift out of its smiling mouth. "
+        "Big gentle eyes. " + S64 + " Palette: sand, cream, pale lilac.")),
+    'lora': dict(name='LoRA', line='Efficiency', p=(
+        "A small bright lime remora fish with big eyes, riding on the head of a big faint "
+        "translucent pale ghost-whale outline; the remora holds two thin glowing rune bars like reins "
+        "that steer the whale. The whale is faint and pale silver, the remora bright and clear. "
+        + S64 + " Palette: lime, silver, pale blue.")),
+    'quantizer': dict(name='Quantizer', line='Efficiency', p=(
+        "A blocky chick whose feathers are visibly chunky square steps (very few colours, stepped "
+        "staircase edges), standing on a short rune ruler with step marks. Big square eyes, cheerful. "
+        "Deliberately limited 4-colour palette: grey, mint, white, near-black outline. " + S64)),
+    'distiller': dict(name='Distiller', line='Efficiency', p=(
+        "A small alchemist newt sitting and holding a round glass flask in both hands; above it a "
+        "big faint shadowy silhouette of a larger teacher-creature breathes soft violet rune vapour "
+        "that condenses into bright glowing drops inside the flask. Big eyes. " + S64 +
+        " Palette: copper newt, amber glass, soft violet vapour.")),
+    'rlhf': dict(name='RLHF', line='Alignment', p=(
+        "A gentle shepherd dog sitting attentively with its head tilted to listen, wearing a collar "
+        "of rolled rune scroll; two small floating cards beside it, one marked with a tick rune and "
+        "one with a cross rune. Big warm eyes. " + S64 + " Palette: cream, honey, sage green.")),
+    'guardrail': dict(name='Guardrail', line='Alignment', p=(
+        "A broad armadillo-tortoise planted in a defensive stance, its shell shaped like a low fence "
+        "of rune posts and rails, its tail curled like a gate latch. Calm, steady face, big eyes. "
+        + S64 + " Palette: slate, white, calm green glow.")),
+    'classifier': dict(name='Classifier', line='Alignment', p=(
+        "A tidy raccoon standing upright wearing a sash of bright teal rune tags, one paw raised "
+        "sorting glowing pebbles into three small floating trays. Big eyes in its dark mask. " + S64 +
+        " Palette: grey, black, bright teal tags.")),
+    'constitution_ai': dict(name='Constitution', line='Alignment', p=(
+        "A calm cream heron standing on one leg with wings folded, holding in its beak a long "
+        "unrolled scroll of glowing gold rune lines that curls around its legs. Serene, kind eye. "
+        + S64 + " Palette: cream, gold, soft orange.")),
+    'awd_lstm': dict(name='AWD-LSTM', line='Fine-tune', ref='lstm', p=(
+        "A cousin of the white stoat in the attached image: a fawn-coloured stoat trotting, wrapped "
+        "in a long woven teal rune scarf full of neat square holes, a small round weight hanging "
+        "from its tail. Big eyes. " + S64 + " Palette: fawn, cream, teal.")),
+    'ulmfit': dict(name='ULMFiT', line='Fine-tune', ref='awd_lstm', p=(
+        "Its evolution: the SAME fawn stoat as the attached image, standing proud and upright, now "
+        "wearing a gold graduate's rune sash and carrying a small satchel with three stamped cards "
+        "peeking out; the holey teal scarf still round its neck. Big eyes. " + S64 +
+        " Palette: fawn, cream, teal, gold.")),
+    'micrograd': dict(name='micrograd', line='Lectures', p=(
+        "A tiny bright hummingbird hovering, crisp and confident, its tail feathers forming a small "
+        "graph of round rune nodes joined by lines with little arrows flowing backwards. Big bright "
+        "eyes, sharp beak. " + S64 + " Palette: gold, teal, white.")),
+    'makemore': dict(name='makemore', line='Lectures', p=(
+        "A playful peach rabbit bounding out of a small teal top hat, pulling out a string of small "
+        "floating name-tag rune cards, each slightly different. Big happy eyes. " + S64 +
+        " Palette: peach, white, teal.")),
+    'char_rnn': dict(name='char-rnn', line='Lectures', ref='rnn', p=(
+        "A cousin of the white snow ferret in the attached image striking a theatrical pose, wearing "
+        "a small burgundy Elizabethan ruff collar and holding a quill pen, abstract glyph marks "
+        "spiralling out of the loop of its curled tail. Big expressive eyes. " + S64 +
+        " Palette: white, ice blue, burgundy.")),
+    'mingpt': dict(name='minGPT', line='Lectures', p=(
+        "A small teal fox-dragon sitting tidily, tail curled neatly round its feet, its body built of "
+        "neat translucent layered panels like stacked glass plates, each panel with one clean glowing "
+        "rune. Long ears, big bright eyes. " + S64 + " Palette: teal, white, a little gold.")),
+    'nanogpt': dict(name='nanoGPT', line='Lectures', ref='mingpt', p=(
+        "Its evolution: the SAME teal fox-dragon as the attached image, leaner and faster, running, "
+        "its panels now stacked in many thin layers along its back like a crest, a gold speed streak "
+        "behind it. Big determined eyes. " + S64 + " Palette: teal, white, gold.")),
+    'nanochat': dict(name='nanochat', line='Lectures', ref='nanogpt', p=(
+        "Its evolution: the SAME teal fox-dragon as the attached image sitting up as if ready to "
+        "talk, friendly open smile, a small speech-bubble rune floating by its ear and a little "
+        "satchel holding a few glowing glass panels. Big warm eyes. " + S64 +
+        " Palette: teal, white, gold.")),
+    'perceptron_mk1': dict(name='Perceptron Mk I', line='Legendary', ref='perceptron', p=(
+        "LEGENDARY: the colossal ancient ancestor of the brass firefly-beetle in the attached image, "
+        "a huge, grand beetle filling the frame, wing cases engraved like old brass dials, slightly "
+        "green with verdigris, half open; a great crown of many fine glowing antenna-wires rises "
+        "from its head in a tangle of light; one great tail-lamp glows steady gold. Majestic, "
+        "ancient, waking. Restrained glow, a strong signature silhouette. " + S64 +
+        " Palette: brass, verdigris, gold.")),
+    'lenet': dict(name='LeNet', line='Legendary', p=(
+        "LEGENDARY: a great white snow-lynx stalking low through deep snow, majestic and powerful, "
+        "its white fur patterned with dark ink-black handwritten-digit-like rune marks, a small "
+        "glowing 5x5 grid rune on its forehead, tufted ears, ice-blue eyes. Restrained glow, a "
+        "strong signature silhouette. " + S64 + " Palette: white, ice blue, ink black.")),
+    'alexnet': dict(name='AlexNet', line='Legendary', p=(
+        "LEGENDARY: a huge twin-tailed lion roaring head-on, its body split down the middle into two "
+        "mirrored halves joined by a few bright glowing rune bridges; its mane is made of stacked "
+        "square filter-grid plates like armour. Majestic, powerful, restrained glow, a strong "
+        "signature silhouette. " + S64 + " Palette: deep red-orange, gold.")),
+    'transformer': dict(name='Transformer', line='Legendary', p=(
+        "LEGENDARY, the most majestic creature in the game: a vast white sky-dragon with wings fully "
+        "spread, EIGHT long slender necks rising from a luminous gold core in its chest, each neck "
+        "ending in a small dragon head with a round rune-lens eye, the heads looking in different "
+        "directions; a straight bright gold band of light runs down its back between the wings. "
+        "Serene, grand, restrained glow, a strong signature silhouette. " + S64 +
+        " Palette: white, gold, soft sky blue.")),
+    'alphago': dict(name='AlphaGo', line='Legendary', p=(
+        "LEGENDARY: an elegant black-and-white crane mid-stride, one wing raised at a surprising "
+        "angle, its wing feathers patterned like a Go board (a grid of fine lines with black and "
+        "white round stones), holding a single glowing gold stone in its beak. Poised, majestic, "
+        "restrained glow, a strong signature silhouette. " + S64 +
+        " Palette: black, white, a single gold glow.")),
+    'agi': dict(name='AGI', line='Legendary', p=(
+        "MYTHICAL: a soft floating silhouette made of pearly light, shaped vaguely like a small "
+        "fox-like creature with long ears and a ribbon tail, its edges soft and slightly out of "
+        "focus, two gentle simple eyes; an open ring of small rune segments orbits it with one gap "
+        "that never closes. Quiet and mysterious like a rumour, not a monster, faint rainbow sheen "
+        "at the edges. " + S64 + " Palette: pearl white, pale lilac, faint rainbow.")),
 }
 
 

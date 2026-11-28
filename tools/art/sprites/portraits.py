@@ -83,7 +83,11 @@ PEOPLE = {
         "stripes down the sleeves and a gold collar, a small gold bar-chart emblem (three rising bars) "
         "on the chest, white track pants with a gold stripe, white-and-gold sneakers, a gold sweatband, "
         "giving a thumbs-up.")),
-    'overfit_grunt_f_front': dict(refs=['trainer_f_front', 'rival_front', 'trainer_m_front'], p=(
+    # ART-C3: the pinned build showed one eye (white specks, the left eye lost in the fringe);
+    # two hand-placed 2x2 eyes on top of the pinned file
+    'overfit_grunt_f_front': dict(refs=['trainer_f_front', 'rival_front', 'trainer_m_front'],
+                                  pin_fix=dict(skin=(28, 13, 33, 15), skin_col=(255, 203, 147, 255),
+                                               eyes=(29, 32, 13), px=[(34, 14, (255, 203, 147, 255)), (28, 12, (107, 33, 41, 255)), (29, 12, (173, 50, 55, 255)), (32, 12, (255, 203, 147, 255))]), p=(
         "A young female field agent of Benchmark Corp's Team Overfit: friendly, proud and eager, not "
         "thuggish: dark auburn hair in a high ponytail, bright smile, crisp white track jacket with gold "
         "stripes down the sleeves and a gold collar, a small gold bar-chart emblem (three rising bars) "
@@ -182,7 +186,10 @@ def make(key):
 def portrait(key):
     pin = os.path.join(PINNED, key + '.png')
     if os.path.exists(pin):
-        return Image.open(pin).convert('RGBA')
+        im = Image.open(pin).convert('RGBA')
+        if PEOPLE[key].get('pin_fix'):   # listed fix applied on top; the pinned file is untouched
+            paint_face(im, PEOPLE[key]['pin_fix'])
+        return im
     return make(key)
 
 
