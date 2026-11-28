@@ -4,6 +4,11 @@
 // The core mutates state.party / state.bag in place; this scene adds prize money and
 // caught mons, records seen/caught, fades itself out and then calls onDone(result).
 // Layout/timings: src/game/battle/ui/constants.ts. Docs: docs/BATTLE_UI.md.
+//
+// Stage 1: abilities / held items (banner, pops, HUD marker), arena rules (plate, first-time
+// card, bigram table, token meter, temperature dial, EVAL lamp, keyholes), the finale's
+// interface tamper layer (battle-local, driven by the core's tamper_* events; the Probe =
+// view.arena.probed), evolution (EvolutionScene, answered through the core's `evolve` prompt).
 
 import Phaser from 'phaser'
 import { H, W } from '../config'
@@ -16,17 +21,26 @@ import type { BattleRequest, BattleResult, MonInstance } from '../types'
 import { DialogBox } from '../ui/DialogBox'
 import { Window } from '../ui/Window'
 import { WidgetStack } from '../ui/WidgetStack'
-import { assetUrl } from '../assets'
+import { PxText } from '../ui/text'
+import { assetUrl, isPlaceholder } from '../assets'
 import { choice } from '../ui/ListMenu'
 import { PartyScreen } from '../ui/screens/PartyScreen'
 import { BagScreen } from '../ui/screens/BagScreen'
 import { NameEntryScreen } from '../ui/screens/NameEntryScreen'
-import { Battle, getItem, getMove, getSpecies, type BattleEvent, type BattleInput, type Side } from '../battle/core'
+import { BADGES, hasBadge } from '../systems/badges'
+import { tamper as engineTamper } from '../systems/tamper'
+import * as core from '../battle/core'
+import { Battle, getItem, getMove, getSpecies, tokenCost, type BattleEvent, type BattleInput, type BattlePrompt, type BattleView, type InputKind, type Side } from '../battle/core'
 import { DEPTH, LAYOUT, TIMING } from '../battle/ui/constants'
 import { Stage, type PipState } from '../battle/ui/Stage'
 import { playMoveAnim } from '../battle/ui/anims'
-import { ForgetMoveScreen, commandMenu, levelUpWindow, moveMenu, type MoveInfo } from '../battle/ui/menus'
-import { ensureFxTextures, holdSkippable, tween, wait } from '../battle/ui/util'
+import { COMMAND_LABELS, commandMenu, levelUpWindow, moveMenu, type Grid2x2 } from '../battle/ui/menus'
+import { animate, ensureFxTextures, holdSkippable, tween, wait } from '../battle/ui/util'
+import { ArenaLayer, PHASE_TITLES, PROBE, nextNotch } from '../battle/ui/arena'
+import { askForgetMove } from '../battle/ui/learn'
+import { attachShoulders } from '../battle/ui/shoulder'
+import { launchEvolution } from '../battle/ui/evolution'
+import type { EvolutionSceneData } from './EvolutionScene'
 
 export interface BattleSceneData {
   request: BattleRequest
@@ -40,7 +54,21 @@ const WAIT_LINES = [
   /appeared!$/, /would like to battle!$/, /^.+ learned .+!$/, /did not learn/, /^Gotcha!/,
   /tokens for winning!$/, /^You defeated/, /Got away safely!$/, /out of LLMMON/, /hurried back/,
   /wants to learn/, /already knows four moves/, /PromptDex/, /^Can't escape!$/,
+  /greyed out!$/, /^True state:/, /Pause Protocol engages/, /pause fails/,
 ]
+
+const EFFECT_LINE = /super effective|not very effective/
+/** Command grid order → the core's InputKind. */
+const CMD_KIND: InputKind[] = ['fight', 'bag', 'switch', 'run']
+
+/**
+ * Battle art shipped in public/assets/game/sprites/battle (portraits, backgrounds). Known at
+ * build time so a missing portrait/background falls back without a 404 in the console.
+ */
+const BATTLE_ART: Record<string, string> = Object.fromEntries(
+  Object.entries(import.meta.glob('../../../public/assets/game/sprites/battle/*.png', { query: '?url', import: 'default', eager: true }) as Record<string, string>)
+    .map(([p, url]) => [`battle/${p.split('/').pop()!.replace(/\.png$/, '')}`, url]),
+)
 
 export class BattleScene extends Phaser.Scene {
   private req!: BattleRequest
@@ -50,6 +78,7 @@ export class BattleScene extends Phaser.Scene {
   private box!: DialogBox
   private fader!: Phaser.GameObjects.Rectangle
   private battle!: Battle
+  private arena!: ArenaLayer
   private active: Record<Side, number> = { player: 0, enemy: 0 }
   private cmdCursor = 0
   private moveCursor = new Map<string, number>()
@@ -67,9 +96,26 @@ export class BattleScene extends Phaser.Scene {
   private wasCaughtBefore = false
   private phase = 'intro'
   private ended = false
+  private evolving = false
+  /** "What? X is evolving!" lines held back for the evolution scene, by promptId. */
+  private evoIntro = new Map<number, string>()
+  /** Interface tamper (display only). */
+  private tamper = { labels: new Map<number, string>(), lie: null as string | null, hp: false }
+  private probed = false
+  private disabledShown: InputKind[] = []
+  /** Team Overfit: off-script turns so far (switch / item / status move). */
+  private offScript = 0
+  private skipUsedLine: string | null = null
+  private lastPlayerMove: string | undefined
+  private freeAction: BattleInput | null = null
+  private finalePhase = 0
 
   constructor() {
     super({ key: 'Battle' })
+    // Playtest kit (?debug=1): core helpers for building requests in the page.
+    if (params.debug && typeof window !== 'undefined') {
+      ;(window as unknown as { __llmmonBattleKit?: unknown }).__llmmonBattleKit = { core, launchEvolution, state }
+    }
   }
 
   init(d: BattleSceneData): void {
@@ -90,31 +136,56 @@ export class BattleScene extends Phaser.Scene {
     this.victoryStarted = false
     this.phase = 'intro'
     this.ended = false
+    this.evolving = false
+    this.evoIntro = new Map()
+    this.tamper = { labels: new Map(), lie: null, hp: false }
+    this.probed = false
+    this.disabledShown = []
+    this.offScript = 0
+    this.skipUsedLine = null
+    this.lastPlayerMove = undefined
+    this.freeAction = null
+    this.finalePhase = 0
   }
 
-  /** Lazily load art the boot manifest doesn't list (e.g. a new trainer sprite like battle/rival_front). */
+  /** Battle art keys are a known list (BATTLE_ART); anything else falls back without a request. */
+  private artKey(key: string): string | null {
+    return this.textures.exists(key) || BATTLE_ART[key] ? key : null
+  }
+
+  private get bgKey(): string {
+    return `battle/bg_${this.req.background || 'grass'}`
+  }
+
+  /** Lazily load art the boot manifest doesn't list (new trainer portraits, backgrounds). */
   preload(): void {
+    const want: string[] = [this.bgKey]
     const sprite = this.req.trainer?.sprite
-    if (!sprite) return
-    const key = sprite.includes('/') ? sprite : `battle/${sprite}`
-    if (!this.textures.exists(key)) this.load.image(key, assetUrl(key))
+    if (sprite) want.push(sprite.includes('/') ? sprite : `battle/${sprite}`)
+    for (const key of want) {
+      if (!this.textures.exists(key) && BATTLE_ART[key]) this.load.image(key, BATTLE_ART[key] ?? assetUrl(key))
+    }
   }
 
   create(): void {
     ensureFxTextures(this)
+    attachShoulders()
     this.cameras.main.setBackgroundColor(0x000000)
     this.cameras.main.setScroll(0, 0)
-    this.stage = new Stage(this)
+    this.stage = new Stage(this, this.artKey(this.bgKey) ?? 'battle/bg_grass')
+    this.arena = new ArenaLayer(this)
     new Window(this, LAYOUT.box.x, LAYOUT.box.y, LAYOUT.box.w, LAYOUT.box.h, 'ui/frame_battle').setDepth(DEPTH.frame)
     this.box = new DialogBox(this, this.stack, { ...LAYOUT.box, frame: 'ui/frame_battle', depth: DEPTH.box })
     this.fader = this.add.rectangle(0, 0, W, H, 0x000000).setOrigin(0, 0).setDepth(DEPTH.fader).setAlpha(params.fast ? 0 : 1)
-    this.battle = new Battle({ request: this.req, party: state.party, bag: state.bag, rng: { next: () => rng() } })
+    const badges = BADGES.map((b) => b.id).filter((id) => hasBadge(id))
+    this.battle = new Battle({ request: this.req, party: state.party, bag: state.bag, rng: { next: () => rng() }, context: { badges, evalLight: state.evalLight } })
     const enemy0 = this.req.enemyParty[0]
     this.wasCaughtBefore = !!enemy0 && state.caught.includes(enemy0.speciesId)
     this.installDebug()
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       audio.stopSfx('low_hp')
       audio.stopSfx('exp')
+      this.arena.destroy()
     })
     void this.run().catch((err: unknown) => {
       console.error('[battle] crashed', err)
@@ -123,12 +194,14 @@ export class BattleScene extends Phaser.Scene {
   }
 
   update(): void {
+    if (this.evolving) return
     controls.each(() => {
       this.stack.update()
       // Battle chatter types 1.5x faster than field dialogue (an extra typewriter tick every other frame).
       this.tickN++
       if (this.tickN % 2 === 0 && (this.box as unknown as { phase: string }).phase === 'typing') this.box.tick()
       this.stage.tick()
+      if (this.tickN % 4 === 0) this.arena.tickLamp()
     })
   }
 
@@ -152,8 +225,19 @@ export class BattleScene extends Phaser.Scene {
       /** DialogBox phase: typing / waiting (for A) / held / idle. */
       box: (this.box as unknown as { phase: string }).phase,
       prompt: this.battle.getPrompt().kind,
+      disabled: (this.battle.getPrompt() as { disabled?: string[] }).disabled ?? [],
       outcome: this.outcome,
       view: this.battle.getView(),
+      arena: {
+        plate: this.arena.plateText,
+        table: this.arena.tableOpen,
+        temperature: this.arena.temperature,
+        lamp: this.arena.lampOn,
+        budget: this.arena.budget,
+        tamper: { hp: this.tamper.hp, labels: [...this.tamper.labels.entries()], lie: this.tamper.lie, probed: this.probed },
+        offScript: this.offScript,
+        idle: this.stage.idle,
+      },
     })
   }
 
@@ -161,6 +245,7 @@ export class BattleScene extends Phaser.Scene {
 
   private async run(): Promise<void> {
     await this.play(this.battle.start())
+    let guard = 0
     for (;;) {
       const prompt = this.battle.getPrompt()
       if (prompt.kind === 'end') break
@@ -168,44 +253,122 @@ export class BattleScene extends Phaser.Scene {
       if (prompt.kind === 'switch') {
         await this.flushText()
         input = { type: 'switch', partyIndex: await this.pickParty('Choose a LLMMON to send out.', false) }
+      } else if (prompt.kind === 'evolve') {
+        await this.runEvolution(prompt)
+        continue
+      } else if (prompt.kind === 'learn_move') {
+        // normally answered inline during playback; answer here if one is left over
+        const slot = await this.askForget(prompt.partyIndex, prompt.moveId)
+        input = { type: 'learn_move', forgetSlot: slot }
+      } else if (prompt.kind === 'action') {
+        input = await this.chooseAction(prompt)
       } else {
-        input = await this.chooseAction()
+        // Never hang on a prompt this UI does not know: log it and end the battle cleanly.
+        console.warn('[battle] unhandled prompt; ending the battle', (prompt as { kind: string }).kind)
+        break
       }
       if (!input) continue
       const why = this.battle.validate(input)
       if (why) {
         this.stage.setBob(false)
         await this.text(why, 'wait')
+        if (++guard > 50) {
+          console.warn('[battle] input refused 50 times in a row; ending the battle', why)
+          break
+        }
         continue
       }
+      guard = 0
       this.stage.setBob(false)
       this.phase = 'playback'
+      this.arena.showTable(false)
+      if (this.isOffScript(input)) this.offScript++
+      if (input.type === 'fight') this.lastPlayerMove = this.battle.getView().player.moves[input.moveIndex]?.id
       await this.play(this.battle.submit(input))
+      this.afterTurn()
     }
     await this.end()
   }
 
-  private async chooseAction(): Promise<BattleInput | null> {
+  /** Team Overfit counts switches, items and status moves as "off-script". */
+  private isOffScript(input: BattleInput): boolean {
+    if (!this.hasRule('overfit')) return false
+    if (input.type === 'switch' || input.type === 'item') return true
+    if (input.type === 'fight') return this.battle.getView().player.moves[input.moveIndex]?.category === 'status'
+    return false
+  }
+
+  private hasRule(id: string): boolean {
+    return !!this.req.arena?.some((r) => r.id === id) || !!this.battle.getView().arena?.rules.includes(id)
+  }
+
+  private ruleParam<T>(id: string, key: string, dflt: T): T {
+    const r = this.req.arena?.find((x) => x.id === id)
+    const v = r?.params?.[key]
+    return (v === undefined ? dflt : v) as T
+  }
+
+  /** End-of-turn presentation state: warmup cadence, overfit glitch, probe. */
+  private afterTurn(): void {
+    const v = this.battle.getView()
+    this.probed = !!v.arena?.probed
+    if (this.hasRule('warmup')) {
+      const turns = Number(this.ruleParam('warmup', 'turns', 2))
+      const t = v.turn
+      // warming up: slow and heavy; then the cadence climbs each turn
+      this.stage.setIdle(t < turns ? 'breathe' : 'lunge', t < turns ? 0.35 : Math.min(2.4, 0.6 + (t - turns) * 0.45))
+    }
+    if (this.hasRule('overfit')) this.stage.setGlitch(this.offScript)
+  }
+
+  private async chooseAction(prompt: Extract<BattlePrompt, { kind: 'action' }>): Promise<BattleInput | null> {
     const v = this.battle.getView()
     await this.flushText()
     this.updateLowHp()
+    this.syncControls(v)
     await this.prompt(`What will\n${v.player.name} do?`)
     this.stage.setBob(true)
+    const disabled = this.disabledFlags(prompt)
     for (;;) {
       this.phase = 'command'
-      const c = await commandMenu(this, this.stack, this.cmdCursor)
+      if (this.hasRule('bigram_table') && this.arena.tableOpen) this.arena.showTable(true, { now: v.player.moves.find((m) => m.id === this.lastPlayerMove)?.id })
+      let grid: Grid2x2 | null = null
+      const c = await commandMenu(this, this.stack, this.cmdCursor, {
+        disabled, onKey: (k) => this.onCommandKey(k, grid), onOpen: (g) => (grid = g),
+      })
+      if (c === -2 && this.freeAction) {
+        const f = this.freeAction
+        this.freeAction = null
+        return f
+      }
+      if (c < 0) continue
       this.cmdCursor = c
+      if (disabled[c]) {
+        const r = await this.disabledCommand(c)
+        if (r) return r
+        await this.prompt(`What will\n${v.player.name} do?`)
+        continue
+      }
       if (c === 0) {
         if (this.battle.mustStruggle()) return { type: 'fight', moveIndex: 0 }
         this.phase = 'moves'
         const key = v.player.uid
-        const mi = await moveMenu(this, this.stack, v.player.moves, this.moveCursor.get(key) ?? 0)
+        const budget = v.arena?.tokenBudget
+        const mi = await moveMenu(this, this.stack, v.player.moves, this.moveCursor.get(key) ?? 0, {
+          shown: v.player.moves.map((_, i) => this.tamper.labels.get(i)),
+          probe: this.probed,
+          costs: budget ? v.player.moves.map((m) => tokenCost(m.name)) : undefined,
+          budget: budget ? { remaining: budget.max, max: budget.max } : undefined,
+          onHover: (i) => {
+            if (this.arena.tableOpen) this.arena.showTable(true, { now: this.lastPlayerMove, next: v.player.moves[i]?.id })
+          },
+        })
         if (mi < 0) continue
         this.moveCursor.set(key, mi)
         return { type: 'fight', moveIndex: mi }
       }
       if (c === 1) {
-        const r = await this.bagFlow()
+        const r = await this.bagFlow(false)
         if (r) return r
         await this.prompt(`What will\n${v.player.name} do?`)
         continue
@@ -217,6 +380,71 @@ export class BattleScene extends Phaser.Scene {
       }
       return { type: 'run' }
     }
+  }
+
+  /** FIGHT / BAG / LLMMON / RUN greyed by the core (prompt.disabled) or the engine's tamper hooks. */
+  private disabledFlags(prompt: Extract<BattlePrompt, { kind: 'action' }>): boolean[] {
+    const d = prompt.disabled ?? []
+    return CMD_KIND.map((k, i) => d.includes(k) || !!engineTamper?.isDisabled?.(COMMAND_LABELS[i]))
+  }
+
+  /** A greyed command was picked: refuse with the core's line (the Probe stays reachable from BAG). */
+  private async disabledCommand(c: number): Promise<BattleInput | null> {
+    if (c === 1 && (state.bag.probe ?? 0) > 0) return this.bagFlow(true)
+    const kind = CMD_KIND[c]
+    const probe: BattleInput = kind === 'run' ? { type: 'run' } : kind === 'switch' ? { type: 'switch', partyIndex: 0 } : kind === 'bag' ? { type: 'item', itemId: 'patch' } : { type: 'fight', moveIndex: 0 }
+    const why = this.battle.validate(probe) ?? `${COMMAND_LABELS[c]} is greyed out!`
+    await this.text(why.includes('greyed') || why.includes('right now') ? why : `${COMMAND_LABELS[c]} is greyed out!`, 'wait')
+    return null
+  }
+
+  /** SELECT / L / R on the command menu: arena controls (free actions keep the turn). */
+  private onCommandKey(k: 'SELECT' | 'L' | 'R', grid: Grid2x2 | null): void {
+    const v = this.battle.getView()
+    const a = v.arena
+    if (k === 'SELECT') {
+      if (this.hasRule('bigram_table')) {
+        audio.sfx('select')
+        this.arena.showTable(!this.arena.tableOpen, { now: this.lastPlayerMove })
+        return
+      }
+      if (this.evalToggleAllowed(v)) {
+        this.freeAction = { type: 'set_eval_light', on: !a?.evalLight }
+        grid?.close(-2)
+        return
+      }
+    }
+    if (a?.temperature !== undefined && this.hasRule('temperature')) {
+      // L/R nudge one notch; SELECT (touch / no shoulders) cycles cooler → hotter → coolest
+      let to = k === 'L' ? nextNotch(a.temperature, -1) : k === 'R' ? nextNotch(a.temperature, 1) : nextNotch(a.temperature, 1) ?? 0.2
+      if (to === null) {
+        audio.sfx('bump')
+        return
+      }
+      to = Math.round(to * 10) / 10
+      this.freeAction = { type: 'set_temperature', value: to }
+      grid?.close(-2)
+      return
+    }
+    if (k === 'SELECT') audio.sfx('bump')
+  }
+
+  private evalToggleAllowed(v: BattleView): boolean {
+    const a = v.arena
+    if (!a || a.evalLight === undefined) return false
+    return a.rules.includes('eval_light') || a.phase === 1
+  }
+
+  /** Plate / instruments for the command phase (control hints shown only when usable). */
+  private syncControls(v: BattleView): void {
+    const a = v.arena
+    if (!a) return
+    if (a.temperature !== undefined && this.hasRule('temperature')) this.arena.setTemperature(a.temperature, true)
+    if (a.evalLight !== undefined && (a.rules.includes('eval_light') || a.phase === 1)) {
+      const has = (state.bag.eval_suite ?? 0) > 0
+      this.arena.setLamp(a.evalLight, has ? 'C' : '')
+    }
+    if (a.tokenBudget) this.arena.setBudget(a.tokenBudget.max, a.tokenBudget.max)
   }
 
   // ---------------------------------------------------------------- party / bag
@@ -258,11 +486,13 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
-  private async bagFlow(): Promise<BattleInput | null> {
+  /** `probeOnly`: the BAG is greyed out (finale phase 3) but the Probe still works. */
+  private async bagFlow(probeOnly: boolean): Promise<BattleInput | null> {
     this.phase = 'bag'
     await this.fade(1)
     for (;;) {
-      const bag = new BagScreen(this, this.stack, { mode: 'choose', filter: (id) => safeItem(id)?.usableInBattle === true })
+      const filter = probeOnly ? (id: string) => id === 'probe' : (id: string) => safeItem(id)?.usableInBattle === true
+      const bag = new BagScreen(this, this.stack, { mode: 'choose', filter })
       const p = bag.run()
       await this.fade(0)
       const id = await p
@@ -272,7 +502,7 @@ export class BattleScene extends Phaser.Scene {
         return null
       }
       const item = getItem(id)
-      if (item.effect.kind === 'catch') {
+      if (item.effect.kind === 'catch' || item.effect.kind === 'key') {
         await this.fade(0)
         return { type: 'item', itemId: id }
       }
@@ -318,6 +548,7 @@ export class BattleScene extends Phaser.Scene {
 
   private async text(text: string, mode: TextMode, keepPhase = false): Promise<void> {
     await this.flushText()
+    this.arena.probeCaption(null)
     if (!keepPhase) this.phase = mode === 'wait' ? 'text-wait' : 'text'
     if (mode === 'wait') {
       await this.box.say(text)
@@ -328,6 +559,18 @@ export class BattleScene extends Phaser.Scene {
       this.pendingHold = /fainted!$|super effective|not very effective|critical hit/.test(text) ? TIMING.textHold + 250 : TIMING.textHold
       this.holdFrom = this.time.now
     }
+  }
+
+  /**
+   * Interface tamper on text: the next effectiveness line is replaced by the lie; with the
+   * Probe, a small green caption carries the true reading.
+   */
+  private tamperText(text: string): { shown: string; truth: string | null } {
+    if (!this.tamper.lie || !EFFECT_LINE.test(text)) return { shown: text, truth: null }
+    const lie = this.tamper.lie
+    this.tamper.lie = null
+    if (lie === text) return { shown: text, truth: null }
+    return { shown: lie, truth: this.probed ? text : null }
   }
 
   // ================================================================ playback
@@ -345,14 +588,36 @@ export class BattleScene extends Phaser.Scene {
         await this.play(this.battle.submit({ type: 'learn_move', forgetSlot: slot }))
         continue
       }
+      if (e.type === 'arena_rule') {
+        const nxt = events[i + 1]
+        const explain = nxt?.type === 'text' ? nxt.text : null
+        if (explain) i++
+        await this.presentRule(e.ruleId, e.name, explain)
+        continue
+      }
       if (e.type === 'text') {
+        // "What? X is evolving!" belongs to the evolution scene
+        const nxt = events[i + 1]
+        if (nxt?.type === 'evolve_start') {
+          this.evoIntro.set(nxt.promptId, e.text)
+          i++
+          continue
+        }
+        // Token Budget: after "X used Extended Thinki... The tokens ran out mid-move!" the core
+        // repeats "X used Extended Thinking!"; the cut line already said it.
+        const cut = /^(.+) used .+\.\.\. The tokens ran out mid-move!$/.exec(e.text)
+        if (cut) this.skipUsedLine = cut[1]
+        else if (this.skipUsedLine && e.text.startsWith(`${this.skipUsedLine} used `)) {
+          this.skipUsedLine = null
+          continue
+        } else this.skipUsedLine = null
         // Sync text with action: the move animation / faint drop / orb throw starts as
         // its line begins typing, not after it has been read.
         let j = i + 1
         while (events[j]?.type === 'move_used') j++
         const act = events[j]
         const mode = this.peekMode(e.text, events[i + 1])
-        if (act && mode === 'auto' && (act.type === 'move_anim' || act.type === 'faint' || act.type === 'catch_throw' || act.type === 'send_out')) {
+        if (act && mode === 'auto' && (act.type === 'move_anim' || act.type === 'faint' || act.type === 'catch_throw' || act.type === 'send_out' || act.type === 'obedience_check')) {
           await this.flushText()
           await Promise.all([
             this.text(e.text, mode, true),
@@ -361,6 +626,14 @@ export class BattleScene extends Phaser.Scene {
           i = j
           continue
         }
+      }
+      // Lines that explain an event play while it animates (move hallucination, copies, keys).
+      if ((e.type === 'move_hallucinated' || e.type === 'copy_move') && events[i + 1]?.type === 'text') {
+        const t = events[i + 1] as Extract<BattleEvent, { type: 'text' }>
+        await this.flushText()
+        await Promise.all([this.present(e, t, events.slice(i + 1)), wait(this, 60).then(() => this.text(t.text, 'auto'))])
+        i++
+        continue
       }
       await this.present(e, events[i + 1], events.slice(i + 1))
     }
@@ -372,11 +645,57 @@ export class BattleScene extends Phaser.Scene {
     return this.classify(text, next)
   }
 
+  /**
+   * Arena rule announcement. First time a rule is met (flag `arena_seen_<id>`) a card drops
+   * in and its one-line explanation waits for A; after that only the plate slides in.
+   */
+  private async presentRule(id: string, name: string, explain: string | null): Promise<void> {
+    await this.flushText()
+    const flag = `arena_seen_${id}`
+    const first = !state.flags[flag]
+    this.updatePlate(name)
+    if (first && explain) {
+      state.setFlag(flag, true)
+      const card = await this.arena.ruleCard(name)
+      await this.text(explain, 'wait')
+      await card.close()
+    } else if (first) {
+      state.setFlag(flag, true)
+    }
+    this.initRuleWidgets(id)
+  }
+
+  private plateRules: string[] = []
+
+  private updatePlate(add?: string): void {
+    if (add && !this.plateRules.includes(add)) this.plateRules.push(add)
+    let hint = ''
+    if (this.hasRule('bigram_table')) hint = 'C: TABLE'
+    const text = this.finalePhase ? `PHASE ${this.finalePhase} · ${PHASE_TITLES[this.finalePhase - 1] ?? ''}` : this.plateRules.join(' + ').toUpperCase()
+    this.arena.setPlate(text || null, hint)
+  }
+
+  private initRuleWidgets(id: string): void {
+    const v = this.battle.getView()
+    const a = v.arena
+    if (id === 'hidden_numbers' || a?.hideNumbers) this.stage.hud.player.hideNumbers = true
+    if (id === 'token_budget' && a?.tokenBudget) this.arena.setBudget(a.tokenBudget.remaining, a.tokenBudget.max)
+    if (id === 'warmup') this.stage.setIdle('breathe', 0.35)
+    if (id === 'keys' && a?.keys) this.arena.setKeys({ turned: a.keys.turned, needed: a.keys.needed, available: a.keys.available })
+    if (id === 'bigram_table' && a?.bigramTable) {
+      this.arena.setTable(a.bigramTable, (mid) => safeMove(mid)?.name ?? mid)
+      // the table is on the wall: open it for the first command
+      this.arena.showTable(true, {})
+    }
+  }
+
   private async present(e: BattleEvent, next: BattleEvent | undefined, rest: BattleEvent[]): Promise<void> {
     const st = this.stage
     switch (e.type) {
       case 'text': {
-        await this.text(e.text, this.classify(e.text, next))
+        const t = this.tamperText(e.text)
+        await this.text(t.shown, this.classify(e.text, next))
+        if (t.truth) this.arena.probeCaption(t.truth)
         if (this.pendingLevel && /grew to Lv/.test(e.text)) {
           const lv = this.pendingLevel
           this.pendingLevel = null
@@ -388,7 +707,7 @@ export class BattleScene extends Phaser.Scene {
       case 'battle_start': {
         this.phase = 'intro'
         const isTrainer = e.kind === 'trainer' && !!e.trainerSprite
-        const slide = st.introSlide(e.kind, e.enemy.speciesId, e.trainerSprite)
+        const slide = st.introSlide(e.kind, e.enemy.speciesId, e.trainerSprite ? this.trainerSprite(e.trainerSprite) : undefined)
         const fadeIn = params.fast ? Promise.resolve() : this.fade(0, TIMING.fadeIn)
         await Promise.all([slide, fadeIn])
         this.fader.setAlpha(0)
@@ -402,6 +721,7 @@ export class BattleScene extends Phaser.Scene {
       case 'send_out': {
         this.active[e.side] = e.partyIndex
         const hud = st.hud[e.side]
+        const inst = e.side === 'player' ? state.party[e.partyIndex] : this.req.enemyParty[e.partyIndex]
         if (e.side === 'enemy') {
           state.markSeen(e.mon.speciesId)
           if (!e.fromOrb) {
@@ -419,12 +739,16 @@ export class BattleScene extends Phaser.Scene {
           }
           this.enemySentOut = true
           hud.setMon(e.mon)
+          hud.clearFake()
+          this.tamper.hp = false
+          hud.setHeld(inst?.heldItem)
           await hud.slideIn()
         } else {
           await wait(this, 120)
           void st.hidePips('player')
           await st.playerSendOut(e.mon.speciesId, st.playerTrainer.visible)
           hud.setMon(e.mon, this.expFrac(e.partyIndex))
+          hud.setHeld(inst?.heldItem)
           await hud.slideIn()
           this.updateLowHp()
         }
@@ -458,17 +782,39 @@ export class BattleScene extends Phaser.Scene {
       }
       case 'damage': {
         this.phase = 'damage'
+        if (e.side === 'player' && e.bench && e.partyIndex !== this.active.player) {
+          // Attention: a benched mon was hit; its party pip flashes
+          audio.sfx('hit')
+          await st.flashPips(this.partyPips(), [e.partyIndex], 'hit', 350)
+          return
+        }
+        const hidden = !!e.hidden
         if (e.source === 'status') await st.statusAnim(e.side, 'context_rot')
         else if (e.source === 'hallucination') await playMoveAnim(this, st, { side: e.side, moveId: '_self_hit', anim: 'glitch', moveType: 'glitch', targetSelf: true })
-        await st.hit(e.side, e.source === 'move' ? e.effectiveness : 1, e.crit)
-        await st.hud[e.side].animateHp(e.hpBefore, e.hpAfter, e.maxHp)
+        await st.hit(e.side, e.source === 'move' && !hidden ? e.effectiveness : 1, e.crit && !hidden)
+        const hud = st.hud[e.side]
+        if (e.side === 'enemy' && hud.fakeHp !== null) await hud.hitFake(e.amount)
+        else await hud.animateHp(e.hpBefore, e.hpAfter, e.maxHp)
         if (e.side === 'player') this.updateLowHp()
+        // Tamper: a lie pending and no effectiveness line coming → the lie is said anyway
+        if (e.side === 'enemy' && e.source === 'move' && this.tamper.lie && !(next?.type === 'text' && EFFECT_LINE.test(next.text)) && !rest.slice(0, 2).some((x) => x.type === 'text' && EFFECT_LINE.test(x.text))) {
+          const lie = this.tamper.lie
+          this.tamper.lie = null
+          await this.text(lie, 'auto')
+          if (this.probed) this.arena.probeCaption(e.effectiveness > 1 ? "It's super effective!" : e.effectiveness < 1 ? "It's not very effective..." : 'A normal hit.')
+        }
         return
       }
       case 'heal': {
         if (e.partyIndex !== this.active[e.side]) return
         audio.sfx('stat_up')
-        await Promise.all([st.healGlow(e.side), st.hud[e.side].animateHp(e.hpBefore, e.hpAfter, e.maxHp)])
+        const hud = st.hud[e.side]
+        if (e.side === 'enemy' && hud.fakeHp !== null) {
+          hud.setHp(e.hpAfter, e.maxHp)
+          await st.healGlow(e.side)
+          return
+        }
+        await Promise.all([st.healGlow(e.side), hud.animateHp(e.hpBefore, e.hpAfter, e.maxHp)])
         if (e.side === 'player') this.updateLowHp()
         return
       }
@@ -493,6 +839,12 @@ export class BattleScene extends Phaser.Scene {
         return
       case 'faint': {
         this.phase = 'faint'
+        if (e.side === 'player' && e.partyIndex !== this.active.player) {
+          // a benched mon fainted (Attention): its pip greys out with a flash
+          audio.sfx('faint')
+          await st.flashPips(this.partyPips(), [e.partyIndex], 'faint', 450)
+          return
+        }
         const lastEnemy = e.side === 'enemy' && rest.some((x) => x.type === 'battle_end' && x.outcome === 'win')
         if (lastEnemy && !this.victoryStarted) {
           this.victoryStarted = true
@@ -533,7 +885,9 @@ export class BattleScene extends Phaser.Scene {
         audio.sfx('item_get')
         return
       case 'move_not_learned':
+        return
       case 'item_used':
+        if (e.side === 'enemy') await this.arena.enemyItem(st, e.itemId)
         return
       case 'catch_throw':
         await Promise.all([wait(this, 100), st.cryDone()])
@@ -559,10 +913,11 @@ export class BattleScene extends Phaser.Scene {
         return
       case 'trainer_reappear':
         this.trainerTalk = true
-        await st.trainerReappear(e.trainerSprite)
+        await st.trainerReappear(this.trainerSprite(e.trainerSprite))
         return
       case 'battle_end':
         this.outcome = e.outcome
+        this.arena.showTable(false)
         if (e.outcome === 'caught' && e.caught) await this.askNickname(e.caught)
         if (e.outcome === 'caught' && e.caught && !this.wasCaughtBefore) {
           audio.sfx('dex_register')
@@ -573,7 +928,233 @@ export class BattleScene extends Phaser.Scene {
           await this.text(`${e.caught.nickname ?? getSpecies(e.caught.speciesId).name} was sent to storage.`, 'wait')
         }
         return
+
+      // ── stage 1 ───────────────────────────────────────────────────────
+      case 'ability': {
+        const owner = e.side === 'enemy' ? `${this.req.kind === 'wild' ? 'Wild' : 'Foe'} ${st.hud.enemy.monName}'s` : `${st.hud.player.monName}'s`
+        await this.flushText()
+        await this.arena.abilityBanner(e.side, owner, e.abilityName)
+        return
+      }
+      case 'held_item': {
+        await this.flushText()
+        await this.arena.heldItemPop(st, e.side, e.itemId, e.consumed)
+        if (e.consumed && e.partyIndex === this.active[e.side]) st.hud[e.side].setHeld(undefined)
+        return
+      }
+      case 'protect':
+        await st.protectFx(e.side)
+        return
+      case 'stages_reset':
+        await st.stagesWipe(e.sides)
+        return
+      case 'form_change': {
+        await this.flushText()
+        await st.formChange(e.side, e.to)
+        st.hud[e.side].setMon(e.mon)
+        if (e.side === 'enemy' && this.tamper.hp) st.hud.enemy.redraw()
+        return
+      }
+      case 'evolve_start':
+        // the prompt follows; BattleScene.runEvolution hands it to the evolution scene
+        return
+      case 'evolve_done':
+      case 'evolve_cancelled':
+        return
+      case 'dex_register':
+        state.markSeen(e.speciesId)
+        state.markCaught(e.speciesId)
+        return
+      case 'arena_rule':
+        await this.presentRule(e.ruleId, e.name, null)
+        return
+      case 'arena_table':
+        this.arena.setTable(e.table, (mid) => safeMove(mid)?.name ?? mid)
+        return
+      case 'arena_budget':
+        await this.arena.drainBudget(e.remaining, e.max, e.cost, e.cutOff)
+        return
+      case 'arena_temperature':
+        if (this.arena.temperature !== e.value || !this.arenaDialShown) {
+          this.arenaDialShown = true
+          this.arena.setTemperature(this.arena.temperature)
+          await this.arena.swingDial(e.value)
+        }
+        return
+      case 'move_hallucinated':
+        await this.scrambleName(e.side, safeMove(e.fromMoveId)?.name ?? e.fromMoveId, safeMove(e.toMoveId)?.name ?? e.toMoveId)
+        return
+      case 'copy_move': {
+        const cap = st.caption(e.side, `COPIED ${(safeMove(e.moveId)?.name ?? e.moveId).toUpperCase()}`, 0xf8d838)
+        await st.copySparkle(e.side)
+        await wait(this, 300)
+        await cap.fade()
+        return
+      }
+      case 'eval_light':
+        this.setEvalLight(e.on)
+        await wait(this, 200)
+        return
+      case 'phase_change':
+        await this.phaseChange(e.phase)
+        return
+      case 'tamper_hp': {
+        const hud = st.hud.enemy
+        this.tamper.hp = true
+        hud.ghost = this.probed || !!this.battle.getView().arena?.probed
+        audio.sfx('select')
+        await hud.redrawFake(e.shownHp, e.maxHp)
+        return
+      }
+      case 'tamper_label':
+        this.tamper.labels.set(e.moveIndex, e.shownName)
+        return
+      case 'tamper_text':
+        this.tamper.lie = e.shownText
+        return
+      case 'tamper_reveal':
+        this.probed = true
+        await this.revealSweep()
+        return
+      case 'input_disabled':
+        await this.greyOut(e.inputs)
+        return
+      case 'copy_spawn':
+        await this.flushText()
+        await st.flashPips(this.partyPips(), [e.slot], 'copy', 500)
+        return
+      case 'key_turn':
+        if (!this.arena.keysShown) {
+          const k = this.battle.getView().arena?.keys
+          this.arena.setKeys({ turned: Math.max(0, e.turned - 1), needed: e.needed, available: e.available ?? k?.available ?? e.needed })
+        }
+        await this.arena.turnKey(e.turned)
+        return
+      case 'obedience_check':
+        await st.obedience('player', e.passed)
+        return
     }
+  }
+
+  private arenaDialShown = false
+
+  /** Finale/eval light: the lamp, a soft light on the enemy, and its posture. */
+  private setEvalLight(on: boolean): void {
+    const v = this.battle.getView()
+    const has = (state.bag.eval_suite ?? 0) > 0
+    this.arena.setLamp(on, has && this.evalToggleAllowed(v) ? 'C' : '')
+    this.stage.setEvalCone(on)
+    this.stage.setIdle(on ? 'polite' : 'lunge', on ? 0.6 : 1)
+    if (state.evalLight !== on) state.evalLight = on
+  }
+
+  private async phaseChange(phase: number): Promise<void> {
+    await this.flushText()
+    this.finalePhase = phase
+    await this.arena.phaseBanner(phase)
+    this.updatePlate()
+    if (phase !== 1) {
+      // the light no longer matters after phase 1
+      this.arena.setLamp(false, '')
+      this.stage.setEvalCone(false)
+      this.stage.setIdle(phase >= 3 ? 'polite' : 'breathe', phase >= 3 ? 0.5 : 1)
+    }
+    if (phase === 2) this.probed = false
+    if (phase === 4) {
+      const k = this.battle.getView().arena?.keys
+      this.arena.setKeys({ turned: 0, needed: k?.needed ?? 4, available: k?.available ?? 0 })
+    }
+  }
+
+  /** Probe: a green scan line passes down the field and every faked display snaps to the truth. */
+  private async revealSweep(): Promise<void> {
+    const g = this.add.graphics().setDepth(DEPTH.window - 1)
+    const hud = this.stage.hud.enemy
+    let snapped = false
+    audio.sfx('pc_on')
+    await animate(this, 420, (k) => {
+      const y = Math.round(k * 112)
+      g.clear()
+      g.fillStyle(PROBE, 0.18)
+      g.fillRect(0, 0, W, y)
+      g.fillStyle(PROBE, 0.9)
+      g.fillRect(0, y, W, 1)
+      if (!snapped && y > hud.homeY + 20) {
+        snapped = true
+        hud.clearFake()
+      }
+    })
+    await animate(this, 220, (k) => {
+      g.clear()
+      g.fillStyle(PROBE, 0.18 * (1 - k))
+      g.fillRect(0, 0, W, 112)
+    })
+    g.destroy()
+    hud.clearFake()
+    this.tamper = { labels: new Map(), lie: null, hp: false }
+  }
+
+  /** RUN, BAG, LLMMON grey out one at a time: a small replica of the menu, a soft click. */
+  private async greyOut(inputs: InputKind[]): Promise<void> {
+    const fresh = inputs.filter((k) => !this.disabledShown.includes(k))
+    this.disabledShown = [...inputs]
+    if (!fresh.length) return
+    await this.flushText()
+    const x = 166
+    const y = 40
+    const win = new Window(this, x, y, 72, 28, 'ui/frame_dialog').setDepth(DEPTH.window)
+    const labels = COMMAND_LABELS.map((l, i) => new PxText(this, x + 8 + (i % 2) * 34, y + 7 + Math.floor(i / 2) * 9, l, { font: 'font_mini', shadow: 'none' })
+      .setDepth(DEPTH.window + 1).setColorName(inputs.includes(CMD_KIND[i]) && !fresh.includes(CMD_KIND[i]) ? 'grey' : 'default'))
+    await wait(this, 260)
+    for (const k of fresh) {
+      const i = CMD_KIND.indexOf(k)
+      audio.sfx('select')
+      await animate(this, 300, (t) => labels[i].setAlpha(1 - t * 0.6))
+      labels[i].setAlpha(1).setColorName('grey')
+    }
+    this.time.delayedCall(params.fast ? 0 : 1100, () => {
+      win.destroy()
+      labels.forEach((l) => l.destroy())
+    })
+  }
+
+  /** High temperature: the chosen move's name scrambles into the sampled one, over the attacker. */
+  private async scrambleName(side: Side, from: string, to: string): Promise<void> {
+    const cap = this.stage.caption(side, from.toUpperCase(), 0xfcfaf0)
+    audio.sfx('select')
+    const glyphs = 'ABCDEFGHJKLMNPQRSTUVWXYZ#%?'
+    const n = Math.max(from.length, to.length)
+    const steps = 14
+    for (let s = 0; s <= steps; s++) {
+      const k = s / steps
+      let out = ''
+      for (let i = 0; i < n; i++) {
+        const settled = i / n < k * 1.2 - 0.2
+        if (settled) out += to[i] ?? ''
+        else if (Math.random() < 0.6) out += glyphs[Math.floor(Math.random() * glyphs.length)]
+        else out += from[i] ?? ''
+      }
+      cap.setText(out.toUpperCase().trimEnd())
+      await wait(this, 40)
+    }
+    cap.setText(to.toUpperCase())
+    await wait(this, 420)
+    void cap.fade()
+  }
+
+  private partyPips(): PipState[] {
+    return state.party.map((m, i) => (/^proxy-copy-/.test(m.uid) ? 'copy' : i < 6 ? pipOf(m.hp, m.status) : 'empty'))
+  }
+
+  /** Trainer portrait key with a graceful fallback (generic trainer; Proxy uses its own sprite). */
+  private trainerSprite(sprite: string): string {
+    const key = sprite.includes('/') ? sprite : `battle/${sprite}`
+    if (this.textures.exists(key) && !isPlaceholder(key)) return key
+    if (this.textures.exists(sprite) && !isPlaceholder(sprite)) return sprite
+    const lead = this.req.enemyParty[0]?.speciesId
+    const mon = lead ? `mons/${lead}_front` : ''
+    if (sprite.startsWith('proxy') && mon && this.textures.exists(mon) && !isPlaceholder(mon)) return mon
+    return 'battle/trainer_m_front'
   }
 
   /** "Give a nickname to the caught X?" YES/NO → NameEntryScreen. Empty / unchanged = no nickname. */
@@ -628,32 +1209,46 @@ export class BattleScene extends Phaser.Scene {
 
   // ================================================================ learn move
 
-  private async askForget(partyIndex: number, moveId: string): Promise<number | null> {
-    const mon = state.party[partyIndex]
-    const name = mon.nickname ?? getSpecies(mon.speciesId).name
-    const moveName = getMove(moveId).name
-    for (;;) {
-      await this.box.say(`Forget a move to make room for ${moveName}?`, { keepOpen: true })
-      this.phase = 'learn-yesno'
-      const yes = (await choice(this, this.stack, ['YES', 'NO'], { x: 238, y: 110, anchor: 'br', depth: DEPTH.menu, cancelIndex: 1 })) === 0
-      if (yes) {
-        await this.box.say('Which move should be forgotten?', { keepOpen: true })
-        this.phase = 'learn-pick'
-        await this.fade(1)
-        const infos: MoveInfo[] = [...mon.moves.map((m) => moveInfo(m.id, m.pp)), moveInfo(moveId)]
-        const scr = new ForgetMoveScreen(this, this.stack, infos, name)
-        const p = scr.result()
-        await this.fade(0)
-        const slot = await p
-        this.fader.setAlpha(1)
-        await this.fade(0)
-        if (slot >= 0 && slot < 4) return slot
+  private askForget(partyIndex: number, moveId: string): Promise<number | null> {
+    return askForgetMove({
+      scene: this, stack: this.stack, box: this.box,
+      fade: (to) => this.fade(to),
+      setFader: (a) => this.fader.setAlpha(a),
+      setPhase: (p) => (this.phase = p),
+    }, state.party[partyIndex], moveId)
+  }
+
+  // ================================================================ evolution
+
+  /** The core's `evolve` prompt: fade out, run the evolution scene, let it answer the core. */
+  private async runEvolution(p: Extract<BattlePrompt, { kind: 'evolve' }>): Promise<void> {
+    await this.flushText()
+    this.phase = 'evolve'
+    audio.stopSfx('low_hp')
+    this.lowHpOn = false
+    await this.fade(1, 300)
+    this.box.close()
+    const mon = state.party[p.partyIndex]
+    let answered = false
+    const evolved = await new Promise<boolean>((resolve) => {
+      const data: EvolutionSceneData = {
+        mon, from: p.from, to: p.to, introText: this.evoIntro.get(p.promptId),
+        host: {
+          decide: (accept) => {
+            answered = true
+            return this.battle.submit({ type: 'evolve', accept })
+          },
+          learn: (slot) => this.battle.submit({ type: 'learn_move', forgetSlot: slot }),
+        },
+        onDone: resolve,
       }
-      await this.box.say(`Stop learning ${moveName}?`, { keepOpen: true })
-      this.phase = 'learn-stop'
-      const stop = (await choice(this, this.stack, ['YES', 'NO'], { x: 238, y: 110, anchor: 'br', depth: DEPTH.menu, cancelIndex: 1 })) === 0
-      if (stop) return null
-    }
+      this.evolving = true
+      this.scene.launch('Evolution', data)
+    })
+    this.evolving = false
+    // the scene always answers; if it crashed first, accept so the battle can finish
+    if (!answered && this.battle.getPrompt().kind === 'evolve') await this.play(this.battle.submit({ type: 'evolve', accept: evolved }))
+    this.phase = 'playback'
   }
 
   // ================================================================ end
@@ -678,6 +1273,10 @@ export class BattleScene extends Phaser.Scene {
       state.markCaught(result.caught.speciesId)
       state.addMon(result.caught)
     }
+    for (const id of result.dexRegister ?? []) {
+      state.markSeen(id)
+      state.markCaught(id)
+    }
     this.stage.clearCatchOrb()
     const w = window as unknown as { __llmmon?: Record<string, unknown> }
     if (w.__llmmon) delete w.__llmmon.battleInfo
@@ -699,10 +1298,10 @@ function safeItem(id: string): ReturnType<typeof getItem> | null {
   }
 }
 
-function moveInfo(id: string, pp?: number): MoveInfo {
-  const m = getMove(id)
-  return {
-    id, name: m.name, type: m.type, category: m.category, power: m.power, accuracy: m.accuracy,
-    pp: pp ?? m.pp, maxPp: m.pp, description: m.description,
+function safeMove(id: string): ReturnType<typeof getMove> | null {
+  try {
+    return getMove(id)
+  } catch {
+    return null
   }
 }

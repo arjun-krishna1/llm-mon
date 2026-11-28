@@ -130,6 +130,88 @@ PROMPTS = {
 }
 
 
+# ===== Stage 2 (Gradient Gym, Caltrain Line, Menlo Park). Appended only.
+REF_GYM = os.path.join(RAW, 'ext_gym.png')
+REF_LAB = os.path.join(RAW, 'ext_lab.png')
+PROMPTS.update({
+    'ext_gym_gradient': (VIEW + FOOT.format(w=7, h=5) +
+        "A proud red-brick town gym hall, same pixel style and scale as the reference: warm red brick "
+        "walls with cream stone corners, a slate-blue tiled roof, a big triangular cream stone "
+        "pediment over the entrance carrying a carved relief of a smooth downhill curve with a bold "
+        "downward arrow sliding along it (a slope with an arrow), two chalk-white columns either side "
+        "of a big open blue double door centred on the bottom edge, tall arched windows with blue "
+        "glass, slate-blue banners hanging between the windows.", [REF_GYM]),
+    'ext_gym_bigram': (VIEW + FOOT.format(w=7, h=5) +
+        "A quirky old town gym that is half vintage print shop, half little casino, same pixel style "
+        "and scale as the reference: deep green walls with brass trim, a dark green tiled roof, a row "
+        "of big cream square letter blocks across the front fascia like printer's type (just the "
+        "blocks, plain), a large white dice with black pips mounted above the entrance, a green and "
+        "cream striped awning, gold-framed shop windows, a wooden double door with brass handles "
+        "centred on the bottom edge.", [REF_GYM]),
+    'ext_campus_hq': (VIEW + FOOT.format(w=9, h=5) +
+        "The landmark headquarters of a big tech company campus, same pixel style as the reference: "
+        "a sleek wide modern white building with gold trim lines, a flat white roof seen from above "
+        "with a rooftop garden strip and solar panels, a tall central atrium of blue glass, on the "
+        "white front above the atrium a large gold emblem of three rising vertical bars like a bar "
+        "chart inside a gold ring, long horizontal bands of blue glass windows, glass atrium double "
+        "doors centred on the bottom edge, small potted trees by the entrance.", [REF_LAB]),
+    'ext_campus_wing': (VIEW + FOOT.format(w=6, h=4) +
+        "A side wing building of a modern tech campus, same pixel style as the reference: white "
+        "walls with a thin gold stripe, a flat light grey roof seen from above with skylights, two "
+        "long bands of blue glass windows, a single glass door centred on the bottom edge.", [REF_LAB]),
+    'ext_campus_gate': ("A modern campus entrance arch gate for a GBA-era RPG overworld, front view at a "
+        "slight top-down angle, 3 tiles wide and 2 tiles tall: two white square pillars with gold caps "
+        "joined at the top by a white beam with a thin gold stripe, the opening between the pillars "
+        "is empty (walk-through), plain beam with no text.", []),
+    'ext_security_booth': ("A small security guard booth for a modern tech campus gate, GBA-era RPG overworld, "
+        "front view at a slight top-down angle, 2 tiles wide and 2 tiles tall: white box with a flat "
+        "roof with gold trim, a big blue glass window on the front, a little door on the side, a "
+        "small lamp on the roof.", []),
+    'ext_house_ranch': (VIEW + FOOT.format(w=6, h=3) +
+        "A wide single-storey suburban ranch house, same pixel style and scale as the reference: a "
+        "low wide hipped roof of warm brown shingles, pale sage-green wooden siding walls with white "
+        "trim, a big front window with white shutters, a wooden front door centred on the bottom "
+        "edge, and on the right side a carport with a flat roof on two slim white posts sheltering an "
+        "empty concrete pad.", [REF_HOUSE]),
+    'ext_vc_office': (VIEW + FOOT.format(w=5, h=4) +
+        "A low upmarket investment office in a leafy suburb, same pixel style as the reference: a "
+        "flat roof with wide wooden eaves seen from above, walls of warm cedar wood slats and tall "
+        "floor-to-ceiling blue glass panels, a dark stone base, a glass door with a wooden frame "
+        "centred on the bottom edge, two small round clipped bushes in square planters by the door.",
+        [REF_LAB]),
+    'ext_oak_tree': ("A single huge broad old oak tree for a GBA-era RPG overworld avenue, seen from the "
+        "front at a slight top-down angle, 3 tiles wide and 4 tiles tall: a very wide spreading "
+        "flattened canopy made of many rounded leaf clusters in warm olive and deep greens, lit on the "
+        "top-left with yellow-green highlights, darker underneath; a thick gnarled brown trunk "
+        "splitting into two limbs, roots at the bottom centre. Canopy as wide as the whole image.", []),
+    'ext_station_shelter': ("A small commuter train platform shelter for a GBA-era RPG overworld, front view "
+        "at a slight top-down angle, 4 tiles wide and 3 tiles tall: a long flat curved canopy roof of "
+        "red-brown metal with a white fascia on four slim dark grey posts, a glass back wall panel, a "
+        "wooden bench underneath, a small route map panel on the side.", []),
+    'ext_train_cab': ("A single double-deck commuter passenger train car seen exactly from the side, as in a "
+        "top-down 3/4 GBA-era RPG overworld (we see the long side face and a little of the roof from "
+        "above), 6 tiles wide and 3 tiles tall: silver stainless-steel body with a red stripe along the "
+        "bottom, two rows of dark blue windows (upper and lower deck), two pairs of sliding doors with "
+        "small windows, grey roof with vents, the LEFT end is a sloped driver's cab with a windscreen "
+        "and a headlight, the right end is flat with a gangway; dark bogies and wheels at the bottom.",
+        []),
+    'ext_ticket_machine': ("A single train station ticket vending machine for a GBA-era RPG overworld, 1 tile "
+        "wide and 2 tiles tall, front view: tall red and white metal cabinet with a small sloped hood, "
+        "a glowing light-cyan touch screen in the upper half, a card slot and a ticket tray below.", []),
+    'ext_robotaxi': ("A single small white driverless robot taxi car for a GBA-era RPG overworld, parked, "
+        "seen from the side at a slight top-down angle (roof visible), 3 tiles wide and 2 tiles tall: "
+        "rounded white body, dark tinted windows, a spinning sensor dome on the roof with little "
+        "cameras, a teal accent stripe, black wheels.", []),
+    'ext_coffee_cart': ("A single little street coffee cart kiosk for a GBA-era RPG overworld, 2 tiles wide and "
+        "2 tiles tall, front view at a slight top-down angle: a cream wooden cart with a brown and cream "
+        "striped awning on two poles, a small espresso machine and cups on the counter, two spoked "
+        "wheels, a tiny chalkboard leaning on the front.", []),
+    'ext_power_pole': ("A single wooden utility power pole for a GBA-era RPG overworld, 1 tile wide and 3 tiles "
+        "tall, front view: a tall brown wooden pole with a crossarm near the top holding three white "
+        "insulators and a small grey transformer can, short wire stubs.", []),
+})
+
+
 def run(name, force):
     prompt, refs = PROMPTS[name]
     cmd = [sys.executable, os.path.join(ART, 'gen', 'imagegen.py'), name, prompt]

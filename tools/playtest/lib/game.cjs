@@ -8,7 +8,7 @@ const http = require('http')
 const { chromium } = require('playwright')
 const { loadMap, findPath, DIRS, setMapDir } = require('./maps.cjs')
 
-const KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', A: 'z', B: 'x', START: 'Escape' }
+const KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', A: 'z', B: 'x', START: 'Escape', SELECT: 'c', L: 'q', R: 'e' }
 const OPP = { up: 'down', down: 'up', left: 'right', right: 'left' }
 
 // ------------------------------------------------------------------ static server
@@ -67,12 +67,14 @@ const PROBE = () => {
     if (active('Battle') && L.battleInfo) {
       const b = L.battleInfo()
       const sc = g.scene.getScene('Battle')
-      out.battle = { phase: b.phase, text: b.text, box: b.box, prompt: b.prompt, outcome: b.outcome, top: topOf(sc.stack),
-        me: b.view && b.view.player && { name: b.view.player.name, hp: b.view.player.hp, maxHp: b.view.player.maxHp, lv: b.view.player.level, moves: (b.view.player.moves || []).map((m) => ({ name: m.name, pp: m.pp, power: m.power, type: m.type, id: m.id })) },
+      out.battle = { phase: b.phase, text: b.text, box: b.box, prompt: b.prompt, outcome: b.outcome, top: topOf(sc.stack), disabled: b.disabled || [], arena: b.arena || null,
+        view: b.view && { turn: b.view.turn, arena: b.view.arena || null },
+        me: b.view && b.view.player && { name: b.view.player.name, hp: b.view.player.hp, maxHp: b.view.player.maxHp, lv: b.view.player.level, partyIndex: b.view.player.partyIndex, moves: (b.view.player.moves || []).map((m) => ({ name: m.name, pp: m.pp, power: m.power, type: m.type, id: m.id, category: m.category })) },
         foe: b.view && b.view.enemy && { name: b.view.enemy.name, hp: b.view.enemy.hp, maxHp: b.view.enemy.maxHp, lv: b.view.enemy.level, id: b.view.enemy.speciesId },
         canRun: b.view && b.view.canRun, canCatch: b.view && b.view.canCatch, kind: b.view && b.view.kind }
     }
     if (active('StarterSelect') && L.starterInfo) out.starter = L.starterInfo()
+    if (active('Evolution') && L.evolutionInfo) out.evolution = { ...L.evolutionInfo(), top: topOf(g.scene.getScene('Evolution').stack) }
     return out
   }
   /** Capture n native-resolution frames, one every `everyMs`, via the renderer. */
@@ -239,11 +241,13 @@ class Game {
       const s = await this.snap()
       this.trackBattle(s, H)
       if (until(s)) return s
-      const key = JSON.stringify([s.info.busy, s.ui && s.ui.dlg, s.ui && s.ui.text, s.ui && s.ui.top, s.battle && [s.battle.phase, s.battle.box, s.battle.text, s.battle.top], s.starter, s.info.x, s.info.y, s.info.map, s.title])
+      const key = JSON.stringify([s.info.busy, s.ui && s.ui.dlg, s.ui && s.ui.text, s.ui && s.ui.top, s.battle && [s.battle.phase, s.battle.box, s.battle.text, s.battle.top], s.evolution && [s.evolution.phase, s.evolution.box, s.evolution.text, s.evolution.top], s.starter, s.info.x, s.info.y, s.info.map, s.title])
       if (key === lastKey) still++
       else { still = 0; lastKey = key }
       if (still > 600) throw new Error('drive: no progress for a long time; snap=' + JSON.stringify(summ(s)))
-      if (s.battle) {
+      if (s.evolution) {
+        await this.evolutionStep(s, H)
+      } else if (s.battle) {
         await this.battleStep(s, H)
       } else if (s.starter) {
         await this.starterStep(s, H)
@@ -354,7 +358,7 @@ class Game {
   async pick(idx, where = 'UI', grid = false) {
     for (let i = 0; i < 20; i++) {
       const s = await this.snap()
-      const top = where === 'Battle' ? s.battle && s.battle.top : s.ui && s.ui.top
+      const top = where === 'Battle' ? s.battle && s.battle.top : where === 'Evolution' ? s.evolution && s.evolution.top : s.ui && s.ui.top
       if (!top || typeof top.index !== 'number') { await sleep(40); continue }
       if (top.index === idx) {
         await sleep(this.fast ? 20 : 250)
@@ -380,7 +384,13 @@ class Game {
     if (H.battle) { const r = await H.battle(s, this); if (r === true) return }
     const top = b.top || {}
     if (b.phase === 'command' && top.cls === 'Grid2x2') {
-      const plan = H.battleAction ? await H.battleAction(s, this) : this.defaultAction(s)
+      let plan = H.battleAction ? await H.battleAction(s, this) : this.defaultAction(s)
+      // greyed-out commands (finale phase 3): a real player picks something else
+      const CMD = { fight: 'fight', bag: 'bag', party: 'switch', run: 'run' }
+      if (plan.action in CMD && (b.disabled || []).includes(CMD[plan.action]) && !(plan.action === 'bag' && /probe/i.test(plan.item || ''))) plan = { action: 'fight' }
+      // free actions: SELECT (table / EVAL light) and L/R (temperature dial) on the command menu
+      if (plan.action === 'select' || plan.action === 'eval') { await this.press('SELECT'); await sleep(this.fast ? 60 : 300); return }
+      if (plan.action === 'temp') { await this.press(plan.dir === 'L' ? 'L' : 'R'); await sleep(this.fast ? 60 : 300); return }
       if (plan.action === 'fight') {
         await this.pick(0, 'Battle', true)
         await this.waitBattleTop('Grid2x2', 'moves')
@@ -407,6 +417,9 @@ class Game {
         if (want >= 0) await this.pick(want, 'Battle')
         else await this.press('B')
       } else if (b.phase === 'bag-party' || top.cls === 'PartyScreen') {
+        // medicine goes on the active mon unless the plan says otherwise (cursor starts on slot 0)
+        const want = plan.target ?? (b.me && b.me.partyIndex) ?? 0
+        if (typeof top.index === 'number' && top.index !== want) { await this.press(want > top.index ? 'down' : 'up'); await sleep(80); return }
         await this.press('A')
         await sleep(200)
         const s2 = await this.snap()
@@ -482,6 +495,47 @@ class Game {
     }
     await sleep(25)
   }
+  /**
+   * The evolution scene (after a battle or from an evolution item). Accepts by default;
+   * handlers.evolve = 'cancel' (or a function(snap) → 'cancel'|'accept') presses B during the morph.
+   */
+  async evolutionStep(s, H) {
+    const ev = s.evolution
+    const top = ev.top || {}
+    if (!this.curEvo || this.curEvo.from !== ev.from) {
+      this.curEvo = { from: ev.from, to: ev.to, t0: Date.now() }
+      console.log(`   [evolution] ${ev.from} -> ${ev.to}`)
+    }
+    if (ev.phase === 'morph') {
+      const want = typeof H.evolve === 'function' ? await H.evolve(s) : H.evolve
+      if (want === 'cancel' && !this.curEvo.cancelled) { this.curEvo.cancelled = true; await sleep(this.fast ? 50 : 900); await this.press('B') }
+      else await sleep(40)
+      return
+    }
+    if (top.cls === 'ListMenu' && /^learn/.test(ev.phase)) {
+      const ans = H.learn ? await H.learn(s) : { forget: true }
+      await this.pick(ev.phase === 'learn-yesno' ? (ans.forget ? 0 : 1) : 0, 'Evolution')
+      return
+    }
+    if (top.cls === 'ForgetMoveScreen') {
+      await sleep(this.fast ? 40 : 500)
+      await this.press('A')
+      return
+    }
+    if (top.cls === 'ListMenu') { await sleep(this.fast ? 30 : 300); await this.press('A'); return }
+    if (ev.box === 'waiting') {
+      if (ev.text !== this.lastEvoText) {
+        this.lastEvoText = ev.text
+        this.textLog('[evolution] ' + ev.text)
+        if (H.onEvolutionText) await H.onEvolutionText(ev.text, s)
+        await sleep(this.fast ? 30 : Math.min(2200, 300 + (ev.text || '').length * 22))
+      } else await sleep(60)
+      await this.press('A')
+      return
+    }
+    await sleep(25)
+  }
+
   async waitBattleTop(cls, phase, timeout = 5000) {
     const t0 = Date.now()
     while (Date.now() - t0 < timeout) {

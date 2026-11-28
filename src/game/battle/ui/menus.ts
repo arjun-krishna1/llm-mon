@@ -141,6 +141,11 @@ export class Grid2x2 implements Widget {
     }
   }
 
+  /** Close from outside (e.g. a free action picked with SELECT): resolves with `i`. */
+  close(i: number): void {
+    if (!this.done) this.finish(i)
+  }
+
   private finish(i: number): void {
     this.done = true
     this.stack.remove(this)

@@ -64,7 +64,8 @@ BGS = {
         "colourful book spines along the back wall, a rolling library ladder, warm hanging lamps, "
         "an arched window with evening light; the foreground is a wide empty dark wooden floor "
         "with a large faded red patterned rug in the middle."),
-        floor=[(107, 70, 48), (148, 98, 64), (189, 134, 84), (224, 176, 120)], floor_y=56, rug=True),
+        floor=[(107, 70, 48), (148, 98, 64), (189, 134, 84), (224, 176, 120)], floor_y=56, rug=True,
+        floor_flat=True),
 }
 
 

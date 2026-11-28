@@ -124,7 +124,11 @@ export class Hud {
     return this.side === 'enemy' ? -132 : 248
   }
 
+  /** Name of the mon on the plate (as the core spells it, e.g. "GLM"). */
+  monName = ''
+
   setMon(v: MonView, expFrac = 0): void {
+    this.monName = v.name
     this.setName(v.name)
     this.setLevel(v.level)
     this.hp = v.hp
