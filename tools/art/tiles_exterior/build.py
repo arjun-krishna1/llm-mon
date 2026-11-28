@@ -76,8 +76,9 @@ def add_anim_stamp(sh, name, frames, over_rows, ms, note=''):
     return st
 
 
-def build_area(sh, kind, frames=1, props=None):
+def build_area(sh, kind, frames=1, props=None, render=None):
     """47-piece blob autotile; the 13 named pieces sit in a 3x3 + 2x2 block."""
+    render = render or ground.render_area
     named = ground.named_pieces()
     layout = [['nw', 'n', 'ne', 'inner_se', 'inner_sw'],
               ['w', 'c', 'e', 'inner_ne', 'inner_nw'],
@@ -93,12 +94,12 @@ def build_area(sh, kind, frames=1, props=None):
                 if nm is None:
                     continue
                 nb = named[nm]
-                t = ground.render_area(kind, nb, f)
+                t = render(kind, nb, f)
                 ids.setdefault(ground.blob_key(nb), []).append(sh.place(c0 + i, r0 + j, t, props))
         # the 34 remaining blob pieces: 11x3 beside the named block + 1
         c1, r1 = sh.block(11, 3)
         for n, k in enumerate(extra):
-            t = ground.render_area(kind, configs[k], f)
+            t = render(kind, configs[k], f)
             if n < 33:
                 tid = sh.place(c1 + n % 11, r1 + n // 11, t, props)
             else:
@@ -233,6 +234,9 @@ def build():
         st = add_stamp(sh, name, cv, over_rows,
                        buildings.cell_props(name, ht, over_rows, doors))
         st['door'] = [{'x': d, 'y': ht - 1} for d in doors]
+    # ===== Stage 2: Caltrain Line, Menlo Park, Gradient Gym. APPENDED ONLY.
+    import build_stage2
+    build_stage2.build(sh)
     return sh
 
 
