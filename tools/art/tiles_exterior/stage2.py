@@ -18,8 +18,11 @@ import props
 import nature
 from lib import Canvas, T
 
-sys.path.insert(0, os.path.join(os.path.dirname(lib.HERE), 'sprites'))
-import font as FONT  # noqa: E402  (read-only use of the shared bitmap fonts)
+import importlib.util  # noqa: E402
+_spec = importlib.util.spec_from_file_location(
+    'art_sprites_font', os.path.join(os.path.dirname(lib.HERE), 'sprites', 'font.py'))
+FONT = importlib.util.module_from_spec(_spec)   # read-only use of the shared bitmap fonts
+_spec.loader.exec_module(FONT)
 
 O = P.OUTLINE
 OS = P.OUTLINE_SOFT
@@ -92,9 +95,9 @@ def _reink(s, col=O):
 def _track_px(u, v, gx, gy, deck=False):
     a = abs(u)
     if a > 7.0:
-        return None                                   # grass
+        return None                                   # grass (paving on a deck)
     if a > 6.0:
-        return G[1]                                   # grass lip
+        return ST[1] if deck else G[1]                # lip
     if a > 5.2:
         return RK[0]                                  # ballast edge
     # rails
@@ -141,7 +144,7 @@ def rail_piece(conn, deck=False):
                 col = _track_px(u, v, x, y, deck)
                 if col is not None and (best is None or abs(u) < best[0]):
                     best = (abs(u), col)
-            c.px[y][x] = best[1] if best else ground.grass_px(x, y)
+            c.px[y][x] = best[1] if best else (ground._pave_texture(x, y) if deck else ground.grass_px(x, y))
     if exits in ({'e'}, {'w'}, {'n'}, {'s'}):
         _buffer(c, list(exits)[0])
     return c
@@ -396,8 +399,8 @@ def lawn(stripe):
 
 
 # ============================================================ GRASS / HEDGE
-_DRY = {P.TALL_GRASS[3]: P.DIRT[2], P.TALL_GRASS[2]: P.DIRT[1], P.TALL_GRASS[1]: P.WOOD[2],
-        P.TREE[0]: P.WOOD[0]}
+_DRY = {P.TALL_GRASS[3]: P.SAND[1], P.TALL_GRASS[2]: P.DIRT[2], P.TALL_GRASS[1]: P.DIRT[0],
+        P.TREE[0]: P.WOOD[1]}
 
 
 def tall_grass_dry(frame, top):

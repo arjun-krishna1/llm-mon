@@ -107,6 +107,16 @@ def build():
     build_structure(sh)
     sh.new_row()
     F.build_furniture(sh)
+    # ===== Stage 2 (gyms, campus, station, carriage, clubhouse). APPENDED ONLY.
+    import stage2
+
+    def g(name, *a, **k):
+        return F.gen(name, *a, **k) if F.have(name) else None
+
+    def st(stamp, img, layout, **k):
+        if img is not None:
+            sh.stamp(stamp, img, layout, **k)
+    stage2.build(sh, st, g)
     os.makedirs(OUT, exist_ok=True)
     im = sh.write(os.path.join(OUT, 'interior.png'),
                   os.path.join(OUT, 'interior.tsj'),

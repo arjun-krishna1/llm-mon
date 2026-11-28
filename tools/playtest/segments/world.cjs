@@ -58,6 +58,7 @@ module.exports = async function world(ctx) {
     await g.shot('neighbor', 'Neighbour house')
     await g.talkTo('nb_mom', { onText: shootOn(g, [[/I’m Rosa/, 'neighbor_mom']]) })
     await g.talkTo('nb_milo')
+    await g.talkTo('nb_dana', { onText: shootOn(g, [[/Both of them\. Twice/, 'neighbor_dana']]) })
     await g.readAllSigns()
     await g.takeWarp('overworld')
   })
@@ -79,7 +80,9 @@ module.exports = async function world(ctx) {
     let starterShots = new Set()
     g.handlers = {
       ...sh,
-      onText: shootOn(g, [[/H-help/, 'rescue_help'], [/NOT a chew toy/, 'rescue_hound'], [/Is that my satchel|grab a LLMMON/, 'rescue_satchel'], [/Look at it run/, 'rescue_after'], [/new kid from the moving truck/, 'rescue_prof'], [/Welcome to my lab/, 'lab_thanks'], [/PromptDex! It records/, 'lab_dex'], [/received 5 Prompt Orbs|5 Prompt Orbs/, 'lab_orbs']]),
+      onText: shootOn(g, [[/H-help/, 'rescue_help'], [/NOT a chew toy/, 'rescue_hound'], [/Is that my satchel|grab a LLMMON/, 'rescue_satchel'], [/Look at it run/, 'rescue_after'], [/new kid from the moving truck/, 'rescue_prof'], [/Welcome to my lab/, 'lab_thanks'], [/PromptDex! It records/, 'lab_dex'], [/received 5 Prompt Orbs|5 Prompt Orbs/, 'lab_orbs'],
+        [/fought a HalluciHound with a satchel/, 'lab_yilong_enters'], [/Yilong received/, 'lab_yilong_starter'], [/GROK! xAI/, 'lab_yilong_grok'], [/awfully familiar/, 'lab_familiar'],
+        [/definitely not related/, 'lab_not_related'], [/take this Notebook/, 'lab_notebook'], [/Write that down/, 'lab_notebook_line'], [/Weaken a wild LLMMON/, 'lab_notebook_toast']]),
       onStarterBrowse: async (s) => { const k = 'ss_' + s.starter.index; if (!starterShots.has(k)) { starterShots.add(k); await sleep(FAST ? 0 : 500); await g.shot(`starter_${s.starter.id}`, `Starter select: ${s.starter.id}`) } },
       onStarterConfirm: async () => { await g.shot('starter_confirm', 'Starter confirm') },
     }
@@ -92,6 +95,10 @@ module.exports = async function world(ctx) {
     check(s.flags.starter === ctx.g.o.starter, 'starter chosen', String(s.flags.starter))
     check((s.bag.prompt_orb || 0) >= 5, 'got 5 Prompt Orbs', String(s.bag.prompt_orb))
     check(s.party.length === 1 && s.party[0].lv >= 5, 'party has starter', JSON.stringify(s.party))
+    const counter = { claude_fable: 'gpt_5_5', gpt_5_5: 'glm', glm: 'claude_fable' }[ctx.g.o.starter]
+    check(s.flags.rival_starter === counter && !!s.flags.rival_yilong, 'Yilong took the counter-starter in the lab', String(s.flags.rival_starter))
+    check((s.bag.notebook || 0) === 1, 'got the Notebook from the professor', JSON.stringify(s.bag))
+    check(!!s.flags.nb_safety_fluent_wrong, 'SAFETY page 1 (Fluent and wrong) unlocked after the rescue')
     const tut = g.encounters[g.encounters.length - 1]
     check(tut && tut.outcome !== 'lose', 'tutorial battle finished', tut && tut.outcome)
     await g.shot('lab_after', 'Lab after the rescue')
@@ -110,6 +117,12 @@ module.exports = async function world(ctx) {
       s = await g.snap()
     }
     check(!!s.flags.has_run, 'Fast Tokens received')
+    check((s.bag.town_map || 0) === 1, 'Town Map received from Mom', JSON.stringify(s.bag))
+    // held-item reward hidden between the garden pond and the fence
+    await g.readAt(30, 104, { walk: { run: true } })
+    s = await g.snap()
+    check(!!s.flags.item_hayes_lab_pin && (s.bag.lab_pin || 0) === 1, 'found the hidden Lab Pin behind the pond')
+    await g.shot('hayes_lab_pin', 'Lab Pin behind the pond')
     // post-rescue lines
     await g.talkTo('hv_boy')
     await g.talkTo('hv_girl')
@@ -182,6 +195,9 @@ module.exports = async function world(ctx) {
     await g.talkTo('rt_hiker', { walk: { run: true }, onText: shootOn(g, [[/cache/, 'route_hiker']]) })
     let sh = await g.snap()
     check(!!sh.flags.route_hiker_heal, 'hiker healed the team once')
+    await g.talkTo('rt_hiker', { onText: shootOn(g, [[/Context Berry/, 'route_hiker_berry']]) })
+    sh = await g.snap()
+    check(!!sh.flags.route_hiker_berry && (sh.bag.context_berry || 0) === 1, 'hiker gave a Context Berry on the second visit', JSON.stringify(sh.bag))
     // Round 2: enter Calvin's line at its FAR end (24,54): he must walk 8 tiles
     await g.walkTo({ x: 24, y: 56 }, { run: true })
     await g.holdUntil('up', { x: 24, y: 54 })
@@ -229,14 +245,14 @@ module.exports = async function world(ctx) {
     await g.talkTo('rt_tiana')
     await g.readAt(23, 38)
     await g.shot('route_north_sign', 'Route 101 north sign')
-    // rival Dana ambushes you at the north end of the route (trigger row 36). Round 3 QA: NO heal crutch —
+    // rival Yilong ambushes you at the north end of the route (trigger row 36). Round 3 QA: NO heal crutch —
     // the party arrives exactly as the route left it (a real player may or may not have gone back to heal).
     {
       const pre = await g.snap()
       g.rivalPre = { party: pre.party, bag: pre.bag }
       console.log('   before rival: party', JSON.stringify(pre.party), 'bag', JSON.stringify(pre.bag))
     }
-    g.handlers = { ...battleShooter('rival'), onText: shootOn(g, [[/Took you long enough/, 'rival_ambush'], [/Stand still/, 'rival_heal'], [/You won\. Fair and square/, 'rival_after']]) }
+    g.handlers = { ...battleShooter('rival'), onText: shootOn(g, [[/Finally!/, 'rival_ambush'], [/Grok doesn\u2019t stop/, 'rival_grok_line'], [/asked if we\u2019d met/, 'rival_not_related'], [/Stand still/, 'rival_heal'], [/You won\. Fair and square/, 'rival_after'], [/respect Patch/, 'rival_patch']]) }
     await g.walkTo({ x: 21, y: 33 }, { run: true })
     s = await g.snap()
     g.rivalFirst = { beaten: !!s.flags.rival_beaten, map: s.info.map }
@@ -247,14 +263,19 @@ module.exports = async function world(ctx) {
       await sleep(1500)
       s = await g.snap()
       g.rivalFirst.respawn = `${s.info.map} ${s.info.x},${s.info.y}`
-      await g.shot('rival_whiteout', 'After losing to Dana')
+      await g.shot('rival_whiteout', 'After losing to Yilong')
       if (s.info.map !== 'overworld') await g.takeWarp('overworld')
       const tBack = Date.now()
       await g.walkTo({ x: 21, y: 33 }, { run: true })
       g.rivalFirst.walkBackMs = Date.now() - tBack
       s = await g.snap()
     }
-    check(!!s.flags.rival_beaten, 'rival Dana battled + beaten at the north end of Route 101')
+    check(!!s.flags.rival_beaten, 'rival Yilong battled + beaten at the north end of Route 101')
+    {
+      const rb = g.encounters.filter((e) => e.kind !== 'wild' && /Yilong/.test((e.texts || []).join('\n')))
+      const txt = rb.map((e) => (e.texts || []).join(' / ')).join(' || ')
+      check(rb.length > 0 && /Grok/.test(txt), 'rival battle was against Rival Yilong, with Grok', txt.slice(0, 160))
+    }
     g.handlers = { ...battleShooter('tr') }
     await sleep(FAST ? 100 : 1200)
     await g.shot('soma_arrival', 'Arriving in SoMa Node')
@@ -277,6 +298,12 @@ module.exports = async function world(ctx) {
     await g.readAt(18, 34) // town sign by the south gate
     for (const id of ['sn_boy', 'sn_man', 'sn_elder', 'sn_woman']) await g.talkTo(id, { walk: { run: true } })
     await g.readAt(21, 25, { onText: shootOn(g, [[/fountain|plaque/i, 'soma_fountain']]) })
+    // Benchmark Corp: recruiter (twice) and the billboard rotation with the Proxy poster
+    await g.talkTo('sn_recruiter', { walk: { run: true }, onText: shootOn(g, [[/Leaderboards make everyone better/, 'recruiter'], [/stress ball!/, 'recruiter_ball']]) })
+    await g.talkTo('sn_recruiter', { onText: shootOn(g, [[/parade balloon/, 'recruiter_after']]) })
+    let sb = await g.snap()
+    check(!!sb.flags.bc_stress_ball, 'met the Benchmark Corp recruiter (stress ball)')
+    for (let i = 0; i < 2; i++) await g.readAt(16, 32, { onText: shootOn(g, [[/HIRING/, 'billboard_hiring'], [/MEET PROXY/, 'billboard_proxy']]) })
     await g.shot('soma_plaza', 'SoMa plaza')
   })
 
@@ -284,14 +311,19 @@ module.exports = async function world(ctx) {
     await g.takeWarp('center', { run: true })
     await g.shot('center', 'Model Center')
     await musicIs('center')
-    await g.talkTo('nurse', { onText: shootOn(g, [[/Thank you for waiting/, 'center_healed']]) })
+    await g.talkTo('nurse', { onText: shootOn(g, [[/Thank you for waiting/, 'center_healed'], [/More glitched LLMMON/, 'center_glitched'], [/We hope to see you again/, 'center_page_toast']]) })
     const s = await g.snap()
     check(!!s.flags.healed_at_center, 'healed at Model Center')
+    check(!!s.flags.nb_safety_fast_uneven, 'SAFETY page 2 (Fast, and uneven) unlocked by the nurse')
     await g.talkTo('ct_techie')
     await g.talkTo('ct_woman')
     // Model Storage System terminal (pc_storage): open it, look, back out with B
     await g.readAt(11, 7, { onOpen: async () => { await sleep(FAST ? 300 : 1200); await g.shot('storage', 'Model Storage System'); for (let i = 0; i < 4; i++) { await g.press('B'); await sleep(350) } } })
     await g.takeWarp('overworld')
+  })
+
+  await seg('notebook_map', async () => {
+    await require('./menu.cjs').notebookAndMap(g, { check, sleep, FAST })
   })
 
   await seg('token_mart', async () => {
@@ -331,12 +363,13 @@ module.exports = async function world(ctx) {
   })
 
   await seg('soma_north', async () => {
-    await g.readAt(12, 17, { walk: { run: true } }) // gym door
-    await g.shot('gym', 'Alignment Gym (closed)')
+    await g.readAt(12, 17, { walk: { run: true }, onText: shootOn(g, [[/RENOVATION/, 'gym_door_sign']]) }) // gym door
+    await g.shot('gym', 'Gradient Gym (closed for a new floor)')
     await g.readAt(32, 18, { walk: { run: true } }) // apartment door (locked)
     await g.talkTo('sn_techie', { walk: { run: true } })
     await g.talkTo('sn_girl', { walk: { run: true } })
-    await g.talkTo('dana', { walk: { run: true } }) // rival at the fountain (after the Route 101 battle)
+    await g.talkTo('yilong', { walk: { run: true }, onText: shootOn(g, [[/./, 'fountain_yilong']]) }) // rival at the fountain (after the Route 101 battle)
+    await g.talkTo('yilong')
     await g.talkTo('sn_guard', { walk: { run: true } })
     await g.readAt(21, 9)
     await g.readAt(23, 10, { onText: shootOn(g, [[/THANK YOU/, 'end_sign']]) })

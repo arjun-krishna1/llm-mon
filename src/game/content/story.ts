@@ -5,6 +5,7 @@
 import type { Dir } from '../config'
 import { F, def, line, say, starterName, walkTo, type S } from './util'
 import { rivalInLab } from './rival'
+import { PAGE } from './notebookPages'
 
 const PROF = 'Prof. Karpathy'
 const MOM = 'Mom'
@@ -127,6 +128,7 @@ def('home.mom', async (s) => {
     await giveFastTokens(s, false)
     return
   }
+  if (!s.hasItem('town_map')) await giveTownMap(s)
   await line(s, MOM, '{player}! You look tired. Take a little break.')
   await s.fadeOut(300)
   await s.healParty()
@@ -150,9 +152,16 @@ async function giveFastTokens(s: S, outside: boolean): Promise<void> {
     'Here, before you go. I packed these for you.')
   await s.giveItem('fast_tokens', 1)
   s.setFlag(F.hasRun)
-  await line(s, MOM,
-    'Fast Tokens! Hold B outdoors and you’ll move at inference speed.',
-    'SoMa Node is just up Route 101. Go see the world, sweetie. And call your mother!')
+  await line(s, MOM, 'Fast Tokens! Hold B outdoors and you’ll move at inference speed.')
+  await giveTownMap(s)
+  await line(s, MOM, 'SoMa Node is just up Route 101. Go see the world, sweetie. And call your mother!')
+}
+
+/** Mom's Town Map (with the Fast Tokens; older saves get it next time they talk to her). */
+async function giveTownMap(s: S): Promise<void> {
+  if (s.hasItem('town_map')) return
+  await line(s, MOM, 'Oh, and the movers left this Town Map in the truck.\fIt marks every place you’ve been. I’ve already circled home!')
+  await s.giveItem('town_map', 1)
 }
 
 def('hayes.mom_fast_tokens', async (s) => {
@@ -189,7 +198,8 @@ def('home.notebook', async (s) => {
   } else if (c === 2) {
     await say(s,
       'MENU: Press Enter or Esc (START) to open the menu.\fCheck your LLMMON, your bag, or save the game.',
-      'X or Shift is the B button. It backs out of menus.')
+      'X or Shift is the B button. It backs out of menus.',
+      'Grown-up trainers keep a NOTEBOOK of lessons and a TOWN MAP\fin the menu too. Ask around for those!')
   } else if (c === 3) {
     await say(s,
       'BATTLES: Wild LLMMON live in tall grass.\fWeaken one, then throw a Prompt Orb to catch it!',
@@ -220,6 +230,8 @@ def('lab.aide', async (s) => {
     return
   }
   const lines = [
+    'That HalluciHound still had training tags on it.\fHalf-finished ones. Somebody stopped training it halfway.',
+    'Nobody would let a half-trained LLMMON out on purpose.\fSo where are they coming from? The professor keeps asking.',
     'The professor talks to LLMMON like colleagues.\fHonestly, they’re better at stand-ups than I am.',
     'Your starter learns its lab\u2019s signature move around level 7.\fThat\u2019s when type matchups really start to matter!',
     'If your LLMMON get hurt, your mom will patch them up.\fOr the Model Center in SoMa Node.',
@@ -249,10 +261,25 @@ async function labDex(s: S): Promise<void> {
   await s.giveItem('prompt_orb', 5)
   s.setFlag(F.gotDex)
   await rivalInLab(s)
+  await giveNotebook(s)
   await line(s, PROF,
     'Weaken a wild LLMMON, then throw a Prompt Orb.\fA good prompt is short, specific and a little bit lucky.',
     'Route 101 leads north to SoMa Node.\fThere’s a Model Center to heal your team, and a Token Mart for supplies.',
     'But drop by and see your mom first. She’ll want to hear all about it!')
+}
+
+/** The professor's Notebook (BUILD + SAFETY tabs) and the first SAFETY page. */
+async function giveNotebook(s: S): Promise<void> {
+  if (s.hasItem('notebook')) return
+  await line(s, PROF,
+    'One more thing. Anyone can USE a LLMMON.\fI want you to understand one well enough to build it.',
+    'So take this Notebook. Eight gyms, eight ideas.\fWrite each one down when it finally clicks.')
+  await s.giveItem('notebook', 1)
+  await line(s, PROF,
+    'The red tab is for things that worry me.\fLike a HalluciHound on a quiet route.',
+    'It was fluent, sure of itself, and wrong.\fAnd I don’t think anybody meant it to be. Write that down.')
+  await s.unlockPage(PAGE.fluentWrong)
+  await s.wait(900)
 }
 
 def('lab.prof', async (s) => {
@@ -262,6 +289,10 @@ def('lab.prof', async (s) => {
   }
   if (!s.getFlag('rival_starter')) {
     await rivalInLab(s)
+    return
+  }
+  if (!s.hasItem('notebook')) {
+    await giveNotebook(s)
     return
   }
   const seen = s.state.seen.length
@@ -388,7 +419,9 @@ def('route.rescue', async (s) => {
   await line(s, PROF,
     'Thank you! You must be the new kid from the moving truck.',
     '{player}, right? I\u2019m Professor Karpathy!',
-    'That was a wild HalluciHound. They make things up with total confidence,\fand get VERY upset when you check their sources.',
+    'That was a HalluciHound. They make things up with total confidence,\fand get VERY upset when you check their sources.',
+    'Odd, though. That one wasn\u2019t really wild.\fIts weights looked half-baked, like someone stopped training it halfway.',
+    'Nobody would do that on purpose. Something upstream must be leaking.\fHm. I’ll worry about it after lunch. Possibly during.',
     'Come back to my lab with me. I\u2019d like to thank you properly!')
   await s.fadeOut(400)
   s.despawn('prof')

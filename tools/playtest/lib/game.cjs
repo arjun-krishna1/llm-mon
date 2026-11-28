@@ -389,8 +389,12 @@ class Game {
       const CMD = { fight: 'fight', bag: 'bag', party: 'switch', run: 'run' }
       if (plan.action in CMD && (b.disabled || []).includes(CMD[plan.action]) && !(plan.action === 'bag' && /probe/i.test(plan.item || ''))) plan = { action: 'fight' }
       // free actions: SELECT (table / EVAL light) and L/R (temperature dial) on the command menu
-      if (plan.action === 'select' || plan.action === 'eval') { await this.press('SELECT'); await sleep(this.fast ? 60 : 300); return }
-      if (plan.action === 'temp') { await this.press(plan.dir === 'L' ? 'L' : 'R'); await sleep(this.fast ? 60 : 300); return }
+      if (plan.action === 'select' || plan.action === 'eval' || plan.action === 'temp') {
+        await this.press(plan.action === 'temp' ? (plan.dir === 'L' ? 'L' : 'R') : 'SELECT')
+        // a free action closes the menu, plays its line and reopens it: wait for the fresh menu
+        await sleep(this.fast ? 400 : 900)
+        return
+      }
       if (plan.action === 'fight') {
         await this.pick(0, 'Battle', true)
         await this.waitBattleTop('Grid2x2', 'moves')

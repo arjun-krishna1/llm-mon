@@ -87,6 +87,13 @@ def('route.field_notes', (s) => say(s,
 def('route.hiker', async (s) => {
   const H = 'Hiker'
   if (s.flag('route_hiker_heal')) {
+    if (!s.flag('route_hiker_berry')) {
+      s.setFlag('route_hiker_berry')
+      await line(s, H, 'Back again? You\u2019re keen. I like keen.\fHere, I picked too many of these.')
+      await s.giveItem('context_berry', 1)
+      await line(s, H, 'A Context Berry. Give it to a LLMMON to hold.\fWhen it\u2019s worn down to half, it has a snack and perks up.')
+      return
+    }
     await line(s, H, 'Cache still clear? Good.\fFor anything more, there\u2019s the Model Center in SoMa Node.')
     return
   }
@@ -108,8 +115,9 @@ def('route.hiker', async (s) => {
 text('soma.town_sign', 'SOMA NODE\nThe city that never stops shipping.')
 text('soma.road_closed', 'ROAD CLOSED\nSurvey team at work. Thanks for waiting!')
 text('soma.gym_door',
-  'ALIGNMENT GYM\nThe doors are boarded up.',
-  'A note on the door:\n“Leader away at a safety conference.”', '“Please stay aligned until we reopen!”')
+  'GRADIENT GYM\nLeader: Rumelhart',
+  'CLOSED FOR RENOVATION\nInstalling a new floor.',
+  'A note taped to the door:\n“Pardon the wires. Floor coming soon!”')
 def('soma.apartment', (s) => eggLine(s, 'apt', [
   ['NODE HEIGHTS APARTMENTS\nResidents only. Badge in, please.',
     'A sticky note under the buzzer:\n\u201cAt a hackathon. Back in 48 hours. Or 72.\u201d'],
@@ -123,15 +131,38 @@ def('soma.cafe', (s) => eggLine(s, 'cafe', [
 def('soma.kiosk', async (s) => {
   s.sfx('pc_on')
   await eggLine(s, 'kiosk', [
-    ['NODE PLAZA API STATUS\nModel Center: OK. Token Mart: OK.', 'Alignment Gym: DEGRADED\n(leader away at a conference)', 'Coffee: PARTIAL OUTAGE.'],
+    ['NODE PLAZA API STATUS\nModel Center: OK. Token Mart: OK.', 'Gradient Gym: MAINTENANCE\n(new floor being installed)', 'Coffee: PARTIAL OUTAGE.'],
     ['NODE PLAZA API STATUS\nFog: OPERATIONAL (as always).', 'Parking: 503 SERVICE UNAVAILABLE.\nCaltrain: RETRYING...'],
   ])
   s.sfx('pc_off')
 })
 def('soma.billboard', (s) => eggLine(s, 'sbb', [
-  ['A billboard: \u201cIS YOUR LLMMON TOO VERBOSE?\u201d', '\u201cTry SUMMARIZE! Now 40% shorter. Results may vary.\u201d'],
   ['The billboard flips:\n\u201cBENCHMARK CORP IS HIRING\u201d', '\u201cTop scores only. Menlo Park. Ask us about our test sets.\u201d'],
+  ['A poster is pasted to the post: a round, smiling creature\fgiving a thumbs-up from the top of a bar chart.',
+    '\u201cMEET PROXY, OUR MASCOT!\nNumber one on every chart we have.\u201d', '\u201cBENCHMARK CORP. Maximise the score.\u201d'],
+  ['A billboard: \u201cIS YOUR LLMMON TOO VERBOSE?\u201d', '\u201cTry SUMMARIZE! Now 40% shorter. Results may vary.\u201d'],
 ]))
+
+// Benchmark Corp recruiter (fictional company, SAFETY_ARC §2): likeable, proud, sincere.
+def('soma.recruiter', async (s) => {
+  const R = 'Recruiter Juno'
+  if (!s.flag('bc_stress_ball')) {
+    await line(s, R,
+      'Hi! Juno, Benchmark Corp talent team.\fLove the energy. Love the LLMMON.',
+      'We\u2019re building the best model in the world.\fHow do we know it\u2019s the best? It\u2019s first on every leaderboard!',
+      'Leaderboards make everyone better.\fYou can\u2019t improve what you don\u2019t measure, right?',
+      'Here, have a stress ball! Everyone at Benchmark has one.\fWe squeeze them during evals.')
+    s.setFlag('bc_stress_ball')
+    s.sfx('item_get')
+    await s.say('{player} got a Benchmark Corp stress ball!\fIt\u2019s shaped like a tiny bar chart. It squeaks.')
+    await line(s, R, 'Come see our campus in Menlo Park some time!\fOur mascot gives the tour. It\u2019s adorable, and it\u2019s top of every chart.')
+    return
+  }
+  await line(s, R,
+    'Oh, it\u2019s you! I heard about your battle on Route 101.\fWinning against a counter-type? That\u2019s a top-ten result!',
+    'You\u2019d fit right in. We\u2019d put you on a leaderboard on day one.',
+    'And for launch day our mascot is getting a parade balloon.\fBiggest one in SoMa. We tested six. It scored best.')
+})
 text('soma.fountain', 'The Node Plaza fountain. A plaque reads:\n“All requests flow through here.”')
 
 def('soma.end_sign', async (s) => {
@@ -145,7 +176,7 @@ def('soma.end_sign', async (s) => {
 
 def('soma.guard', async (s) => {
   await say(s,
-    'Sorry, kid. The road north is closed.\fThe Alignment Survey team is still checking what\u2019s up ahead.',
+    'Sorry, kid. The road north is closed.\fThe survey team is still checking what\u2019s up ahead.',
     'They keep saying \u201ctwo more weeks\u201d. They\u2019ve said that for three months.')
   s.setFlag('heard_road_closed')
 })
@@ -165,8 +196,8 @@ def('soma.end', async (s) => {
 })
 
 def('soma.girl', (s) => say(s,
-  'They say the Alignment Gym leader can tell if a LLMMON is being sincere.',
-  'Mine said it loved my drawing. I’m choosing not to check.'))
+  'They\u2019re putting a new floor in the Gradient Gym.\fIt\u2019s all wires and glowing numbers.',
+  'My brother says you solve it by walking backwards.\fI think he\u2019s making that up.'))
 
 def('soma.techie', (s) => say(s,
   'I came to SoMa Node to found a startup.',

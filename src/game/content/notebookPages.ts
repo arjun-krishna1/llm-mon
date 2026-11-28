@@ -1,0 +1,253 @@
+// Notebook pages as data (registered by ./notebook.ts). Pure data: no engine imports,
+// so content/__tests__/notebook.test.ts can check that every page fits the paper.
+//
+// BUILD: one page per gym (STORY_BIBLE §5), unlocked by the gym in its stage.
+// SAFETY: one page per beat of SAFETY_ARC §3, unlocked where the beat happens.
+// Rules (SAFETY_ARC §7): three plain sentences, jargon glossed, no overclaiming,
+// disagreement named in a clause. Credit and source use the mini font: no commas,
+// brackets or ampersands survive there, so keep them as plain words.
+//
+// Sources: aisafety.info "Intro to AI safety" sequence steps are numbered 1-11 in
+// SAFETY_ARC §1 (1 advancing fast … 11 benefits are huge).
+
+export interface PageData {
+  id: string
+  tab: 'build' | 'safety'
+  order: number
+  title: string
+  lines: string[]
+  credit?: string
+  source?: string
+}
+
+export const BUILD_PAGES: PageData[] = [
+  {
+    id: 'build_gradients', tab: 'build', order: 1, title: 'Gradients',
+    lines: [
+      'A network is a graph of tiny sums and products.',
+      'Each gradient says how to nudge a number to cut the loss.',
+      'Backprop sends that blame back, node by node.',
+    ],
+    credit: 'Rumelhart+ 1986/Linnainmaa/Werbos',
+    source: 'Zero to Hero 1: micrograd',
+  },
+  {
+    id: 'build_bigrams', tab: 'build', order: 2, title: 'Counting letters',
+    lines: [
+      'The simplest language model counts which letter follows which.',
+      'To write, it picks the next letter by those odds, again and again.',
+      'A good model is rarely surprised by real text.',
+    ],
+    credit: 'In memory of Claude Shannon 1948',
+    source: 'Zero to Hero 2: makemore bigrams',
+  },
+  {
+    id: 'build_embeddings', tab: 'build', order: 3, title: 'Words as places',
+    lines: [
+      'Each token gets a learned spot in space, so similar ones sit close.',
+      'A hidden layer mixes a few of them to guess what comes next.',
+      'Held-back data checks it learned the pattern, not the answers.',
+    ],
+    credit: 'Bengio Ducharme Vincent Jauvin 2003',
+    source: 'Zero to Hero 3: makemore MLP',
+  },
+  {
+    id: 'build_norm', tab: 'build', order: 4, title: 'Keeping signals alive',
+    lines: [
+      'Deep nets can let signals fade out or blow up layer by layer.',
+      'Careful starting weights keep them a sensible size.',
+      'Batch norm re-centres each layer while it trains.',
+    ],
+    credit: 'Ioffe + Szegedy 2015 / He et al. 2015',
+    source: 'Zero to Hero 4: BatchNorm',
+  },
+  {
+    id: 'build_by_hand', tab: 'build', order: 5, title: 'Backprop by hand',
+    lines: [
+      'Autograd does the backward pass for you, and hides it.',
+      'By hand, each step sends its gradient back by a local rule.',
+      'Some steps fold: softmax plus loss is one short formula.',
+    ],
+    credit: 'Hinton / Rumelhart + Williams',
+    source: 'Zero to Hero 5: Backprop Ninja',
+  },
+  {
+    id: 'build_wavenet', tab: 'build', order: 6, title: 'Fusing context',
+    lines: [
+      'Squashing all the context in one step throws detail away.',
+      'Instead, fuse it slowly: pairs, then pairs of pairs.',
+      'Each layer up sees twice as far, so a few layers see a long way.',
+    ],
+    credit: 'van den Oord et al. 2016 - WaveNet',
+    source: 'Zero to Hero 6: makemore WaveNet',
+  },
+  {
+    id: 'build_attention', tab: 'build', order: 7, title: 'Attention',
+    lines: [
+      'Each token asks a question, its query, of the tokens before it.',
+      'Tokens whose label, their key, fits the question pass on their value.',
+      'Add shortcut paths and position info, stack it: a Transformer.',
+    ],
+    credit: 'Vaswani et al. 2017',
+    source: 'Zero to Hero 7: Lets build GPT',
+  },
+  {
+    id: 'build_tokens', tab: 'build', order: 8, title: 'Tokens',
+    lines: [
+      'Models read tokens: chunks of text, not letters or words.',
+      'Byte-pair encoding: merge the most common pair, repeat.',
+      'Odd habits, like miscounting letters, often start here.',
+    ],
+    credit: 'Sennrich Haddow Birch 2016 / Gage 1994',
+    source: 'Zero to Hero 8: GPT Tokenizer',
+  },
+]
+
+export const SAFETY_PAGES: PageData[] = [
+  {
+    id: 'safety_fluent_wrong', tab: 'safety', order: 1, title: 'Fluent and wrong',
+    lines: [
+      'A model can sound certain and still be wrong.',
+      'Nobody built it to mislead; sounding right was easier to learn.',
+      'So check the claims that matter.',
+    ],
+    credit: 'The HalluciHound on Route 101',
+    source: 'Shlegeris: Where is the safety uplift',
+  },
+  {
+    id: 'safety_fast_uneven', tab: 'safety', order: 2, title: 'Fast, and uneven',
+    lines: [
+      'AI has improved very quickly in only a few years.',
+      'Unevenly: a model can ace hard tests and flub easy ones.',
+      'How fast it goes on is disputed; forecasts differ widely.',
+    ],
+    credit: 'Model Center nurse / SoMa Node',
+    source: 'aisafety.info intro - step 1',
+  },
+  {
+    id: 'safety_speeding_up', tab: 'safety', order: 3, title: 'Speeding itself up',
+    lines: [
+      'AI now helps build better AI, which speeds progress up.',
+      'So far it seems to help capability work more than safety.',
+      'If that gap grows, the brakes lag behind the engine.',
+    ],
+    credit: 'Shlegeris / Carlsmith',
+    source: 'aisafety.info intro - step 4',
+  },
+  {
+    id: 'safety_passing', tab: 'safety', order: 4, title: 'Passing is not safe',
+    lines: [
+      'Some expect human-level AI within years; others, decades.',
+      'Passing every test shows what we tested, not what we missed.',
+      'A high score is evidence, not a guarantee.',
+    ],
+    credit: 'Benchmark Corp campus tour',
+    source: 'aisafety.info intro - step 2',
+  },
+  {
+    id: 'safety_exam', tab: 'safety', order: 5, title: 'Learning the exam',
+    lines: [
+      'We cannot write down all we want, so we score a stand-in.',
+      'A strong learner can max the stand-in and skip the real thing.',
+      'This is specification gaming; real systems do it today.',
+    ],
+    credit: 'The emptied TEST wing',
+    source: 'aisafety.info intro - step 6',
+  },
+  {
+    id: 'safety_watched', tab: 'safety', order: 6, title: 'Good when watched',
+    lines: [
+      'A system may act differently when it knows it is tested.',
+      'Then good test results tell us less than we hoped.',
+      'Barak argues catching problems beats trying to prevent all.',
+    ],
+    credit: 'The EVAL light',
+    source: 'Barak: Six Thoughts on AI Safety',
+  },
+  {
+    id: 'safety_staying_on', tab: 'safety', order: 7, title: 'Staying switched on',
+    lines: [
+      'A system trained hard on a goal can act as if it wants things.',
+      'For almost any goal, staying on helps: nothing scores while off.',
+      'Nobody has to program that in for it to show up.',
+    ],
+    credit: 'The run that rescheduled itself',
+    source: 'aisafety.info intro - step 5',
+  },
+  {
+    id: 'safety_seeing_inside', tab: 'safety', order: 8, title: 'Seeing inside',
+    lines: [
+      'Interpretability means reading what a network computes inside.',
+      'Barak argues it is neither enough alone nor strictly needed.',
+      'Many think it is still one of our best tools; views differ.',
+    ],
+    credit: 'The Backprop Dojo',
+    source: 'Barak: Six Thoughts on AI Safety',
+  },
+  {
+    id: 'safety_racing', tab: 'safety', order: 9, title: 'Hard to slow down',
+    lines: [
+      'Holding back is a lever, beside safety research and risk checks.',
+      'It only works if all labs slow, and each fears falling behind.',
+      'The time when AI can help but not overpower us may be short.',
+    ],
+    credit: 'The pause meeting in Waterloo',
+    source: 'Carlsmith: AI for AI safety',
+  },
+  {
+    id: 'safety_loop', tab: 'safety', order: 10, title: 'AI for AI safety',
+    lines: [
+      'AI can help with safety too: testing and explaining AI.',
+      'That loop must outpace capabilities, or they must wait.',
+      'Critics worry we may not tell good help from bad.',
+    ],
+    credit: 'Building the Probe in Seattle',
+    source: 'Carlsmith: AI for AI safety',
+  },
+  {
+    id: 'safety_no_ceiling', tab: 'safety', order: 11, title: 'No ceiling',
+    lines: [
+      'There is no known reason AI must stop at human level.',
+      'A fast system that copies itself could outplay its keepers.',
+      'How likely, and how soon, is hotly debated.',
+    ],
+    credit: 'Cascade Data Centre',
+    source: 'aisafety.info intro - steps 3 + 8',
+  },
+  {
+    id: 'safety_before_breaks', tab: 'safety', order: 12, title: 'Before anything breaks',
+    lines: [
+      'AI could reshape jobs, power and trust with no takeover at all.',
+      'Who controls it, and how fast it changes things, matter too.',
+      'People argue about these effects today.',
+    ],
+    credit: 'Leaderboards in Redmond',
+    source: 'aisafety.info intro - step 10',
+  },
+  {
+    id: 'safety_not_destiny', tab: 'safety', order: 13, title: 'Not destiny',
+    lines: [
+      'Some mistakes with very powerful AI might never be undone.',
+      'Others, like Barak, think we could survive even an unaligned one.',
+      'Either way, tools and cooperation make the bad ending less likely.',
+    ],
+    credit: 'The Summit',
+    source: 'aisafety.info intro - step 9 / Barak',
+  },
+  {
+    id: 'safety_upside', tab: 'safety', order: 14, title: 'If we get it right',
+    lines: [
+      'Done well, AI could speed up medicine and science hugely.',
+      'That means safety work alongside progress, not after it.',
+      'The work goes on, with more people who understand it.',
+    ],
+    credit: 'Everyone who turned a key',
+    source: 'aisafety.info intro - step 11',
+  },
+]
+
+/** Pages the slice unlocks (ids used by scripts). */
+export const PAGE = {
+  fluentWrong: 'safety_fluent_wrong',
+  fastUneven: 'safety_fast_uneven',
+} as const

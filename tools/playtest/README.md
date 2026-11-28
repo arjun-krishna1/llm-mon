@@ -26,7 +26,7 @@ node tools/playtest/run.cjs --fast
   --until SEGMENT     stop after a segment (title, intro, arrival, home_1f, home_2f, leave_home,
                       hayes_valley, neighbor, lab_aide, rescue, lab_after, route_101_south,
                       route_101_grass, route_101_mid, route_101_ledge, route_101_north,
-                      start_menu, soma_node, model_center, token_mart, soma_house, soma_north,
+                      start_menu, soma_node, model_center, notebook_map, token_mart, soma_house, soma_north,
                       save_reload)
 
 # targeted tests (white-out, level-up/learn, full party, Hayes escape/edges, mashing,

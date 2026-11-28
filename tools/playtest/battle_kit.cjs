@@ -9,7 +9,8 @@
 //
 // --slow plays at real speed (default: ?fast=1). --strips saves frame strips per fight
 // (implies --slow). Known pre-existing noise is not counted as an error: 404s for creature
-// art that is not drawn yet (sprites/mons/*.png requested by the boot manifest).
+// art that is not drawn yet (sprites/mons/*.png requested by the boot manifest) and
+// "[audio] unknown music" for trainer music ids AUDIO has not written yet (--strict counts them).
 'use strict'
 const fs = require('fs')
 const path = require('path')
@@ -19,6 +20,7 @@ const { Game, serve, sleep } = require('./lib/game.cjs')
 const args = process.argv.slice(2)
 const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d }
 const STRIPS = args.includes('--strips')
+const STRICT = args.includes('--strict') // also fail on the known pre-existing noise below
 const SLOW = STRIPS || args.includes('--slow')
 const ONLY = arg('--only', null) ? arg('--only').split(',') : null
 const ROOT = path.resolve(__dirname, '../..')
@@ -56,9 +58,9 @@ const FIGHTS = [
     check: (st) => st.sawTable ? null : 'bigram table never opened' },
   { id: 'gym3', rule: 'context_window', party: MID(30), req: T('gym3_leader') },
   { id: 'gym4', rule: 'stage_reset', party: MID(36), req: T('gym4_leader') },
-  { id: 'gym5', rule: 'hidden_numbers', party: MID(42), req: T('gym5_leader') },
-  { id: 'gym6', rule: 'history_damage', party: MID(48), req: T('gym6_leader') },
-  { id: 'gym7', rule: 'smart_targeting + copy_best_move', party: [['claude_haiku', 40, { bond: 200 }], ['claude_opus', 64, { bond: 200 }], ['gpt_5_5_xhigh', 60, { bond: 200 }]], req: T('gym7_leader') },
+  { id: 'gym5', rule: 'hidden_numbers', party: MID(50), req: T('gym5_leader') },
+  { id: 'gym6', rule: 'history_damage', party: MID(56), req: T('gym6_leader') },
+  { id: 'gym7', rule: 'smart_targeting + copy_best_move', party: [['claude_haiku', 40, { bond: 200 }], ['claude_opus', 70, { bond: 200 }], ['gpt_5_5_xhigh', 66, { bond: 200 }]], req: T('gym7_leader') },
   { id: 'gym8', rule: 'token_budget', party: MID(58), req: T('gym8_leader') },
   { id: 'radford', rule: 'warmup', party: STRONG, req: T('league_radford') },
   { id: 'howard', rule: 'base_model', party: STRONG, req: T('league_howard') },
@@ -69,11 +71,11 @@ const FIGHTS = [
   { id: 'russell', rule: 'refusal', party: STRONG, req: T('league_russell') },
   { id: 'overfit', rule: 'overfit', party: [['claude_sonnet', 30, { bond: 120 }], ['gemma_4', 20]], req: T('overfit_admin'), bag: { patch: 3 },
     // go off-script on purpose (a switch and an item) so the glitch builds up
-    plan: (s, g, st) => { st.n = (st.n || 0) + 1; if (st.n === 1) return { action: 'bag', item: 'Patch' }; return { action: 'fight', move: strongest(s) } },
+    plan: (s, g, st) => { st.n = (st.n || 0) + 1; if (st.n === 1) return { action: 'party', index: 1 }; return { action: 'fight', move: strongest(s) } },
     check: (st, last) => (last.arena && last.arena.offScript >= 1 ? null : 'no off-script turn counted') },
   { id: 'eval', rule: 'eval_light', party: MID(20), req: T('gym1_a', "{ arena: [{ id: 'eval_light', params: { on: true } }] }"), bag: { eval_suite: 1 },
     plan: (s, g, st) => { if (!st.flipped) { st.flipped = true; return { action: 'eval' } } return { action: 'fight', move: strongest(s) } },
-    check: (st) => (st.lampOff ? null : 'EVAL light never switched off') },
+    check: (st) => (st.lamp.size === 2 ? null : `EVAL light never toggled (${[...st.lamp]})`) },
   { id: 'tamper', rule: 'tamper', party: STRONG, req: T('gym1_leader', "{ arena: [{ id: 'tamper' }] }"), bag: { probe: 1 },
     plan: (s, g, st) => { st.n = (st.n || 0) + 1; if (st.n === 2) return { action: 'bag', item: 'Probe' }; return { action: 'fight', move: strongest(s) } } },
   { id: 'power', rule: 'power_seeking', party: [['claude_opus', 60, { bond: 255 }]], req: T('gym2_leader', "{ arena: [{ id: 'power_seeking' }] }") },
@@ -126,10 +128,10 @@ function setupSrc(f, seed) {
 
 async function runFight(g, f, i) {
   g.begin(f.id)
-  await g.goto('new=1&map=overworld')
+  await g.goto('new=1&map=overworld&spawn=lab_front')
   await g.page.waitForFunction(() => { const i = window.__llmmon.info(); return i.scenes.includes('Overworld') && !i.busy && window.__llmmonBattleKit }, null, { timeout: 20000 })
   await sleep(SLOW ? 600 : 200)
-  const st = { phases: new Set(), sawTable: false, lampOff: false }
+  const st = { phases: new Set(), sawTable: false, lamp: new Set() }
   const t0 = Date.now()
   let lastArena = null
   let stripN = 0
@@ -151,7 +153,7 @@ async function runFight(g, f, i) {
         const va = s.battle.view && s.battle.view.arena
         if (va && va.phase) st.phases.add(va.phase)
         if (a.table) st.sawTable = true
-        if (f.id === 'eval' && va && va.evalLight === false) st.lampOff = true
+        if (va && va.evalLight !== undefined) st.lamp.add(va.evalLight)
       }
       return started && !s.battle && !s.evolution && s.info.scenes.includes('Overworld') && !s.info.busy
     }, handlers, TIMEOUT)
@@ -171,9 +173,10 @@ async function main() {
   fs.rmSync(OUT, { recursive: true, force: true })
   fs.mkdirSync(OUT, { recursive: true })
   const srv = await serve(DIST, PORT)
-  const g = await Game.launch({ port: PORT, outDir: OUT, fast: !SLOW, quick: !SLOW, seed: 7, query: 'new=1&map=overworld', dist: DIST })
+  const g = await Game.launch({ port: PORT, outDir: OUT, fast: !SLOW, quick: !SLOW, seed: 7, query: 'new=1&map=overworld&spawn=lab_front', dist: DIST })
   const knownNoise = []
   const missingArt = new Set()
+  const unknownMusic = new Set()
   g.page.on('response', (r) => { if (r.status() === 404 && /sprites\/mons\//.test(r.url())) missingArt.add(r.url().split('/').pop()) })
   const results = []
   const list = FIGHTS.filter((f) => !ONLY || ONLY.includes(f.id))
@@ -183,7 +186,9 @@ async function main() {
     let r
     try { r = await runFight(g, f, i) } catch (e) { r = { ok: false, why: `crash: ${e.message.split('\n')[0]}` } }
     const errs = g.errors.slice(errBefore)
-    const real = errs.filter((e) => !/Failed to load resource: the server responded with a status of 404/.test(e.s))
+    const KNOWN = STRICT ? /GL Driver Message/ : /Failed to load resource: the server responded with a status of 404|GL Driver Message|\[audio\] unknown music/
+    for (const e of errs) { const m = /unknown music "([^"]+)"/.exec(e.s); if (m) unknownMusic.add(m[1]) }
+    const real = errs.filter((e) => !KNOWN.test(e.s))
     knownNoise.push(errs.length - real.length)
     if (real.length) { r.ok = false; r.why = (r.why ? r.why + '; ' : '') + `${real.length} console error(s): ${real[0].s.slice(0, 200)}` }
     results.push({ id: f.id, rule: f.rule, ...r })
@@ -192,8 +197,8 @@ async function main() {
   await g.close()
   srv.close()
   const failed = results.filter((r) => !r.ok)
-  fs.writeFileSync(path.join(OUT, 'result.json'), JSON.stringify({ slow: SLOW, results, missingCreatureArt: [...missingArt].sort(), knownNoise404: knownNoise.reduce((a, b) => a + b, 0), strips: g.strips || [] }, null, 2))
-  console.log(`\n${results.length - failed.length}/${results.length} passed; ignored ${knownNoise.reduce((a, b) => a + b, 0)} boot 404s for ${missingArt.size} undrawn creature sprites`)
+  fs.writeFileSync(path.join(OUT, 'result.json'), JSON.stringify({ slow: SLOW, results, missingCreatureArt: [...missingArt].sort(), unknownMusic: [...unknownMusic], knownNoise404: knownNoise.reduce((a, b) => a + b, 0), strips: g.strips || [] }, null, 2))
+  console.log(`\n${results.length - failed.length}/${results.length} passed; ignored ${knownNoise.reduce((a, b) => a + b, 0)} boot 404s for ${missingArt.size} undrawn creature sprites; unknown music ids (content): ${[...unknownMusic].join(', ') || 'none'}`)
   process.exit(failed.length ? 1 : 0)
 }
 

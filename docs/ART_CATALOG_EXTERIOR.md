@@ -57,6 +57,14 @@ Stamps: copy `layers.base` into `detail` and `layers.over` into `over` at the sa
 | `plaza_inlay` | 912 | decorative paving medallion (ground layer, walkable) - use inside pavement |
 | `crosswalk` | 913 | striped paving (ground layer, walkable); tile it in a 2+ wide band across a paved street |
 | `bollard` | 914 | short metal post, solid, detail layer (line plaza edges) |
+| `crossing_arm` | 1133 | lowered striped boom arm, `over` layer, walkable art only: lay it across the road cells beside a `crossing_gate` when a train is due (block the cells by script) |
+| `tall_grass_dry` | 1280 | straw-coloured trackside tall grass. `grass: true`, 2-frame sway; same rules as tall_grass |
+| `tall_grass_dry_top` | 1282 | top row of a dry patch (`grass: true`, 2-frame sway) |
+| `lawn_a` | 1284 | manicured lawn (ground). Alternate lawn_a / lawn_b by COLUMN for north-south mower stripes; same base green as grass_*, so it meets grass without an edge |
+| `lawn_b` | 1285 | darker mower stripe of the lawn |
+| `goose` | 1286 | Canada goose, solid, detail layer, 2-frame head bob (900/400 ms) |
+| `pigeon` | 1288 | pigeon, walkable overlay, detail layer, 2-frame peck (700/300 ms) |
+| `scooter` | 1290 | rental e-scooter lying in the grass, solid, detail layer |
 
 ## Stamps (`stamps`)
 
@@ -84,6 +92,37 @@ Stamps: copy `layers.base` into `detail` and `layers.over` into `over` at the sa
 | `house_green` | 5x7 | 3 | (2,6) | third house colourway (green roof) of the player-house design |
 | `apartment` | 6x9 | 3 | (2,8), (3,8) | three-storey city block, flat roof with AC unit + antenna; double glass door (both door tiles) |
 | `cafe` | 5x7 | 3 | (2,6) | cafe with green awning, big front window, hanging cup sign |
+| `crossing_gate` | 1x2 | 1 | - | level-crossing post with the boom raised, red lamps alternate (2x500 ms). Top `over`, post solid |
+| `level_crossing` | 4x5 | 2 | - | assembled example: gate NW, track row 2 with two `crossing_h` deck cells (walkable), gate SE. Ground pieces sit on `detail` here; in a real map paint the track with the rail autotile and use this only as a reference |
+| `overpass_l` | 1x3 | 2 | - | road bridge column, west abutment. Rows 0-1 `over` (parapet, deck, face), row 2 solid abutment |
+| `overpass_m` | 1x3 | 2 | - | road bridge column: rows 0-1 `over`, row 2 = shadow under the deck (walkable). The route runs under these |
+| `overpass_pillar` | 1x3 | 2 | - | as overpass_m with a solid pillar on row 2 |
+| `overpass_r` | 1x3 | 2 | - | road bridge column, east abutment (row 2 solid) |
+| `ticket_machine` | 1x2 | 1 | - | red ticket machine, screen glows (2x600 ms). Top `over`, bottom solid |
+| `power_pole` | 1x3 | 2 | - | wooden utility pole with insulators + transformer. Rows 0-1 `over`, row 2 solid |
+| `station_sign` | 3x2 | 1 | - | navy station board with a train pictogram (no name). Board row `over`, posts row: posts solid, middle walkable |
+| `station_sign_menlo` | 3x2 | 1 | - | station board reading MENLO PARK |
+| `station_sign_soma` | 3x2 | 1 | - | station board reading SOMA NODE |
+| `station_shelter` | 4x3 | 1 | - | platform shelter: red canopy row `over`, glass back wall + bench rows solid |
+| `train_car_a` | 6x3 | 1 | (1,2), (4,2) | parked commuter car, driver cab at the WEST end. Roof row `over`, side rows solid; `door: true` on the bottom row at x=1 and x=4 (platform side = south). Put it on a horizontal track so its bottom row is the track row |
+| `train_car_b` | 6x3 | 1 | (1,2), (4,2) | mirror of train_car_a (cab at the EAST end). A two-car train = train_car_a at x, train_car_b at x+6. The same train as one sprite: `sprites/fx/train.png` (192x~38, cabs at both ends) for cutscenes |
+| `gym_gradient` | 7x6 | 2 | (3,5) | Gradient Gym (Gym 1, SoMa Node): red-brick hall, slate-blue roof, pediment relief of a loss curve with a ball rolling down to an arrow. Replaces the look of `gym` (which stays) |
+| `gym_bigram` | 7x8 | 3 | (3,7) | Bigram Gym (Gym 2, Menlo Park): green print-shop/casino, type blocks spelling BIGRAMS, a die on the pediment, striped awning |
+| `campus_hq` | 10x6 | 2 | (4,5), (5,5) | Benchmark Corp HQ landmark: white + gold, glass atrium, original gold bar-chart-in-a-ring mark; double atrium doors |
+| `campus_wing` | 6x4 | 1 | (2,3) | Benchmark campus side wing; double glass door |
+| `house_ranch` | 8x4 | 1 | (2,3) | single-storey suburban ranch house with a carport on its east end |
+| `vc_office` | 6x5 | 2 | (2,4), (3,4) | low cedar-and-glass investment office (the VC clubhouse exterior) |
+| `oak_tree` | 3x4 | 2 | - | broad old oak for avenues. Rows 0-1 (canopy) `over`, rows 2-3 solid |
+| `campus_gate` | 3x2 | 1 | - | campus entrance arch: beam row `over`, pillars solid, middle cell walkable |
+| `security_booth` | 2x3 | 1 | - | campus gate guard booth; roof row `over` |
+| `banner_pole` | 1x3 | 2 | - | white-and-gold campus banner with the bar-chart mark, 2-frame flutter (450 ms). Rows 0-1 `over`, base solid |
+| `leaderboard_screen` | 3x2 | 1 | - | outdoor leaderboard display, bars shuffle (3 frames). Screen top row `over` |
+| `fountain_modern` | 2x2 | 0 | - | flat granite reflecting pool with one jet (3x220 ms), solid |
+| `sand_hill_sign` | 3x2 | 1 | - | green street sign SAND HILL / ROAD. Board row `over`, post solid |
+| `coffee_cart` | 2x3 | 1 | - | coffee kiosk cart with awning; awning row `over` |
+| `robotaxi` | 3x2 | 1 | - | parked driverless taxi (stamp only, not a moving object). Roof row `over` |
+| `forest_spur_w` | 2x3 | 1 | - | forest-edge breaker for a WEST edge (see "Forest edges") |
+| `forest_spur_e` | 2x3 | 1 | - | forest-edge breaker for an EAST edge (see "Forest edges") |
 
 Buildings: every `base` cell is `solid` except the door cell(s) on the bottom row, which carry `door: true` (walkable; put the `warp` object there). The path should run along the row directly below the stamp (the door step is drawn inside the stamp). Roof rows above the footprint are `over` and walkable, so the player can pass behind a building. Leave one free row between a building's over rows and anything solid above it if you want that walk-behind lane.
 
@@ -124,6 +163,34 @@ See `Map.forest` in `preview.py`. Single trees in the open use the `tree` stamp 
 
 Paint fence/hedge cells (detail layer, all solid; `hedge` is a clipped box hedge for neat city borders and uses the same keys). `byConnection[conn]` where `conn` lists the neighbouring fence cells in the order `n e s w` (e.g. `"ew"` horizontal run, `"ns"` vertical, `"es"` top-left corner, `""` lone post). Friendly aliases: `h`, `v`, `end_w`, `end_e`, `end_n`, `end_s`, `corner_nw`, `corner_ne`, `corner_sw`, `corner_se`, `t_n`, `t_s`, `t_e`, `t_w`, `cross`, `post`.
 
+## Stage 2: Caltrain Line, Menlo Park, gyms (appended block)
+
+All of the following was appended after round 3 (`build_stage2.py`, art in `stage2.py`; generated sources `ext_gym_gradient`, `ext_gym_bigram`, `ext_campus_hq`, `ext_campus_wing`, `ext_campus_gate`, `ext_security_booth`, `ext_house_ranch`, `ext_vc_office`, `ext_oak_tree`, `ext_station_shelter`, `ext_train_cab`, `ext_ticket_machine`, `ext_robotaxi`, `ext_coffee_cart`, `ext_power_pole`). Demo scenes: `preview_stage2.py` -> `preview/s2_*.png`.
+
+### rail (track)
+
+One tile wide, ground layer, opaque (ballast bed on grass). Paint track cells and look up `rail.byConnection[conn]` with `conn` = track neighbours in the order `n e s w`, exactly like fences: `ew` straight, `ns` vertical, `es`/`sw`/`ne`/`nw` quarter curves, `nesw` diamond crossing, and a single neighbour (`w`, `e`, `n`, `s`) gives a dead end with a red-and-white buffer stop. Aliases: `h`, `v`, `curve_es`, `curve_sw`, `curve_ne`, `curve_nw`, `cross`, `buffer_e` (track from the west, stop at the east end), `buffer_w`, `buffer_s`, `buffer_n`. All track pieces are `solid`. Level crossings: `crossing_h` / `crossing_v` are walkable deck pieces with paving at the sides; when a road crosses, include the crossing cells in the road's `pavement` area (so its kerbs run straight through), then overwrite them with `crossing_h`. Put `crossing_gate` stamps beside the road on both sides of the track; `crossing_arm` (over layer) shows a lowered boom.
+
+### platform
+
+Raised concrete platform. The TRACK is on the NORTH side: the top row has the white coping and the yellow tactile strip. Top surface pieces (ground layer, walkable): `nw n ne / w c e / sw s se` for a rectangle 2+ rows tall, `row_w row row_e` for a 1-row platform. Directly BELOW the bottom row put the front wall on the `detail` layer (transparent lower half over whatever ground is there): `face_l`, `face_m`..., `face_r` (solid), with `steps` (walkable) where people climb up, and `ramp_w` / `ramp_e` (walkable) at the ends. Dress with `station_shelter`, `station_sign*`, `ticket_machine`, `bench`, `bollard`, and park `train_car_a/b` on the track row north of it.
+
+### gravel, sidewalk
+
+47-piece blob autotiles with the same layout, keys and rules as `path` / `pavement` (`blob[key]`, 13 named pieces). `gravel` is a grey trackside service path; `sidewalk` is pale concrete squares with a kerb (Menlo Park), `c_variants` = [plain, cracked]. Like the others, they keep their own grass margin: separate from other materials by a grass cell, or butt sidewalk against pavement as a kerbed road edge as in the Menlo demo.
+
+### fence_chainlink, hedge_tall
+
+`fence_chainlink` uses the fence connection table (`byConnection`, aliases) - galvanised posts, top rail, see-through mesh. `hedge_tall` is a two-tile-high clipped hedge: `hedge_tall.byConnection[conn]` (or an alias) returns `{base, cap}`; put `base` on `detail` in the hedge cell (solid) and, when `cap` is not -1 (i.e. no hedge to the north), put `cap` on `over` in the cell ABOVE. See `hedge_tall()` in `preview_stage2.py`.
+
+### overpass (route under a road)
+
+Four 1x3 column stamps, laid side by side west to east along the road: `overpass_l`, then `overpass_m` / `overpass_pillar` as wide as needed, then `overpass_r`. Rows 0-1 are the deck on `over` (the player walks under it); row 2 is the shadow strip (walkable on `_m`) or solid abutments/pillars. Run the route (path, gravel, track) north-south through the `_m` columns.
+
+### Forest edges (`forest_spur_w`, `forest_spur_e`)
+
+2x3 stamps that break the straight vertical cut of a forest wall with a half-offset tree. For a west edge: at an edge tree anchor `(ax, ay)` (no tree at `ax-2`) that has another edge tree at `(ax, ay+2)`, stamp `forest_spur_w` at `(ax-1, ay+1)` AFTER drawing the forest: column 0 is the outside cell (crown top `over`, rest solid) and column 1 replaces the forest tiles of the edge column. East edge: `forest_spur_e` at `(ax+1, ay+1)` for an anchor with no tree at `ax+2` (column 1 is outside). Use on every second or third edge tree (position hash) so the edge reads irregular; never on two consecutive anchors.
+
 ## Ledges in practice
 
 A down-ledge line on Route 101: `ledge_s_end_w, ledge_s x N, ledge_s_end_e`. To leave a gap you can walk up, put `steps` between an `ledge_s_end_e` and an `ledge_s_end_w`. For a raised plateau: left side `ledge_w_end_n` then `ledge_w` x N, bottom-left `ledge_corner_sw`, bottom `ledge_s` x N, bottom-right `ledge_corner_se`, right side `ledge_e` x N topped by `ledge_e_end_n`. Ledges are ground tiles (grass baked in); the plateau top and the lower ground are ordinary grass.
@@ -137,4 +204,6 @@ New art is only ever appended after the last existing row (see the "Round 3" blo
 - Path/sand/water must be separated by a grass cell (each has its own grass margin).
 - Ledge inner (concave) corners are not provided; build plateaus as convex shapes.
 - Forest pieces assume walls built from whole trees on the 2x2 lattice (rectangles and L/U shapes made of rectangles work).
+- Stage 2 stamps have the size their art needed, not always the size first requested: `gym_gradient` 7x6, `gym_bigram` 7x8, `campus_hq` 10x6, `campus_wing` 6x4, `house_ranch` 8x4, `vc_office` 6x5, `security_booth` 2x3, `coffee_cart` 2x3, `station_shelter` 4x3, `train_car_*` 6x3.
+- Rail curves have a one-tile radius (tight, GBA style); there are no T-junction / switch pieces.
 - Building art is pixelized from generated images, so outlines are slightly less regular than the hand-placed ground tiles.

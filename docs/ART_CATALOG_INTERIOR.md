@@ -137,3 +137,93 @@ standard Tiled `animation` arrays in `interior.tsj`.
 Tile ids are append-only: new art is added after the last row, so existing
 ids and catalog names never move (round 3 added bed_wide*, sofa, the wall
 emblems and pc_storage from row 20 on).
+
+## Stage 2: gyms, Benchmark campus, ticket hall, carriage, clubhouse
+
+Appended after everything above (`tools/art/tiles_interior/stage2.py`, called at
+the end of `build.py`); no older id moved. Generated sources: `int_gym_dais`,
+`int_props_gym` (statue, trophy), `int_server_glass`, `int_meeting_pod`,
+`int_snack_wall`, `int_props_campus` (beanbags, leather chair, espresso machine,
+term-sheet table, fig); `int_bench` and `int_terminal` are reused recoloured.
+Everything else is code-drawn. Demo rooms: `rooms_stage2.py` →
+`preview/s2_room_*.png` (3x) and `preview/s2_frame_*.png` (240x160 at 4x).
+
+### New wall themes (`walls.<theme>`, same keys as the others)
+
+| theme | look | suggested floor |
+|---|---|---|
+| `gym` | neutral arena: stone panels, brass band, red wainscot | `floor_gym` (polished boards) |
+| `gym_gradient` | Gym 1 accent: slate-blue panels, chalk-white band | `floor_gym_gradient` (slate tiles) |
+| `gym_bigram` | Gym 2 accent: deep green, brass band, wood wainscot | `floor_gym_bigram` (green baize) |
+| `campus` | glass curtain wall, silver mullions, gold line, white wainscot | `floor_campus` |
+| `station` | cream glazed tiles over a red band (ticket hall) | `floor_station` (terrazzo) |
+| `carriage` | train side wall with a window on every `u` cell; the scenery scrolls (2 frames, 350 ms, also on `u_left/u_right`) | `floor_carriage` |
+| `clubhouse` | walnut panelling, green leather band (VC office) | `floor_clubhouse` (herringbone) |
+
+The gym theme is one design in three palettes: use `gym` for any later gym and
+add a palette swap in `THEMES2` for its accent. Every new floor has `_shadow`
+(and most an `_alt`) exactly like the older floors.
+
+### Floors and inlays (ground layer, walkable)
+
+- `floor_campus_gold_h`, `_gold_v`, `_gold_x`: white floor with gold inlay
+  lines; run `_h`/`_v` in lines and put `_x` where they cross.
+- `floor_carriage_aisle`: red runner; tile it along a ROW between seat rows.
+- Gradient Gym puzzle floor (on `floor_gym_gradient`): `inlay_arrow_n/e/s/w`
+  (gold chalk arrows), `inlay_plus` and `inlay_times` (brass node sockets for
+  the `+` and `×` nodes of the graph floor). They are plain art: the engine's
+  `gnode`/`wire` objects still carry the logic and draw values on top.
+- Bigram Gym letter grid: `letter_A` … `letter_Z` and `letter_dot` (27 tiles):
+  engraved brass plates with a 1px baize gap, so a block of them reads as a
+  grid. Lay them on the ground layer under the engine's `letter` object rect
+  (`text` row-major, same glyphs).
+
+### Stamps (B = solid base, b = walkable base, O = over)
+
+| name | size | place | layout | notes |
+|---|---|---|---|---|
+| `seating_l/m/r/s`, `seating_gradient_*`, `seating_bigram_*` | 1x2 each | wall | B / B | tiered spectator seats (red / blue / green). Run `l, m…, r` along the back wall, or `s` alone |
+| `banner_gym`, `banner_gym_gradient`, `banner_gym_bigram` | 1x2 | wall_face | b / b | hanging banners (star / downhill arrow / die) |
+| `chalkboard` | 3x2 | wall_face | bbb / bbb | chalk computation graph a·b + c → 0 |
+| `scoreboard` | 2x2 | wall_face | bb / bb | "3:0", colon and lamps blink (700/500 ms) |
+| `gym_dais` | 3x2 | floor | bbb / BbB | leader's stage; the leader stands on the middle of the top row, the challenger walks up the middle |
+| `gym_statue` | 1x2 | floor | O / B | stone creature statue for the entrance; pair with `statue_plaque` |
+| `statue_plaque` | 1x1 | floor | B | brass plaque on a stand (put the sign object here) |
+| `dice_statue` | 1x2 | floor | O / B | Bigram Gym die on a plinth (room 2 "sample" statue) |
+| `trophy` | 1x1 | floor | B | gold cup on a stand |
+| `leaderboard_wall` | 4x2 | wall_face | bbbb / bbbb | campus leaderboard screen, bars shuffle (3 frames) |
+| `mascot_pedestal` | 3x2 | floor | bbb / BbB | spotlit white plinth with a gold ring (2-frame light). 3 wide so the NPC is centred: Proxy stands on the middle of the LOWER row |
+| `whiteboard_chart` | 2x2 | wall_face | bb / bb | whiteboard with a rising chart |
+| `poster_frame` | 1x2 | wall_face | b / b | plain gold-framed poster; the text is content's (sign object) |
+| `elevator_closed`, `elevator_half`, `elevator_open` | 2x2 each | wall_face | bb / bb | lift doors; swap the three by script to animate open/close; warp on the floor cell in front |
+| `server_glass` | 2x2 | floor | BB / BB | racks behind glass, LEDs blink; tile modules side by side |
+| `meeting_pod` | 3x2 | floor | OOO / BBB | glass meeting pod |
+| `snack_wall` | 2x2 | wall | BB / BB | snack shelves + drinks fridge |
+| `beanbag_blue`, `beanbag_gold` | 1x1 | floor | B | |
+| `plant_fig` | 1x2 | floor | O / B | tall fiddle-leaf fig |
+| `departure_board` | 3x1 | wall_face (row 0) | bbb | rows flip (2 frames, 1.4 s) |
+| `bench_row` | 2x1 | floor | BB | ticket-hall bench, red seat; set in rows |
+| `ticket_kiosk` | 1x2 | floor | O / B | red ticket kiosk, screen glows |
+| `carriage_door` | 1x2 | wall_face | B / B | sliding doors over the carriage wall |
+| `leather_chair` | 1x1 | floor | B | clubhouse armchair (`detail2` when on a rug) |
+| `term_sheet_table` | 2x1 | floor | BB | low walnut table with papers and a pen |
+| `espresso_machine` | 1x2 | wall | B / B | |
+
+### Single tiles and autotiles
+
+- `turnstile_closed` (solid) / `turnstile_open` (walkable): swap by script.
+- `train_seat_s` (back at the top, facing down) / `train_seat_n` (facing up),
+  solid: two rows facing each other either side of the aisle.
+- `rope_barrier` autotile (`rope_post`, `rope_l`, `rope_m`, `rope_r`, all
+  solid): `l` = post with rope to the east, `m` = rope through, `r` = post
+  with rope from the west.
+- `counter_campus` (reception desk): same pieces and rules as
+  `counter_heal` (`l, m, r, s` on detail, `*_top` on over one row up), white
+  with a gold lip.
+
+### Stage 2 limits
+
+- `mascot_pedestal` is 3x2 rather than 2x2 so a 1-tile NPC can stand on its
+  centre.
+- `departure_board` text is baked (SOMA 9:41 / MENLO 9:58 / P.ALTO 10:12);
+  posters are blank frames on purpose.

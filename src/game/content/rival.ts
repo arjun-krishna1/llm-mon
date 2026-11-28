@@ -1,170 +1,235 @@
-// Rival: Dana, the neighbour kid. Meets you outside your house, grabs the
-// starter that beats yours in the lab, ambushes you at the north end of Route
-// 101 and later hangs out at the SoMa fountain. Every appearance is spawned by a
+// Rival: Yilong, an xAI trainer who looks suspiciously familiar and keeps
+// volunteering that he is "definitely not related to anyone" (nobody asked).
+// Fast, teasing, competitive, generous underneath. Original character: sprite
+// chars/yilong, portrait battle/yilong_front. Ace: Grok. He also takes the starter
+// that counters yours (data: RIVAL_STARTER_FOR, trainers rival_yilong_<yours>).
+//
+// Meets you outside your house, takes the counter-starter in the lab and shows
+// off Grok, ambushes you at the north end of Route 101 (after healing your team)
+// and then hangs out at the SoMa fountain. Every appearance is spawned by a
 // script (flags in FLAGS.md), so each beat is re-entrant.
+//
+// Old saves: the flags are the ones Dana used (met_rival, rival_starter,
+// rival_lost_once, rival_beaten). `rival_yilong` marks that the player has met
+// Yilong himself; a save that met Dana gets one light lampshade line instead.
 
-import type Phaser from 'phaser'
 import { F, def, line, starterName, walkTo, type S } from './util'
-import { TRAINERS } from '../data/trainers'
+import { RIVAL_STARTER_FOR, TRAINERS } from '../data/trainers'
 import { moveInfo, speciesTypes } from '../adapters/monInfo'
 
-const DANA = 'Dana'
+const YILONG = 'Yilong'
+const PROF = 'Prof. Karpathy'
+const SPRITE = 'yilong'
+const NPC = 'yilong'
 export const RIVAL_FLAGS = {
   met: 'met_rival',
   starter: 'rival_starter',
   lostOnce: 'rival_lost_once',
   beaten: 'rival_beaten',
+  /** Set the first time the player meets Yilong (saves without it met Dana). */
+  yilong: 'rival_yilong',
 } as const
 
-/** The starter that beats yours (see the type chart in src/game/data). */
-const COUNTER: Record<string, string> = { claude_fable: 'gpt_5_5', gpt_5_5: 'glm', glm: 'claude_fable' }
-
-/** Load Dana's sheets if the engine manifest doesn't preload them yet. */
-async function ensureRivalArt(s: S): Promise<void> {
-  const tex = s.game.textures
-  const ui = s.game.scene.getScene('UI') as Phaser.Scene
-  const want: Array<[string, () => void]> = [
-    ['chars/rival', () => ui.load.spritesheet('chars/rival', 'assets/game/sprites/chars/rival.png', { frameWidth: 16, frameHeight: 24 })],
-    ['battle/rival_front', () => ui.load.image('battle/rival_front', 'assets/game/sprites/battle/rival_front.png')],
-  ]
-  const missing = want.filter(([k]) => !tex.exists(k))
-  if (!missing.length) return
-  await new Promise<void>((res) => {
-    ui.load.once('complete', () => res())
-    for (const [, add] of missing) add()
-    ui.load.start()
-  })
+function playerStarter(s: S): string {
+  const id = s.getFlag(F.starter)
+  return typeof id === 'string' && RIVAL_STARTER_FOR[id] ? id : 'glm'
 }
 
+/** Yilong's counter-starter: the one saved at the lab, else the one that beats yours. */
 function rivalStarter(s: S): string {
   const id = s.getFlag(RIVAL_FLAGS.starter)
-  return typeof id === 'string' ? id : COUNTER[String(s.getFlag(F.starter) ?? 'glm')] ?? 'claude_fable'
+  return typeof id === 'string' ? id : RIVAL_STARTER_FOR[playerStarter(s)]
+}
+
+/** Trainer id for the Route 101 fight (keyed by the PLAYER's starter). */
+export function rivalTrainerId(mine: string, rematch: boolean): string {
+  return `rival_yilong_${mine}${rematch ? '_rematch' : ''}`
+}
+
+/** True once for a save whose rival so far was Dana; marks Yilong as met. */
+function metDanaBefore(s: S): boolean {
+  if (s.flag(RIVAL_FLAGS.yilong)) return false
+  s.setFlag(RIVAL_FLAGS.yilong)
+  return s.flag(RIVAL_FLAGS.met)
 }
 
 // ============================================================================ 1. outside your house
 def('rival.intro', async (s) => {
   if (s.flag(RIVAL_FLAGS.met)) return
-  await ensureRivalArt(s)
   const p = s.pos('player')
   if (!p) return
   const tx = p.y === 99 ? p.x + 1 : p.x
-  s.spawn({ id: 'dana', sprite: 'rival', x: 22, y: 99, facing: 'left' })
+  s.spawn({ id: NPC, sprite: SPRITE, x: 22, y: 99, facing: 'left' })
   await s.emote('player', 'exclaim')
-  await walkTo(s, 'dana', tx, 99, false, 'run')
-  if (p.y !== 99) s.face('dana', 'up')
-  s.face('player', 'dana')
-  await line(s, DANA,
-    'Hey! You’re the kid from the moving truck, right? I’m Dana. I live next door.',
-    'Fair warning: I’ve read every LLMMON paper in Hayes Valley.\fBoth of them. Twice.',
-    'Professor Karpathy’s handing out starters any day now.\fWhen he does, I’m picking the best one.',
-    'See you around, neighbour. Try to keep up!')
-  await s.emote('dana', 'note')
-  await walkTo(s, 'dana', 22, 99, false, 'run')
-  await s.move('dana', 'right 6, up 3', { speed: 'run' })
-  s.despawn('dana')
+  await walkTo(s, NPC, tx, 99, false, 'run')
+  if (p.y !== 99) s.face(NPC, 'up')
+  s.face('player', NPC)
+  s.setFlag(RIVAL_FLAGS.yilong)
+  await line(s, YILONG,
+    'Whoa, new kid! You came in on the moving truck, right?\fI’m Yilong. I’m staying in Hayes Valley for the summer.',
+    'And before you ask: no. I’m not related to anyone.\fNobody. I’m a completely standalone person.')
+  await s.emote('player', 'dots')
+  await line(s, YILONG,
+    'You weren’t going to ask? Great. Good. Nobody ever does.',
+    'Professor Karpathy’s handing out starters any day now.\fI’m getting the fastest one. Obviously.',
+    'See you around, neighbour! Try to keep up.\fI’ll be the blur.')
+  await s.emote(NPC, 'note')
+  await walkTo(s, NPC, 22, 99, false, 'run')
+  await s.move(NPC, 'right 6, up 3', { speed: 'run' })
+  s.despawn(NPC)
   s.setFlag(RIVAL_FLAGS.met)
 })
 
-// ============================================================================ 2. the lab: she takes the counter
+// ============================================================================ 2. the lab: he takes the counter, shows off Grok
 export async function rivalInLab(s: S): Promise<void> {
   if (s.getFlag(RIVAL_FLAGS.starter)) return
-  await ensureRivalArt(s)
-  const mine = String(s.getFlag(F.starter) ?? 'glm')
-  const hers = COUNTER[mine] ?? 'claude_fable'
-  s.spawn({ id: 'dana', sprite: 'rival', x: 6, y: 9, facing: 'up' })
+  const mine = playerStarter(s)
+  const his = RIVAL_STARTER_FOR[mine]
+  const sawDana = metDanaBefore(s)
+  s.spawn({ id: NPC, sprite: SPRITE, x: 6, y: 9, facing: 'up' })
   s.sfx('door')
-  await line(s, DANA, 'Professor! PROFESSOR! Is it true you rescued a HalluciHound with a satchel?!')
-  await s.move('dana', 'up, right 2, up 4, left', { speed: 'run' })
-  s.face('dana', 'left')
+  await line(s, YILONG, 'Professor! PROFESSOR!\fIs it true you fought a HalluciHound with a satchel?!')
+  await s.move(NPC, 'up, right 2, up 4, left', { speed: 'run' })
+  s.face(NPC, 'left')
   s.face('player', 'right')
-  await s.emote('dana', 'question')
-  await line(s, DANA,
-    `Wait, {player} got a LLMMON already? Is that ${starterName(s)}?`)
-  await line(s, 'Prof. Karpathy', 'Ah, Dana! As it happens, there are two left in the satchel. Would you like one?')
-  await s.emote('dana', 'note')
-  await line(s, DANA,
-    `Then I’ll take ${s.speciesName(hers)}. It’s super effective against ${starterName(s)}.`,
+  await s.emote(NPC, 'question')
+  if (sawDana) {
+    await line(s, YILONG,
+      'Oh hey, truck kid! You look like you were expecting someone else.\fI get that a lot. I have one of those faces.')
+  }
+  await line(s, YILONG, `Wait, {player} got a LLMMON already?\fIs that ${starterName(s)}? Cute. Fast-ish.`)
+  await line(s, PROF, 'Ah, Yilong! As it happens, there are two left in the satchel.\fWould you like one?')
+  await s.emote(NPC, 'note')
+  await line(s, YILONG,
+    `Then I’ll take ${s.speciesName(his)}. It’s super effective against ${starterName(s)}.`,
     'That’s not trash talk, {player}. That’s the type chart.')
   s.sfx('key_item_get')
-  await s.say(`Dana received ${s.speciesName(hers)}!`)
-  s.setFlag(RIVAL_FLAGS.starter, hers)
-  await line(s, DANA, 'Race you to SoMa Node! Loser has to read the terms of service out loud!')
-  await s.move('dana', 'right, down 4, left 2, down', { speed: 'run' })
+  await s.say(`Yilong received ${s.speciesName(his)}!`)
+  s.setFlag(RIVAL_FLAGS.starter, his)
+  // the show-off: his ace pops out beside him
+  await line(s, YILONG, 'But that’s not even my best one. Meet my partner!')
+  s.sfx('orb_throw')
+  await s.wait(250)
+  s.spawnProp('grok', `mons/grok_icon`, 8, 4, { frame: 0 })
+  await s.flash(0xffffff, 200)
+  s.sfx('select')
+  await line(s, YILONG,
+    'GROK! xAI’s finest.\fIt answers before you finish asking. Sometimes before you start.')
+  await line(s, PROF, 'A Grok! Hm. You know, Yilong, you look awfully familiar...')
+  await s.emote(NPC, 'exclaim')
+  await line(s, YILONG,
+    'Common face! Super common. Statistically, extremely likely.',
+    'I’m definitely not related to anyone, Professor.\fI checked. Twice. With a spreadsheet.')
+  await s.emote('lab_aide', 'dots')
+  await line(s, 'Aide', '(Nobody said anything.)')
+  await line(s, YILONG,
+    'Grok, return! We’ve got a route to win.',
+    'Race you to SoMa Node!\fLoser reads the terms of service out loud. ALL of them.')
+  s.sfx('orb_throw')
+  s.despawnProp('grok')
+  await s.move(NPC, 'right, down 4, left 2, down', { speed: 'run' })
   s.sfx('door')
-  s.despawn('dana')
-  await line(s, 'Prof. Karpathy', 'Ha! That one has been waiting at my door every morning for a month.')
+  s.despawn(NPC)
+  await line(s, PROF, 'Ha! That one has been waiting at my door every morning for a month.\fHe says he’s “just visiting the area”.')
 }
 
 // ============================================================================ 3. ambush at the north end of Route 101
 def('rival.ambush', async (s) => {
   if (s.flag(RIVAL_FLAGS.beaten) || !s.getFlag(RIVAL_FLAGS.starter)) return
-  await ensureRivalArt(s)
   const p = s.pos('player')
   if (!p) return
-  const hers = rivalStarter(s)
+  const mine = playerStarter(s)
+  const his = rivalStarter(s)
+  const sawDana = metDanaBefore(s)
   s.playMusic('rival_encounter')
-  s.spawn({ id: 'dana', sprite: 'rival', x: p.x, y: 31, facing: 'down' })
+  s.spawn({ id: NPC, sprite: SPRITE, x: p.x, y: 31, facing: 'down' })
   await s.emote('player', 'exclaim')
-  await s.move('dana', Array(Math.max(0, p.y - 32)).fill('down') as Array<'down'>, { speed: 'run' })
+  await s.move(NPC, Array(Math.max(0, p.y - 32)).fill('down') as Array<'down'>, { speed: 'run' })
   s.face('player', 'up')
-  await s.emote('dana', 'exclaim')
-  // her one-PP signature move, read from the trainer data so renames carry over
-  // her starter's lab move, read from the trainer data so renames carry over
-  const ace = TRAINERS[`rival_dana_${hers}`]?.party.find((p) => p.speciesId === hers)
-  const labMove = (ace?.moves ?? []).find((id) => speciesTypes(hers).includes(moveInfo(id).type))
+  await s.emote(NPC, 'exclaim')
+  // his starter's lab move, read from the trainer data so renames carry over
+  const ace = TRAINERS[rivalTrainerId(mine, false)]?.party.find((m) => m.speciesId === his)
+  const labMove = (ace?.moves ?? []).find((id) => speciesTypes(his).includes(moveInfo(id).type))
   const typeMove = labMove ? moveInfo(labMove).name : 'a brand-new move'
+  if (sawDana) {
+    await line(s, YILONG,
+      'Hey, {player}! It’s me, Yilong. Your rival?\fWhoever you raced out of the lab, that was then. Character development.')
+  }
   if (s.flag(RIVAL_FLAGS.lostOnce)) {
-    await line(s, DANA, 'Back for a rematch? Good.\fI was getting bored winning against the tall grass.')
+    await line(s, YILONG,
+      'Back for a rematch? Good.\fI’ve been practising my victory speech. It’s mostly about me.',
+      'And no, I’m still not related to anyone.\fSome things never change.')
   } else {
     const mins = Math.max(1, Math.floor(s.state.playTimeMs / 60000))
-    await line(s, DANA,
-      `{player}! Took you long enough.\f${mins} whole minutes since you moved in, and you\u2019re only just here?`,
-      `I caught a partner on the route.\fAND ${s.speciesName(hers)} learned ${typeMove} this morning.`,
-      'You know what that means against yours. I checked the chart!')
+    await line(s, YILONG,
+      `{player}! Finally!\f${mins} whole minutes since you moved in, and you’re only just here?`,
+      'I did this route in four. Grok did it in two.\fGrok doesn’t stop for grass.',
+      `I caught a partner on the way.\fAND ${s.speciesName(his)} learned ${typeMove} this morning.`,
+      'You know what that means against yours. I checked the chart!',
+      'Oh, and some hiker back there asked if we’d met before.\fI said I’m not related to anyone. He hadn’t asked that either.')
   }
-  // fair fight: she patches your team up first
-  await line(s, DANA, 'Hold on. I\u2019m not beating you while you\u2019re rate-limited. Stand still.')
+  // fair fight: he patches your team up first
+  await line(s, YILONG, 'Hold on. I’m not beating you while you’re rate-limited.\fStand still.')
   await s.healParty()
-  await line(s, DANA, 'There. Full context window. No excuses!')
-  const id = s.flag(RIVAL_FLAGS.lostOnce) ? `rival_dana_${hers}_rematch` : `rival_dana_${hers}`
-  const r = await s.trainerBattle(id, { music: 'battle_rival' })
+  await line(s, YILONG, 'There. Full context window.\fNow it’s fair, and now I win.')
+  const r = await s.trainerBattle(rivalTrainerId(mine, s.flag(RIVAL_FLAGS.lostOnce)), { music: 'battle_rival' })
   if (r.outcome !== 'win') {
-    // the engine has already whited out to the heal point; she waits for a (slightly easier) rematch
+    // the engine has already whited out to the heal point; he waits for a (slightly easier) rematch
     s.setFlag(RIVAL_FLAGS.lostOnce)
     return
   }
   s.setFlag(RIVAL_FLAGS.beaten)
   s.resumeMapMusic()
-  await line(s, DANA,
+  await line(s, YILONG,
     'Okay. Okay! You won. Fair and square, even with the type chart on my side.',
-    'Don’t let it go to your weights.\fI’ll beat you at the Alignment Gym. Probably. Definitely.',
+    'Grok wants a rematch. Grok always wants a rematch.\fGrok is extremely online.')
+  if (!s.flag('yilong_patch')) {
+    s.setFlag('yilong_patch')
+    await line(s, YILONG, 'Here. Take this. It’s not a pity Patch.\fIt’s a respect Patch. Totally different.')
+    await s.giveItem('patch', 1)
+  }
+  await line(s, YILONG,
+    'Next stop, the Gradient Gym. I’ll beat you there.\fProbably. Definitely. Probably.',
     'Last one to the fountain is a deprecated model!')
-  await s.emote('dana', 'note')
-  await s.move('dana', 'up 4', { speed: 'run' })
-  s.despawn('dana')
-  spawnFountainDana(s)
+  await s.emote(NPC, 'note')
+  await s.move(NPC, 'up 4', { speed: 'run' })
+  s.despawn(NPC)
+  spawnFountainYilong(s)
 })
 
 // ============================================================================ 4. SoMa fountain afterwards
-function spawnFountainDana(s: S): void {
-  if (!s.world.hasActor('dana')) s.spawn({ id: 'dana', sprite: 'rival', x: 19, y: 26, facing: 'up', movement: 'look', script: 'soma.dana' })
+function spawnFountainYilong(s: S): void {
+  if (!s.world.hasActor(NPC)) s.spawn({ id: NPC, sprite: SPRITE, x: 19, y: 26, facing: 'up', movement: 'look', script: 'soma.yilong' })
 }
 
 def('overworld.enter', async (s) => {
+  // town map: count the places an older save has already been to
+  if (s.flag(F.arrived)) s.setFlag('visited_hayes_valley')
+  if (s.flag(F.rescueDone)) s.setFlag('visited_route_101')
   if (s.flag(RIVAL_FLAGS.beaten)) {
-    await ensureRivalArt(s)
-    spawnFountainDana(s)
+    s.setFlag('visited_soma_node')
+    spawnFountainYilong(s)
   }
 })
 
-def('soma.dana', async (s) => {
-  const lines = [
-    'I’m making a wish. Rate-limit wishes are free, right?',
-    'Model Center healed my team in one second flat.\fI timed it. With a stopwatch. Twice.',
-    'The gym leader is at a safety conference.\fProbably learning how to lose to me.',
-  ]
-  const i = Number(s.getFlag('dana_line') ?? 0)
-  s.setFlag('dana_line', i + 1)
+const FOUNTAIN_LINES = [
+  ['I’m making a wish. Not telling you what.', 'It’s not about being related to anyone.\fWhy would it be? Weird thing to wish.'],
+  ['The Model Center healed my team in one second flat.', 'I timed it. Twice. Grok says 0.9.\fGrok rounds in its own favour.'],
+  ['The Gradient Gym wanted my last name for the waiver.', 'I panicked and wrote “Grok”.\fWe’re both on the waitlist now.'],
+  ['That Benchmark Corp recruiter offered me a job.', 'I said I already have one. It’s beating you.\fShe said that’s “very leaderboard of me”.'],
+  ['A lady at the Token Mart said I look like someone from the news.', 'I don’t watch the news.\fI am, if anything, unrelated to the news.'],
+]
+
+def('soma.yilong', async (s) => {
+  if (metDanaBefore(s)) {
+    await s.emote('self', 'note')
+    await line(s, YILONG,
+      'Hey, {player}! You look like you were expecting someone else.\fEveryone says that. I just have one of those faces.',
+      'Yilong. Your rival. We battled on Route 101, remember?\fRoughly? Let’s say we did. I lost, graciously.')
+    return
+  }
+  const i = Number(s.getFlag('yilong_line') ?? 0)
+  s.setFlag('yilong_line', i + 1)
   await s.emote('self', 'note')
-  await line(s, DANA, lines[i % lines.length])
+  await line(s, YILONG, ...FOUNTAIN_LINES[i % FOUNTAIN_LINES.length])
 })

@@ -171,6 +171,7 @@ def neighbor():
     exit_mat(m, 5, 'mat_exit_red', 'neighbor_door')
     m.npc('nb_mom', 7, 4, 'woman', script='neighbor.mom', facing='left')
     m.npc('nb_milo', 4, 5, 'boy', script='neighbor.milo', facing='up', movement='look')
+    m.npc('nb_dana', 8, 6, 'rival', script='neighbor.dana', facing='left', movement='look')
     signs(m, [(4, 2), (5, 2)], 'neighbor.bookshelf')
     signs(m, [(9, 2)], 'neighbor.fridge')
     signs(m, [(1, 3), (2, 3)], 'neighbor.bed')

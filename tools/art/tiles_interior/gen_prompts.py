@@ -49,6 +49,17 @@ PROMPTS = {
 }
 
 
+# ===== Stage 2 (gyms, Benchmark campus, station, carriage, clubhouse). Appended.
+PROMPTS.update({
+    'int_gym_dais': "A gym leader's raised stage platform for a monster-battle gym interior, " + V + " Overall proportions exactly 3 wide by 2 tall (3x2 tiles): a low wide polished stone dais with two shallow front steps, a deep slate-blue carpet runner up the middle of the steps, brass corner posts with small round lamps, a brass trim edge along the top.",
+    'int_props_gym': SHEET + "a grey stone statue of a cute original round creature standing on a square stone plinth (twice as tall as wide); a large ivory dice on a short square dark wood plinth (twice as tall as wide); a gold trophy cup on a small wooden stand; a brass rope-barrier post with a red velvet rope hanging from it.",
+    'int_server_glass': "A wall of server racks behind a glass partition in a modern tech office, " + V + " Overall proportions exactly 1:1 square (2x2 tiles): a thin silver frame holding a big pane of light blue glass with a white reflection streak, behind it two tall black server racks with rows of small green and blue lights, a white floor strip at the bottom.",
+    'int_meeting_pod': "A small modern glass meeting pod for a tech office, " + V + " Overall proportions exactly 3 wide by 2 tall (3x2 tiles): a white box with glass walls and a thin gold frame, inside a small round white table with two teal chairs, a little potted plant on the table.",
+    'int_snack_wall': "A tech office snack wall against a wall, " + V + " Overall proportions exactly 1:1 square (2x2 tiles): white shelving with neat rows of colourful snack jars, fruit bowls with apples and bananas, rows of drink cans in a glass-door fridge on the right side.",
+    'int_props_campus': SHEET + "a round royal-blue beanbag chair; a round golden-yellow beanbag chair; a brown leather club armchair seen from the front; a chrome espresso machine on a small wooden cabinet (twice as tall as wide); a low dark wood coffee table with a neat stack of papers and a fountain pen; a tall potted fiddle-leaf fig plant in a white pot (twice as tall as wide).",
+})
+
+
 def main(names):
     for n in names or PROMPTS:
         subprocess.run([sys.executable, GEN, n, PROMPTS[n]], check=True)

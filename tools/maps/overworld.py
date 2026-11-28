@@ -236,6 +236,8 @@ def objects(m):
     m.item(21, 49, 'patch', 'item_route_hidden_patch', hidden=True)
     m.item(10, 65, 'patch', 'item_route_patch')
     m.item(29, 79, 'debugger', 'item_route_debugger')
+    # held-item reward: a Lab Pin tucked between the garden pond and the fence (Hayes Valley)
+    m.item(30, 104, 'lab_pin', 'item_hayes_lab_pin', hidden=True)
     m.sign(18, 82, script='route.field_notes', anySide=True)   # on the stump itself
     m.tile('detail2', 19, 82, 'notes', tileset='props')
     m.tile('detail2', 18, 83, 'notes', tileset='props')
@@ -257,6 +259,8 @@ def objects(m):
     m.sign(17, 22, script='soma.kiosk', anySide=True)
     for x in (16, 17, 18):
         m.sign(x, 31, script='soma.billboard', anySide=True)
+    # Benchmark Corp recruiter beside the "Benchmark Corp is hiring" billboard (+ Proxy poster on it)
+    m.npc('sn_recruiter', 15, 32, 'overfit_f', script='soma.recruiter', facing='right', movement='look')
     m.sign(23, 10, script='soma.end_sign')
     m.sign(17, 34, script='soma.town_sign', anySide=True)
     m.sign(18, 34, script='soma.town_sign', anySide=True)
@@ -264,7 +268,7 @@ def objects(m):
     m.npc('sn_guard', 22, 10, 'man', script='soma.guard', facing='down')
     # stepping away from the closed road after hearing about it rolls the end card (once)
     m.trigger(21, 12, 3, 1, 'soma.end', ifFlag='heard_road_closed', unlessFlag='saw_end_card')
-    # rival Dana: meets you outside your house, ambushes you at the north end of Route 101
+    # rival Yilong: meets you outside your house, ambushes you at the north end of Route 101
     m.trigger(12, 98, 1, 1, 'rival.intro', ifFlag='arrived', unlessFlag='met_rival')
     m.trigger(13, 99, 1, 1, 'rival.intro', ifFlag='arrived', unlessFlag='met_rival')
     m.trigger(20, 36, 4, 1, 'rival.ambush', ifFlag='rival_starter', unlessFlag='rival_beaten')

@@ -12,6 +12,8 @@ async function waitTop(g, pred, timeout = 6000) {
   const s = await g.snap()
   throw new Error('menu waitTop timeout; top=' + JSON.stringify(s.ui && s.ui.top))
 }
+// start-menu labels other than the trainer card (which shows the player's name)
+const KNOWN = ['LLMMON', 'PROMPTDEX', 'NOTEBOOK', 'FIELD', 'BAG', 'TOWN MAP', 'SAVE', 'OPTIONS', 'EXIT']
 const isStart = (t) => t.cls === 'ListMenu' && t.labels && t.labels.includes('SAVE') && t.labels.includes('EXIT')
 
 async function openStart(g) {
@@ -86,11 +88,50 @@ async function fullMenu(g, { check, sleep, FAST }) {
   await g.pick(s.ui.top.labels.indexOf('CLOSE BAG'), 'UI')
   s = await waitTop(g, isStart)
   // ---- trainer card
-  const ci = s.ui.top.labels.findIndex((l) => !['LLMMON', 'PROMPTDEX', 'BAG', 'SAVE', 'OPTIONS', 'EXIT'].includes(l))
+  const ci = s.ui.top.labels.findIndex((l) => !KNOWN.includes(l))
   await g.pick(ci, 'UI')
   s = await waitTop(g, (t) => t.cls === 'PlayerCard')
   await slow(900)
   await g.shot('menu_card', 'Trainer card')
+  await g.press('B')
+  s = await waitTop(g, isStart)
+  await g.pick(s.ui.top.labels.indexOf('EXIT'), 'UI')
+  await g.waitIdle()
+}
+
+/** NOTEBOOK (both tabs, the found SAFETY pages) and TOWN MAP from the start menu. */
+async function notebookAndMap(g, { check, sleep, FAST }) {
+  const slow = (ms) => sleep(FAST ? 80 : ms)
+  let s = await openStart(g)
+  check(s.ui.top.labels.includes('NOTEBOOK'), 'start menu has NOTEBOOK', JSON.stringify(s.ui.top.labels))
+  check(s.ui.top.labels.includes('TOWN MAP'), 'start menu has TOWN MAP', JSON.stringify(s.ui.top.labels))
+  await g.shot('menu_start_v2', 'Start menu with Notebook + Town Map')
+  await g.pick(s.ui.top.labels.indexOf('NOTEBOOK'), 'UI')
+  await waitTop(g, (t) => t.cls === 'NotebookScreen')
+  await slow(900)
+  await g.shot('notebook_build', 'Notebook: BUILD tab (locked)')
+  await g.press('right')
+  await slow(700)
+  await g.shot('notebook_safety', 'Notebook: SAFETY tab')
+  await g.press('A')
+  await slow(800)
+  await g.shot('notebook_safety_p1', 'SAFETY page 1')
+  await g.press('right')
+  await slow(800)
+  await g.shot('notebook_safety_p2', 'SAFETY page 2')
+  await g.press('B')
+  await slow(400)
+  await g.press('left') // back to BUILD so the next visit starts there
+  await slow(300)
+  await g.press('B')
+  s = await waitTop(g, isStart)
+  await slow(300)
+  await g.pick(s.ui.top.labels.indexOf('TOWN MAP'), 'UI')
+  s = await waitTop(g, (t) => t.cls === 'TownMapScreen')
+  await slow(1200)
+  await g.shot('town_map', 'Town map')
+  check(!!(s.flags.visited_hayes_valley && s.flags.visited_route_101 && s.flags.visited_soma_node), 'town map: three places visited',
+    ['hayes_valley', 'route_101', 'soma_node'].map((k) => `${k}=${!!s.flags['visited_' + k]}`).join(' '))
   await g.press('B')
   s = await waitTop(g, isStart)
   await g.pick(s.ui.top.labels.indexOf('EXIT'), 'UI')
@@ -112,4 +153,4 @@ async function save(g, { check, sleep, FAST }) {
   check(has, 'save written to localStorage')
 }
 
-module.exports = { fullMenu, save, openStart, waitTop, isStart }
+module.exports = { fullMenu, notebookAndMap, save, openStart, waitTop, isStart }

@@ -2,6 +2,7 @@
 
 import { F, def, line, say, text } from './util'
 import { eggLine } from './eggs'
+import { PAGE } from './notebookPages'
 
 // ============================================================================ home
 text('home.tv', 'The weather report is on.', '“Sunny all week, with a ten percent chance of hallucinations.”')
@@ -47,9 +48,9 @@ def('neighbor.mom', async (s) => {
     return
   }
   if (s.flag('rival_beaten')) {
-    await line(s, R, 'Dana says you beat her on Route 101.\fShe\u2019s been re-reading the type chart all evening.')
+    await line(s, R, 'Dana says you beat that fast-talking Yilong boy on Route 101.\fShe\u2019s been re-reading the type chart all evening.')
   } else if (s.flag(F.rescueDone)) {
-    await line(s, R, 'Dana ran off to SoMa Node with her new LLMMON.\fMilo hasn\u2019t stopped talking about yours.')
+    await line(s, R, 'Dana wants a LLMMON of her own now.\fMilo hasn\u2019t stopped talking about yours.')
   } else {
     await line(s, R, 'Croissant. Croissant. Cat. ...No, croissant. Oh, hello again, {player}!')
   }
@@ -64,6 +65,24 @@ def('neighbor.milo', async (s) => {
     await line(s, 'Milo',
       'You got a LLMMON?! What’s its context window?\fDoes it know any jokes? Can it beat a Kevin?!')
   }
+})
+// Dana: the neighbour kid (no longer the rival). Studies; wants a LLMMON; has opinions about Yilong.
+def('neighbor.dana', async (s) => {
+  const D = 'Dana'
+  if (!s.flag(F.rescueDone)) {
+    await line(s, D,
+      'Hi, I\u2019m Dana! I\u2019ve read every LLMMON paper in Hayes Valley.\fBoth of them. Twice.',
+      'When I get a LLMMON, I\u2019m going to read the type chart to it.\fOut loud. With voices.')
+    return
+  }
+  if (!s.flag('rival_beaten')) {
+    await line(s, D,
+      'A boy called Yilong knocked on our door asking for the lab.',
+      'Then he told us he isn\u2019t related to anyone.\fMom hadn\u2019t asked. Milo hadn\u2019t asked. The cat hadn\u2019t asked.')
+    return
+  }
+  await line(s, D,
+    'You beat Yilong? With the type chart against you?\fI\u2019m putting that in my notes. In pen.')
 })
 text('neighbor.bookshelf', 'Rows of labelled photos. Cat. Croissant. Cat. Cat? Croissant.')
 text('neighbor.fridge', 'Full of croissants. Some of them might be cats. Better not check.')
@@ -105,8 +124,18 @@ def('center.nurse', async (s) => {
   const first = !s.flag(F.healedAtCenter)
   s.setFlag(F.healedAtCenter)
   await line(s, N, 'Thank you for waiting! Your LLMMON are fully restored.')
-  if (first) await line(s, N, 'If your team ever faints, you’ll hurry back here to recover.\fWe hope to see you again!')
-  else await line(s, N, 'We hope to see you again!')
+  if (first) await line(s, N, 'If your team ever faints, you’ll hurry back here to recover.')
+  if (!s.flag('nurse_glitch_talk')) {
+    s.setFlag('nurse_glitch_talk')
+    await line(s, N,
+      'Between you and me, we\u2019ve been busy.\fMore glitched LLMMON come in every week. HalluciHounds, mostly.',
+      'Each batch is cleverer than the last, and somehow wronger too.\fBrilliant at some things, hopeless at others.',
+      'Nobody knows where they\u2019re coming from.\fSomewhere south, the techs think.')
+    // an older save that skipped the lab's Notebook still gets the rescue page first
+    if (s.flag(F.rescueDone) && (await s.unlockPage(PAGE.fluentWrong))) await s.wait(1800)
+    if (await s.unlockPage(PAGE.fastUneven)) await s.wait(900)
+  }
+  await line(s, N, 'We hope to see you again!')
 })
 
 def('center.techie', (s) => say(s,
@@ -118,7 +147,8 @@ def('center.woman', (s) => say(s,
 
 // ============================================================================ Token Mart
 def('mart.clerk', async (s) => {
-  await s.shop(['prompt_orb', 'patch', 'debugger', 'firewall'], 'Welcome to the Token Mart! How may I help you?')
+  // slice stock: basics + the two cheapest held berries (BATTLE_API §8 prices)
+  await s.shop(['prompt_orb', 'patch', 'debugger', 'firewall', 'context_berry', 'clarity_berry'], 'Welcome to the Token Mart! How may I help you?')
 })
 def('mart.customer', (s) => eggLine(s, 'mcust', [
   ['Prompt Orbs work best when a wild LLMMON is already weak.',

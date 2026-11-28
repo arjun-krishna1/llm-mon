@@ -163,7 +163,175 @@
   "counter_shop_r": 302,
   "counter_shop_s_top": 303,
   "counter_shop_s": 304,
-  "counter_shop_m_top_register": 305
+  "counter_shop_m_top_register": 305,
+  "wall_gym_u": 352,
+  "wall_gym_l": 353,
+  "wall_gym_u_left": 354,
+  "wall_gym_l_left": 355,
+  "wall_gym_u_right": 356,
+  "wall_gym_l_right": 357,
+  "rim_gym_l": 358,
+  "rim_gym_r": 359,
+  "rim_gym_b": 360,
+  "rim_gym_bl": 361,
+  "rim_gym_br": 362,
+  "rim_gym_tl": 363,
+  "rim_gym_tr": 364,
+  "wall_gym_gradient_u": 368,
+  "wall_gym_gradient_l": 369,
+  "wall_gym_gradient_u_left": 370,
+  "wall_gym_gradient_l_left": 371,
+  "wall_gym_gradient_u_right": 372,
+  "wall_gym_gradient_l_right": 373,
+  "rim_gym_gradient_l": 374,
+  "rim_gym_gradient_r": 375,
+  "rim_gym_gradient_b": 376,
+  "rim_gym_gradient_bl": 377,
+  "rim_gym_gradient_br": 378,
+  "rim_gym_gradient_tl": 379,
+  "rim_gym_gradient_tr": 380,
+  "wall_gym_bigram_u": 384,
+  "wall_gym_bigram_l": 385,
+  "wall_gym_bigram_u_left": 386,
+  "wall_gym_bigram_l_left": 387,
+  "wall_gym_bigram_u_right": 388,
+  "wall_gym_bigram_l_right": 389,
+  "rim_gym_bigram_l": 390,
+  "rim_gym_bigram_r": 391,
+  "rim_gym_bigram_b": 392,
+  "rim_gym_bigram_bl": 393,
+  "rim_gym_bigram_br": 394,
+  "rim_gym_bigram_tl": 395,
+  "rim_gym_bigram_tr": 396,
+  "wall_campus_u": 400,
+  "wall_campus_l": 401,
+  "wall_campus_u_left": 402,
+  "wall_campus_l_left": 403,
+  "wall_campus_u_right": 404,
+  "wall_campus_l_right": 405,
+  "rim_campus_l": 406,
+  "rim_campus_r": 407,
+  "rim_campus_b": 408,
+  "rim_campus_bl": 409,
+  "rim_campus_br": 410,
+  "rim_campus_tl": 411,
+  "rim_campus_tr": 412,
+  "wall_station_u": 416,
+  "wall_station_l": 417,
+  "wall_station_u_left": 418,
+  "wall_station_l_left": 419,
+  "wall_station_u_right": 420,
+  "wall_station_l_right": 421,
+  "rim_station_l": 422,
+  "rim_station_r": 423,
+  "rim_station_b": 424,
+  "rim_station_bl": 425,
+  "rim_station_br": 426,
+  "rim_station_tl": 427,
+  "rim_station_tr": 428,
+  "wall_carriage_u": 432,
+  "wall_carriage_l": 434,
+  "wall_carriage_u_left": 435,
+  "wall_carriage_l_left": 437,
+  "wall_carriage_u_right": 438,
+  "wall_carriage_l_right": 440,
+  "rim_carriage_l": 441,
+  "rim_carriage_r": 442,
+  "rim_carriage_b": 443,
+  "rim_carriage_bl": 444,
+  "rim_carriage_br": 445,
+  "rim_carriage_tl": 446,
+  "rim_carriage_tr": 447,
+  "wall_clubhouse_u": 448,
+  "wall_clubhouse_l": 449,
+  "wall_clubhouse_u_left": 450,
+  "wall_clubhouse_l_left": 451,
+  "wall_clubhouse_u_right": 452,
+  "wall_clubhouse_l_right": 453,
+  "rim_clubhouse_l": 454,
+  "rim_clubhouse_r": 455,
+  "rim_clubhouse_b": 456,
+  "rim_clubhouse_bl": 457,
+  "rim_clubhouse_br": 458,
+  "rim_clubhouse_tl": 459,
+  "rim_clubhouse_tr": 460,
+  "floor_gym": 464,
+  "floor_gym_alt": 465,
+  "floor_gym_shadow": 466,
+  "floor_gym_alt_shadow": 467,
+  "floor_gym_gradient": 468,
+  "floor_gym_gradient_alt": 469,
+  "floor_gym_gradient_shadow": 470,
+  "floor_gym_gradient_alt_shadow": 471,
+  "floor_gym_bigram": 472,
+  "floor_gym_bigram_alt": 473,
+  "floor_gym_bigram_shadow": 474,
+  "floor_gym_bigram_alt_shadow": 475,
+  "floor_campus": 480,
+  "floor_campus_shadow": 481,
+  "floor_campus_gold_h": 482,
+  "floor_campus_gold_v": 483,
+  "floor_campus_gold_x": 484,
+  "floor_station": 485,
+  "floor_station_alt": 486,
+  "floor_station_shadow": 487,
+  "floor_station_alt_shadow": 488,
+  "floor_carriage": 489,
+  "floor_carriage_shadow": 490,
+  "floor_carriage_aisle": 491,
+  "floor_clubhouse": 496,
+  "floor_clubhouse_alt": 497,
+  "floor_clubhouse_shadow": 498,
+  "floor_clubhouse_alt_shadow": 499,
+  "inlay_arrow_n": 500,
+  "inlay_arrow_e": 501,
+  "inlay_arrow_s": 502,
+  "inlay_arrow_w": 503,
+  "inlay_plus": 504,
+  "inlay_times": 505,
+  "letter_A": 512,
+  "letter_B": 513,
+  "letter_C": 514,
+  "letter_D": 515,
+  "letter_E": 516,
+  "letter_F": 517,
+  "letter_G": 518,
+  "letter_H": 519,
+  "letter_I": 520,
+  "letter_J": 521,
+  "letter_K": 522,
+  "letter_L": 523,
+  "letter_M": 524,
+  "letter_N": 525,
+  "letter_O": 526,
+  "letter_P": 527,
+  "letter_Q": 528,
+  "letter_R": 529,
+  "letter_S": 530,
+  "letter_T": 531,
+  "letter_U": 532,
+  "letter_V": 533,
+  "letter_W": 534,
+  "letter_X": 535,
+  "letter_Y": 536,
+  "letter_Z": 537,
+  "letter_dot": 538,
+  "rope_post": 592,
+  "rope_l": 593,
+  "rope_m": 594,
+  "rope_r": 595,
+  "counter_campus_l_top": 608,
+  "counter_campus_l": 609,
+  "counter_campus_m_top": 610,
+  "counter_campus_m": 611,
+  "counter_campus_r_top": 612,
+  "counter_campus_r": 613,
+  "counter_campus_s_top": 614,
+  "counter_campus_s": 615,
+  "turnstile_closed": 658,
+  "turnstile_open": 659,
+  "train_seat_s": 717,
+  "train_seat_n": 718
  },
  "stamps": {
   "stairs_up": {
@@ -1037,6 +1205,775 @@
     ]
    },
    "note": "Storage PC: the terminal with a pulsing screen (2 frames)."
+  },
+  "seating_l": {
+   "w": 1,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      544
+     ],
+     [
+      545
+     ]
+    ]
+   },
+   "note": "Tiered spectator seating; run l, m.., r along the back wall (or s alone)."
+  },
+  "seating_m": {
+   "w": 1,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      546
+     ],
+     [
+      547
+     ]
+    ]
+   },
+   "note": "Tiered spectator seating; run l, m.., r along the back wall (or s alone)."
+  },
+  "seating_r": {
+   "w": 1,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      548
+     ],
+     [
+      549
+     ]
+    ]
+   },
+   "note": "Tiered spectator seating; run l, m.., r along the back wall (or s alone)."
+  },
+  "seating_s": {
+   "w": 1,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      550
+     ],
+     [
+      551
+     ]
+    ]
+   },
+   "note": "Tiered spectator seating; run l, m.., r along the back wall (or s alone)."
+  },
+  "banner_gym": {
+   "w": 1,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      552
+     ],
+     [
+      553
+     ]
+    ]
+   },
+   "note": "Hanging gym banner over both wall-face rows."
+  },
+  "seating_gradient_l": {
+   "w": 1,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      554
+     ],
+     [
+      555
+     ]
+    ]
+   },
+   "note": "Tiered spectator seating; run l, m.., r along the back wall (or s alone)."
+  },
+  "seating_gradient_m": {
+   "w": 1,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      556
+     ],
+     [
+      557
+     ]
+    ]
+   },
+   "note": "Tiered spectator seating; run l, m.., r along the back wall (or s alone)."
+  },
+  "seating_gradient_r": {
+   "w": 1,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      558
+     ],
+     [
+      559
+     ]
+    ]
+   },
+   "note": "Tiered spectator seating; run l, m.., r along the back wall (or s alone)."
+  },
+  "seating_gradient_s": {
+   "w": 1,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      560
+     ],
+     [
+      561
+     ]
+    ]
+   },
+   "note": "Tiered spectator seating; run l, m.., r along the back wall (or s alone)."
+  },
+  "banner_gym_gradient": {
+   "w": 1,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      562
+     ],
+     [
+      563
+     ]
+    ]
+   },
+   "note": "Hanging gym banner over both wall-face rows."
+  },
+  "seating_bigram_l": {
+   "w": 1,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      564
+     ],
+     [
+      565
+     ]
+    ]
+   },
+   "note": "Tiered spectator seating; run l, m.., r along the back wall (or s alone)."
+  },
+  "seating_bigram_m": {
+   "w": 1,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      566
+     ],
+     [
+      567
+     ]
+    ]
+   },
+   "note": "Tiered spectator seating; run l, m.., r along the back wall (or s alone)."
+  },
+  "seating_bigram_r": {
+   "w": 1,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      568
+     ],
+     [
+      569
+     ]
+    ]
+   },
+   "note": "Tiered spectator seating; run l, m.., r along the back wall (or s alone)."
+  },
+  "seating_bigram_s": {
+   "w": 1,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      570
+     ],
+     [
+      571
+     ]
+    ]
+   },
+   "note": "Tiered spectator seating; run l, m.., r along the back wall (or s alone)."
+  },
+  "banner_gym_bigram": {
+   "w": 1,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      572
+     ],
+     [
+      573
+     ]
+    ]
+   },
+   "note": "Hanging gym banner over both wall-face rows."
+  },
+  "chalkboard": {
+   "w": 3,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      576,
+      577,
+      578
+     ],
+     [
+      579,
+      580,
+      581
+     ]
+    ]
+   },
+   "note": "Chalk computation graph (a*b + c -> 0); wall face, both rows."
+  },
+  "scoreboard": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      582,
+      584
+     ],
+     [
+      585,
+      587
+     ]
+    ]
+   },
+   "note": "Arena scoreboard; colon and lamps blink."
+  },
+  "statue_plaque": {
+   "w": 1,
+   "h": 1,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      589
+     ]
+    ]
+   },
+   "note": "Brass plaque on a stone stand in front of a statue (put a sign object here)."
+  },
+  "dice_statue": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      591
+     ]
+    ],
+    "over": [
+     [
+      590
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Bigram Gym: ivory die on a plinth; top in over."
+  },
+  "gym_dais": {
+   "w": 3,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      596,
+      597,
+      598
+     ],
+     [
+      599,
+      600,
+      601
+     ]
+    ]
+   },
+   "note": "Leader's dais; the leader stands on the middle of the top row."
+  },
+  "gym_statue": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      603
+     ]
+    ],
+    "over": [
+     [
+      602
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Entrance statue; top in over. Pair with statue_plaque."
+  },
+  "trophy": {
+   "w": 1,
+   "h": 1,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      604
+     ]
+    ]
+   }
+  },
+  "leaderboard_wall": {
+   "w": 4,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      616,
+      617,
+      617,
+      618
+     ],
+     [
+      621,
+      622,
+      623,
+      626
+     ]
+    ]
+   },
+   "note": "Big leaderboard screen on the wall face; bars shuffle."
+  },
+  "mascot_pedestal": {
+   "w": 3,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      627,
+      629,
+      630
+     ],
+     [
+      632,
+      634,
+      635
+     ]
+    ]
+   },
+   "note": "Spotlit plinth; the mascot NPC (Proxy) stands on the middle of the lower row."
+  },
+  "whiteboard_chart": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      640,
+      641
+     ],
+     [
+      642,
+      643
+     ]
+    ]
+   },
+   "note": "Whiteboard with a rising line + bar chart."
+  },
+  "poster_frame": {
+   "w": 1,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      644
+     ],
+     [
+      645
+     ]
+    ]
+   },
+   "note": "Plain gold-framed poster; text comes from content (sign object)."
+  },
+  "elevator_closed": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      646,
+      647
+     ],
+     [
+      648,
+      649
+     ]
+    ]
+   },
+   "note": "Lift doors on the wall face (rows 0-1); swap closed/half/open by script; put the warp on the floor cell in front."
+  },
+  "elevator_half": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      650,
+      651
+     ],
+     [
+      652,
+      653
+     ]
+    ]
+   },
+   "note": "Lift doors on the wall face (rows 0-1); swap closed/half/open by script; put the warp on the floor cell in front."
+  },
+  "elevator_open": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      654,
+      655
+     ],
+     [
+      656,
+      657
+     ]
+    ]
+   },
+   "note": "Lift doors on the wall face (rows 0-1); swap closed/half/open by script; put the warp on the floor cell in front."
+  },
+  "server_glass": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      660,
+      662
+     ],
+     [
+      663,
+      664
+     ]
+    ]
+   },
+   "note": "Server racks behind glass; 2x2 module, tile side by side; LEDs blink."
+  },
+  "meeting_pod": {
+   "w": 3,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1,
+      -1,
+      -1
+     ],
+     [
+      668,
+      669,
+      670
+     ]
+    ],
+    "over": [
+     [
+      665,
+      666,
+      667
+     ],
+     [
+      -1,
+      -1,
+      -1
+     ]
+    ]
+   },
+   "note": "Glass meeting pod; top row in over."
+  },
+  "snack_wall": {
+   "w": 2,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      671,
+      672
+     ],
+     [
+      673,
+      674
+     ]
+    ]
+   }
+  },
+  "beanbag_blue": {
+   "w": 1,
+   "h": 1,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      688
+     ]
+    ]
+   }
+  },
+  "beanbag_gold": {
+   "w": 1,
+   "h": 1,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      689
+     ]
+    ]
+   }
+  },
+  "leather_chair": {
+   "w": 1,
+   "h": 1,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      690
+     ]
+    ]
+   }
+  },
+  "espresso_machine": {
+   "w": 1,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      691
+     ],
+     [
+      692
+     ]
+    ]
+   },
+   "note": "Clubhouse espresso machine on a cabinet."
+  },
+  "term_sheet_table": {
+   "w": 2,
+   "h": 1,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      693,
+      694
+     ]
+    ]
+   },
+   "note": "Low walnut table with the term sheet and a pen."
+  },
+  "plant_fig": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      696
+     ]
+    ],
+    "over": [
+     [
+      695
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Tall fiddle-leaf fig; leaves in over."
+  },
+  "departure_board": {
+   "w": 3,
+   "h": 1,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      704,
+      706,
+      708
+     ]
+    ]
+   },
+   "note": "Departure board on wall row 0; rows flip (2 frames)."
+  },
+  "bench_row": {
+   "w": 2,
+   "h": 1,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      710,
+      711
+     ]
+    ]
+   },
+   "note": "Ticket-hall bench (red seat); set several in rows."
+  },
+  "ticket_kiosk": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      714
+     ]
+    ],
+    "over": [
+     [
+      712
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Free-standing ticket kiosk; screen glows."
+  },
+  "carriage_door": {
+   "w": 1,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      715
+     ],
+     [
+      716
+     ]
+    ]
+   },
+   "note": "Carriage sliding doors over the window wall (wall face)."
   }
  },
  "autotiles": {
@@ -1104,6 +2041,22 @@
    "s_top": 303,
    "s": 304,
    "m_top_register": 305
+  },
+  "rope_barrier": {
+   "post": 592,
+   "l": 593,
+   "m": 594,
+   "r": 595
+  },
+  "counter_campus": {
+   "l_top": 608,
+   "l": 609,
+   "m_top": 610,
+   "m": 611,
+   "r_top": 612,
+   "r": 613,
+   "s_top": 614,
+   "s": 615
   }
  },
  "walls": {
@@ -1206,6 +2159,125 @@
    "rim_br": 91,
    "rim_tl": 92,
    "rim_tr": 93,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "gym": {
+   "u": 352,
+   "l": 353,
+   "u_left": 354,
+   "l_left": 355,
+   "u_right": 356,
+   "l_right": 357,
+   "rim_l": 358,
+   "rim_r": 359,
+   "rim_b": 360,
+   "rim_bl": 361,
+   "rim_br": 362,
+   "rim_tl": 363,
+   "rim_tr": 364,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "gym_gradient": {
+   "u": 368,
+   "l": 369,
+   "u_left": 370,
+   "l_left": 371,
+   "u_right": 372,
+   "l_right": 373,
+   "rim_l": 374,
+   "rim_r": 375,
+   "rim_b": 376,
+   "rim_bl": 377,
+   "rim_br": 378,
+   "rim_tl": 379,
+   "rim_tr": 380,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "gym_bigram": {
+   "u": 384,
+   "l": 385,
+   "u_left": 386,
+   "l_left": 387,
+   "u_right": 388,
+   "l_right": 389,
+   "rim_l": 390,
+   "rim_r": 391,
+   "rim_b": 392,
+   "rim_bl": 393,
+   "rim_br": 394,
+   "rim_tl": 395,
+   "rim_tr": 396,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "campus": {
+   "u": 400,
+   "l": 401,
+   "u_left": 402,
+   "l_left": 403,
+   "u_right": 404,
+   "l_right": 405,
+   "rim_l": 406,
+   "rim_r": 407,
+   "rim_b": 408,
+   "rim_bl": 409,
+   "rim_br": 410,
+   "rim_tl": 411,
+   "rim_tr": 412,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "station": {
+   "u": 416,
+   "l": 417,
+   "u_left": 418,
+   "l_left": 419,
+   "u_right": 420,
+   "l_right": 421,
+   "rim_l": 422,
+   "rim_r": 423,
+   "rim_b": 424,
+   "rim_bl": 425,
+   "rim_br": 426,
+   "rim_tl": 427,
+   "rim_tr": 428,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "carriage": {
+   "u": 432,
+   "l": 434,
+   "u_left": 435,
+   "l_left": 437,
+   "u_right": 438,
+   "l_right": 440,
+   "rim_l": 441,
+   "rim_r": 442,
+   "rim_b": 443,
+   "rim_bl": 444,
+   "rim_br": 445,
+   "rim_tl": 446,
+   "rim_tr": 447,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "clubhouse": {
+   "u": 448,
+   "l": 449,
+   "u_left": 450,
+   "l_left": 451,
+   "u_right": 452,
+   "l_right": 453,
+   "rim_l": 454,
+   "rim_r": 455,
+   "rim_b": 456,
+   "rim_bl": 457,
+   "rim_br": 458,
+   "rim_tl": 459,
+   "rim_tr": 460,
    "void": 96,
    "rim_door_gap": 97
   }
