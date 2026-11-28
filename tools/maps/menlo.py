@@ -12,9 +12,10 @@
     gym2_smooth       room 3: zero counts (pits until the SMOOTHING lever, budget 26)
     gym2_leader       Leader Shannon
 
-North gate (the Caltrain Line connection): the avenue leaves the top edge at x = 24..25.
-Until a map `caltrain_line` exists the road is fenced at y = 1 and the debug spawn
-`north_gate` (24, 3) is the way in. Once it exists, menlo_park gets the map property
+North gate (the Caltrain Line connection): the north road (sidewalk) leaves the top edge at
+x = 15..16 (forest gap x = 14..17), matching caltrain_line's path x = 15..16 with offset 0 on both
+sides. Until a map `caltrain_line` exists the road is fenced at y = 1 and the debug spawn
+`north_gate` (15, 3) is the way in. Once it exists, menlo_park gets the map property
 `connections: {"north": {"map": "caltrain_line", "offset": NORTH_OFFSET}}` and the fence goes.
 
 The letter grids below are mirrored in src/game/content/gym2.ts (GRIDS) - keep them in sync.
@@ -25,7 +26,8 @@ from mapdsl import MapDef, MAP_DIR
 from interiors import room, rug, counter, signs
 
 W, H = 50, 46
-AVENUE = (24, 25)
+AVENUE = (24, 25)      # Sand Hill Road -> Bigram Gym -> south gate
+NORTH = (15, 16)       # north gate road (Caltrain Line)
 CALTRAIN = 'caltrain_line'
 NORTH_OFFSET = 0   # set by whoever lands the Caltrain Line: neighbour x shift along the shared edge
 
@@ -111,30 +113,29 @@ def town_rows():
         for y in range(y0, y1 + 1):
             for x in range(x0, x1 + 1):
                 g[y][x] = ch
-    # forest frame (the avenue runs through it north and south)
+    # forest frame (the north road and the avenue run through it)
     fill(0, 0, 5, H - 1, 'T')
     fill(44, 0, W - 1, H - 1, 'T')
     fill(0, 0, W - 1, 5, 'T')
     fill(0, 39, W - 1, H - 1, 'T')
-    # the avenue: north gate to the south gate
-    fill(24, 0, 25, 17, 's')
-    fill(24, 23, 25, 38, 's')
-    fill(24, 39, 25, H - 1, '_')                    # beyond the closed south gate
+    fill(14, 0, 17, 5, ',')                         # north gap (the road plus grass margins)
+    fill(23, 39, 26, H - 1, ',')                    # south gap
     # NW lawn (Sand Hill side): mown stripes, done after paint
-    fill(6, 6, 23, 13, 'L')
+    fill(6, 6, 23, 12, 'L')
+    # the north road: Caltrain Line -> Sand Hill Road
+    fill(NORTH[0], 0, NORTH[1], 17, 's')
     # Sand Hill Road
     fill(6, 18, 43, 18, 's')
     fill(6, 19, 43, 21, '_')
     fill(6, 22, 43, 22, 's')
-    for x in AVENUE:
+    for x in NORTH + AVENUE + (31, 32, 33):
         for y in (19, 20, 21):
             g[y][x] = 'Z'
-    for x in (31, 32, 33):
-        for y in (19, 20, 21):
-            g[y][x] = 'Z'
+    # the avenue south: Bigram Gym, the closed road to Palo Alto
+    fill(24, 23, 25, 38, 's')
+    fill(24, 39, 25, H - 1, '_')                    # beyond the closed south gate
     # campus plaza
     fill(27, 6, 43, 16, '_')
-    # paths to the NW houses' doors are the Sand Hill sidewalk itself
     # south lane (Model Center / Mart doors) and the gym forecourt
     fill(7, 30, 23, 30, 's')
     fill(26, 31, 39, 32, 's')
@@ -142,12 +143,11 @@ def town_rows():
     # outskirts: tall grass south-east
     fill(36, 34, 43, 38, '"')
     fill(35, 36, 35, 38, '"')
-    # park south-west: pond and a path
+    # park south-west: a pond
     fill(9, 34, 12, 36, '~')
-    # flowers / bushes dressing
-    for (x, y, ch) in ((6, 31, 'q'), (22, 32, 'y'), (21, 37, 'r'), (14, 38, 'w'), (7, 38, 'p'), (19, 33, 'p'),
+    for (x, y, ch) in ((6, 31, 'q'), (22, 32, 'y'), (21, 37, 'r'), (14, 38, 'w'), (7, 38, 'p'), (19, 32, 'p'),
                        (34, 34, 'b'), (33, 38, 'q'), (41, 28, 'y'), (42, 30, 'r'), (36, 29, 'w'),
-                       (6, 23, 'y'), (20, 24, 'r'), (21, 26, 'p'), (22, 28, 'w'), (42, 23, 'q'), (13, 38, 'u')):
+                       (6, 23, 'y'), (22, 25, 'r'), (21, 27, 'p'), (22, 28, 'w'), (42, 23, 'q'), (13, 38, 'u')):
         g[y][x] = ch
     # the closed south gate: chain-link across the avenue
     for x in (22, 23, 24, 25, 26, 27):
@@ -163,27 +163,26 @@ def town():
     m = MapDef('menlo_park', W, H, tilesets=['exterior'], props=props)
     rows = town_rows()
     if not connected:
-        for x in AVENUE:          # road works until the Caltrain Line lands
+        for x in NORTH:           # road works until the Caltrain Line lands
             rows[1] = rows[1][:x] + 'c' + rows[1][x + 1:]
     m.paint(rows, LEGEND, scatter=30)
-    # mown lawn stripes
-    for (x, y) in rect(6, 6, 23, 13):
+    for (x, y) in rect(6, 6, 23, 12):
         if rows[y][x] == 'L':
             m.tile('ground', x, y, 'lawn_a' if x % 2 else 'lawn_b')
     S = m.stamp
-    # ---------------------------------------------------------------- north: lawn, houses on Sand Hill
-    S('sign_town', 22, 7)
+    # ---------------------------------------------------------------- north: the lawn, Sand Hill houses
+    S('sign_town', 17, 7)
     S('oak_tree', 7, 6)
-    S('oak_tree', 13, 7)
+    S('oak_tree', 10, 9)
     S('house_ranch', 6, 14)            # door (8,17)
-    S('vc_office', 15, 13)             # doors (17,17),(18,17)
-    S('coffee_cart', 21, 15)
-    m.tile('detail', 11, 11, 'goose')
-    m.tile('detail', 13, 12, 'goose')
-    m.tile('detail', 17, 10, 'goose')
-    m.tile('detail', 20, 12, 'pigeon')
-    m.tile('detail', 19, 7, 'scooter')
-    hedge_tall(m, {(x, 13) for x in range(6, 14)} - {(9, 13), (10, 13)})
+    S('vc_office', 18, 13)             # doors (20,17),(21,17)
+    S('coffee_cart', 21, 8)
+    m.tile('detail', 7, 11, 'goose')
+    m.tile('detail', 13, 9, 'goose')
+    m.tile('detail', 12, 12, 'goose')
+    m.tile('detail', 19, 11, 'pigeon')
+    m.tile('detail', 22, 6, 'scooter')
+    hedge_tall(m, {(x, 13) for x in range(6, 14)})
     # ---------------------------------------------------------------- campus
     hedge_tall(m, {(26, y) for y in range(7, 18)} | {(x, 17) for x in range(26, 44)} - {(31, 17), (32, 17), (33, 17)})
     S('campus_hq', 28, 6)              # doors (32,11),(33,11)
@@ -202,7 +201,7 @@ def town():
     for x in (9, 30, 40):
         S('streetlight_modern', x, 22)
     for x in (14, 36):
-        S('streetlight_modern', x, 17)
+        S('streetlight_modern', x, 16)
     # ---------------------------------------------------------------- south
     S('model_center', 7, 24)           # doors (9,29),(10,29)
     S('token_mart', 15, 23)            # door (17,29)
@@ -230,13 +229,13 @@ def town_objects(m, connected):
     m.zone(26, 6, 18, 12, 'BENCHMARK CORP', music='benchmark_corp')
     m.zone(34, 33, 10, 6, 'MENLO OUTSKIRTS', music='menlo_park', encounters='menlo_park_outskirts')
     # ---------------------------------------------------------------- arrivals / doors
-    m.spawn('north_gate', 24, 3, facing='down')
+    m.spawn('north_gate', 15, 3, facing='down')
     m.spawn('center_door_front', 9, 30, facing='down')
     m.door(9, 29, 'menlo_center', 'entrance', 'center_door')
     m.warp(10, 29, 'menlo_center', 'entrance', facing='up')
     m.door(17, 29, 'menlo_mart', 'entrance', 'mart_door')
-    m.door(17, 17, 'menlo_vc', 'entrance', 'vc_door')
-    m.warp(18, 17, 'menlo_vc', 'entrance', facing='up')
+    m.door(20, 17, 'menlo_vc', 'entrance', 'vc_door')
+    m.warp(21, 17, 'menlo_vc', 'entrance', facing='up')
     m.door(8, 17, 'menlo_house_a', 'entrance', 'house_a_door')
     m.door(38, 27, 'menlo_house_b', 'entrance', 'house_b_door')
     m.door(32, 11, 'campus_lobby', 'entrance', 'lobby_door')
@@ -244,8 +243,8 @@ def town_objects(m, connected):
     m.door(40, 11, 'campus_wing', 'entrance', 'wing_door')
     m.door(31, 30, 'gym2_hall', 'entrance', 'gym_door')
     # ---------------------------------------------------------------- signs
-    m.sign(22, 8, script='menlo.town_sign')
-    m.sign(23, 8, script='menlo.town_sign')
+    m.sign(17, 8, script='menlo.town_sign')
+    m.sign(18, 8, script='menlo.town_sign')
     m.sign(20, 24, script='menlo.sand_hill_sign', anySide=True)
     for x in (29, 30, 31):
         m.sign(x, 14, script='menlo.leaderboard', anySide=True)
@@ -256,9 +255,9 @@ def town_objects(m, connected):
     m.sign(21, 34, script='menlo.name_stall_screen', anySide=True)
     for x in (34, 35, 36):
         m.sign(x, 20, script='menlo.robotaxi', anySide=True)
-    m.sign(21, 16, script='menlo.coffee_cart', anySide=True)
-    m.sign(22, 16, script='menlo.coffee_cart', anySide=True)
-    for (x, y) in ((11, 11), (13, 12), (17, 10), (8, 32)):
+    m.sign(21, 10, script='menlo.coffee_cart', anySide=True)
+    m.sign(22, 10, script='menlo.coffee_cart', anySide=True)
+    for (x, y) in ((7, 11), (13, 9), (12, 12), (8, 32)):
         m.sign(x, y, script='menlo.goose', anySide=True)
     m.sign(40, 14, script='menlo.fountain', anySide=True)
     m.sign(41, 14, script='menlo.fountain', anySide=True)
@@ -267,18 +266,18 @@ def town_objects(m, connected):
     for (x, y) in ((27, 14), (37, 14)):
         m.sign(x, y, script='menlo.banner', anySide=True)
     if not connected:
-        m.sign(24, 1, script='menlo.north_closed')
-        m.sign(25, 1, script='menlo.north_closed')
+        m.sign(15, 1, script='menlo.north_closed')
+        m.sign(16, 1, script='menlo.north_closed')
     # ---------------------------------------------------------------- items
-    m.item(12, 9, 'great_orb', 'item_menlo_lawn_orb', hidden=True)          # under the oak's shade
+    m.item(8, 10, 'great_orb', 'item_menlo_lawn_orb', hidden=True)          # in the old oak's shade
     m.item(43, 26, 'big_patch', 'item_menlo_hedge_patch', hidden=True)       # behind ranch house B
     m.item(42, 37, 'great_orb', 'item_menlo_outskirts_orb')
     m.item(7, 37, 'retry_berry', 'item_menlo_park_berry')
     # ---------------------------------------------------------------- townsfolk
-    m.npc('ml_commuter', 23, 4, 'commuter', script='menlo.commuter', facing='down', movement='look')
-    m.npc('ml_goosekid', 15, 11, 'girl', script='menlo.goose_kid', facing='left', movement='look')
-    m.npc('ml_founder', 20, 17, 'founder', script='menlo.founder', facing='down', movement='look')
-    m.npc('ml_barista', 23, 16, 'barista', script='menlo.barista', facing='left')
+    m.npc('ml_commuter', 17, 4, 'commuter', script='menlo.commuter', facing='left', movement='look')
+    m.npc('ml_goosekid', 11, 12, 'girl', script='menlo.goose_kid', facing='left', movement='look')
+    m.npc('ml_founder', 20, 10, 'founder', script='menlo.founder', facing='right', movement='look')
+    m.npc('ml_barista', 23, 9, 'barista', script='menlo.barista', facing='left')
     m.npc('ml_jogger', 12, 18, 'techie', script='menlo.jogger', facing='right', movement='wander', radius=3)
     m.npc('ml_taxi_watcher', 37, 22, 'woman', script='menlo.taxi_watcher', facing='up', movement='look')
     m.npc('ml_guard', 34, 18, 'guard', script='menlo.guard', facing='down', movement='look')

@@ -24,11 +24,12 @@ export const BUILD_PAGES: PageData[] = [
   {
     id: 'build_gradients', tab: 'build', order: 1, title: 'Gradients',
     lines: [
-      'A network is a graph of tiny sums and products.',
-      'Each gradient says how to nudge a number to cut the loss.',
-      'Backprop sends that blame back, node by node.',
+      'A network is a graph of tiny sums.',
+      'A gradient says which way to nudge each number.',
+      'Backprop sends that blame back, worked out by Linnainmaa, Werbos, Hinton and Williams.',
     ],
-    credit: 'Rumelhart+ 1986/Linnainmaa/Werbos',
+    // Tribute: David Rumelhart (first author of the 1986 paper) is no longer living.
+    credit: 'In memory of David Rumelhart 1986',
     source: 'Zero to Hero 1: micrograd',
   },
   {
