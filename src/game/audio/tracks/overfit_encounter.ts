@@ -37,7 +37,7 @@ export const overfit_encounter: SongDef = {
   loop: {
     p1: `@stac ${melA} | @lead ${melA2}`,
     p2: `${comp(A, 'stab', { center: 'F#4', v: 10, inst: 'arp', mel: melA })} | ${comp(A2, 'up8', { center: 'F#4', v: 9, mel: melA2 })}`,
-    w: `${bassLine(A, 'oct8', { center: 'A2' })} | ${bassLine(A2, 'r5', { center: 'A2' })}`,
+    w: `${bassLine(A, 'oct8', { center: 'F#2' })} | ${bassLine(A2, 'r5', { center: 'F#2' })}`,
     n: `(${pep})x7 ${pepFill} | (${pep})x7 ${pepFill}`,
   },
 }

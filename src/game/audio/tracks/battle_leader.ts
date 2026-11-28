@@ -51,7 +51,7 @@ export const battle_leader: SongDef = {
   },
   loop: {
     p1: `@lead ${LEADER_MEL_A} | ${melB} | @brass ${LEADER_MEL_C} | ${melC2}`,
-    p2: `${comp(LEADER_A, 'up16', { center: 'E4', v: 10, mel: LEADER_MEL_A })} | ${comp(B, 'pulse8', { center: 'E4', v: 10, inst: 'arpfast', mel: melB })} | ${comp(LEADER_C, 'guide', { center: 'D5', v: 11, inst: 'harm50', mel: LEADER_MEL_C })} | ${comp(C2, 'up16', { center: 'E4', v: 10, inst: 'broken', mel: melC2 })}`,
+    p2: `${comp(LEADER_A, 'up16', { center: 'E4', v: 10, mel: LEADER_MEL_A })} | ${comp(B, 'pulse8', { center: 'E4', v: 10, inst: 'arpfast', mel: melB })} | ${comp(LEADER_C, 'guide', { center: 'A4', v: 11, inst: 'harm50', mel: LEADER_MEL_C })} | ${comp(C2, 'up16', { center: 'E4', v: 10, inst: 'broken', mel: melC2 })}`,
     w: `${bassLine(LEADER_A, 'oct8', { center: 'G2' })} | ${bassLine(B, 'drive16', { center: 'G2' })} | ${riff(LEADER_C, 'R:8 R:8 O:8 R:8 F:8 R:8 O:8 F:8', { center: 'G2' })} | ${bassLine(C2, 'oct8', { center: 'G2' })}`,
     n: `${dr8} | ${drB} | ${drC} | ${dr8}`,
   },

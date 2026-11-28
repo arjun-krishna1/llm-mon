@@ -33,8 +33,8 @@ export const station: SongDef = {
   chords: { loop: `${A} | ${B} | ${A}` },
   loop: {
     p1: `${melA} | ${melB} | ${melA2}`,
-    p2: `${comp(A, 'up8', { center: 'Eb4', v: 9, mel: melA })} | ${comp(B, 'alberti8', { center: 'Eb4', v: 9, mel: melB })} | ${comp(A, 'stab', { center: 'F4', v: 9, inst: 'harm', mel: melA2 })}`,
-    w: `${bassLine(A, 'r5', { center: 'Bb2' })} | ${bassLine(B, 'rf', { center: 'Bb2' })} | ${bassLine(A, 'r5', { center: 'Bb2' })}`,
+    p2: `${comp(A, 'up8', { center: 'Eb4', v: 9, mel: melA })} | ${comp(B, 'alberti8', { center: 'Eb4', v: 9, mel: melB })} | ${comp(A, 'alberti8', { center: 'F4', v: 8, inst: 'brokensoft', mel: melA2 })}`,
+    w: `${bassLine(A, 'r5', { center: 'G2' })} | ${bassLine(B, 'rf', { center: 'G2' })} | ${bassLine(A, 'r5', { center: 'G2' })}`,
     n: `${dr8} | ${dr8} | ${dr8}`,
   },
 }

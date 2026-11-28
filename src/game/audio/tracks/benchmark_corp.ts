@@ -37,7 +37,7 @@ export const benchmark_corp: SongDef = {
   chords: { loop: `${A} | ${B} | ${A} | ${C}` },
   loop: {
     p1: `${melA} | ${melB} | ${melA} | @stac ${melC} @lead`,
-    p2: `${comp(A, 'pulse8', { center: 'F4', v: 9, mel: melA })} | ${comp(B, 'alberti8', { center: 'F4', v: 9, inst: 'broken', mel: melB })} | ${comp(A, 'pulse8', { center: 'F4', v: 9, mel: melA })} | ${comp(C, 'up16', { center: 'F4', v: 9, inst: 'broken', mel: melC })}`,
+    p2: `${comp(A, 'pulse8', { center: 'A4', v: 9, mel: melA })} | ${comp(B, 'alberti8', { center: 'F4', v: 9, inst: 'broken', mel: melB })} | ${comp(A, 'pulse8', { center: 'A4', v: 9, mel: melA })} | ${comp(C, 'up16', { center: 'F4', v: 9, inst: 'broken', mel: melC })}`,
     w: `${bassLine(A, 'oct8', { center: 'G2' })} | ${bassLine(B, 'oct8', { center: 'G2' })} | ${bassLine(A, 'oct8', { center: 'G2' })} | ${bassLine(C, 'stride8', { center: 'G2' })}`,
     n: `${dr8} | ${dr8} | ${dr8} | ${drC}`,
   },

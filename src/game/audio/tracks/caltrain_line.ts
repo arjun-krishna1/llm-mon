@@ -20,7 +20,7 @@ const melC = `E5:2 G#5:2 | D#5:2 B4:2 | C#5:4 E5:4 A5:4 C#6:4 | B5:2. -:4 |
   G#5:2 E5:2 | B5:2 G#5:2 | A5:4 C#6:4 E6:4 C#6:4 | D#6:2 B5:2`
 
 // A': a held counter-line under the tune (chord tones, below the melody)
-const counterA = '@harm50 v9 E4:2 G#4:2 | F#4:2 D#4:2 | G#4:2 E4:2 | E4:2 C#4:2 | G#4:2 B4:2 | B4:2 F#4:2 | A4:2 F#4:2 | G#4:2. -:4'
+const counterA = '@harm50 v9 E4:2 G#4:2 | F#4:2 D#4:2 | G#4:2 E4:2 | E4:2 C#4:2 | E4:2 B4:2 | B4:2 F#4:2 | A4:2 F#4:2 | G#4:2. -:4'
 
 // chug: accent, then three soft puffs per beat; kick on 1 and 3, rim on 2 and 4
 const chug = 'k:16 chs:16 ch:16 chs:16 sl:16 chs:16 ch:16 chs:16 k:16 chs:16 ch:16 chs:16 sl:16 chs:16 ch:16 chs:16'

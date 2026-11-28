@@ -57,8 +57,8 @@ export const INSTRUMENTS: Record<string, Instrument> = {
   pad: { wave: 'pulse50s', gain: 0.075, a: 0.08, d: 0.3, s: 0.8, r: 0.2 },
   bell: { wave: 'bell', gain: 0.14, a: 0.002, d: 0.5, s: 0.0, r: 0.2, gate: 1 },
   // music-box tines (proxy_theme): pure-ish tone, long free ring; `tine` is the softer accompaniment
-  musicbox: { wave: 'tine', gain: 0.17, a: 0.001, d: 0.9, s: 0.0, r: 0.3, gate: 1 },
-  tine: { wave: 'tine', gain: 0.1, a: 0.001, d: 0.6, s: 0.0, r: 0.25, gate: 1 },
+  musicbox: { wave: 'tine', gain: 0.17, a: 0.004, d: 0.6, s: 0.0, r: 0.18, gate: 1 },
+  tine: { wave: 'tine', gain: 0.1, a: 0.005, d: 0.42, s: 0.0, r: 0.15, gate: 1 },
   // --- wave channel ----------------------------------------------------------
   bass: { wave: 'wave4', gain: 0.3, a: 0.004, d: 0.05, s: 0.85, r: 0.03, gate: 0.9 },
   basslong: { wave: 'wave4', gain: 0.3, a: 0.006, d: 0.1, s: 0.8, r: 0.06, gate: 0.97 },
