@@ -9,7 +9,7 @@ const STRICT = [
   'gym', 'battle_leader', 'leader_last', 'caltrain_line', 'menlo_park', 'benchmark_corp',
   'overfit_encounter', 'battle_overfit', 'proxy_theme', 'evolution', 'station',
   // Stage 3
-  'palo_alto', 'mountain_view', 'el_camino', 'route_237', 'bay_crossing', 'sfo', 'sfo_event',
+  'palo_alto', 'mountain_view', 'el_camino', 'route_237', 'bay_crossing', 'sfo', 'sfo_event', 'gym_tower',
 ]
 
 describe('music harmony audit', () => {

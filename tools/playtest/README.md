@@ -31,6 +31,11 @@ node tools/playtest/run.cjs --fast
                       caltrain_station, caltrain_north, caltrain_crossing, caltrain_underpass, caltrain_halt,
                       caltrain_south, caltrain_overfit, caltrain_yard, caltrain_end (segments/stage2a.cjs), save_reload)
 
+# Stage 3c on its own (CONTENT-S3C): DEBUG start at Menlo Park's south road -> El Camino Real -> Route 237
+# + the culvert -> the Bay crossing -> SFO (act-break boss, the Act 1 end card, Continue). Gym 3/4 badges
+# and levels are granted by DEBUG when stages 3a/3b did not run. --s3c-phase el|r237|bay|sfo starts later.
+node tools/playtest/run.cjs --fast --from stage3c [--starter glm|claude_fable|gpt_5_5] [--s3c-phase sfo]
+
 # targeted tests (white-out, level-up/learn, full party, Hayes escape/edges, mashing,
 # NPC-walk menu/talk, resize, reload mid-cutscene, animation strips)
 node tools/playtest/tests.cjs [--only whiteout,levelup,fullparty,escape,mash,npcwalk,resize,reload,anims,saves,menus,grass4]

@@ -31,6 +31,7 @@ import { el_camino } from './el_camino.ts'
 import { route_237 } from './route_237.ts'
 import { bay_crossing } from './bay_crossing.ts'
 import { sfo, sfo_event } from './sfo.ts'
+import { gym_tower } from './gym_tower.ts'
 
 /** Every music id in docs/VERTICAL_SLICE_PLAN.md §4.7, plus round-3 additions. */
 export const SONGS: Record<string, SongDef> = {
@@ -68,4 +69,5 @@ export const SONGS: Record<string, SongDef> = {
   bay_crossing,
   sfo,
   sfo_event,
+  gym_tower,
 }

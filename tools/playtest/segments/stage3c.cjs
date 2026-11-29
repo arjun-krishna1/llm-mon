@@ -139,7 +139,8 @@ function phases(ctx) {
     const s = await g.snap()
     if (s.info.map === map) return
     g.note('P3', `stage3c: DEBUG warp to ${map}/${spawn} (the town between is a sibling stage)`)
-    await g.page.evaluate(([m, sp]) => window.__llmmon.warp(m, sp), [map, spawn])
+    await g.page.evaluate(([m, sp]) => { void window.__llmmon.warp(m, sp) }, [map, spawn])
+    await sleep(800)
     await idle()
   }
 
