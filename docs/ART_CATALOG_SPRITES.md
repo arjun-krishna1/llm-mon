@@ -118,6 +118,24 @@ without extension (matches `src/game/assets.ts`).
   (red beanie, beard, big pack), `commuter_f` (black bob, tan trench, bag strap). New details:
   `det_scarf`, `det_beard`, `det_goggles`, `det_hivis`, `det_backpack`. Review:
   `preview/c3_chars_4x.png`.
+- **Sprite pass additions (2026-11-29)** (`people.py`, appended; the earlier cast is pixel-identical):
+  townspeople for the generic NPC slots, which used `man` 17 times and `woman` 14 times. `mover`
+  (orange cap, white tee, navy overalls, broad), `grandma` (silver bun, violet top, long grey
+  skirt, stooped, short), `angler` (tan sun hat, tweed shirt, vest, beard), `elder_b` (brown flat
+  cap, mustard shirt, stout and short), `woman_b` (blond bob, teal beret and top, white trousers),
+  `woman_c` (afro, yellow dress), `woman_d` (auburn waves, violet blazer), `woman_e` (pink sun
+  hat, sky top, white skirt, bag strap), `man_b` (swept brown hair, navy polo, khaki shorts,
+  broad), `man_c` (blond, red hooped shirt), `man_d` (buzz cut, beard, orange shirt, stout),
+  `man_e` (afro, violet shirt, bag strap), `jogger` (red hair, white sweatband, teal vest, shorts),
+  `girl_b` (black bob, red beret, yellow dress), `girl_c` (red ponytail, blue overalls), `boy_b`
+  (black spikes, green headband and tee), `boy_c` (blond, sky hooped shirt, backpack), `techie_b`
+  (grey hoodie, glasses, orange sneakers), `techie_f` (black ponytail, navy hoodie, glasses),
+  `intern` (bun, white blouse, teal tie, gold lanyard, navy skirt), `stealth` (slate hood up,
+  sunglasses), `jacket` (silver hair, black leather jacket), `coach` (crimson cap and track top,
+  broad). New in the generator: `Person(build=...)` with `'broad'`, `'stout'`, `'short'`
+  (`apply_build` reshapes the finished grid, so every walk frame follows), hair `afro`, `buzz`,
+  `hood`, `sunhat`, details `det_overalls`, `det_stripes`, `det_shades`. Assigned in
+  `tools/maps/*.py` (53 placements); critique and before/after: `docs/reviews/SPRITE_PASS_CRITIQUE.md`.
 - `proxy` (key `chars/proxy`, 48×96, standard layout; `tools/art/sprites/mascot.py`) —
   Proxy's mascot form for towns: a small round white-and-gold puffball (gold-tipped ears,
   gold forehead star, big blue eyes, pink cheeks, gold chart-arrow tail), matching
@@ -185,6 +203,17 @@ Ids: `claude_fable`, `gpt_5_5`, `glm`, `hallucihound`, `gemma_4`,
   `platform_enemy` at (112,50); player back top-left at (32,48) over
   `platform_player` at (-8,96).
 
+### Party-menu portraits — `sprites/mons/<id>_face.png` (sprite pass, 2026-11-29)
+
+22×22, transparent, one per creature (`tools/art/sprites/faces.py`, run by `build.py` after the
+icons). A 1:1 window cut from the built `<id>_front.png` and centred on the head, so it has the
+battle sprite's own pixels: nothing is scaled or re-quantised. `faces.HEAD` holds 73 hand-placed
+head centres; the rest use `faces.auto_window`. The party screen draws a 21×19 crop of it on a
+tinted well at the left end of each row (`PartyScreen.placeFace`), sliding the crop 1px for the
+selected row's bob, and falls back to `_icon` when a species has no face file. The 16px `_icon`
+files are unchanged and still used by the PromptDex list and the storage box. Review:
+`preview/faces_4x.png`. Texture key `mons/<id>_face` (`assets.ts`).
+
 ## FX — `sprites/fx/`
 
 | file | size | layout |
@@ -213,7 +242,7 @@ steel equator ring with a teal prompt-gem. Original — not a red/white ball.
 | `bg_grass.png` | 240×112 | banded sky + clouds, tree line, meadow; draw at (0,0); message box covers y≥112 |
 | `platform_enemy.png` | 128×32 | grass pad |
 | `platform_player.png` | 128×32 | grass pad |
-| `trainer_back.png` | 256×64 | 4 frames 64×64: 0 idle, 1 wind-up (orb in hand), 2 release, 3 follow-through. Matches the overworld player: dark navy hair, orange hoodie, teal headphones round the neck |
+| `trainer_back.png` | 256×64 | 4 frames 64×64: 0 idle, 1 wind-up (orb in hand), 2 release, 3 follow-through. **v3 (sprite pass, 2026-11-29):** redrawn to the opponents' proportions and cluster size (it was a chibi with a head half the sprite): head to mid-thigh, about 62px tall, one scale for all four frames, aligned on the legs. Source `tools/art/gen/raw/spr_trainer_back_v3.png` (generated with the pinned `player_front`, `trainer_m_front` and `rival_front` as references), built by `battle.trainer_back` (`split_even`, `keep_body`, `back_materials`: navy hair in three tones, teal headphones, blue jeans) and pinned. The flying orb is not in the frames; the engine draws it |
 | `prof_front.png` | 64×96 | intro portrait, full body, bottom-anchored |
 | `player_front.png` | 64×96 | **new**: intro-stage portrait of the player (same person as `trainer_back` and `chars/player`), facing the viewer and waving; same scale as `prof_front` |
 | `trainer_m_front.png`, `trainer_f_front.png` | 64×64 | opponent trainer fronts, full body |

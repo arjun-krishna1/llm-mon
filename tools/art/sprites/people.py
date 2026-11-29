@@ -704,6 +704,125 @@ HAIR['headband'] = {  # Team Overfit agent: short hair, gold sweatband (accessor
 }
 
 
+# ---- sprite pass (2026-11-29): more silhouettes for the generic townspeople ----
+HAIR['afro'] = {  # big round natural hair, 1px wider than the head on each side
+    'down': _H('''
+|...hhhhhh...
+|..hhhhhhhh..
+|.hhhjjhhhhh.
+|.hhhhhhhhhh.
+|.hhh....hhh.
+|.hh......hh.
+|..h......h..
+'''),
+    'up': _H('''
+|...hhhhhh...
+|..hhhhhhhh..
+|.hhhjjhhhhh.
+|.hhhhhhhhhh.
+|.hhhhhhhhhh.
+|.hhhhhhhhhh.
+|..hhhhhhhh..
+|...hhhhhh...
+'''),
+    'left': _H('''
+|...hhhhhhh..
+|..hhhhhhhhh.
+|.hhhjjhhhhhh
+|.hhhhhhhhhhh
+|..hh..hhhhhh
+|.......hhhhh
+|........hhh.
+'''),
+}
+HAIR['buzz'] = {  # cropped close: a thin cap of hair, high forehead
+    'down': _H('''
+|............
+|...hhhhhh...
+|..hhhhhhhh..
+|..h......h..
+'''),
+    'up': _H('''
+|............
+|...hhhhhh...
+|..hhhhhhhh..
+|..hhhhhhhh..
+|..hhhhhhhh..
+|...hhhhhh...
+'''),
+    'left': _H('''
+|............
+|...hhhhhhh..
+|..hhhhhhhhh.
+|..h...hhhhh.
+|.......hhh..
+'''),
+}
+HAIR['hood'] = {  # hood up (accessory colour), a strip of fringe showing
+    'down': _H('''
+|...aaaaaa...
+|..aaaaaaaa..
+|.aaAhhhhAaa.
+|.aaA....Aaa.
+|.aa......aa.
+|.aa......aa.
+|.aA......Aa.
+|..aa....aa..
+'''),
+    'up': _H('''
+|...aaaaaa...
+|..aaaaaaaa..
+|.aaaaaaaaaa.
+|.aaaaaaaaaa.
+|.aaaaaAaaaa.
+|.aaaaaAaaaa.
+|.aaaaaaaaaa.
+|..aaaaaaaa..
+'''),
+    'left': _H('''
+|...aaaaaaa..
+|..aaaaaaaaa.
+|.aAhhaaaaaaa
+|.aA...aaaaaa
+|..a...aaaaaa
+|......Aaaaaa
+|......aaaaa.
+|.......aaa..
+'''),
+}
+HAIR['sunhat'] = {  # wide-brimmed hat (accessory) over shoulder-length hair
+    'down': _H('''
+|....aaaa....
+|...abbaaa...
+|.aaaaaaaaaa.
+AAAAAAAAAAAA
+|..hh....hhh.
+|..h......hh.
+|..h......hh.
+|..hh....hh..
+'''),
+    'up': _H('''
+|....aaaa....
+|...aaaaaa...
+|.aaaaaaaaaa.
+AAAAAAAAAAAA
+|..hhhhhhhhh.
+|..hhhhhhhhh.
+|..hhhhhhhhh.
+|...hhhhhhh..
+'''),
+    'left': _H('''
+|....aaaaa...
+|...abbaaaa..
+|.aaaaaaaaaa.
+AAAAAAAAAAAA
+|.......hhhhh
+|.......hhhhh
+|........hhh.
+'''),
+}
+
+
 def det_bomber(g, geo, d, f):
     """Yilong: open dark bomber over a black tee, small white star patch."""
     if d == 'down':
@@ -1021,12 +1140,41 @@ def draw_body(g, geo, d, f, outfit, run=False):
             setp(g, hx, t1, 's')
 
 
+# ----------------------------------------------------------------- builds --
+# Every body used to share one 8px torso, so a crowd read as one person in
+# different shirts. A build reshapes the finished grid (after hair and outfit
+# details, so they move with it):
+#   'broad'  shoulders, arms and hips 2px wider (front/back), 1px deeper (side)
+#   'stout'  the same all the way down: wider legs and shoes too
+#   'short'  one torso row removed: an adult a pixel shorter than the rest
+def _widen_row(row, side):
+    if side:
+        return row[:8] + [row[7]] + row[8:-1]
+    return row[1:6] + [row[5]] + row[6:10] + [row[10]] + row[10:-1]
+
+
+def apply_build(g, geo, d, build):
+    if not build:
+        return g
+    if 'broad' in build or 'stout' in build:
+        y1 = geo.feet if 'stout' in build else geo.hip
+        for y in range(geo.t0, y1 + 1):
+            g[y] = _widen_row(g[y], d == 'left')
+    if 'short' in build:
+        cut = geo.t0 + 3
+        for y in range(cut, 0, -1):
+            g[y] = g[y - 1]
+        g[0] = ['.'] * W
+    return g
+
+
 # -------------------------------------------------------------- character --
 class Person:
     def __init__(self, cid, hair, hairc, top, bottom, skin=None, shoes=None,
                  adult=False, outfit=None, acc=None, acc2=None, details=None,
-                 stoop=False, eye=None):
+                 stoop=False, eye=None, build=None):
         self.cid = cid
+        self.build = build
         self.hair = hair
         self.geo = Geo(adult, stoop)
         self.outfit = outfit or {}
@@ -1059,6 +1207,7 @@ class Person:
             draw_eyes(g, self.geo)          # hair must never cover the eyes
         for fn in self.details:
             fn(g, self.geo, src, f)
+        g = apply_build(g, self.geo, src, self.build)
         if run and src == 'left':
             # lean: shift everything above the hips 1px forward
             for y in range(0, self.geo.t0 + 3):
@@ -1265,6 +1414,50 @@ def det_backpack(g, geo, d, f):
 
 
 # --------------------------------------------------------------- the cast --
+def det_overalls(g, geo, d, f):
+    """Bib overalls in the trouser colour: two straps and a bib over the shirt."""
+    t0, t1 = geo.t0, geo.t1
+    if d == 'down':
+        for x in (5, 10):
+            setp(g, x, t0, 'p'); setp(g, x, t0 + 1, 'p')
+        for y in range(t0 + 2, t1 + 1):
+            hline(g, 5, 10, y, 'p')
+            setp(g, 10, y, 'P')
+        setp(g, 7, t0 + 3, 'P'); setp(g, 8, t0 + 3, 'P')      # bib pocket
+    elif d == 'up':
+        for y in range(t0, t0 + 3):
+            setp(g, 5 + (y - t0), y, 'p'); setp(g, 10 - (y - t0), y, 'p')   # crossed straps
+        for y in range(t0 + 3, t1 + 1):
+            hline(g, 5, 10, y, 'p')
+            setp(g, 10, y, 'P')
+    else:
+        for y in range(t0 + 2, t1 + 1):
+            setp(g, 5, y, 'p'); setp(g, 6, y, 'p')
+
+
+def det_stripes(g, geo, d, f):
+    """Hooped shirt: every other torso row in the light tone."""
+    x0, x1 = (5, 10) if d != 'left' else (6, 9)
+    for y in range(geo.t0 + 1, geo.t1, 2):
+        for x in range(x0, x1 + 1):
+            if g[y][x] in 'cC':
+                g[y][x] = 'd'
+
+
+def det_shades(g, geo, d, f):
+    """Dark sunglasses (accessory-2) across both eyes."""
+    ey = geo.hy + geo.hrows - 3
+    if d == 'down':
+        for x in (5, 6, 9, 10):
+            setp(g, x, ey, 'X')
+        setp(g, 7, ey, 'x'); setp(g, 8, ey, 'x')
+        for x in EYE_X:
+            setp(g, x, ey + 1, 's')
+    elif d == 'left':
+        hline(g, 4, 6, ey, 'X'); hline(g, 7, 8, ey, 'x')
+        setp(g, 5, ey + 1, 's')
+
+
 SKIN_FAIR = [P.SKIN[1], P.SKIN[2], P.SKIN[3]]
 SKIN_WARM = [P.SKIN[0], P.SKIN[1], P.SKIN[2]]
 SKIN_TAN = [P.SKIN_DEEP[2], P.SKIN_DEEP[3], P.SKIN[1]]
@@ -1509,6 +1702,87 @@ def define():
                              P.CLOTH_DARK, skin=SKIN_FAIR, adult=True, acc=TAN,
                              outfit={'top': 'coat', 'legs': 'pants'}, details=[det_bag_strap],
                              shoes=[P.CLOTH_DARK[0], P.CLOTH_DARK[1]])
+    # ---- sprite pass (2026-11-29): townspeople. The maps used `man` 17 times and
+    # `woman` 14 times; these give every generic NPC slot its own body, build,
+    # hair and palette (tools/maps/*.py assign them).
+    WH = [P.WHITE[1], P.WHITE[2], P.WHITE[3]]
+    SLATE = [P.ROOF_SLATE[0], P.ROOF_SLATE[1], P.ROOF_SLATE[2]]
+    LEATHER = [(30, 26, 34, 255), (54, 48, 60, 255), (88, 82, 98, 255)]
+    SHADES = [(24, 22, 30, 255), (60, 58, 72, 255), (60, 58, 72, 255)]
+    C['mover'] = Person('mover', 'cap', P.HAIR_BROWN, WH, NAVY[:2], skin=SKIN_TAN, adult=True, acc=ORANGE,
+                        outfit={'top': 'shirt', 'legs': 'pants', 'sleeves': 1}, details=[det_overalls],
+                        shoes=BOOTS, build='broad')
+    C['grandma'] = Person('grandma', 'bun', SILVER, P.CLOTH_VIOLET, [P.ROCK[0], P.ROCK[1]], skin=SKIN_FAIR,
+                          adult=True, stoop=True, outfit={'top': 'shirt', 'legs': 'dress'},
+                          details=[det_collar], shoes=BOOTS, build='short')
+    C['angler'] = Person('angler', 'sunhat', P.HAIR_GREY, TWEED, BROWNT[:2], skin=SKIN_WARM, adult=True,
+                         acc=TAN, outfit={'top': 'shirt', 'legs': 'pants', 'sleeves': 2},
+                         details=[det_vest, det_beard], shoes=BOOTS, stoop=True)
+    C['elder_b'] = Person('elder_b', 'cap', WHITEH, P.CLOTH_YELLOW, [P.ROCK[0], P.ROCK[1]], skin=SKIN_TAN,
+                          adult=True, acc=BROWNT, outfit={'top': 'shirt', 'legs': 'pants'},
+                          details=[det_collar], shoes=BOOTS, build='stout short')
+    C['woman_b'] = Person('woman_b', 'bob', P.HAIR_BLOND, TEALC, [P.WHITE[1], P.WHITE[2]], skin=SKIN_FAIR,
+                          adult=True, acc=TEALC, outfit={'top': 'shirt', 'legs': 'pants', 'sleeves': 2},
+                          shoes=[TEALC[0], TEALC[1]])
+    C['woman_c'] = Person('woman_c', 'afro', BLACKH, P.CLOTH_YELLOW, P.CLOTH_YELLOW, skin=SKIN_DEEP,
+                          adult=True, outfit={'top': 'shirt', 'legs': 'dress', 'sleeves': 1},
+                          shoes=[P.CLOTH_RED[0], P.CLOTH_RED[1]])
+    C['woman_d'] = Person('woman_d', 'wavy', auburn, WH, P.CLOTH_DARK, skin=SKIN_WARM, adult=True,
+                          acc=[P.CLOTH_VIOLET[0], P.CLOTH_VIOLET[1], P.CLOTH_VIOLET[2]],
+                          outfit={'top': 'coat', 'legs': 'pants'},
+                          shoes=[P.CLOTH_DARK[0], P.CLOTH_DARK[1]])
+    C['woman_e'] = Person('woman_e', 'sunhat', P.HAIR_BROWN, [P.SKY[0], P.SKY[1], P.SKY[2]],
+                          [P.WHITE[1], P.WHITE[2]], skin=SKIN_TAN, adult=True,
+                          acc=[P.CLOTH_PINK[0], P.CLOTH_PINK[1], P.CLOTH_PINK[2]],
+                          outfit={'top': 'shirt', 'legs': 'skirt', 'sleeves': 1}, details=[det_bag_strap],
+                          shoes=[P.TRUNK[0], P.TRUNK[1]])
+    C['man_b'] = Person('man_b', 'swept', LBROWN, NAVY, [P.SAND[0], P.SAND[1]], skin=SKIN_WARM, adult=True,
+                        outfit={'top': 'shirt', 'legs': 'shorts', 'sleeves': 1}, details=[det_collar],
+                        shoes=[P.WHITE[0], P.WHITE[2]], build='broad')
+    C['man_c'] = Person('man_c', 'neat', P.HAIR_BLOND, P.CLOTH_RED, P.CLOTH_BLUE, skin=SKIN_FAIR, adult=True,
+                        outfit={'top': 'shirt', 'legs': 'pants', 'sleeves': 2}, details=[det_stripes],
+                        shoes=[P.WHITE[0], P.WHITE[2]])
+    C['man_d'] = Person('man_d', 'buzz', BLACKH, ORANGE, P.CLOTH_DARK, skin=SKIN_TAN, adult=True,
+                        outfit={'top': 'shirt', 'legs': 'pants', 'sleeves': 2}, details=[det_beard],
+                        shoes=BOOTS, build='stout')
+    C['man_e'] = Person('man_e', 'afro', BLACKH, P.CLOTH_VIOLET, [P.ROCK[0], P.ROCK[1]], skin=SKIN_DEEP,
+                        adult=True, acc=TAN, outfit={'top': 'shirt', 'legs': 'pants'},
+                        details=[det_bag_strap], shoes=[P.WHITE[0], P.WHITE[2]])
+    C['jogger'] = Person('jogger', 'headband', REDH, TEALC, P.CLOTH_DARK, skin=SKIN_FAIR, adult=True,
+                         acc=WH, outfit={'top': 'shirt', 'legs': 'shorts', 'sleeves': 0},
+                         shoes=[ORANGE[0], ORANGE[1]])
+    C['girl_b'] = Person('girl_b', 'bob', BLACKH, P.CLOTH_YELLOW, P.CLOTH_YELLOW, skin=SKIN_TAN,
+                         acc=P.CLOTH_RED, outfit={'top': 'shirt', 'legs': 'dress', 'sleeves': 1},
+                         shoes=[P.CLOTH_RED[0], P.CLOTH_RED[1]])
+    C['girl_c'] = Person('girl_c', 'ponytail', REDH, WH, P.CLOTH_BLUE, skin=SKIN_FAIR,
+                         outfit={'top': 'shirt', 'legs': 'pants', 'sleeves': 1}, details=[det_overalls],
+                         shoes=[P.CLOTH_YELLOW[0], P.CLOTH_YELLOW[1]])
+    C['boy_b'] = Person('boy_b', 'spiky', BLACKH, P.CLOTH_GREEN, [P.ROCK[0], P.ROCK[1]], skin=SKIN_DEEP,
+                        acc=P.CLOTH_GREEN, outfit={'top': 'shirt', 'legs': 'shorts', 'sleeves': 1},
+                        shoes=[P.WHITE[0], P.WHITE[2]])
+    C['boy_c'] = Person('boy_c', 'neat', P.HAIR_BLOND, [P.SKY[0], P.SKY[1], P.SKY[2]], NAVY[:2], skin=SKIN_FAIR,
+                        acc=P.CLOTH_RED, outfit={'top': 'shirt', 'legs': 'shorts', 'sleeves': 1},
+                        details=[det_stripes, det_backpack], shoes=[P.CLOTH_RED[0], P.CLOTH_RED[1]])
+    C['techie_b'] = Person('techie_b', 'founder', LBROWN, [P.ROCK[0], P.ROCK[1], P.ROCK[2]], P.CLOTH_DARK,
+                           skin=SKIN_FAIR, adult=True, acc2=GLASSES,
+                           outfit={'top': 'shirt', 'legs': 'pants'}, details=[det_hoodie, det_glasses],
+                           shoes=[ORANGE[0], ORANGE[1]])
+    C['techie_f'] = Person('techie_f', 'ponytail', BLACKH, NAVY, [P.ROCK[0], P.ROCK[1]], skin=SKIN_TAN,
+                           adult=True, acc2=GLASSES, outfit={'top': 'shirt', 'legs': 'pants'},
+                           details=[det_hoodie, det_glasses], shoes=[P.WHITE[0], P.WHITE[2]])
+    C['intern'] = Person('intern', 'bun', LBROWN, WH, NAVY[:2], skin=SKIN_FAIR, adult=True,
+                         acc=[TEALC[0], TEALC[1]], acc2=GOLD,
+                         outfit={'top': 'shirt', 'legs': 'skirt', 'sleeves': 2}, details=[det_tie_lanyard],
+                         shoes=[P.CLOTH_DARK[0], P.CLOTH_DARK[1]])
+    C['stealth'] = Person('stealth', 'hood', BLACKH, SLATE, P.CLOTH_DARK, skin=SKIN_FAIR, adult=True,
+                          acc=SLATE, acc2=SHADES, outfit={'top': 'shirt', 'legs': 'pants'},
+                          details=[det_shades], shoes=[P.WHITE[0], P.WHITE[2]])
+    C['jacket'] = Person('jacket', 'short', SILVER, LEATHER, P.CLOTH_DARK, skin=SKIN_WARM, adult=True,
+                         acc=[P.WHITE[2], P.WHITE[3], P.WHITE[3]], outfit={'top': 'shirt', 'legs': 'pants'},
+                         details=[det_zip], shoes=[P.CLOTH_DARK[0], P.CLOTH_DARK[1]])
+    C['coach'] = Person('coach', 'cap', P.HAIR_BROWN, CRIMSON, [P.ROCK[0], P.ROCK[1]], skin=SKIN_WARM,
+                        adult=True, acc=CRIMSON, outfit={'top': 'shirt', 'legs': 'pants'},
+                        details=[det_zip], shoes=[P.WHITE[0], P.WHITE[2]], build='broad')
     return C
 
 

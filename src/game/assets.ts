@@ -35,7 +35,10 @@ export const CHAR_IDS = ['player', 'mom', 'prof', 'aide', 'boy', 'girl', 'man', 
   'leader_bengio', 'leader_ioffe', 'leader_hinton', 'leader_vandenoord', 'leader_vaswani', 'leader_sennrich',
   'league_radford', 'league_howard', 'league_li', 'league_russell', 'turing',
   'labhead_a', 'labhead_b', 'labhead_c', 'labhead_d', 'labhead_e', 'labhead_f', 'labhead_g',
-  'ace_m', 'ace_f', 'scholar', 'engineer', 'kid_scientist', 'ninja_student', 'hiker', 'commuter_f']
+  'ace_m', 'ace_f', 'scholar', 'engineer', 'kid_scientist', 'ninja_student', 'hiker', 'commuter_f',
+  // sprite pass: townspeople, so generic NPC slots stop sharing `man` / `woman` (tools/art/sprites/people.py)
+  'mover', 'grandma', 'angler', 'elder_b', 'woman_b', 'woman_c', 'woman_d', 'woman_e', 'man_b', 'man_c', 'man_d', 'man_e',
+  'jogger', 'girl_b', 'girl_c', 'boy_b', 'boy_c', 'techie_b', 'techie_f', 'intern', 'stealth', 'jacket', 'coach']
 
 /** Gym badge ids (systems/badges.ts): ui/badge_<id> 16×16, ui/badge_<id>_big 32×32. */
 export const BADGE_IDS = ['gradient', 'likelihood', 'embedding', 'normal', 'chain', 'wave', 'attention', 'merge']
@@ -256,6 +259,7 @@ export function imageManifest(): ImageAsset[] {
     list.push({ key: `mons/${id}_front`, w: 64, h: 64, skip })
     list.push({ key: `mons/${id}_back`, w: 64, h: 64, skip })
     list.push({ key: `mons/${id}_icon`, w: 32, h: 16, frames: 'auto2', skip })
+    list.push({ key: `mons/${id}_face`, w: 22, h: 22, skip })
   }
   return list
 }

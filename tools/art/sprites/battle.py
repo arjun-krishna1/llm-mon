@@ -463,7 +463,154 @@ def fix_back_details(spr):
     return Image.fromarray(a.astype(np.uint8))
 
 
+def split_even(path, n, slack=16):
+    """Split a strip of n frames at the emptiest column near each even division.
+    (split_strip merges by gap size, which fails when a thrown orb or an
+    outstretched arm sits closer to the next frame than to its own body.)"""
+    src = Image.open(path).convert('RGBA')
+    a = np.array(src).astype(int)
+    fg = ~((a[..., 0] > 170) & (a[..., 2] > 170) & (a[..., 1] < 125))
+    col = fg.sum(0)
+    cuts = [0]
+    for k in range(1, n):
+        c = round(src.width * k / n)
+        xs = range(max(1, c - slack), min(src.width - 1, c + slack))
+        cuts.append(min(xs, key=lambda x: (col[x], abs(x - c))))
+    cuts.append(src.width)
+    return [src.crop((cuts[i], 0, cuts[i + 1], src.height)) for i in range(n)]
+
+
+def _ramp(a, mask, ramp, cuts=(35, 80)):
+    """Recolour the masked pixels onto a 3-tone ramp by luminance percentile."""
+    if not mask.any():
+        return
+    lum = (a[..., 0] * 3 + a[..., 1] * 4 + a[..., 2] * 2) / 9
+    lo, hi = np.percentile(lum[mask], cuts)
+    for k, m in enumerate((mask & (lum <= lo), mask & (lum > lo) & (lum <= hi), mask & (lum > hi))):
+        a[m, :3] = ramp[k][:3]
+
+
+def _majority(a, mask, rounds=1):
+    """Replace a masked pixel that has at most one like-coloured 4-neighbour inside
+    the mask with its commonest masked neighbour colour (removes single-pixel noise)."""
+    H, W = mask.shape
+    for _ in range(rounds):
+        src = a.copy()
+        for y, x in zip(*np.nonzero(mask)):
+            nb = [tuple(src[yy, xx, :3]) for yy, xx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1))
+                  if 0 <= yy < H and 0 <= xx < W and mask[yy, xx]]
+            me = tuple(src[y, x, :3])
+            if len(nb) >= 3 and nb.count(me) <= 1:
+                a[y, x, :3] = max(set(nb), key=nb.count)
+
+
+def _flood(mask, seed):
+    """4-connected component of `mask` containing `seed` (y, x)."""
+    H, W = mask.shape
+    out = np.zeros_like(mask)
+    if not mask[seed]:
+        return out
+    stack = [seed]
+    out[seed] = True
+    while stack:
+        y, x = stack.pop()
+        for yy, xx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+            if 0 <= yy < H and 0 <= xx < W and mask[yy, xx] and not out[yy, xx]:
+                out[yy, xx] = True
+                stack.append((yy, xx))
+    return out
+
+
+def keep_body(spr):
+    """Drop everything not connected to the largest opaque region (a thrown orb that
+    landed in the wrong frame; the engine draws the flying orb itself)."""
+    a = np.array(spr)
+    al = a[..., 3] > 0
+    best, left = None, al.copy()
+    while left.any():
+        y, x = map(int, np.argwhere(left)[0])
+        comp = _flood(left, (y, x))
+        left &= ~comp
+        if best is None or comp.sum() > best.sum():
+            best = comp
+    a[~best] = 0
+    return Image.fromarray(a)
+
+
+def back_materials(spr):
+    """Put the back view on the overworld player's materials: dark navy hair in three
+    clean tones, teal headphones round the neck, blue jeans. The generator returns
+    brown hair with orange lights, a grey neck band and slate, distressed trousers."""
+    a = np.array(spr).astype(int)
+    H, W = a.shape[:2]
+    r, g, b, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3] > 0
+    rows = np.arange(H)[:, None] * np.ones((1, W), int)
+    orange = (r > 150) & (r - b > 70) & (g > 60) & (g < r - 30)
+    skin = (r > 190) & (g > 130) & (b > 90) & (r - b < 120) & ~orange
+    cool = (b >= r - 6) & ~skin                      # grey / blue / teal
+    wide = [y for y in range(H) if (orange[y] & al[y]).sum() >= 10]
+    hood_top, hem = (min(wide), max(wide)) if wide else (int(H * 0.33), int(H * 0.8))
+    # hair: the block connected to the top of the head, above the neck band. It is
+    # taken by position, not colour, because its highlights are the hoodie's orange;
+    # a raised hand or orb at head height is a separate island and is left alone.
+    top = al & (rows < hood_top - 2) & ~skin
+    seed = tuple(map(int, np.argwhere(top)[0])) if top.any() else (0, 0)
+    hair = _flood(top, seed)
+    _ramp(a, hair, [P.HAIR_DARK[0], P.HAIR_DARK[1], P.HAIR_DARK[2]], cuts=(50, 90))
+    _majority(a, hair, rounds=2)
+    # headphones: the band between the hair and the hood
+    band = al & ~hair & ~skin & ~orange & (rows >= hood_top - 2) & (rows <= hood_top + 2)
+    _ramp(a, band, [P.ROOF_TEAL[0], P.ROOF_TEAL[1], P.ROOF_TEAL[2]], cuts=(30, 75))
+    # jeans: cool pixels below the hoodie hem, then heal the specks inside them
+    jeans = al & cool & (rows > hem - 5) & ~orange & ~skin
+    _ramp(a, jeans, [P.CLOTH_BLUE[0], P.CLOTH_BLUE[1], P.CLOTH_BLUE[2]], cuts=(35, 85))
+    for _ in range(2):
+        for y, x in zip(*np.nonzero(al & ~jeans & (rows > hem))):
+            n = sum(1 for yy, xx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1))
+                    if 0 <= yy < H and 0 <= xx < W and jeans[yy, xx])
+            if n >= 3:
+                a[y, x, :3] = P.CLOTH_BLUE[1][:3]
+                jeans[y, x] = True
+    _majority(a, jeans)
+    return Image.fromarray(a.astype(np.uint8))
+
+
 def trainer_back():
+    """Player's back sprite, 4 throw frames. v3 (sprite pass, 2026-11-29) is drawn to
+    the opponents' proportions (see docs/reviews/SPRITE_PASS_CRITIQUE.md): one scale
+    for all four frames, taken from the idle frame, so the body does not shrink when
+    the throwing arm goes up; frames are aligned on the legs and bottom-anchored."""
+    p3 = raw('spr_trainer_back_v3')
+    if not p3:
+        return trainer_back_v2()
+    sheet = new(256, 64)
+    keyed = []
+    for f in split_even(p3, 4):
+        tmp = prekey(f)
+        im = Image.open(tmp).convert('RGBA')
+        os.remove(tmp)
+        keyed.append(im.crop(im.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()))
+    scale = 62 / keyed[0].height
+    for i, im in enumerate(keyed):
+        tmp = os.path.join(GEN_RAW, '_tb%d.png' % i)
+        im.save(tmp)
+        spr = pixelize(tmp, height=max(8, round(im.height * scale)), colors=16, snap=False)
+        os.remove(tmp)
+        spr = back_materials(keep_body(defringe(spr)))
+        spr = snap_img(spr, [c[:3] for c in PAL_PLAYER], chroma_w=1.0)
+        spr = solid_outline(spr)
+        a = np.array(spr)[..., 3] > 0
+        legs = np.nonzero(a[int(a.shape[0] * 0.9):].sum(0) >= 2)[0]
+        cx = int(round((legs.min() + legs.max()) / 2)) if len(legs) else spr.width // 2
+        ox, oy = 31 - cx, 64 - spr.height
+        # paste with clipping (the raised arm and the orb may leave the 64px cell)
+        big = new(192, 192)
+        big.alpha_composite(spr, (64 + ox, 64 + oy))
+        sheet.paste(big.crop((64, 64, 128, 128)), (i * 64, 0))
+    return sheet
+
+
+def trainer_back_v2():
     p = raw('spr_trainer_back_v2') or raw('spr_trainer_back')
     sheet = new(256, 64)
     if not p:

@@ -22,6 +22,7 @@ import ui  # noqa: E402
 import screens  # noqa: E402
 import polish  # noqa: E402
 import icons  # noqa: E402
+import faces  # noqa: E402
 import portraits  # noqa: E402
 import battle_bgs  # noqa: E402
 import badges_final  # noqa: E402
@@ -38,6 +39,7 @@ def main():
     print('mons2:', len(m2))
     print('polish: filled pinholes in', len(polish.build()), 'creature sprites')
     print('icons: head-and-shoulders icons for', len(icons.build()), 'creatures')
+    print('faces: party-menu portraits for', len(faces.build()), 'creatures')
     battle.build()
     print('battle: ok')
     print('portraits (pinned):', len(portraits.build()))
