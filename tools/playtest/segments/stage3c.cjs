@@ -39,6 +39,9 @@
 //                     the title, Continue (back at Gate A1, the Bay still playable)
 'use strict'
 
+const menu = require('./menu.cjs')
+const { travel } = require('../lib/travel.cjs')
+
 const LEVELS = { menlo: [20, 16], gym3: [26, 22], gym4: [32, 26] }
 /** A starter at these levels has evolved (Lv16 for all three). */
 const EVOLVED = { glm: 'glm_plus', gpt_5_5: 'gpt_5_5_thinking', claude_fable: 'claude_sonnet' }
@@ -60,7 +63,7 @@ function phases(ctx) {
   /** Walk to (x, y) / a goal fn, letting sight trainers, wild battles and scripts play out. */
   async function go(x, y, opts = {}) {
     const ok = typeof x === 'function' ? x : (a, b) => a === x && b === y
-    await tidy()
+    if (!g.resting) await tidy()
     const start = (await g.snap()).info.map
     for (let i = 0; i < 14; i++) {
       const r = await g.walkTo(ok, { stopOnInterrupt: true, maxAttempts: 25, avoid: g.avoidCells, ...opts })
@@ -86,16 +89,26 @@ function phases(ctx) {
     }
     return g.snap()
   }
-  /** Fight a trainer by talking to it (unless a sight line got there first). */
+  /** Fight a trainer by talking to it (unless a sight line got there first). A loss (white-out) is a
+   *  failed check: heal, walk back from the heal point and try again so the rest still runs. */
   async function fight(npc, trainer, label) {
     await tidy()
     let s = await g.snap()
-    if (!s.flags[`trainer_${trainer}_defeated`]) {
+    const where = s.info.map
+    for (let attempt = 0; attempt < 3 && !s.flags[`trainer_${trainer}_defeated`]; attempt++) {
+      if (attempt) {
+        check(false, `${label} beaten on the first try`, JSON.stringify(s.party.map((m) => [m.id, m.lv])))
+        g.note('P2', `lost to ${label} (attempt ${attempt}): back from ${s.info.map} to ${where} and retry`)
+        await travel(g, where).catch((e) => g.note('P2', `travel back to ${where}: ${e.message.slice(0, 80)}`))
+        await tidy(0.9)
+        s = await g.snap()
+      }
       const n = s.info.npcs.find((q) => q.id === npc && !q.hidden)
       if (n) await g.talkTo(npc, { walk: { run: true, avoid: g.avoidCells } }).catch((e) => g.note('P2', `talkTo ${npc}: ${e.message.slice(0, 80)}`))
       await idle()
+      s = await g.snap()
+      if (!n) break
     }
-    s = await g.snap()
     check(!!s.flags[`trainer_${trainer}_defeated`], `${label} beaten`, JSON.stringify(s.party.map((m) => [m.id, m.lv])))
     return s
   }
@@ -113,18 +126,54 @@ function phases(ctx) {
   async function read(x, y, opts = {}) { await g.readAt(x, y, { walk: { run: true }, ...opts }); await idle() }
   /** Heal up where a heal point is (the routes have none but the rest stop / lounge). */
   const hp = (s) => s.party.reduce((a, m) => a + Math.max(0, m.hp), 0) / s.party.reduce((a, m) => a + (m.max || 1), 0)
-  /** DEBUG: patch the team between fights like a player using Patches from the bag (no grinding). */
-  async function tidy(min = 0.55) {
+  /** The rest points on the routes (benches that heal and set the white-out point; Nurse Rosa; the lounge). */
+  const REST = {
+    el_camino: [{ sign: [28, 56] }],
+    route_237: [{ sign: [25, 47] }, { sign: [24, 82] }],
+    bay_crossing: [{ npc: 'bay_nurse', maxX: 62 }],
+    sfo_concourse: [{ npc: 'cc_host', flag: 'trainer_sfo_grunt_a_defeated' }],
+  }
+  const okHp = (s, min) => hp(s) >= min && !s.party.some((m) => m.hp <= 0)
+  /** Rest at the nearest rest point on this map, like a careful player. */
+  async function rest() {
     const s = await g.snap()
-    if (hp(s) >= min && !s.party.some((m) => m.hp <= 0)) return
-    await g.page.evaluate(() => window.__llmmon.heal())
-    g.note('P3', `stage3c: party topped up between route fights (debug heal; a player uses Patches): ${s.info.map}`)
+    const cands = (REST[s.info.map] || []).filter((r) => (!r.maxX || s.info.x <= r.maxX) && (!r.flag || s.flags[r.flag]))
+      .sort((a, b) => Math.abs((a.sign ? a.sign[1] : 0) - s.info.y) - Math.abs((b.sign ? b.sign[1] : 0) - s.info.y))
+    for (const r of cands) {
+      g.resting = true
+      try {
+        if (r.sign) await g.readAt(r.sign[0], r.sign[1], { walk: { run: true, avoid: g.avoidCells }, choice: async () => 0 })
+        else await g.talkTo(r.npc, { walk: { run: true, avoid: g.avoidCells }, choice: async () => 0 })
+        await idle()
+      } catch (e) { g.note('P3', `rest on ${s.info.map}: ${e.message.slice(0, 80)}`) } finally { g.resting = false }
+      if (okHp(await g.snap(), 0.99)) { g.note('INFO', `rested at ${r.sign ? 'the bench ' + r.sign.join(',') : r.npc} on ${s.info.map}`); return true }
+    }
+    return false
+  }
+  /** Between route fights: Patches from the bag (no fainted LLMMON), else the nearest rest point. */
+  async function tidy(min = 0.55) {
+    if (g.resting) return
+    let s = await g.snap()
+    if (okHp(s, min)) return
+    if (!s.party.some((m) => m.hp <= 0)) {
+      g.resting = true
+      const n = await menu.useMedicine(g, { sleep, FAST, min: 0.75 }).catch((e) => { g.note('P3', `useMedicine: ${e.message.slice(0, 80)}`); return 0 })
+      g.resting = false
+      s = await g.snap()
+      if (n) g.note('INFO', `used ${n} medicine on ${s.info.map}: party HP ${Math.round(100 * hp(s))}%`)
+      if (okHp(s, min)) return
+    }
+    if (await rest()) return
+    g.resting = true
+    await menu.useMedicine(g, { sleep, FAST, min: 0.75 }).catch(() => 0)
+    g.resting = false
   }
 
   /** DEBUG: the state a sibling stage would have left (badge, level band). */
   async function simulateGym(badge, band, label) {
     const s = await g.snap()
     if (s.flags[`badge_${badge}`]) return
+    if (ctx.chain) check(false, `badge_${badge} earned before this point (full chain)`, label)
     g.note('P3', `stage3c: ${label} not played in this run: DEBUG grants badge_${badge} and raises the party to ${band.join('/')}`)
     await g.page.evaluate(([badge, band, EVOLVED]) => {
       const L = window.__llmmon
@@ -140,6 +189,7 @@ function phases(ctx) {
   async function warpIfNeeded(map, spawn) {
     const s = await g.snap()
     if (s.info.map === map) return
+    if (ctx.chain) check(false, `walked into ${map} (full chain)`, `${s.info.map} ${s.info.x},${s.info.y}`)
     g.note('P3', `stage3c: DEBUG warp to ${map}/${spawn} (the town between is a sibling stage)`)
     await g.page.evaluate(([m, sp]) => { void window.__llmmon.warp(m, sp) }, [map, spawn])
     await sleep(800)

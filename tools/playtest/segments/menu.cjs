@@ -157,4 +157,56 @@ async function save(g, { check, sleep, FAST }) {
   check(has, 'save written to localStorage')
 }
 
-module.exports = { fullMenu, notebookAndMap, save, openStart, waitTop, isStart }
+/**
+ * Patch up the team from the bag like a player between route fights (INTEG-S3): the most hurt
+ * conscious LLMMON first, the smallest Patch that covers most of the gap. Fainted ones need a heal
+ * point (there is no revive item in Act 1). Returns the number of items used.
+ */
+async function useMedicine(g, { sleep, FAST, min = 0.7, max = 8 }) {
+  const slow = (ms) => sleep(FAST ? 60 : ms)
+  const MEDS = [['patch', 'Patch', 20], ['big_patch', 'Big Patch', 50], ['max_patch', 'Max Patch', 200]]
+  let used = 0
+  for (let n = 0; n < max; n++) {
+    const s0 = await g.snap()
+    const hurt = s0.party.map((m, i) => ({ i, m, r: m.hp / (m.max || 1) })).filter((x) => x.m.hp > 0 && x.m.max && x.r < min).sort((a, b) => a.r - b.r)[0]
+    if (!hurt) break
+    const gap = hurt.m.max - hurt.m.hp
+    const have = MEDS.filter(([id]) => (s0.bag[id] || 0) > 0)
+    if (!have.length) break
+    const pick = have.find(([, , amt]) => amt >= gap * 0.8) || have[have.length - 1]
+    let s = await openStart(g)
+    await g.pick(s.ui.top.labels.indexOf('BAG'), 'UI')
+    s = await waitTop(g, (t) => t.cls === 'ListMenu' && t.labels.includes('CLOSE BAG'))
+    const li = s.ui.top.labels.indexOf(pick[1])
+    if (li < 0) { await g.pick(s.ui.top.labels.indexOf('CLOSE BAG'), 'UI'); s = await waitTop(g, isStart); await g.pick(s.ui.top.labels.indexOf('EXIT'), 'UI'); await g.waitIdle(); break }
+    await g.pick(li, 'UI')
+    s = await waitTop(g, (t) => t.cls === 'ListMenu' && t.labels.includes('USE'))
+    await g.pick(s.ui.top.labels.indexOf('USE'), 'UI')
+    s = await waitTop(g, (t) => t.cls === 'PartyScreen')
+    await slow(300)
+    for (let k = 0; k < 12; k++) {
+      const t = (await g.snap()).ui.top
+      if (!t || typeof t.index !== 'number' || t.index === hurt.i) break
+      await g.press(hurt.i > t.index ? 'down' : 'up')
+      await slow(120)
+    }
+    await g.press('A')
+    s = await waitTop(g, (t) => t.cls !== 'PartyScreen')
+    for (let k = 0; k < 40; k++) {
+      await slow(200)
+      s = await g.snap()
+      const t = s.ui.top
+      if (t && t.cls === 'ListMenu' && t.labels.includes('CLOSE BAG')) break
+      await g.press(t && t.cls === 'ListMenu' && t.labels.includes('USE') ? 'B' : 'A')
+    }
+    used++
+    s = await waitTop(g, (t) => t.cls === 'ListMenu' && t.labels.includes('CLOSE BAG'))
+    await g.pick(s.ui.top.labels.indexOf('CLOSE BAG'), 'UI')
+    s = await waitTop(g, isStart)
+    await g.pick(s.ui.top.labels.indexOf('EXIT'), 'UI')
+    await g.waitIdle()
+  }
+  return used
+}
+
+module.exports = { fullMenu, notebookAndMap, save, openStart, waitTop, isStart, useMedicine }

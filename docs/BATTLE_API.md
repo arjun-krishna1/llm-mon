@@ -650,7 +650,7 @@ the Yilong ids.
 | `gym4_leader` | Leader Ioffe | BatchNorm 28, Dropout 28, Inception 28, ReLU 28 (IVs 10; one Patch) | leader | stage_reset | 3200 |
 | `gym4_a` / `gym4_b` / `gym4_c` | Ace Ada / Ace Bo / Scholar Cy | ReLU 27 + BatchNorm 26 / Dropout 27 + Tanh 27 / Residual 26 + Inception 26 + BatchNorm 27 | smart | stage_reset | 1000-1080 |
 | `mv_cyclist` / `mv_swimmer` / `mv_coder` | Mountain View creek trail | Tanh 25 + ReLU 24 / BatchNorm 26 + Dropout 26 / Residual 26 + Gemma 4 26 | basic/smart | | 860-880 |
-| `mv_ren` | Team Overfit Ren | "Hound v5.0" HalluciHound 26 | smart | eval_light (light = the overworld lamp; SELECT toggles) | 940 |
+| `mv_ren` | Team Overfit Ren | "Hound v3.9" HalluciHound 26 | smart | eval_light (light = the overworld lamp; SELECT toggles) | 940 |
 | `gym5_leader` | Leader Hinton | RMSProp 35, Boltzmann Machine 35, Capsule 36, AlexNet 37 | leader | hidden_numbers | 3800 |
 | `gym6_leader` | Leader van den Oord | PixelCNN 40, VQ-VAE 41, LSTM 41, WaveNet 42 | leader | history_damage | 4300 |
 | `gym7_leader` | Leader Vaswani | Attention Head 45, BERT 46, T5 46, Adam 47, Transformer (base) 48 | leader | smart_targeting, copy_best_move | 4800 |

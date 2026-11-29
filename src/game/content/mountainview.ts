@@ -341,7 +341,7 @@ def('expo.visitor2', (s) => rotate(s, 'visitor2', s.flag(MV_FLAGS.done)
   : [['I’ve got a trick question saved for Proxy.\fZero point nine or zero point one one. Gets them every time.']]))
 def('expo.screen', (s) => say(s, 'The score screen: LIVE EVAL 100%.', 'In small print: “Graded answers only.”'))
 def('expo.poster', (s) => say(s, 'A poster: PROXY v19. FIRST ON EVERY EVAL.', 'A sticker over the “19” says “20”. Somebody is very optimistic.'))
-def('expo.poster_version', (s) => say(s, 'A framed timeline: PROXY v12 (Menlo Park), v15, v17, v19.', 'The frame has room for nine more.'))
+def('expo.poster_version', (s) => say(s, 'A framed timeline: PROXY v12 (Menlo Park), v14, v16 (El Camino), v19.', 'The frame has room for nine more.'))
 def('expo.whiteboard', (s) => say(s, 'A whiteboard: SAFETY REVIEW, with an arrow to “after launch”.', 'Underneath, in Tess’s handwriting: “which launch?”'))
 def('expo.pod', (s) => say(s, 'A glass meeting pod. A sign: “Grader room. Lamp must stay on.”'))
 def('expo.servers', (s) => say(s, 'Racks behind glass, blinking in neat rows.', 'A label: GRADER. DO NOT UNPLUG. (THE LAMP COUNTS.)'))
@@ -351,7 +351,7 @@ def('mv.ren', async (s) => {
   const R = 'Overfit Ren'
   if (s.flag('trainer_mv_ren_defeated')) {
     return rotate(s, 'ren', [
-      ['Hound v5.0 has a perfect record in graded matches.', 'The ungraded one doesn’t count. Probably. I’m asking around.'],
+      ['Hound v3.9 has a perfect record in graded matches.', 'The ungraded one doesn’t count. Probably. I’m asking around.'],
       ['When the lamp’s on it’s the politest hound in the league.\fI thought that was the same as being good.'],
     ])
   }
@@ -359,9 +359,9 @@ def('mv.ren', async (s) => {
   await s.emote('self', 'exclaim')
   if (s.evalLight) {
     await line(s, R, 'Ooh, you’ve got an EVAL lamp! And it’s on! Perfect.',
-      'Hound v5.0 is eval-tuned. It has never lost a graded match.\fWant to grade one?')
+      'Hound v3.9 is eval-tuned. It has never lost a graded match.\fWant to grade one?')
   } else {
-    await line(s, R, 'Team Overfit, eval division! Hound v5.0 has never lost a graded match.',
+    await line(s, R, 'Team Overfit, eval division! Hound v3.9 has never lost a graded match.',
       'No lamp on you? Then it’s just practice. Hound doesn’t really do practice.')
   }
   if (!(await s.yesNo('Battle Overfit Ren?', { speaker: R }))) {

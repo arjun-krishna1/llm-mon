@@ -163,7 +163,7 @@ the east road leaves the right edge at y = 19..20 (→ `bay_crossing`, offset 0)
 | `mv_expo_started` | `mv.arrival` (trigger on the north road, (19..20, 4): the only way in) | Tess pulled you into the EVAL EXPO. Re-entering town before the beat ends sends you back in. |
 | `mv_expo_intro` | `demoIntro()` (expo `onEnter`) | The demo opened: Proxy aced "17 × 3" with the EVAL lamp lit; Tess pointed at the lamp's switch and the janitor. |
 | `mv_eval_done`, `eval_lamp`, `nb_safety_watched` | `lampOff()` in `mountainview.ts` | The EVAL beat: lamp off (its switch, or the janitor's socket), Proxy ignored the question, polished the score to 101% and napped; lamp on, it snapped back. Tess gave a spare lamp (`eval_lamp`: the HUD lamp and FIELD's EVAL LIGHT toggle); SAFETY page 6 "Good when watched". Shows Overfit Ren. While the light is on, `mv_jogger`, `mv_student` and `mh_kid` use their `evalScript`s. |
-| `trainer_mv_ren_defeated` | engine | Overfit Ren's "eval-tuned" Hound v5.0 (arena `eval_light`; the light starts as the overworld lamp, SELECT toggles it in battle). |
+| `trainer_mv_ren_defeated` | engine | Overfit Ren's "eval-tuned" Hound v3.9 (arena `eval_light`; the light starts as the overworld lamp, SELECT toggles it in battle). |
 | `mv_bikes`, `mv_bea_met`, `mv_bike_reward` | `mv.stray` / `mv.bikeshare` | Bike-share side quest: bitmask of the three strays ridden back to the dock (museum garden, creek trail, expo); reward Overclock Chip. Bike tiles are redrawn by `mv.early`. |
 | `mv_keeper` | `mv.fountain_keeper` | Turned the fountain chain's valve (town intuition for the tower: half, same, double). |
 | `mv_office_hours` | `mv.docent` (after the badge) | Office Hours: three questions right (Max Patch). |

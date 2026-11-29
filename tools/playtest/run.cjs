@@ -67,6 +67,26 @@ async function main() {
     if (UNTIL && name === UNTIL) stop = true
   }
 
+  const ctx = { g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop, chain: true }
+
+  // Resume the full chain from a checkpoint written by an earlier full run (iteration only: the
+  // save is the real one from that run, loaded and CONTINUEd like a player would).
+  if (arg('--resume', null)) {
+    const cp = JSON.parse(fs.readFileSync(arg('--resume'), 'utf8'))
+    const at = arg('--at', cp.at)
+    await g.page.evaluate((sv) => localStorage.setItem('llmmon_mythos_save_v1', sv), cp.save)
+    await g.goto('')
+    await g.page.waitForFunction(() => window.__ptSnap && window.__ptSnap() && window.__ptSnap().title === 'press', null, { timeout: 20000 })
+    await sleep(300)
+    await g.press('A')
+    await g.page.waitForFunction(() => { const s = window.__ptSnap(); return s.ui.top && s.ui.top.cls === 'ListMenu' }, null, { timeout: 5000 })
+    await g.pick(0, 'UI')
+    await g.page.waitForFunction(() => { const s = window.__ptSnap(); return s.info.scenes.includes('Overworld') && !s.info.busy }, null, { timeout: 15000 })
+    g.note('P3', `resumed from ${arg('--resume')} at ${at} (a save from a real full run)`)
+    await stage3(ctx, at)
+    return finish()
+  }
+
   // Stage 3b on its own (CONTENT-S3B): a DEBUG start in Mountain View (party at the typical arrival
   // levels) -> the EVAL EXPO -> town -> the Stream Tower -> Ioffe -> NORMALIZE -> the Bay crossing seam
   if (FROM === 'stage3b') {
@@ -226,9 +246,39 @@ async function main() {
   })
 
   if (stop) return finish()
-  require('./segments/world.cjs')({ g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop })
-    .then(() => (stop ? null : require('./segments/stage2b.cjs')({ g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop })))
-    .then(finish)
+  await require('./segments/world.cjs')(ctx)
+  if (!stop) await require('./segments/stage2b.cjs')(ctx)
+  if (!stop) await stage3(ctx)
+  return finish()
+
+  /**
+   * Stage 3 in story order (INTEG-S3): El Camino Real (3c) -> Palo Alto + Gym 3 (3a) -> Route 237 (3c) ->
+   * Mountain View + Gym 4 (3b) -> the Bay crossing and SFO (3c). Nothing is granted: every badge, skill,
+   * level and flag comes from the segments before. At each town seam the real save is written to
+   * OUT/checkpoint_<at>.json so `--resume FILE --at <at>` can re-run the rest (iteration only).
+   */
+  async function stage3(c, at = 'el') {
+    const P = require('./segments/stage3c.cjs').phases(c)
+    const order = [
+      ['el', () => P.elCamino()],
+      ['pa', () => require('./segments/stage3a.cjs')(c)],
+      ['r237', () => P.route237()],
+      ['mv', () => require('./segments/stage3b.cjs')(c)],
+      ['bay', () => P.bay()],
+      ['sfo', () => P.sfo()],
+    ]
+    for (let k = order.findIndex(([n]) => n === at); k < order.length && !stop; k++) {
+      await checkpoint(order[k][0])
+      await order[k][1]()
+    }
+  }
+  async function checkpoint(at) {
+    await require('./segments/menu.cjs').save(g, { check: () => {}, sleep, FAST }).catch((e) => g.note('P2', `checkpoint ${at}: save failed: ${e.message.slice(0, 80)}`))
+    const save = await g.page.evaluate(() => localStorage.getItem('llmmon_mythos_save_v1')).catch(() => null)
+    const s = await g.snap()
+    fs.writeFileSync(path.join(OUT, `checkpoint_${at}.json`), JSON.stringify({ at, save, live: { map: s.info.map, x: s.info.x, y: s.info.y, party: s.party, flags: s.flags, bag: s.bag, money: s.money } }))
+    g.note('INFO', `checkpoint ${at}: ${s.info.map} ${s.info.x},${s.info.y} party ${JSON.stringify(s.party.map((m) => [m.id, m.lv]))}`)
+  }
 
   async function finish() {
     await g.end()
