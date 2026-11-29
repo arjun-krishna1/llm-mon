@@ -417,6 +417,22 @@ module.exports = async function stage2a(ctx) {
       const e = await g.snap()
       check(e.info.map === 'caltrain_line' && !e.info.npcs.some((n) => /gatekeeper/.test(n.id) && !n.hidden), 'Menlo Park gate open at the south end of the line')
       await g.shot('cal_menlo_gate', 'Menlo Park gate (open)')
+      // the seam into menlo_park (its north road x 15..16, offset 0), both ways
+      const seam = async (dir, want) => {
+        await g.press(dir, 450)
+        await g.page.waitForFunction((m) => window.__llmmon.info().map === m, want, { timeout: 5000 }).catch(() => {})
+        await idle()
+        return g.snap()
+      }
+      await go((a, b) => b === 111 && a >= 15 && a <= 16)
+      let m = await seam('down', 'menlo_park')
+      check(m.info.map === 'menlo_park', 'walked south across the seam into menlo_park', `${m.info.map} ${m.info.x},${m.info.y}`)
+      await g.shot('menlo_seam', 'Into Menlo Park')
+      await g.face('up')
+      m = await seam('up', 'caltrain_line')
+      check(m.info.map === 'caltrain_line' && m.info.y === 111, 'and back north onto the Caltrain Line', `${m.info.map} ${m.info.x},${m.info.y}`)
+      m = await seam('down', 'menlo_park')
+      check(m.info.map === 'menlo_park', 'south again: stage 2b takes over in Menlo Park')
       return
     }
     await g.walkTo((a, b) => b === 105 && a >= 15 && a <= 16, { stopOnInterrupt: true })

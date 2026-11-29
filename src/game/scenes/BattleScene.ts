@@ -149,6 +149,10 @@ export class BattleScene extends Phaser.Scene {
     this.freeAction = null
     this.finalePhase = 0
     this.lastMonMusicOn = false
+    // presentation state declared further down: reset too, so nothing leaks from the previous battle
+    this.plateRules = []
+    this.arenaDialShown = false
+    this.tickN = 0
   }
 
   /** Battle art keys are a known list (BATTLE_ART); anything else falls back without a request. */
