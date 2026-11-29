@@ -30,7 +30,7 @@ export type Step =
   /**
    * Whether a heal point is a short walk away from here on (a Model Center in town, the gym's
    * entrance, the Bayshore Halt bench). While it is, the player walks back to heal before a trainer
-   * when someone has fainted or the team is below half HP.
+   * when someone has fainted, the team is below half HP or the strongest mon is below 40%.
    */
   | { kind: 'healpoint'; near: boolean }
   /** Items picked up or bought. */
@@ -138,7 +138,8 @@ function playOnce(starter: string, steps: Step[], seed: number, report: Progress
       patchUp(party, bag)
       if (!party.some((m) => m.hp > 0)) healParty(party)
       const hp = party.reduce((a, m) => a + m.hp, 0) / party.reduce((a, m) => a + maxHp(m), 0)
-      if (near && !wild && (party.some((m) => m.hp <= 0) || hp < 0.5)) healParty(party)
+      const strongest = party.reduce((a, m) => (m.level > a.level ? m : a))
+      if (near && !wild && (party.some((m) => m.hp <= 0) || hp < 0.5 || strongest.hp < maxHp(strongest) * 0.4)) healParty(party)
       const swap = chooseLead(party, policy, wild, starterUid)
       st.attempts++
       const won = battle(make(), rng, bag, party, swap)

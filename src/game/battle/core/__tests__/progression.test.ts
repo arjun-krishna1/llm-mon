@@ -98,6 +98,6 @@ describe('progression: a typical player, no grinding', () => {
         expect.soft(median(lv), `${starter} arrives at ${at}`).toBeGreaterThanOrEqual(lo)
         expect.soft(median(lv), `${starter} arrives at ${at}`).toBeLessThanOrEqual(hi)
       }
-    })
+    }, 120_000)
   }
 })

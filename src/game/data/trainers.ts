@@ -178,7 +178,7 @@ TRAINER_LIST.push(
   t({ id: 'gym1_c', trainerClass: 'Researcher', name: 'Ronald', sprite: 'scholar_front', overworldSprite: 'scholar', party: [p('perceptron', 9), p('mlp', 9)], loseText: 'The chain rule never lies. I do, sometimes.', prize: 480, aiTier: 'smart', arena: GYM1, background: 'gym', preBattle: ['One layer, then two. Watch them learn!'], postBattle: ['The leader trained all three of his with the same rule.'] }),
   t({
     id: 'gym1_leader', trainerClass: 'Leader', name: 'Rumelhart', sprite: 'rumelhart_front', overworldSprite: 'leader_rumelhart', badge: 'gradient',
-    party: [p('perceptron', 9, { ivs: iv(10), moves: ['fire_neuron', 'guardrail', 'descent', 'small_talk'] }), p('sgd', 10, { ivs: iv(10) }), p('mlp', 12, { ivs: iv(10), moves: ['fire_neuron', 'hidden_layer', 'descent', 'small_talk'] })],
+    party: [p('perceptron', 9, { ivs: iv(10), moves: ['fire_neuron', 'guardrail', 'descent', 'small_talk'] }), p('sgd', 10, { ivs: iv(10), moves: ['descent', 'focus_token', 'look_ahead'] }), p('mlp', 12, { ivs: iv(10), moves: ['fire_neuron', 'hidden_layer', 'descent', 'small_talk'] })],
     preBattle: ['A network is just tiny sums and products.', 'Every turn my LLMMON survive, they take one step downhill. Let’s see how many steps you allow.'],
     loseText: 'You found the steepest way down. The Gradient Badge is yours.', postBattle: ['Backprop lets you walk back up ledges. Blame flows backwards, after all.'],
     prize: 1400, aiTier: 'leader', items: { patch: 1 }, arena: GYM1, music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym',
@@ -236,7 +236,7 @@ TRAINER_LIST.push(
   t({ id: 'caltrain_5', trainerClass: 'Student', name: 'Wen', sprite: 'ninja_student_front', overworldSprite: 'ninja_student', party: [p('sigmoid', 12), p('phi_mini', 12)], loseText: 'I studied for the wrong test.', background: 'station', prize: 420 }),
   t({ id: 'caltrain_6', trainerClass: 'Hacker', name: 'Max', sprite: 'trainer_m_front', overworldSprite: 'techie', party: [p('gpt_5_4_mini', 13)], loseText: 'Ship it anyway.', background: 'station', prize: 420 }),
   t({ id: 'caltrain_7', trainerClass: 'Commuter', name: 'Rosa', sprite: 'commuter_f_front', overworldSprite: 'commuter_f', party: [p('mistral_small', 12), p('entropy', 13)], loseText: 'Statistically, I should have won one of these by now.', background: 'station', prize: 450, aiTier: 'smart' }),
-  t({ id: 'caltrain_8', trainerClass: 'Founder', name: 'Theo', sprite: 'trainer_m_front', overworldSprite: 'founder', party: [p('llama_scout', 12), p('markov_chain', 13)], loseText: 'Pivoting to a different train.', background: 'station', prize: 600, aiTier: 'smart' }),
+  t({ id: 'caltrain_8', trainerClass: 'Founder', name: 'Theo', sprite: 'trainer_m_front', overworldSprite: 'founder', party: [p('llama_scout', 12), p('markov_chain', 12)], loseText: 'Pivoting to a different train.', background: 'station', prize: 600, aiTier: 'smart' }),
 )
 
 // ── Team Overfit (fictional) ─────────────────────────────────────────────

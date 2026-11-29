@@ -60,7 +60,8 @@ const PROBE = () => {
       music: window.__llmmonAudio ? window.__llmmonAudio.currentMusic() : null,
       money: L.state.money,
       flags: { ...L.state.flags },
-      party: L.state.party.map((m) => ({ id: m.speciesId, lv: m.level, hp: m.hp, max: m.maxHp ?? m.stats?.hp, moves: (m.moves || []).map((x) => x.id) })),
+      party: L.state.party.map((m) => ({ id: m.speciesId, lv: m.level, hp: m.hp, max: m.maxHp ?? m.stats?.hp ?? (window.__llmmonBattleKit ? window.__llmmonBattleKit.core.maxHp(m) : undefined), moves: (m.moves || []).map((x) => x.id) })),
+      lastBattleOutcome: L.lastBattleOutcome,
       bag: { ...L.state.bag },
       title: active('Title') ? (g.scene.getScene('Title').phase || 'x') : null,
     }
@@ -312,7 +313,7 @@ class Game {
       c.ms = Date.now() - c.t0
       const all = (c.texts || []).join('\n')
       const norm = { caught: 'catch', won: 'win', lost: 'lose', ran: 'run', fled: 'run' }
-      c.rawOutcome = c.last && c.last.outcome
+      c.rawOutcome = (c.last && c.last.outcome) || s.lastBattleOutcome
       c.outcome = (c.rawOutcome && (norm[c.rawOutcome] || c.rawOutcome)) ||
         (/Gotcha|was caught/i.test(all) ? 'catch' : /Got away safely/i.test(all) ? 'run' : /hurried back|whited out|out of usable|blacked out/i.test(all) ? 'lose' : (c.foeEnd && c.foeEnd.hp === 0) || /fainted!?\s*$|defeated/i.test(all) ? 'win' : 'unknown')
       c.moneyAfter = s.money

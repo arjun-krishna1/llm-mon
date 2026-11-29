@@ -316,7 +316,8 @@ module.exports = async function stage2a(ctx) {
   async function restIfHurt(min = 0.5) {
     const s = await g.snap()
     if (s.info.map !== 'caltrain_line' || s.info.y < 66) return
-    if (hpFrac(s) >= min && !s.party.some((m) => m.hp <= 0)) return
+    const top = s.party.reduce((a, m) => (m.lv > a.lv ? m : a))
+    if (hpFrac(s) >= min && !s.party.some((m) => m.hp <= 0) && top.hp >= (top.max || top.hp) * 0.4) return
     const back = { x: s.info.x, y: s.info.y }
     await g.readAt(11, 68, { choice: async () => 0 })
     g.benchTrips = (g.benchTrips || 0) + 1
@@ -465,7 +466,9 @@ module.exports = async function stage2a(ctx) {
       await g.shot('menlo_seam', 'Into Menlo Park')
       await g.face('up')
       m = await seam('up', 'caltrain_line')
-      check(m.info.map === 'caltrain_line' && m.info.y === 111, 'and back north onto the Caltrain Line', `${m.info.map} ${m.info.x},${m.info.y}`)
+      // the held key can carry the player one more step up the path after the seam (fast mode)
+      check(m.info.map === 'caltrain_line' && m.info.y >= 109, 'and back north onto the Caltrain Line', `${m.info.map} ${m.info.x},${m.info.y}`)
+      await go((a, b) => b === 111 && a >= 15 && a <= 16)
       m = await seam('down', 'menlo_park')
       check(m.info.map === 'menlo_park', 'south again: stage 2b takes over in Menlo Park')
       await sleep(FAST ? 300 : 1000)

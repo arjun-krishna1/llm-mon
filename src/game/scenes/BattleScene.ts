@@ -1312,7 +1312,10 @@ export class BattleScene extends Phaser.Scene {
     }
     this.stage.clearCatchOrb()
     const w = window as unknown as { __llmmon?: Record<string, unknown> }
-    if (w.__llmmon) delete w.__llmmon.battleInfo
+    if (w.__llmmon) {
+      delete w.__llmmon.battleInfo
+      w.__llmmon.lastBattleOutcome = result.outcome // read-only, for playtests (a fast battle can end between polls)
+    }
     this.onDone(result)
     this.scene.stop()
   }
