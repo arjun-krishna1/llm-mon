@@ -14,14 +14,13 @@
 'use strict'
 const fs = require('fs')
 const path = require('path')
-const { execSync } = require('child_process')
 const { chromium } = require('playwright')
 const { serve } = require('./lib/game.cjs')
 
 const args = process.argv.slice(2)
 const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d }
 const ROOT = path.resolve(__dirname, '../..')
-const DIST = path.resolve(arg('--dist', path.join(__dirname, 'out/dist')))
+const DIST = require('./lib/snapshot.cjs').snapshot(args) // one shared snapshot (out/dist), rebuilt when stale; --dist DIR / --no-build
 const PORT = Number(arg('--port', '5201'))
 const SHOTS = path.resolve(arg('--shots', path.join(__dirname, 'out/kit')))
 const ONLY = arg('--only', '') ? arg('--only', '').split(',') : null
@@ -192,10 +191,20 @@ const TESTS = {
     await k.tap('A')
     await sleep(150)
     await k.shot('graph_nudge')
+    await k.ev(() => { window.__audioLog = [] })
     await k.tap('up')
     await sleep(80)
     await k.tap('up')
-    await sleep(80)
+    await sleep(200)
+    {
+      // FIX-S2: the solving nudge closes the bar before onSolve runs; graph sounds, not stat sounds
+      const st = await k.ev(() => {
+        const l = window.__llmmon.game.scene.getScene('UI').stack.list
+        return { top: l.length ? l[l.length - 1].constructor.name : null, sfx: (window.__audioLog || []).filter((a) => a.k === 'sfx').map((a) => a.id) }
+      })
+      check('graph: solving closes the nudge bar first', st.top !== 'Object', JSON.stringify(st.top))
+      check('graph: node_up per nudge, graph_solved on solve', st.sfx.includes('node_up') && st.sfx.includes('graph_solved') && !st.sfx.includes('stat_up'), st.sfx.join(','))
+    }
     await k.tap('A')
     await k.mash()
     const r = await k.pz('({ out: pm.graph("g").value("o"), solved: !!pm.S.solved.g, gate: pm.resolve("g_gate"), ga: pm.graph("g").grad("a"), gb: pm.graph("g").grad("b"), gc: pm.graph("g").grad("c") })')
@@ -679,9 +688,6 @@ const TESTS = {
 }
 
 ;(async () => {
-  if (!args.includes('--no-build') || !fs.existsSync(path.join(DIST, 'index.html'))) {
-    execSync(`npx vite build --config tools/playtest/vite.playtest.config.mjs --outDir ${JSON.stringify(DIST)} --logLevel warn`, { cwd: ROOT, stdio: 'inherit' })
-  }
   const server = await serve(DIST, PORT)
   const browser = await chromium.launch()
   const page = await browser.newPage({ viewport: { width: 240, height: 160 }, deviceScaleFactor: 3 })

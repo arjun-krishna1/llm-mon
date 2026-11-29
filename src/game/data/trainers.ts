@@ -173,7 +173,7 @@ for (const mine of Object.keys(RIVAL_STARTER_FOR)) {
 // ── Gym 1: Gradient Gym (SoMa Node), Rumelhart ─────────────────────────────
 const GYM1 = [{ id: 'gradient_descent' }]
 TRAINER_LIST.push(
-  t({ id: 'gym1_a', trainerClass: 'Grad Student', name: 'Linnea', sprite: 'ace_f_front', overworldSprite: 'ace_f', party: [p('sgd', 8), p('perceptron', 9)], loseText: 'My loss went up. That is the wrong direction.', prize: 400, aiTier: 'smart', arena: GYM1, background: 'gym', preBattle: ['Every turn we survive, we get a little better!'], postBattle: ['Tip: end fights fast. Every turn is a step for us.'] }),
+  t({ id: 'gym1_a', trainerClass: 'Grad Student', name: 'Linnea', sprite: 'ace_f_front', overworldSprite: 'ace_f', party: [p('sgd', 9)], loseText: 'My loss went up. That is the wrong direction.', prize: 400, aiTier: 'smart', arena: GYM1, background: 'gym', preBattle: ['Every turn we survive, we get a little better!'], postBattle: ['Tip: end fights fast. Every turn is a step for us.'] }),
   t({ id: 'gym1_b', trainerClass: 'Grad Student', name: 'Paul', sprite: 'ace_m_front', overworldSprite: 'ace_m', party: [p('sigmoid', 9), p('sgd', 9)], loseText: 'Vanishing... gradients...', prize: 440, aiTier: 'smart', arena: GYM1, background: 'gym', preBattle: ['Small steps, downhill, forever.'], postBattle: ['Sigmoid gets sleepy at the edges. So do I.'] }),
   t({ id: 'gym1_c', trainerClass: 'Researcher', name: 'Ronald', sprite: 'scholar_front', overworldSprite: 'scholar', party: [p('perceptron', 9), p('mlp', 9)], loseText: 'The chain rule never lies. I do, sometimes.', prize: 480, aiTier: 'smart', arena: GYM1, background: 'gym', preBattle: ['One layer, then two. Watch them learn!'], postBattle: ['The leader trained all three of his with the same rule.'] }),
   t({
@@ -236,7 +236,7 @@ TRAINER_LIST.push(
   t({ id: 'caltrain_5', trainerClass: 'Student', name: 'Wen', sprite: 'ninja_student_front', overworldSprite: 'ninja_student', party: [p('sigmoid', 12), p('phi_mini', 12)], loseText: 'I studied for the wrong test.', background: 'station', prize: 420 }),
   t({ id: 'caltrain_6', trainerClass: 'Hacker', name: 'Max', sprite: 'trainer_m_front', overworldSprite: 'techie', party: [p('gpt_5_4_mini', 13)], loseText: 'Ship it anyway.', background: 'station', prize: 420 }),
   t({ id: 'caltrain_7', trainerClass: 'Commuter', name: 'Rosa', sprite: 'commuter_f_front', overworldSprite: 'commuter_f', party: [p('mistral_small', 12), p('entropy', 13)], loseText: 'Statistically, I should have won one of these by now.', background: 'station', prize: 450, aiTier: 'smart' }),
-  t({ id: 'caltrain_8', trainerClass: 'Founder', name: 'Theo', sprite: 'trainer_m_front', overworldSprite: 'founder', party: [p('llama_scout', 13), p('markov_chain', 14)], loseText: 'Pivoting to a different train.', background: 'station', prize: 600, aiTier: 'smart' }),
+  t({ id: 'caltrain_8', trainerClass: 'Founder', name: 'Theo', sprite: 'trainer_m_front', overworldSprite: 'founder', party: [p('llama_scout', 12), p('markov_chain', 13)], loseText: 'Pivoting to a different train.', background: 'station', prize: 600, aiTier: 'smart' }),
 )
 
 // ── Team Overfit (fictional) ─────────────────────────────────────────────
@@ -244,9 +244,9 @@ const OVERFIT = [{ id: 'overfit' }]
 const grunt = (n: number, name: string, f: boolean, party: P[]): TrainerDef =>
   t({ id: `overfit_grunt_${n}`, trainerClass: 'Team Overfit', name, sprite: f ? 'overfit_grunt_f_front' : 'overfit_grunt_m_front', overworldSprite: f ? 'overfit_f' : 'overfit_m', party, music: 'battle_overfit', background: n <= 2 ? 'station' : 'campus', loseText: ['That was not in the test set!', 'We scored 100% in practice...', 'Off-script! Totally off-script!', 'Our numbers were perfect five minutes ago.', 'Benchmark Corp will hear about this.', 'You were supposed to use the obvious move.'][n - 1], prize: 500 + n * 40, aiTier: 'smart', arena: OVERFIT, preBattle: ['Team Overfit! We aced the exam because we had the answers.'] })
 TRAINER_LIST.push(
-  grunt(1, 'Grunt', false, [p('hallucihound', 15)]),
-  grunt(2, 'Grunt', true, [p('n_gram', 14), p('hallucihound', 16)]),
-  grunt(3, 'Grunt', false, [p('hallucihound', 15), p('softmax', 15)]),
+  grunt(1, 'Grunt', false, [p('hallucihound', 16)]),
+  grunt(2, 'Grunt', true, [p('n_gram', 14), p('hallucihound', 17)]),
+  grunt(3, 'Grunt', false, [p('hallucihound', 16)]),
   grunt(4, 'Grunt', true, [p('hallucihound', 16)]),
   grunt(5, 'Grunt', false, [p('hallucihound', 17)]),
   grunt(6, 'Grunt', true, [p('hallucihound', 16), p('hallucihound', 17)]),

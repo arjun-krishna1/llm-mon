@@ -14,7 +14,6 @@
 'use strict'
 const fs = require('fs')
 const path = require('path')
-const { execSync } = require('child_process')
 const { Game, serve, sleep } = require('./lib/game.cjs')
 
 const args = process.argv.slice(2)
@@ -24,16 +23,12 @@ const STRICT = args.includes('--strict') // also fail on the known pre-existing 
 const SLOW = STRIPS || args.includes('--slow')
 const ONLY = arg('--only', null) ? arg('--only').split(',') : null
 const ROOT = path.resolve(__dirname, '../..')
-const DIST = path.resolve(arg('--dist', path.join(__dirname, 'out/dist_battle_kit')))
+const DIST = require('./lib/snapshot.cjs').snapshot(args) // one shared snapshot (out/dist), rebuilt when stale; --dist DIR / --no-build
 const PORT = Number(arg('--port', '5221'))
 const OUT = path.resolve(arg('--out', path.join(__dirname, 'out', 'battle_kit')))
 const TIMEOUT = Number(arg('--timeout', SLOW ? '240000' : '90000'))
 
-function build() {
-  if (args.includes('--no-build') && fs.existsSync(path.join(DIST, 'index.html'))) return
-  console.log('building snapshot →', DIST)
-  execSync(`npx vite build --config tools/playtest/vite.playtest.config.mjs --outDir ${JSON.stringify(DIST)}`, { cwd: ROOT, stdio: 'inherit' })
-}
+function build() {} // the snapshot is resolved (and built if stale) with DIST above
 
 // ------------------------------------------------------------------ fights
 // `setup` runs in the page: (K = __llmmonBattleKit, C = K.core, st = K.state) → BattleRequest.
@@ -76,6 +71,13 @@ const FIGHTS = [
   // same page as the Overfit fight above (no reload): per-battle UI state must not leak
   { id: 'arena_reset', rule: 'no leak: overfit → bigram plate', noReload: true, party: MID(24), req: T('gym2_leader'),
     check: (st, last) => (last.arena && last.arena.plate && !/OVERFIT/i.test(last.arena.plate) ? null : `plate leaked: "${last.arena && last.arena.plate}"`) },
+  // FIX-S2 regression: the long-run leak ("GRADIENT DESCENT + OVERFIT" on a Team Overfit fight after the gym).
+  // A gym fight, a rule-less trainer, then Team Overfit on the same page: the last plate must read OVERFIT only.
+  { id: 'leak_gd', rule: 'leak 1/3: gradient descent', party: MID(24), req: T('gym1_a') },
+  { id: 'leak_plain', rule: 'leak 2/3: no rule (no plate)', noReload: true, party: MID(24), req: T('caltrain_1'),
+    check: (st, last) => (!last.arena || !last.arena.plate ? null : `plate leaked into a rule-less fight: "${last.arena.plate}"`) },
+  { id: 'leak_overfit', rule: 'leak 3/3: overfit plate alone', noReload: true, party: MID(24), req: T('overfit_grunt_1'),
+    check: (st, last) => (last.arena && /^OVERFIT$/i.test(last.arena.plate || '') ? null : `plate: "${last.arena && last.arena.plate}"`) },
   { id: 'eval', rule: 'eval_light', party: MID(20), req: T('gym1_a', "{ arena: [{ id: 'eval_light', params: { on: true } }] }"), bag: { eval_suite: 1 },
     plan: (s, g, st) => { if (!st.flipped) { st.flipped = true; return { action: 'eval' } } return { action: 'fight', move: strongest(s) } },
     check: (st) => (st.lamp.size === 2 ? null : `EVAL light never toggled (${[...st.lamp]})`) },
@@ -182,7 +184,7 @@ async function main() {
   const unknownMusic = new Set()
   g.page.on('response', (r) => { if (r.status() === 404 && /sprites\/mons\//.test(r.url())) missingArt.add(r.url().split('/').pop()) })
   const results = []
-  const list = FIGHTS.filter((f) => !ONLY || ONLY.includes(f.id) || (f.id === 'overfit' && ONLY.includes('arena_reset')))
+  const list = FIGHTS.filter((f) => !ONLY || ONLY.includes(f.id) || (f.id === 'overfit' && ONLY.includes('arena_reset')) || (/^leak_/.test(f.id) && ONLY.some((o) => /^leak/.test(o))))
   for (let i = 0; i < list.length; i++) {
     const f = list[i]
     const errBefore = g.errors.length

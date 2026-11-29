@@ -10,7 +10,6 @@
 // badge_gradient (engine), gym1_yard (lesson pending), gym1_backprop_done.
 
 import { def, line, say, type S } from './util'
-import { giveHeldItem } from '../battle/core'
 import { monName } from '../adapters/monInfo'
 
 const RUM = 'Rumelhart'
@@ -48,10 +47,10 @@ def('gym1.trophy', (s) => say(s,
 // ============================================================================ puzzle rooms
 const ROOM_NAME: Record<string, string> = { g1: 'Room 1', g2: 'Room 2', g3: 'Room 3' }
 
-// onSolve runs while the nudge bar is still open, so a toast (not a dialog box) announces it
+// onSolve: the engine closes the nudge bar first (graph_solved jingle), then this line
 def('gym1.solved', (s) => {
   const g = String((s.ctx as { graph?: string } | undefined)?.graph ?? '')
-  s.toast(`OUT = 0! ${ROOM_NAME[g] ?? 'The'} gate is open.`)
+  return say(s, `OUT = 0! ${ROOM_NAME[g] ?? 'The'} gate is open.`)
 })
 
 def('gym1.board1', (s) => say(s,
@@ -174,7 +173,7 @@ def('gym1.hopped', async (s) => {
   s.sfx('door')
 })
 
-/** Rumelhart clips the Checkpoint onto a LLMMON you pick (there is no held-item menu yet). */
+/** Rumelhart clips the Checkpoint onto a LLMMON you pick (or it goes in the bag). */
 async function giveCheckpoint(s: S): Promise<void> {
   const party = s.state.party
   const names = party.map((m) => monName(m))
@@ -183,10 +182,8 @@ async function giveCheckpoint(s: S): Promise<void> {
     await s.giveItem('checkpoint', 1)
     return
   }
-  const prev = giveHeldItem(party[i], 'checkpoint')
-  if (prev) s.state.addItem(prev, 1)
-  s.sfx('item_get')
-  await s.say(`${names[i]} is now holding the Checkpoint!`)
+  // a gift (the bag is not charged); whatever it held before goes to the bag
+  await s.giveHeldItem(i, 'checkpoint')
 }
 
 def('gym1.yard_sign', (s) => say(s,

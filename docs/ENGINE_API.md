@@ -523,7 +523,7 @@ Texture keys are the path under `public/assets/game/` without the extension,
 minus the `sprites/` prefix: `chars/player` (frames 0–11 = row×3+col, rows
 down/up/left/right), `fx/shadow`, `fx/grass_rustle` (0–3), `fx/emote_exclaim`
 (+ `fx/emote_question|heart|dots|music` from ART, procedural fallbacks; `fx/emote_note` aliases `emote_music`), `chars/rival`, `battle/rival_front`, `ui/dex_bg`, `ui/storage_bg`, `ui/slot`, `ui/slot_sel`, `fx/orb_big` (frames 0–3,
-32×32), `fx/truck`, `fx/satchel`, `chars/hallucihound` (NPC-usable sheet), `battle/bg_grass`,
+32×32), `fx/truck`, `fx/satchel`, `fx/train` (192×36), `fx/plane` (158×74), `fx/ferry` (112×48), `chars/hallucihound` (NPC-usable sheet), `battle/bg_grass`,
 `battle/trainer_back` (0–3), `mons/<id>_front|_back|_icon` (icon frames 0–1),
 `ui/frame_dialog|menu|battle`, `ui/cursor`, `ui/arrow_down`, `ui/type_<type>` …
 The manifest is `imageManifest()` in `src/game/assets.ts` (add new files
@@ -715,7 +715,9 @@ the sum: Gym 1 room 3). Wires glow orange/blue by sign with a pulse flowing to t
 Standing on an input and pressing A opens the nudge bar ("C = 4   OUT = -2 (GOAL 0)") with
 live forward propagation. `gradMode: quiz` (Gym 5) hides gradients: A on a node asks for its
 gradient from four choices; right answers reveal it. When the output hits `target` the graph
-is solved (`<graph>.solved`, `graph_solved` event, `onSolve`, `solveFlag`).
+is solved (`<graph>.solved`, `graph_solved` event, `onSolve`, `solveFlag`): an open nudge bar
+closes first, so `onSolve` may `say`. Sounds: `node_up` / `node_down` per nudge, `graph_solved`.
+The plate shows `IN`, `OUT`, `+`, `×`, … and a `const` node shows its own `label` (e.g. `W`, `K1`).
 
 ### 11.7 World: connections, town map, travel
 

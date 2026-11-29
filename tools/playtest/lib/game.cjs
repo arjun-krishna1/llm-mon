@@ -397,8 +397,10 @@ class Game {
       }
       if (plan.action === 'fight') {
         await this.pick(0, 'Battle', true)
-        await this.waitBattleTop('Grid2x2', 'moves')
-        const s2 = await this.snap()
+        // in ?fast=1 the A on FIGHT can land while the menu is still settling: if the move grid has not
+        // opened, hand back to the drive loop (it re-reads the state and picks FIGHT again) instead of failing
+        const s2 = await this.waitBattleTop('Grid2x2', 'moves', 2500).catch(() => null)
+        if (!s2) { this.hiccups = (this.hiccups || 0) + 1; return }
         const mi = plan.move ?? bestMove(s2.battle)
         await this.pick(mi, 'Battle', true)
       } else if (plan.action === 'run') {
@@ -410,6 +412,13 @@ class Game {
         await this.pick(2, 'Battle', true)
         this.pendingParty = plan
       }
+      await sleep(80)
+      return
+    }
+    if (b.phase === 'moves' && top.cls === 'Grid2x2') {
+      // the move grid opened after battleStep gave up waiting for it (see the FIGHT hiccup above)
+      const plan = H.battleAction ? await H.battleAction(s, this) : this.defaultAction(s)
+      await this.pick(plan.action === 'fight' && plan.move !== undefined ? plan.move : bestMove(b), 'Battle', true)
       await sleep(80)
       return
     }
@@ -747,7 +756,9 @@ class Game {
       await sleep(30)
     }
     if (h.onOpen) await h.onOpen()
-    await this.waitIdle(h)
+    // a conversation can hold a whole leader fight (well over 3 minutes at reading speed): the drive's
+    // no-progress guard catches real hangs, so the wall-clock limit here is generous
+    await this.waitIdle(h, h.timeout ?? 20 * 60 * 1000)
     return (this.texts || []).slice(before).map((x) => x.t)
   }
 

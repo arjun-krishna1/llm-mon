@@ -299,6 +299,8 @@ export class PuzzleManager {
   private letterPrev = new Map<string, string>()
   private carryImg?: Phaser.GameObjects.Image
   private destroyed = false
+  /** Closes the open nudge bar (graph floor input), if any. */
+  private closeNudge: (() => void) | null = null
 
   constructor(ow: OverworldScene, mapId: string, objects: MapObject[], fresh: boolean) {
     this.ow = ow
@@ -1217,6 +1219,15 @@ export class PuzzleManager {
         t2.setText(`UP/DOWN: NUDGE BY ${fmtNum(step)}   ${showG ? `GRAD ${fmtNum(gr.g.grad(n.id))}   ` : ''}A/B: DONE`)
       }
       render()
+      const close = () => {
+        if (widget.done) return
+        widget.done = true
+        if (this.closeNudge === close) this.closeNudge = null
+        win.destroy()
+        t1.destroy()
+        t2.destroy()
+        res()
+      }
       const widget = {
         done: false,
         tick: () => {},
@@ -1227,21 +1238,18 @@ export class PuzzleManager {
           if (dv) {
             const nv = Math.max(min, Math.min(max, gr.g.value(n.id) + dv))
             if (nv !== gr.g.value(n.id)) {
-              this.setInput(n.id, nv)
-              audio.sfx(dv > 0 ? 'stat_up' : 'stat_down')
+              audio.sfx(dv > 0 ? 'node_up' : 'node_down')
+              this.setInput(n.id, nv) // may solve the graph, which closes this bar first
             } else audio.sfx('bump')
-            render()
+            if (!widget.done) render()
           } else if (controls.justPressed('A') || controls.justPressed('B')) {
             controls.consume('A', 'B')
             audio.sfx('cancel')
-            widget.done = true
-            win.destroy()
-            t1.destroy()
-            t2.destroy()
-            res()
+            close()
           }
         },
       }
+      this.closeNudge = close
       ui.stack.push(widget)
     })
   }
@@ -1404,7 +1412,9 @@ export class PuzzleManager {
       if (hit && !S.solved?.[gid]) {
         ;(S.solved ??= {})[gid] = true
         if (!initial) {
-          audio.sfx('key_item_get')
+          // the nudge bar closes first, so an onSolve dialog never draws over it
+          this.closeNudge?.()
+          audio.sfx('graph_solved')
           if (gr.p.solveFlag) state.setFlag(String(gr.p.solveFlag))
           this.emit({ type: 'graph_solved', id: gid, value: gr.g.value(o!) })
           if (gr.p.onSolve) void this.ow.run(String(gr.p.onSolve), undefined, { graph: gid })
@@ -1463,6 +1473,20 @@ export class PuzzleManager {
     if (this.carryImg?.visible) this.carryImg.setPosition(px + 8, py - 9 + (Math.floor(this.frame / 20) % 2)).setDepth(depth + 1)
   }
 
+  /**
+   * The symbol drawn inside a node's 16px plate: the first candidate that fits 14px in the mini
+   * font (a `const` shows its own label, e.g. "W", rather than a clipped "CONS").
+   */
+  private nodeSymbol(op: string, label: unknown): string {
+    const own = label !== undefined && String(label).length ? String(label).toUpperCase() : ''
+    const cands: Record<string, string[]> = {
+      input: ['IN'], out: ['OUT'], add: ['+'], mul: ['×'], neg: ['-X'], pow2: ['X2'],
+      const: [own, 'K'], tanh: ['TANH', 'TH'], relu: ['RELU', 'RL'],
+    }
+    const list = (cands[op] ?? [op.toUpperCase(), op.toUpperCase().slice(0, 2)]).filter(Boolean)
+    return list.find((c) => measure(this.scene, FONT.mini, c) <= 14) ?? list[list.length - 1].slice(0, 2)
+  }
+
   private renderNodes(): void {
     for (const e of this.ents) {
       if (e.type !== 'gnode') continue
@@ -1470,7 +1494,7 @@ export class PuzzleManager {
       const gr = this.graphOf(e.id)
       if (!ts || !gr) continue
       const op = gr.g.nodes.get(e.id)!.op
-      const sym = op === 'input' ? 'IN' : op === 'out' ? 'OUT' : op === 'add' ? '+' : op === 'mul' ? '×' : op === 'neg' ? '-X' : op === 'pow2' ? 'X2' : op.toUpperCase().slice(0, 4)
+      const sym = this.nodeSymbol(op, e.p.label)
       const v = gr.g.value(e.id)
       const mode = this.gradMode(e.id)
       const showG = op !== 'out' && (mode === 'shown' || (mode === 'quiz' && this.S.revealed?.[e.id]))

@@ -261,18 +261,28 @@ module.exports = async function world(ctx) {
     if (s.flags.rival_beaten && s.info.map === 'overworld') { await g.walkTo({ x: 21, y: 33 }, { run: true }); s = await g.snap() }
     g.rivalFirst = { beaten: !!s.flags.rival_beaten, map: s.info.map }
     if (!s.flags.rival_beaten) {
-      // lost (white-out): walk back from the respawn point like a player would, and try again
+      // lost (white-out): the game sends you home (or to the Model Center) and the rematch waits at the
+      // same spot. Walk back like a player would - through any wild battles on the way - and try again.
       g.note('P1', `rival battle LOST on first attempt with the natural party (${JSON.stringify(g.rivalPre.party)})`)
       await g.waitIdle({}, 60000).catch(() => {})
       await sleep(1500)
       s = await g.snap()
       g.rivalFirst.respawn = `${s.info.map} ${s.info.x},${s.info.y}`
       await g.shot('rival_whiteout', 'After losing to Yilong')
-      if (s.info.map !== 'overworld') await g.takeWarp('overworld')
       const tBack = Date.now()
-      await g.walkTo({ x: 21, y: 33 }, { run: true })
+      for (let k = 0; k < 4 && !s.flags.rival_beaten; k++) {
+        // indoors after the white-out (home / Model Center): out to the overworld first
+        for (let w = 0; w < 3 && s.info.map !== 'overworld'; w++) { await g.takeWarp('overworld'); s = await g.snap() }
+        for (let i = 0; i < 20 && !s.flags.rival_beaten && s.info.map === 'overworld' && !(s.info.x === 21 && s.info.y === 33); i++) {
+          await g.walkTo({ x: 21, y: 33 }, { run: true, stopOnInterrupt: true, maxAttempts: 25 })
+          await g.waitIdle(undefined, 600000)
+          s = await g.snap()
+        }
+        if (!s.flags.rival_beaten) g.note('P1', `rival rematch ${k + 1} lost too (${s.info.map} ${s.info.x},${s.info.y})`)
+      }
       g.rivalFirst.walkBackMs = Date.now() - tBack
-      s = await g.snap()
+      // a win leaves you on the route's north end: carry on into SoMa Node
+      if (s.flags.rival_beaten && s.info.map === 'overworld' && s.info.y > 33) { await g.walkTo({ x: 21, y: 33 }, { run: true }); s = await g.snap() }
     }
     check(!!s.flags.rival_beaten, 'rival Yilong battled + beaten at the north end of Route 101')
     {
@@ -299,6 +309,8 @@ module.exports = async function world(ctx) {
   // ======================================================== SoMa Node
   await seg('soma_node', async () => {
     g.handlers = {}
+    // after a white-out on the route (rival loss and rematch) the party may be indoors: start from the street
+    for (let w = 0; w < 3 && (await g.snap()).info.map !== 'overworld'; w++) await g.takeWarp('overworld')
     await g.readAt(18, 34) // town sign by the south gate
     for (const id of ['sn_boy', 'sn_man', 'sn_elder', 'sn_woman']) await g.talkTo(id, { walk: { run: true } })
     await g.readAt(21, 25, { onText: shootOn(g, [[/fountain|plaque/i, 'soma_fountain']]) })

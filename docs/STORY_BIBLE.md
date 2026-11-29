@@ -429,8 +429,8 @@ glimpsed on the Summit skyline and met only after the Champion.
 
 | Badge | City | Leader | Level band | Field skill |
 | --- | --- | --- | --- | --- |
-| 1 Gradient | SoMa Node | Rumelhart | 10–14 | Backprop |
-| 2 Likelihood | Menlo Park | Shannon | 16–20 | Sample |
+| 1 Gradient | SoMa Node | Rumelhart | 8–12 | Backprop |
+| 2 Likelihood | Menlo Park | Shannon | 15–19 | Sample |
 | 3 Embedding | Palo Alto | Bengio | 22–26 | Embed |
 | 4 Normal | Mountain View | Ioffe | 28–32 | Normalize |
 | 5 Chain | Toronto | Hinton | 34–38 | Chain Rule |

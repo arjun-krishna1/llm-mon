@@ -13,7 +13,7 @@ const menu = require('./segments/menu.cjs')
 
 const args = process.argv.slice(2)
 const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d }
-const DIST = path.resolve(arg('--dist', path.join(__dirname, 'out/dist3')))
+const DIST = require('./lib/snapshot.cjs').snapshot(args) // one shared snapshot (out/dist), rebuilt when stale; --dist DIR / --no-build
 const PORT = Number(arg('--port', '5210'))
 const OUT = path.resolve(arg('--out', path.join(__dirname, 'out/tests3')))
 const SEED = Number(arg('--seed', '11'))
@@ -514,12 +514,12 @@ T.city = async () => {
 }
 
 T.endcard = async () => {
-  const g = await setup('endcard', { x: 23, y: 12, flags: { ...POST('glm'), rival_beaten: true, rival_starter: 'claude_fable' }, party: [['glm', 9]] })
+  // Stage 2: the end card rolls at Menlo Park's closed south gate (trigger 24..25, 37) after the Likelihood Badge
+  const g = await setup('endcard', { map: 'menlo_park', x: 24, y: 35, flags: { ...POST('glm'), rival_beaten: true, rival_starter: 'claude_fable', badge_gradient: true, badge_likelihood: true, visited_menlo_park: true }, party: [['glm', 20]] })
   await audioLog(g)
   let saveOffer = null
   const texts = []
-  await g.readAt(23, 10, { onText: async (t) => texts.push(t) })
-  await g.walkTo({ x: 22, y: 13 }, { stopOnInterrupt: true }).catch(() => {})
+  await g.walkTo({ x: 24, y: 37 }, { stopOnInterrupt: true }).catch(() => {})
   await g.waitIdle({ onText: async (t) => texts.push(t), choice: async (p, l) => { saveOffer = { p, l }; await g.shot('end_save_offer', 'Save offer'); return 0 } }, 15000).catch(() => {})
   const frames = []
   const t0 = Date.now()
@@ -544,11 +544,11 @@ T.endcard = async () => {
     await sleep(1500)
     const s = await g.snap()
     await g.shot('end_continue', 'Continue after the end card')
-    await g.walkTo({ x: 22, y: 14 }).catch(() => {}); await g.walkTo({ x: 22, y: 12 }).catch(() => {}); await sleep(800)
+    await g.walkTo({ x: 24, y: 34 }).catch(() => {}); await g.walkTo({ x: 24, y: 37 }).catch(() => {}); await sleep(800)
     const s2 = await g.snap()
     cont = `labels ${JSON.stringify(labels)} → ${s.info.map} ${s.info.x},${s.info.y}; after walking near the road again busy=${s2.info.busy} scenes=${s2.info.scenes.join('/')}`
   }
-  record('endcard', music.includes('ending') && atTitle === 'press', `save offer ${JSON.stringify(saveOffer)}; scenes ${[...new Set(frames)].join(' > ')}; music ${music.join('>')}; back at title: ${atTitle}; continue: ${cont}`)
+  record('endcard', music.includes('ending') && atTitle === 'press' && !(await g.snap()).info.busy, `save offer ${JSON.stringify(saveOffer)}; scenes ${[...new Set(frames)].join(' > ')}; music ${music.join('>')}; back at title: ${atTitle}; continue: ${cont}`)
   await g.close()
 }
 

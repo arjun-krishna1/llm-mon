@@ -127,6 +127,10 @@ export function imageManifest(): ImageAsset[] {
     { key: 'fx/orb_big', w: 128, h: 32, frames: 'strip4' },
     { key: 'fx/truck', w: 48, h: 40 },
     { key: 'fx/satchel', w: 16, h: 16 },
+    // vehicles for spawnProp set pieces (Caltrain crossing; the stage 3 SFO plane and bay ferry)
+    { key: 'fx/train', w: 192, h: 36 },
+    { key: 'fx/plane', w: 158, h: 74 },
+    { key: 'fx/ferry', w: 112, h: 48 },
     { key: 'battle/bg_grass', w: 240, h: 112 },
     { key: 'battle/platform_enemy', w: 128, h: 32 },
     { key: 'battle/platform_player', w: 128, h: 32 },

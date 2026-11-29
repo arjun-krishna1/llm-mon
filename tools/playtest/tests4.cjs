@@ -11,14 +11,13 @@
 'use strict'
 const fs = require('fs')
 const path = require('path')
-const { execSync } = require('child_process')
 const { chromium } = require('playwright')
 const { Game, serve, sleep } = require('./lib/game.cjs')
 
 const args = process.argv.slice(2)
 const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d }
 const ROOT = path.resolve(__dirname, '../..')
-const DIST = path.resolve(arg('--dist', path.join(__dirname, 'out/dist4')))
+const DIST = require('./lib/snapshot.cjs').snapshot(args) // one shared snapshot (out/dist), rebuilt when stale; --dist DIR / --no-build
 const PORT = Number(arg('--port', '5240'))
 const OUT = path.resolve(arg('--out', path.join(__dirname, 'out/tests4')))
 const SEED = Number(arg('--seed', '11'))
@@ -295,17 +294,19 @@ T.badges = async () => {
   await g.press('B'); await sleep(300)
   await waitIdleMenu(g)
   // badge-get scene with the big art
-  await g.page.evaluate(() => { window.__bg = false; window.__llmmon.game.scene.getScene('UI').badgeGet('likelihood', 'Shannon').then(() => { window.__bg = true }) })
+  await g.page.evaluate(() => { window.__audioLog = []; window.__bg = false; window.__llmmon.game.scene.getScene('UI').badgeGet('likelihood', 'Shannon').then(() => { window.__bg = true }) })
   await sleep(1400)
   await g.shot('badge_get', 'Badge-get scene (final art)')
   for (let i = 0; i < 20 && !(await g.page.evaluate(() => window.__bg)); i++) { await g.press('A'); await sleep(250) }
+  const jingle = await g.page.evaluate(() => (window.__audioLog || []).filter((a) => a.k === 'sfx').map((a) => a.id))
   record('badge_case_art', t && t.cls === 'PlayerCard' && art.every((a) => a.endsWith('art')), `card ${t && t.cls}; ${art.join(', ')}; badge-get done ${await g.page.evaluate(() => window.__bg)}`)
+  record('badge_get_jingle', jingle.includes('badge_get') && !jingle.includes('key_item_get'), `sfx ${jingle.join(',')}`)
   await g.close()
 }
 
 // ---------------------------------------------------------------- move tutor
 T.tutor = async () => {
-  const g = await setup('tutor', { party: [['claude_fable', 10], ['glm', 15]], money: 5000 })
+  const g = await setup('tutor', { party: [['claude_fable', 9], ['glm', 15]], money: 5000 }) // Lv9: three moves (its Lv10 move fills the fourth slot)
   const before = await party(g)
   await g.page.evaluate(() => { window.__tr = null; window.__llmmon.runScript('tutor.tutor_soma').then(() => { window.__tr = true }) })
   await ack(g, 4)
@@ -410,6 +411,9 @@ T.world = async () => {
   await g.page.evaluate(() => window.__llmmon.warp('caltrain_line', 15, 5)); await sleep(800); await g.waitIdle()
   const cal = await g.page.evaluate(() => window.__llmmon.info())
   await g.shot('neighbour_seam', 'Caltrain north edge: neighbour stand-ins')
+  // FIX-S2: vehicle sprites for spawnProp set pieces are in the boot manifest (real art, not placeholders)
+  const veh = await g.page.evaluate(() => ['fx/train', 'fx/plane', 'fx/ferry'].map((k) => { const tx = window.__llmmon.game.textures; if (!tx.exists(k)) return `${k} missing`; const src = tx.get(k).getSourceImage(); return `${k} ${src.width}x${src.height}${src instanceof HTMLCanvasElement ? ' PLACEHOLDER' : ''}` }))
+  record('vehicle_sprites', veh.every((v) => !/missing|PLACEHOLDER/.test(v)), veh.join(', '))
   record('neighbour_objects', (ovr.neighbourObjects || 0) + (cal.neighbourObjects || 0) > 0, `overworld neighbours ${JSON.stringify(ovr.neighbours)} objects ${ovr.neighbourObjects}; caltrain_line neighbours ${JSON.stringify(cal.neighbours)} objects ${cal.neighbourObjects}`)
   // a running puzzle timer survives a same-map warp
   await g.page.evaluate(() => window.__llmmon.warp('_kit', 'start')); await sleep(800); await g.waitIdle()
@@ -533,9 +537,6 @@ T.menus = async () => {
 
 async function main() {
   fs.mkdirSync(OUT, { recursive: true })
-  if (!args.includes('--no-build') || !fs.existsSync(path.join(DIST, 'index.html'))) {
-    execSync(`npx vite build --config tools/playtest/vite.playtest.config.mjs --outDir ${JSON.stringify(DIST)} --logLevel warn`, { cwd: ROOT, stdio: 'inherit' })
-  }
   const srv = await serve(DIST, PORT)
   browser = await chromium.launch()
   const names = ONLY ? ONLY.split(',') : Object.keys(T)

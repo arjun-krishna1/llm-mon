@@ -2,7 +2,8 @@
 // (read-only hooks, like the rest of the full run). Runs after `soma_north` and ends with the
 // end card at the Caltrain Line's south gate (save offered → g.endSave), before `save_reload`.
 //
-//   grind_gym1     Route 101 north grass (route_101_north, Lv6-9) until the lead is ready, Model Center heals
+//   grind_gym1     (name kept for --until) NO grinding: a short walk through the Route 101 north grass
+//                  (route_101_north, Lv6-9) for a second catch - at most a few wild battles - then heal + Mart
 //   gym1_lobby     guide (+ free item), plaques
 //   gym1_r1..r3    each room: the trainer's sight battle, then the graph solved by nudging inputs
 //                  (r3: the naive direction first, the reset pad, then the right direction)
@@ -73,29 +74,32 @@ module.exports = async function stage2a(ctx) {
     return s
   }
 
-  /** Grind in the route_101_north patch (x 28-31, rows 42-45) until the strongest LLMMON reaches `target`. */
-  async function grind(target, maxMin) {
+  /**
+   * A short walk through the route_101_north patch (x 28-31, rows 42-45) like a player looking for a
+   * second LLMMON: catch the first wild that appears (run from the rest), stop after `maxBattles`
+   * encounters. Not level-targeted: the level curve has to work without grinding (progression.test.ts).
+   */
+  async function catchWalk(maxBattles) {
     const t0 = Date.now()
-    let battles = 0
-    for (;;) {
+    const first = g.encounters.length
+    const caught = () => g.encounters.slice(first).some((e) => e.kind === 'wild' && e.outcome === 'catch')
+    g.handlers = { planBattle: (sn) => (sn.battle.kind !== 'wild' ? 'win' : caught() ? 'run' : 'catch') }
+    for (let laps = 0; laps < 80; laps++) {
       let s = await g.snap()
-      if (lvl(s) >= target || Date.now() - t0 > maxMin * 60000) break
+      if (caught() || g.encounters.length - first >= maxBattles || Date.now() - t0 > 15 * 60000) break
       if (s.info.map === 'center') { await healAtCenter(); s = await g.snap() }
-      if (hpFrac(s) < 0.45 || lead(s).hp <= 0) { await healAtCenter(); s = await g.snap() }
       if (s.info.map !== 'overworld') { await g.takeWarp('overworld'); continue }
-      // laps of the patch (x 28-31, rows 42-45)
       const ring = [[28, 42], [31, 42], [31, 45], [28, 45]]
       const k = ring.findIndex(([x, y]) => x === s.info.x && y === s.info.y)
       const [tx, ty] = ring[(k + 1) % ring.length]
-      const before = g.encounters.length
       await g.walkTo({ x: tx, y: ty }, { run: true, grassCost: 0, stopOnInterrupt: true, maxAttempts: 25 })
       await idle()
-      battles += g.encounters.length - before
-      if (process.env.PT_DEBUG && g.encounters.length > before) { const q = await g.snap(); console.log('   grind', q.info.map, q.info.x, q.info.y, JSON.stringify(q.party.map((m) => [m.lv, m.hp]))) }
     }
+    g.handlers = {}
     const s = await g.snap()
-    console.log(`   grind: ${battles} battles, party ${JSON.stringify(s.party.map((m) => [m.id, m.lv]))}`)
-    return s
+    const n = g.encounters.length - first
+    console.log(`   route_101_north: ${n} wild battle(s), caught=${caught()}, party ${JSON.stringify(s.party.map((m) => [m.id, m.lv]))}`)
+    return { s, n, caught: caught() }
   }
 
   // ======================================================== level up for the gym
@@ -103,8 +107,13 @@ module.exports = async function stage2a(ctx) {
     g.o.smart = true // read the chart, heal twice per battle (a player who has learned the basics)
     let s = await g.snap()
     if (s.info.map !== 'overworld') await g.takeWarp('overworld')
-    s = await grind(14, 40)
-    check(lvl(s) >= 13, 'grinding on Route 101 north reached Lv13+', JSON.stringify(s.party.map((m) => [m.id, m.lv])))
+    const before = lvl(await g.snap())
+    const r = await catchWalk(6)
+    s = r.s
+    check(r.caught, 'caught a second LLMMON in the Route 101 north grass', `${r.n} wild battle(s)`)
+    check(r.n <= 6 && lvl(s) - before <= 1, 'no grinding before the gym (at most 6 wild battles, +1 level)', `Lv${before} → Lv${lvl(s)}`)
+    g.levelAt = { ...(g.levelAt || {}), gym1: s.party.map((m) => [m.id, m.lv]) }
+    g.note('INFO', `arrives at the Gradient Gym with ${JSON.stringify(g.levelAt.gym1)} (target: starter Lv10-11)`)
     await healAtCenter()
     // buy a few Patches for the gym and the line
     await g.takeWarp('mart', { run: true })
@@ -165,14 +174,15 @@ module.exports = async function stage2a(ctx) {
     const s = await g.snap()
     if (s.info.map !== room || hpFrac(s) < min || lead(s).hp <= 0) await healTrip(room)
   }
-  /** Step into a gym trainer's sight line (x, y); heal and retry after a loss. */
+  /** Step into a gym trainer's sight line (x, y). A loss is a failed check; the run then heals and tries once more (no grinding). */
   async function roomTrainer(room, x, y, trainer, npc, what) {
     let s = await g.snap()
-    for (let k = 0; k < 4 && !s.flags[`trainer_${trainer}_defeated`]; k++) {
+    for (let k = 0; k < 3 && !s.flags[`trainer_${trainer}_defeated`]; k++) {
       await topUp(room)
       await go(x, y)
       s = await g.snap()
       if (!s.flags[`trainer_${trainer}_defeated`] && s.info.map === room) { await g.talkTo(npc).catch(() => {}); await idle(); s = await g.snap() }
+      if (k === 0) check(!!s.flags[`trainer_${trainer}_defeated`], `${what} beaten on the first try`, JSON.stringify(s.party.map((m) => [m.id, m.lv, m.hp])))
     }
     check(!!s.flags[`trainer_${trainer}_defeated`], `${what} battled and beaten`)
     await topUp(room)
@@ -228,10 +238,8 @@ module.exports = async function stage2a(ctx) {
     let s = await g.snap()
     for (let attempt = 0; attempt < 4 && !s.flags.badge_gradient; attempt++) {
       if (s.info.map !== 'gym1_hall') {
-        // white-out: heal, grind a little more, walk back through the (open) rooms
+        // white-out (already a failed check below): heal and walk back through the (open) rooms - no grinding
         if (s.info.map === 'center') await g.takeWarp('overworld')
-        await healAtCenter()
-        await grind(lvl(await g.snap()) + 1, 8)
         await healAtCenter()
         await toGymRoom('gym1_hall')
       }
@@ -246,7 +254,12 @@ module.exports = async function stage2a(ctx) {
       s = await g.snap()
     }
     const leaderBattle = g.encounters.filter((e) => e.kind === 'trainer' && e.map === 'gym1_hall')
+    check(leaderBattle.length > 0 && leaderBattle[0].outcome === 'win', 'Rumelhart beaten on the first try', JSON.stringify(g.levelAt && g.levelAt.gym1))
     check(!!s.flags.badge_gradient, 'Gradient Badge received', `${leaderBattle.length} attempt(s)`)
+    {
+      const played = new Set(await g.page.evaluate(() => (window.__audioLog || []).filter((a) => a.k === 'playMusic').map((a) => a.id)))
+      check(played.has('battle_leader') && played.has('leader_last'), 'Rumelhart: battle_leader, then leader_last for his last LLMMON', [...played].join(','))
+    }
     check(!!s.flags.nb_build_gradients, 'BUILD Notebook page 1 (Gradients) unlocked')
     check(s.info.map === 'gym1_yard', 'Rumelhart walked you out to the garden', s.info.map)
     // BACKPROP: hop UP the ledge (real key press)
@@ -297,7 +310,17 @@ module.exports = async function stage2a(ctx) {
     await g.press('right', 450)
     await idle()
     s = await g.snap()
-    g.note('P2', `white-out on the Caltrain Line; walked back (${s.info.map} ${s.info.x},${s.info.y})`)
+    check(false, 'no white-out on the Caltrain Line', `walked back (${s.info.map} ${s.info.x},${s.info.y})`)
+  }
+  /** A careful player walks back to the Bayshore Halt bench (free, any number of times) when the team is hurt. */
+  async function restIfHurt(min = 0.5) {
+    const s = await g.snap()
+    if (s.info.map !== 'caltrain_line' || s.info.y < 66) return
+    if (hpFrac(s) >= min && !s.party.some((m) => m.hp <= 0)) return
+    const back = { x: s.info.x, y: s.info.y }
+    await g.readAt(11, 68, { choice: async () => 0 })
+    g.benchTrips = (g.benchTrips || 0) + 1
+    await go(back.x, back.y)
   }
   /** Walk down the path to row y; after a white-out, come back and carry on (beaten trainers stay beaten). */
   async function lineGo(y) {
@@ -310,6 +333,8 @@ module.exports = async function stage2a(ctx) {
   }
 
   await seg('caltrain_station', async () => {
+    g.levelAt = { ...(g.levelAt || {}), caltrain: (await g.snap()).party.map((m) => [m.id, m.lv]) }
+    g.note('INFO', `starts the Caltrain Line with ${JSON.stringify(g.levelAt.caltrain)}`)
     await go(43, 31)
     await g.press('right', 450)
     await g.page.waitForFunction(() => window.__llmmon.info().map === 'caltrain_line', null, { timeout: 5000 }).catch(() => {})
@@ -372,7 +397,8 @@ module.exports = async function stage2a(ctx) {
   })
 
   await seg('caltrain_south', async () => {
-    await lineGo(95) // Max (78), Rosa (86), Theo (93)
+    // Max (78), Rosa (86), Theo (93); back to the bench between them when the team is hurt
+    for (const y of [80, 88, 95]) { await lineGo(y); await restIfHurt() }
     const s = await g.snap()
     for (const [n, what] of [[6, 'Hacker Max (stat stages)'], [7, 'Commuter Rosa (same-type bonus)'], [8, 'Founder Theo (shared EXP)']]) {
       if (!s.flags[`trainer_caltrain_${n}_defeated`]) await g.talkTo({ 6: 'cal_max', 7: 'cal_rosa', 8: 'cal_theo' }[n]).catch(() => {})
@@ -382,7 +408,9 @@ module.exports = async function stage2a(ctx) {
   })
 
   await seg('caltrain_overfit', async () => {
+    await restIfHurt(0.6)
     let s = await g.snap()
+    g.levelAt = { ...(g.levelAt || {}), overfit: s.party.map((m) => [m.id, m.lv]) }
     for (let attempt = 0; attempt < 3 && !s.flags.cal_overfit_done; attempt++) {
       if (s.info.map !== 'caltrain_line') {
         // whited out at SoMa: walk back down the line (trainers are beaten; the bench heals)
@@ -398,6 +426,13 @@ module.exports = async function stage2a(ctx) {
       s = await g.snap()
     }
     check(!!s.flags.trainer_overfit_grunt_1_defeated && !!s.flags.trainer_overfit_grunt_2_defeated, 'both Team Overfit agents beaten')
+    {
+      const fights = g.encounters.filter((e) => e.kind === 'trainer' && e.map === 'caltrain_line' && e.y >= 97)
+      check(fights.length >= 2 && fights.slice(0, 2).every((e) => e.outcome === 'win'), 'both agents beaten on the first try', JSON.stringify(fights.map((e) => [e.foe && e.foe.name, e.foe && e.foe.lv, e.outcome])))
+      const mine = Math.max(...(g.levelAt && g.levelAt.overfit ? g.levelAt.overfit.map((m) => m[1]) : [0]))
+      const theirs = Math.max(0, ...fights.map((e) => (e.foe && e.foe.lv) || 0))
+      g.note('INFO', `Team Overfit agents: their best Lv${theirs} vs your best Lv${mine} on arrival`)
+    }
     check(!!s.flags.cal_overfit_done && !!s.flags.nb_safety_speeding_up, 'SAFETY page 3 "Speeding itself up" unlocked')
     const ob = g.encounters.filter((e) => e.kind === 'trainer' && e.y >= 97 && e.map === 'caltrain_line')
     console.log('   overfit foes', JSON.stringify(ob.map((e) => e.foe && [e.foe.name, e.foe.lv])), 'party', JSON.stringify(s.party.map((m) => [m.id, m.lv])))

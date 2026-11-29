@@ -14,7 +14,6 @@
 import { def, line, say, type S } from './util'
 import { audio } from '../audio'
 import { location, registerLocation } from '../systems/locations'
-import { assetUrl } from '../assets'
 
 {
   const l = location('caltrain')
@@ -144,63 +143,28 @@ def('cal.theo', (s) => routeTrainer(s, 'caltrain_8', 'Theo',
   ['Heard those Team Overfit folks are just south of here.\fThey hate surprises. Be surprising.']))
 
 // ============================================================================ the level crossing
-const EXT_TILE_COLS = 16
-const CROSSING_ARM = 1133   // exterior.catalog.json tiles.crossing_arm (ids are append-only)
-
-/** Use one exterior tile as a sprite (the lowered boom arm): adds a frame to the tileset texture. */
-function tileFrame(s: S, tileId: number): { key: string; frame: string } | null {
-  try {
-    const tm = (s.world as unknown as { textures: { getTextureKeys(): string[]; get(k: string): { has(f: string): boolean; add(n: string, src: number, x: number, y: number, w: number, h: number): unknown } } }).textures
-    const key = tm.getTextureKeys().find((k) => k.endsWith('tilesets/exterior.png'))
-    if (!key) return null
-    const frame = `tile_${tileId}`
-    const tex = tm.get(key)
-    if (!tex.has(frame)) tex.add(frame, 0, (tileId % EXT_TILE_COLS) * 16, Math.floor(tileId / EXT_TILE_COLS) * 16, 16, 16)
-    return { key, frame }
-  } catch {
-    return null
-  }
-}
-
-/** Load a sprite the boot manifest does not list (fx/train), once. Resolves false if it fails. */
-function ensureImage(s: S, key: string): Promise<boolean> {
-  type Loader = { image(k: string, u: string): void; once(e: string, f: () => void): void; start(): void; isLoading(): boolean }
-  const sc = s.world as unknown as { textures: { exists(k: string): boolean }; load: Loader }
-  if (sc.textures.exists(key)) return Promise.resolve(true)
-  return new Promise((res) => {
-    try {
-      sc.load.image(key, assetUrl(key))
-      sc.load.once('complete', () => res(sc.textures.exists(key)))
-      if (!sc.load.isLoading()) sc.load.start()
-    } catch {
-      res(false)
-    }
-  })
-}
-
 const ARMS: Array<[number, number]> = [[15, 39], [16, 39], [15, 42], [16, 42]]
 
 def('cal.crossing', async (s) => {
   if (s.flag('cal_crossing_seen')) return
   s.setFlag('cal_crossing_seen')
-  const train = ensureImage(s, 'fx/train')
   audio.sfxLoop('crossing_bell')
   await s.emote('player', 'exclaim')
-  const arm = tileFrame(s, CROSSING_ARM)
-  if (arm) ARMS.forEach(([x, y], i) => s.spawnProp(`cal_arm${i}`, arm.key, x, y, { frame: arm.frame, solid: true, depth: 'over', w: 1, h: 1 }))
+  // the booms come down across the path (exterior catalog tile, drawn above the walker)
+  await Promise.all(ARMS.map(([x, y]) => s.setTile('over', x, y, 'exterior:crossing_arm')))
   s.face('cal_signal', 'player')
   await line(s, 'Signal Worker', 'Hold it there! Bells mean a train.\fThe booms are down. We wait.')
   await s.cameraPan(0, 2, 500)
   s.sfx('train_arrive')
-  if (await train) {
+  {
     s.spawnProp('cal_train', 'fx/train', 25, 39, { solid: false, w: 12, h: 2 })
     void s.shake(1800, 1)
     await s.moveProp('cal_train', { x: -6, y: 39 }, 2600, 'Linear')
     s.despawnProp('cal_train')
-  } else await s.wait(2600)
+  }
   await s.wait(500)
   audio.stopSfx('crossing_bell')
-  for (let i = 0; i < ARMS.length; i++) s.despawnProp(`cal_arm${i}`)
+  await Promise.all(ARMS.map(([x, y]) => s.setTile('over', x, y, 0)))
   s.sfx('select')
   await s.cameraReset(400)
   await line(s, 'Signal Worker', 'The 9:41 express. Late, and still too fast to stop here.\fBooms are up. Off you go!')

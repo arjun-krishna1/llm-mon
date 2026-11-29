@@ -12,7 +12,6 @@
 import { def, line, say, starterName, walkTo, type S } from './util'
 import { eggLine } from './eggs'
 import { location, registerLocation } from '../systems/locations'
-import { canLearnTutorMove, TUTORS, type TutorMove } from '../data/tutors'
 import { moveInfo, speciesTypes } from '../adapters/monInfo'
 import { knowsMove, learnMove } from '../battle/core'
 import type { MonInstance } from '../types'
@@ -254,45 +253,16 @@ async function teach(s: S, mon: MonInstance, moveId: string): Promise<boolean> {
   return true
 }
 
-async function choosePartyMon(s: S, prompt: string): Promise<number> {
-  const ui = s.game.scene.getScene('UI') as unknown as { openParty(o: { mode: 'choose'; prompt?: string }): Promise<number> }
-  return ui.openParty({ mode: 'choose', prompt })
-}
-
 def('menlo.tutor', async (s) => {
   const T = 'Mrs. Okafor'
-  const tutor = TUTORS.tutor_menlo
-  if (!s.flag('menlo_tutor_met')) {
+  const first = !s.flag('menlo_tutor_met')
+  if (first) {
     s.setFlag('menlo_tutor_met')
-    await line(s, T, 'Forty years running the roulette wheel in Reno.\fNow I teach LLMMON to roll their own dice.',
-      tutor?.greeting ?? 'A little randomness makes everything more interesting.')
+    await line(s, T, 'Forty years running the roulette wheel in Reno.\fNow I teach LLMMON to roll their own dice.')
   }
-  if (!tutor) return
-  const opts = tutor.moves.map((m: TutorMove) => `${moveInfo(m.move).name}  $${m.price}`)
-  const k = await s.choice('Which move shall I teach? Tokens up front, dear.', [...opts, 'NO THANKS'])
-  if (k < 0 || k >= tutor.moves.length) {
-    await line(s, T, 'Come back when you feel lucky.')
-    return
-  }
-  const tm = tutor.moves[k]
-  const mv = moveInfo(tm.move).name
-  if (s.money < tm.price) {
-    await line(s, T, `${mv} is ${tm.price} tokens. The house doesn’t do credit.`)
-    return
-  }
-  const idx = await choosePartyMon(s, `Teach ${mv} to which LLMMON?`)
-  if (idx < 0) return
-  const mon = s.state.party[idx]
-  if (!mon) return
-  if (!canLearnTutorMove(tm, mon.speciesId)) {
-    await line(s, T, `${mon.nickname ?? s.speciesName(mon.speciesId)} can’t learn ${mv}. Not every die has every face.`)
-    return
-  }
-  if (await teach(s, mon, tm.move)) {
-    s.addMoney(-tm.price)
-    s.sfx('buy')
-    await line(s, T, 'Lovely. Use it when the odds are against you. That’s when it’s worth the most.')
-  }
+  // the engine's tutor flow (data/tutors.ts): move list + prices, ABLE / NOT ABLE party picker, forget flow, payment
+  const r = await s.moveTutor('tutor_menlo', { speaker: T, ...(first ? {} : { greeting: 'Feeling lucky today, dear? Tokens up front.' }) })
+  if (r.move) await line(s, T, 'Lovely. Use it when the odds are against you. That’s when it’s worth the most.')
 })
 
 // ============================================================================ Model Center + Token Mart
@@ -414,6 +384,14 @@ def('menlo.vc_poster', (s) => say(s, 'A framed poster: “MOVE FAST.”', 'Under
 def('menlo.vc_table', (s) => say(s, 'A low walnut table. On it: a pen, a bowl of mints,\fand a term sheet for a goose company.'))
 
 // ============================================================================ Benchmark Corp: lobby and tour
+/** The lobby turnstiles (8..9, 8): solid until the visitor log is signed. Tiles are not saved: set on every entry. */
+function setTurnstiles(s: S, open: boolean): Promise<unknown> {
+  return Promise.all([8, 9].map((x) => s.setTile('detail', x, 8, open ? 'interior:turnstile_open' : 'interior:turnstile_closed')))
+}
+def('campus.lobby_early', async (s) => {
+  if (!s.flag(MENLO_FLAGS.signed)) await setTurnstiles(s, false)
+})
+
 def('campus.lobby_enter', async (s) => {
   if (s.flag('campus_greeted')) return
   s.setFlag('campus_greeted')
@@ -447,7 +425,7 @@ def('campus.visitor_log', async (s) => {
   s.sfx('text')
   await s.say('{player} signed the visitor log.\fThe score box is left blank. It feels like a small act of rebellion.')
   s.setFlag(MENLO_FLAGS.signed)
-  s.puzzle.setVar('signed', true)
+  await setTurnstiles(s, true)
   s.sfx('turnstile')
   await s.wait(400)
   if (!s.flag(MENLO_FLAGS.tour)) await tour(s)

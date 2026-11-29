@@ -61,7 +61,7 @@ export class EndCardScene extends Phaser.Scene {
     bands.fillRect(0, H - 21, W, 1)
     const ec = content.endCard ?? {}
     this.center(30, ec.title ?? 'LLMMON MYTHOS', COLORS.accent[2])
-    this.center(46, ec.subtitle ?? 'Vertical Slice', 0xd4dae6)
+    this.center(46, ec.subtitle ?? 'Chapter 1: The Peninsula', 0xd4dae6)
     this.center(76, ec.continued ?? 'To be continued…', COLORS.white)
     this.center(104, `PLAY TIME ${state.playTimeText()}`, 0xd4dae6, FONT.mini)
     this.center(114, `LLMMON CAUGHT ${state.caught.length}`, 0xd4dae6, FONT.mini)

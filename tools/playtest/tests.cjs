@@ -7,7 +7,6 @@
 'use strict'
 const fs = require('fs')
 const path = require('path')
-const { execSync } = require('child_process')
 const { chromium } = require('playwright')
 const { Game, serve, sleep } = require('./lib/game.cjs')
 const { loadMap, findPath, DIRS } = require('./lib/maps.cjs')
@@ -16,7 +15,7 @@ const menu = require('./segments/menu.cjs')
 const args = process.argv.slice(2)
 const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d }
 const ROOT = path.resolve(__dirname, '../..')
-const DIST = path.resolve(arg('--dist', path.join(__dirname, 'out/dist')))
+const DIST = require('./lib/snapshot.cjs').snapshot(args) // one shared snapshot (out/dist), rebuilt when stale; --dist DIR / --no-build
 const PORT = Number(arg('--port', '5192'))
 const OUT = path.resolve(arg('--out', path.join(__dirname, 'out/tests')))
 const SEED = Number(arg('--seed', '11'))
@@ -25,10 +24,7 @@ const ONLY = arg('--only', null)
 const results = []
 let browser
 
-function build() {
-  if (args.includes('--no-build') && fs.existsSync(path.join(DIST, 'index.html'))) return
-  execSync(`npx vite build --config tools/playtest/vite.playtest.config.mjs --outDir ${JSON.stringify(DIST)}`, { cwd: ROOT, stdio: 'inherit' })
-}
+function build() {} // the snapshot is resolved (and built if stale) with DIST above
 
 const PRE_RESCUE = { arrived: true, visited_2f: true, read_notebook: true, mom_lab_call: true, met_aide: true, has_satchel: true }
 const POST_RESCUE = { ...PRE_RESCUE, has_satchel: false, starter: 'glm', rescue_done: true, got_dex: true, has_run: true }

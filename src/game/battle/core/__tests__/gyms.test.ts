@@ -29,8 +29,8 @@ const BP = (n: number, m = 0) => ({ big_patch: n, patch: m })
 const MP = (n: number, m = 0) => ({ max_patch: n, big_patch: m })
 
 export const FIGHTS: FightSpec[] = [
-  { id: 'gym1_leader', ace: 14, level: 11, catches: ['sigmoid', 'mistral_medium'], bag: P(3), minSmart: 0.7, maxCareless: 0.5 },
-  { id: 'gym2_leader', ace: 19, level: 16, catches: ['llama_scout', 'mistral_small', 'sigmoid'], bag: BP(2, 2), minSmart: 0.7, maxCareless: 0.5 },
+  { id: 'gym1_leader', ace: 12, level: 9, catches: ['sigmoid', 'gemma_4'], bag: P(3), minSmart: 0.7, maxCareless: 0.5 },
+  { id: 'gym2_leader', ace: 19, level: 14, catches: ['llama_scout', 'sigmoid'], bag: BP(2, 2), minSmart: 0.7, maxCareless: 0.5 },
   { id: 'gym3_leader', ace: 26, level: 23, catches: ['tanh', 'word2vec', 'glove', 'qwen'], bag: BP(2, 3), minSmart: 0.7, maxCareless: 0.5 },
   { id: 'gym4_leader', ace: 32, level: 29, catches: ['llama_maverick', 'mistral_medium', 'relu', 'qwen', 'command_r'], bag: BP(4), minSmart: 0.7, maxCareless: 0.5 },
   { id: 'gym5_leader', ace: 38, level: 35, catches: ['llama_maverick', 'mistral_medium', 'relu', 'qwen_max', 'command_a'], bag: BP(4), minSmart: 0.7, maxCareless: 0.5 },
@@ -42,8 +42,8 @@ export const FIGHTS: FightSpec[] = [
   { id: 'league_li', ace: 59, level: 56, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: MP(4, 2), minSmart: 0.65, maxCareless: 0.5 },
   { id: 'league_russell', ace: 59, level: 56, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: MP(4, 2), minSmart: 0.65, maxCareless: 0.5 },
   { id: 'champion_karpathy', ace: 62, level: 59, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: MP(4, 2), minSmart: 0.6, maxCareless: 0.4 },
-  { id: 'overfit_grunt_1', ace: 14, level: 12, catches: ['sigmoid'], bag: P(1), minSmart: 0.85, maxCareless: 1 },
-  { id: 'overfit_admin', ace: 20, level: 17, catches: ['llama_scout', 'mistral_small', 'tanh'], bag: BP(1, 2), minSmart: 0.7, maxCareless: 0.6 },
+  { id: 'overfit_grunt_1', ace: 15, level: 12, catches: ['sigmoid'], bag: P(1), minSmart: 0.85, maxCareless: 1 },
+  { id: 'overfit_admin', ace: 18, level: 13, catches: ['llama_scout', 'sigmoid'], bag: BP(1, 2), minSmart: 0.7, maxCareless: 0.6 },
   { id: 'rival_yilong2_*', ace: 25, level: 22, catches: ['qwen', 'gpt_5_4_mini', 'mistral_medium', 'tanh'], bag: BP(2, 2), minSmart: 0.7, maxCareless: 0.5 },
   { id: 'proxy_finale', ace: 63, level: 60, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: { ...MP(4, 2), probe: 1, eval_suite: 1 }, minSmart: 0.6, maxCareless: 0.2, bond: 230 },
 ]
@@ -83,12 +83,13 @@ describe('gym / League / finale balance', () => {
 
 // Every other stage 2-3 trainer: a player at the expected level, reading the chart, wins.
 const CALTRAIN = ['llama_scout', 'gpt_5_4_mini', 'sigmoid']
+// (FIX-S2 level curve: the levels a typical player has on arrival; progression.test.ts plays them in order.)
 const STAGE2: [string, number, number, string[]][] = [
-  ['gym1_a', 12, 10, ['sigmoid']], ['gym1_b', 12, 10, ['sigmoid']], ['gym1_c', 13, 10, ['sigmoid']],
-  ['caltrain_1', 14, 11, CALTRAIN], ['caltrain_2', 14, 11, CALTRAIN], ['caltrain_3', 14, 11, CALTRAIN], ['caltrain_4', 15, 12, CALTRAIN],
-  ['caltrain_5', 15, 12, CALTRAIN], ['caltrain_6', 15, 12, CALTRAIN], ['caltrain_7', 16, 13, CALTRAIN], ['caltrain_8', 16, 13, CALTRAIN],
-  ['overfit_grunt_2', 15, 12, ['sigmoid']], ['overfit_grunt_3', 16, 13, ['sigmoid']], ['overfit_grunt_4', 16, 13, ['llama_scout']], ['overfit_grunt_5', 17, 14, ['llama_scout']], ['overfit_grunt_6', 17, 14, ['llama_scout']],
-  ['gym2_a', 17, 14, ['llama_scout', 'sigmoid']], ['gym2_b', 18, 15, ['llama_scout', 'sigmoid']], ['gym2_c', 18, 15, ['llama_scout', 'sigmoid']],
+  ['gym1_a', 10, 8, ['sigmoid']], ['gym1_b', 11, 8, ['sigmoid']], ['gym1_c', 11, 8, ['sigmoid']],
+  ['caltrain_1', 13, 10, CALTRAIN], ['caltrain_2', 13, 10, CALTRAIN], ['caltrain_3', 13, 10, CALTRAIN], ['caltrain_4', 14, 11, CALTRAIN],
+  ['caltrain_5', 14, 11, CALTRAIN], ['caltrain_6', 14, 11, CALTRAIN], ['caltrain_7', 15, 12, CALTRAIN], ['caltrain_8', 15, 12, CALTRAIN],
+  ['overfit_grunt_2', 15, 12, ['sigmoid']], ['overfit_grunt_3', 16, 12, ['sigmoid']], ['overfit_grunt_4', 16, 12, ['llama_scout']], ['overfit_grunt_5', 17, 13, ['llama_scout']], ['overfit_grunt_6', 17, 13, ['llama_scout']],
+  ['gym2_a', 17, 13, ['llama_scout', 'sigmoid']], ['gym2_b', 18, 13, ['llama_scout', 'sigmoid']], ['gym2_c', 18, 13, ['llama_scout', 'sigmoid']],
 ]
 
 describe('stage 2-3 trainers', () => {

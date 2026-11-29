@@ -22,7 +22,7 @@ function tween(scene: Phaser.Scene, cfg: Phaser.Types.Tweens.TweenBuilderConfig)
 
 /**
  * Badge get: the screen dims, light rays turn, the badge spins in from above and lands with
- * a flash and sparkles to the `key_item_get` fanfare, then two lines of text.
+ * a flash and sparkles to the `badge_get` fanfare, then two lines of text.
  */
 export async function badgeGetScene(ui: UIScene, def: BadgeDef, leader?: string): Promise<void> {
   const D = 950 // above HUD/banner, below the dialog box (1000)
@@ -45,7 +45,7 @@ export async function badgeGetScene(ui: UIScene, def: BadgeDef, leader?: string)
       rays.fillTriangle(cx, cy, cx + Math.cos(a0) * r, cy + Math.sin(a0) * r, cx + Math.cos(a1) * r, cy + Math.sin(a1) * r)
     }
   }
-  audio.sfx('key_item_get')
+  audio.sfx('badge_get')
   await tween(ui, { targets: dim, alpha: 0.72, duration: 220 })
   // spin in: y falls with Back.Out while the badge turns (scaleX = cos), slowing to face front
   const spin = { p: 0 }

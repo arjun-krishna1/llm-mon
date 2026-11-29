@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 import { STARTER_IDS } from '../../../data/index.ts'
 import { median, playProgression, type Step } from './progression.ts'
 
-const RUNS = 40
+const RUNS = 60
 
 export const STORY: Step[] = [
   // ── the slice: Hayes Valley → Route 101 → SoMa Node
@@ -26,6 +26,7 @@ export const STORY: Step[] = [
   { kind: 'trainer', id: 'rival_yilong_*', heal: true }, // he heals your team first
   { kind: 'arrive', at: 'SoMa Node', band: [8, 10] },
   { kind: 'heal' },
+  { kind: 'healpoint', near: true }, // from here on a Model Center, the gym door or a bench is close
   { kind: 'items', bag: { patch: 2 } }, // the Token Mart
   { kind: 'lead', policy: 'even' },
   // ── Stage 2a: back to the north grass for a second catch, then the Gradient Gym
@@ -53,7 +54,6 @@ export const STORY: Step[] = [
   { kind: 'trainer', id: 'caltrain_5' },
   { kind: 'heal' }, // the Bayshore Halt bench
   { kind: 'items', bag: { patch: 1 } }, // a hidden Patch
-  { kind: 'wild', table: 'caltrain_line', n: 1 },
   { kind: 'trainer', id: 'caltrain_6' },
   { kind: 'trainer', id: 'caltrain_7' },
   { kind: 'trainer', id: 'caltrain_8' },

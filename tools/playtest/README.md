@@ -21,20 +21,20 @@ node tools/playtest/run.cjs --fast
 
 # options
   --seed N            RNG seed (default 7)            --starter glm|claude_fable|gpt_5_5
-  --no-build          reuse tools/playtest/out/dist   --dist DIR   --port 5191
+  --no-build          reuse the snapshot even if stale --dist DIR   --port 5191
   --out DIR           output dir (default out/run, out/run_quick, out/run_fast)
   --until SEGMENT     stop after a segment (title, intro, arrival, home_1f, home_2f, leave_home,
                       hayes_valley, neighbor, lab_aide, rescue, lab_after, route_101_south,
                       route_101_grass, route_101_mid, route_101_ledge, route_101_north,
                       start_menu, soma_node, model_center, notebook_map, token_mart, soma_house, soma_north,
-                      grind_gym1, gym1_lobby, gym1_r1, gym1_r2, gym1_r3, gym1_leader, soma_badge,
+                      grind_gym1 (no grinding: one catch walk), gym1_lobby, gym1_r1, gym1_r2, gym1_r3, gym1_leader, soma_badge,
                       caltrain_station, caltrain_north, caltrain_crossing, caltrain_underpass, caltrain_halt,
                       caltrain_south, caltrain_overfit, caltrain_end (segments/stage2a.cjs), save_reload)
 
 # targeted tests (white-out, level-up/learn, full party, Hayes escape/edges, mashing,
 # NPC-walk menu/talk, resize, reload mid-cutscene, animation strips)
 node tools/playtest/tests.cjs [--only whiteout,levelup,fullparty,escape,mash,npcwalk,resize,reload,anims,saves,menus,grass4]
-node tools/playtest/tests3.cjs [--only nameentry,nickname,options,battletextspeed,touch,dex,storage,storage_refuse,rival,rival_smart,rival_loss,city,endcard,sfxwire,cries] [--dist DIR]   # round-3 features (needs a probe build: vite.playtest.config.mjs)
+node tools/playtest/tests3.cjs [--only nameentry,nickname,options,battletextspeed,touch,dex,storage,storage_refuse,rival,rival_smart,rival_loss,city,endcard,sfxwire,cries] [--dist DIR] [--no-build]   # round-3 features (shared snapshot, rebuilt when stale)
 
 # contact sheets (12 beats per sheet, 2x, labelled) + animation strip sheets
 python3 tools/playtest/sheets.py tools/playtest/out/run --out tools/playtest/out --prefix sheet
@@ -42,6 +42,21 @@ python3 tools/playtest/sheets.py tools/playtest/out/tests/anims --out tools/play
 ```
 
 `PT_DEBUG=1` prints walking hiccups (interrupted / stuck holds).
+
+**One snapshot for every script** (`lib/snapshot.cjs`): run.cjs, kit.cjs, battle_kit.cjs,
+tests.cjs, tests3.cjs, tests4.cjs and trainer_sight.cjs all serve `out/dist`, a symlink to
+`out/snapshots/<id>`. It is rebuilt (under a lock, then the symlink is swapped) only when a file
+under `src/`, `public/`, `index.html` or the vite configs is newer than the snapshot, so parallel
+runs share one build and a run already serving the old snapshot keeps its files. `--dist DIR` uses
+(and rebuilds when stale) that directory instead; `--no-build` reuses what exists even if stale.
+
+**No grinding.** The autopilot plays the level curve as it is: every trainer once, a short catch
+walk in the Route 101 north grass, two wild battles in the Menlo outskirts. A lost trainer, gym or
+leader fight is a failed check (the run then heals and tries again so the rest still runs). The
+curve itself is locked by `src/game/battle/core/__tests__/progression.test.ts` (a typical player
+per starter: first-try win rate ≥ 85% per fight, arrival level bands). The autopilot's starter leads
+every fight, so it ends a few levels above the typical player; its arrival levels are in the
+result's notes (`INFO`).
 
 The snapshot is built with `vite.playtest.config.mjs`: the normal build, unminified
 (widget class names stay readable), plus a probe appended to

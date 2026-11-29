@@ -219,7 +219,7 @@ describe('stage 2-3 data', () => {
     expect(team('gym2_leader')).toEqual(['n_gram', 'markov_chain', 'entropy'])
     expect(TRAINERS.gym1_leader.badge).toBe('gradient')
     expect(TRAINERS.gym2_leader.badge).toBe('likelihood')
-    for (const [gym, lo, hi] of [['gym1', 10, 14], ['gym2', 15, 20]] as const) {
+    for (const [gym, lo, hi] of [['gym1', 8, 12], ['gym2', 15, 20]] as const) {
       for (const s of ['a', 'b', 'c', 'leader']) {
         const t = TRAINERS[`${gym}_${s}`]
         expect(t, `${gym}_${s}`).toBeDefined()

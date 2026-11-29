@@ -9,14 +9,13 @@
 'use strict'
 const fs = require('fs')
 const path = require('path')
-const { execSync } = require('child_process')
 const { chromium } = require('playwright')
 const { serve, sleep } = require('./lib/game.cjs')
 
 const args = process.argv.slice(2)
 const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d }
 const ROOT = path.resolve(__dirname, '../..')
-const DIST = path.resolve(arg('--dist', path.join(__dirname, 'out/dist')))
+const DIST = require('./lib/snapshot.cjs').snapshot(args) // one shared snapshot (out/dist), rebuilt when stale; --dist DIR / --no-build
 const PORT = Number(arg('--port', '5193'))
 
 const CASES = [
@@ -67,9 +66,6 @@ async function runCase(browser, c) {
 }
 
 ;(async () => {
-  if (!args.includes('--no-build') || !fs.existsSync(path.join(DIST, 'index.html'))) {
-    execSync(`npx vite build --config tools/playtest/vite.playtest.config.mjs --outDir ${JSON.stringify(DIST)}`, { cwd: ROOT, stdio: 'inherit' })
-  }
   const server = await serve(DIST, PORT)
   const browser = await chromium.launch()
   let fails = 0

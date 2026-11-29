@@ -103,7 +103,7 @@ Menlo Park's south gate.
 | `menlo_tutor_met` | `menlo.tutor` | Met Mrs. Okafor, the Sampling Tutor (`tutor_menlo`: Sample, Add Noise, Early Stopping), ranch house A. |
 | `menlo_nurse_talk` | `menlo.nurse` | The Menlo nurse's one-time Benchmark Corp line. The nurse sets the heal point `menlo_center` / `counter`. |
 | `campus_greeted` | `campus.lobby_enter` (lobby `onEnter`) | The receptionist called out to sign the log. |
-| `campus_signed` | `campus.visitor_log` | Visitor log signed: the lobby turnstiles (puzzle door `when: flag:campus_signed`) open. First signing starts the tour. |
+| `campus_signed` | `campus.visitor_log` | Visitor log signed: the lobby turnstiles open (tiles `turnstile_closed` → `turnstile_open` with `s.setTile`; the map is built open and `campus.lobby_early`, its `onEnterEarly`, closes them until this flag is set). First signing starts the tour. |
 | `campus_tour_done`, `nb_safety_passing` | `tour()` in `menlo.ts` | Director Norm's tour (leaderboard wall, glass racks, Proxy on its pedestal; "It passes every test we have.") is done; Proxy (npc `cl_proxy`) now sits on the pedestal; SAFETY page 4 "Passing is not safe". Changes the guard, Marisol, Tess and receptionist lines. |
 | `proxy_line` | `campus.proxy` | Rotates Proxy's helpful-mascot moments. |
 | `trainer_overfit_grunt_3..6_defeated` | engine | Team Overfit sparring partners: Kenji + Bea on the plaza, Dez + Mo on the Overfit floor (talk, then YES to spar). |

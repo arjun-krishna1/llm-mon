@@ -9,7 +9,7 @@
 // every heal point the map offers. A lost fight is a white-out: heal and fight it again (counted).
 
 import type { MonInstance } from '../../../types.ts'
-import { getEncounterTable } from '../../../data/index.ts'
+import { getEncounterTable, getTrainer } from '../../../data/index.ts'
 import { Battle } from '../battle.ts'
 import { applyItemOutsideBattle, createMon, healParty, maxHp } from '../mon.ts'
 import { trainerBattleRequest, tutorialBattleRequest, wildBattleRequest } from '../requests.ts'
@@ -27,6 +27,12 @@ export type Step =
   | { kind: 'trainer'; id: string; heal?: boolean }
   /** A heal point (Model Center, bench, Mom). */
   | { kind: 'heal' }
+  /**
+   * Whether a heal point is a short walk away from here on (a Model Center in town, the gym's
+   * entrance, the Bayshore Halt bench). While it is, the player walks back to heal before a trainer
+   * when someone has fainted or the team is below half HP.
+   */
+  | { kind: 'healpoint'; near: boolean }
   /** Items picked up or bought. */
   | { kind: 'items'; bag: Record<string, number> }
   /**
@@ -59,9 +65,9 @@ export interface ProgressionReport {
 }
 
 /**
- * Plays one battle with the `smart` policy. `trainUid`: the lead is a catch being switch-trained
- * (Theo's tip on the Caltrain Line): on the first command it swaps out for the strongest mon, so
- * both share the first foe's EXP without the catch taking a hit.
+ * Plays one battle with the `smart` policy. `swapTo` >= 0: the lead is a catch being switch-trained
+ * (Theo's tip on the Caltrain Line): on the first command it swaps for party[swapTo], so both share
+ * the first foe's EXP without the catch taking a hit.
  */
 function battle(b: Battle, rng: Rng, bag: Record<string, number>, party: MonInstance[], swapTo = -1): boolean {
   b.start()
@@ -123,6 +129,7 @@ function playOnce(starter: string, steps: Step[], seed: number, report: Progress
   const badges: string[] = []
   const starterUid = party[0].uid
   let policy: 'starter' | 'even' = 'starter'
+  let near = false
   const fightOnce = (label: string, make: () => Battle, wild = false): void => {
     const st = report.fights.get(label) ?? { id: label, firstTry: 0, attempts: 0, runs: 0 }
     report.fights.set(label, st)
@@ -130,6 +137,8 @@ function playOnce(starter: string, steps: Step[], seed: number, report: Progress
     for (let attempt = 0; attempt < 6; attempt++) {
       patchUp(party, bag)
       if (!party.some((m) => m.hp > 0)) healParty(party)
+      const hp = party.reduce((a, m) => a + m.hp, 0) / party.reduce((a, m) => a + maxHp(m), 0)
+      if (near && !wild && (party.some((m) => m.hp <= 0) || hp < 0.5)) healParty(party)
       const swap = chooseLead(party, policy, wild, starterUid)
       st.attempts++
       const won = battle(make(), rng, bag, party, swap)
@@ -144,8 +153,7 @@ function playOnce(starter: string, steps: Step[], seed: number, report: Progress
       healParty(party)
     } else if (s.kind === 'wild') {
       for (let i = 0; i < s.n; i++) {
-        const mon = rollWild(s.table, rng)
-        fightOnce(`wild ${s.table}`, () => new Battle({ request: wildBattleRequest(mon), party, bag, rng, context: { badges } }), true)
+        fightOnce(`wild ${s.table}`, () => new Battle({ request: wildBattleRequest(rollWild(s.table, rng)), party, bag, rng, context: { badges } }), true)
       }
     } else if (s.kind === 'catch') {
       if (s.box) {
@@ -157,9 +165,12 @@ function playOnce(starter: string, steps: Step[], seed: number, report: Progress
       const id = s.id.replace('*', starter)
       if (s.heal) healParty(party)
       fightOnce(s.id, () => new Battle({ request: trainerBattleRequest(id, rng), party, bag, rng, context: { badges } }))
-      if (id.endsWith('_leader')) badges.push(id)
+      const badge = getTrainer(id).badge
+      if (badge) badges.push(badge)
     } else if (s.kind === 'lead') {
       policy = s.policy
+    } else if (s.kind === 'healpoint') {
+      near = s.near
     } else if (s.kind === 'heal') {
       healParty(party)
     } else if (s.kind === 'items') {

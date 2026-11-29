@@ -5,14 +5,14 @@
 //                   segments did not run - a DEBUG warp to menlo_park/north_gate with the party
 //                   raised to Lv15 (the only debug hooks used; noted in result.json)
 //   menlo_town      townsfolk, signs, the Model Center (heal point), the Token Mart
-//   menlo_grind     outskirts grass (menlo_park_outskirts) until the lead is Lv17
+//   menlo_grind     (name kept for --until) NO grinding: two wild battles in the outskirts grass
 //   campus_tour     sign the visitor log: Director Norm's tour, Proxy, SAFETY page 4
 //   campus_overfit  Team Overfit sparring partners (plaza + wing) and Admin Goodhart's Eval Report
 //   menlo_side      the VC term-sheet errand, Mark Zuckerberg, the Sampling Tutor
 //   gym2_table      room 1: a wrong try (L→Z busts), then ELLIANA for 20 of 22 bits
 //   gym2_dice       room 2: ride the dice until the gate accepts a 3-8 letter name
 //   gym2_smooth     room 3: pits block E-L-Q; the SMOOTHING lever; ELQUA for 23 of 26 bits
-//   gym2_leader     Shannon: one deliberate loss, heal, grind to Lv19, win; badge, BUILD page 2
+//   gym2_leader     Shannon: one deliberate loss (the loss path), heal, rematch at the same level; badge, BUILD page 2
 //   menlo_after     Yilong's visit, Edith's SAMPLE lesson in the outskirts grass
 //   menlo_end       the south gate: credits for this build, back at the title
 'use strict'
@@ -81,11 +81,11 @@ module.exports = async function stage2b(ctx) {
       else throw new Error('no way back to menlo_park from ' + s.info.map)
     }
   }
-  /** Wild battles in the outskirts grass until the lead reaches `target` (heals when low). */
-  async function grind(target, maxBattles = 30) {
-    for (let n = 0; n < maxBattles; n++) {
+  /** `n` wild battles in the outskirts grass (heals first when low). Not level-targeted: no grinding. */
+  async function wilds(n) {
+    const start = g.encounters.length
+    for (let tries = 0; tries < n * 3 && g.encounters.length - start < n; tries++) {
       let s = await g.snap()
-      if (s.party[0].lv >= target) return s
       const hp = s.party.reduce((a, m) => a + Math.max(0, m.hp), 0) / s.party.reduce((a, m) => a + (m.max || 1), 0)
       if (hp < 0.45 || s.party[0].hp < (s.party[0].max || 1) * 0.35) await heal()
       s = await g.snap()
@@ -133,6 +133,7 @@ module.exports = async function stage2b(ctx) {
     await musicIs('menlo_park', 'in town')
     g.menloArrival = s.party.map((m) => [m.id, m.lv])
     console.log('   arrived with', JSON.stringify(g.menloArrival))
+    g.note('INFO', `arrives in Menlo Park with ${JSON.stringify(g.menloArrival)} (target: starter Lv15-16)`)
   })
 
   // ======================================================== town
@@ -166,7 +167,7 @@ module.exports = async function stage2b(ctx) {
   })
 
   await seg('menlo_grind', async () => {
-    const s = await grind(17)
+    const s = await wilds(2)
     console.log('   after the outskirts', JSON.stringify(s.party.map((m) => [m.id, m.lv])))
     check(g.encounters.some((e) => e.kind === 'wild' && e.map === 'menlo_park'), 'wild battles in the outskirts grass')
   })
@@ -213,7 +214,7 @@ module.exports = async function stage2b(ctx) {
       if (s.flags.trainer_overfit_admin_defeated) break
       if (s.info.map === 'campus_wing') await g.takeWarp('menlo_park')
       await heal()
-      if (k > 0) await grind(Math.min(19, (await g.snap()).party[0].lv + 1))
+      if (k > 0) check(false, 'Admin Goodhart beaten on the first try', JSON.stringify((await g.snap()).party.map((m) => [m.id, m.lv])))
       await toTown()
       await g.takeWarp('campus_wing', { run: true })
       g.handlers = { battle: async (b) => { if (b.battle.phase === 'command' && !g.adminShot) { g.adminShot = true; await g.shot('admin_battle', 'Admin Goodhart (overfit)') } return false },
@@ -358,9 +359,9 @@ module.exports = async function stage2b(ctx) {
       g.handlers = {}
       s = await g.snap()
       if (!s.flags.badge_likelihood) {
+        // the first fight is the deliberate loss; a loss after that is a failed check (no grinding either way)
+        if (lost) check(false, 'Shannon beaten on the first real attempt', JSON.stringify(s.party.map((m) => [m.id, m.lv])))
         lost = true
-        await heal()
-        await grind(19)
         await heal()
         await toLeader()
       }
@@ -372,8 +373,9 @@ module.exports = async function stage2b(ctx) {
     check(!!s.flags.nb_build_bigrams, 'BUILD page 2 "Counting letters" unlocked')
     check((s.bag.edge_case || 0) > 0, 'Shannon’s gift (Edge Case)')
     const music = new Set(await musicPlayed())
-    check(music.has('battle_leader'), 'battle_leader music')
+    check(music.has('battle_leader') && music.has('leader_last'), 'battle_leader music, then leader_last for Shannon’s last LLMMON', [...music].join(','))
     g.levelCurve2b = { arrival: g.menloArrival, badge: s.party.map((m) => [m.id, m.lv]) }
+    g.note('INFO', `leaves the Bigram Gym with ${JSON.stringify(g.levelCurve2b.badge)} (target: starter ~Lv19-20)`)
     console.log('   level curve', JSON.stringify(g.levelCurve2b))
     await g.talkTo('g2_shannon')
     await g.takeWarp('gym2_hall')

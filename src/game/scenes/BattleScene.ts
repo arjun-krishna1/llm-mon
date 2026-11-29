@@ -151,6 +151,7 @@ export class BattleScene extends Phaser.Scene {
     this.lastMonMusicOn = false
     // presentation state declared further down: reset too, so nothing leaks from the previous battle
     this.plateRules = []
+    this.gen++
     this.arenaDialShown = false
     this.tickN = 0
   }
@@ -588,12 +589,14 @@ export class BattleScene extends Phaser.Scene {
   // ================================================================ playback
 
   private async play(events: BattleEvent[]): Promise<void> {
+    const gen = this.gen
     events = [...events]
     // The defeated trainer slides back in *before* "You defeated X!" (core emits the text first).
     for (let i = 0; i + 1 < events.length; i++) {
       if (events[i].type === 'text' && events[i + 1].type === 'trainer_reappear') [events[i], events[i + 1]] = [events[i + 1], events[i]]
     }
     for (let i = 0; i < events.length; i++) {
+      if (gen !== this.gen) return // an earlier battle's playback: this scene has moved on
       const e = events[i]
       if (e.type === 'learn_move_prompt') {
         const slot = await this.askForget(e.partyIndex, e.moveId)
@@ -662,10 +665,14 @@ export class BattleScene extends Phaser.Scene {
    * in and its one-line explanation waits for A; after that only the plate slides in.
    */
   private async presentRule(id: string, name: string, explain: string | null): Promise<void> {
+    const gen = this.gen
     await this.flushText()
+    // the scene instance is reused for every battle: a continuation left over from an earlier battle
+    // must not touch this one (FIX-S2: "GRADIENT DESCENT + OVERFIT" on a Team Overfit plate)
+    if (gen !== this.gen) return
     const flag = `arena_seen_${id}`
     const first = !state.flags[flag]
-    this.updatePlate(name)
+    this.updatePlate(id, name)
     if (first && explain) {
       state.setFlag(flag, true)
       const card = await this.arena.ruleCard(name)
@@ -677,13 +684,17 @@ export class BattleScene extends Phaser.Scene {
     this.initRuleWidgets(id)
   }
 
-  private plateRules: string[] = []
+  private plateRules: { id: string; name: string }[] = []
+  /** Bumped by init(): async work started for an earlier battle compares and bails out. */
+  private gen = 0
 
-  private updatePlate(add?: string): void {
-    if (add && !this.plateRules.includes(add)) this.plateRules.push(add)
+  private updatePlate(id?: string, name?: string): void {
+    if (id && name && !this.plateRules.some((r) => r.id === id)) this.plateRules.push({ id, name })
     let hint = ''
     if (this.hasRule('bigram_table')) hint = 'C: TABLE'
-    const text = this.finalePhase ? `PHASE ${this.finalePhase} - ${PHASE_TITLES[this.finalePhase - 1] ?? ''}` : this.plateRules.join(' + ').toUpperCase()
+    // only rules this battle really has (the core's list), whatever was announced before
+    const live = this.plateRules.filter((r) => this.hasRule(r.id))
+    const text = this.finalePhase ? `PHASE ${this.finalePhase} - ${PHASE_TITLES[this.finalePhase - 1] ?? ''}` : live.map((r) => r.name).join(' + ').toUpperCase()
     this.arena.setPlate(text || null, hint)
   }
 

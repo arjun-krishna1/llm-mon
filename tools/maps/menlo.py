@@ -425,6 +425,7 @@ def menlo_house_b():
 def campus_lobby():
     m = room('campus_lobby', 18, 14, 'campus', 'campus', 'benchmark_corp', 'BENCHMARK CORP', seed=31)
     m.props['onEnter'] = 'campus.lobby_enter'
+    m.props['onEnterEarly'] = 'campus.lobby_early'   # closes the turnstiles (setTile) until the log is signed
     S = m.stamp
     S('elevator_closed', 1, 0)
     S('poster_frame', 3, 0)
@@ -445,9 +446,10 @@ def campus_lobby():
             m.tile('ground', 8, y, 'floor_campus_gold_v')
     # the turnstile line
     rope(m, {(x, 8) for x in range(1, 8)} | {(x, 8) for x in range(10, 17)})
+    # built open (so the validator sees the tour floor); campus.lobby_early swaps in the solid turnstile_closed
+    # until the visitor log is signed, and campus.visitor_log opens them again
     m.tile('detail', 8, 8, 'turnstile_open')
     m.tile('detail', 9, 8, 'turnstile_open')
-    m.obj('door', 8, 8, 2, 1, name='turnstiles', id='turnstiles', when='flag:campus_signed')
     counter(m, 'campus', 2, 5, 10)
     S('beanbag_blue', 12, 10)
     S('beanbag_gold', 13, 10)

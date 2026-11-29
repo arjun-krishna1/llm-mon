@@ -165,7 +165,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Type:** Anthropic · **stage:** 1 · **ability:** Deep Reserve
 - **Evolution:** to Claude Sonnet at Lv16
 - **Base stats:** HP 52 / Atk 42 / Def 55 / SpA 62 / SpD 60 / Spe 41 (BST 312) · catch 45 · medium_slow
-- **Learnset:** Warm Nudge (1), Guardrail (1), Artifact (7), Constitution (11), Summarize (15), Extended Thinking (19), Quick Reply (25)
+- **Learnset:** Warm Nudge (1), Guardrail (1), Artifact (7), Extended Thinking (10), Summarize (15), Constitution (19), Quick Reply (25)
 - **Found:** starter
 - **Concept:** The storyteller starter: the young form of the Claude line.
 - **Dex:** Fable Fox — "Thinks before it bites, then writes you a sonnet about why it bit."
@@ -220,7 +220,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Type:** OpenAI · **stage:** 2 · **ability:** Deep Reserve
 - **Evolution:** from GPT-5.4 mini Lv14; to GPT 5.5 Thinking at Lv16
 - **Base stats:** HP 46 / Atk 60 / Def 46 / SpA 52 / SpD 45 / Spe 61 (BST 310) · catch 45 · medium_slow
-- **Learnset:** Autocomplete (1), Focus Token (1), Function Call (7), Jailbreak (11), Custom Instruction (15), Reasoning Effort (19), Quick Reply (25)
+- **Learnset:** Autocomplete (1), Focus Token (1), Function Call (7), Reasoning Effort (10), Custom Instruction (15), Jailbreak (19), Quick Reply (25)
 - **Found:** starter
 - **Concept:** The all-rounder starter. Reaches for the right tool.
 - **Dex:** Omni Tool — "Reaches for a tool before you finish asking. Usually the right one."
@@ -286,7 +286,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Type:** Zhipu · **stage:** 1 · **ability:** Deep Reserve
 - **Evolution:** to GLM Plus at Lv16
 - **Base stats:** HP 53 / Atk 44 / Def 52 / SpA 62 / SpD 52 / Spe 50 (BST 313) · catch 45 · medium_slow
-- **Learnset:** Graph Paw (1), Pattern Guard (1), Graph Reason (7), Thinking Mode (11), Summarize (15), Blank Infill (19), Quick Reply (25)
+- **Learnset:** Graph Paw (1), Pattern Guard (1), Graph Reason (7), Blank Infill (10), Summarize (15), Thinking Mode (19), Quick Reply (25)
 - **Found:** starter
 - **Concept:** The graph-minded starter.
 - **Dex:** Graph Cat — "Maps every problem as a graph, then leaves its weights out for everyone."
