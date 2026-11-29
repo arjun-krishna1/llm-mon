@@ -261,7 +261,7 @@ module.exports = async function stage3b(ctx) {
   await seg('gym4_f1', async () => {
     await heal()
     await g.takeWarp('gym4_lobby', { run: true })
-    await musicIs('gym', 'in the Stream Tower')
+    await musicIs('gym_tower', 'in the Stream Tower (its own theme)')
     await g.talkTo('g4_kaiming')
     await g.takeWarp('gym4_f1')
     await idle()

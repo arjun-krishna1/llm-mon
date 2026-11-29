@@ -63,7 +63,7 @@ function phases(ctx) {
   /** Walk to (x, y) / a goal fn, letting sight trainers, wild battles and scripts play out. */
   async function go(x, y, opts = {}) {
     const ok = typeof x === 'function' ? x : (a, b) => a === x && b === y
-    if (!g.resting) await tidy()
+    if (!g.resting) { await ensure(); await tidy() }
     const start = (await g.snap()).info.map
     for (let i = 0; i < 14; i++) {
       const r = await g.walkTo(ok, { stopOnInterrupt: true, maxAttempts: 25, avoid: g.avoidCells, ...opts })
@@ -92,6 +92,7 @@ function phases(ctx) {
   /** Fight a trainer by talking to it (unless a sight line got there first). A loss (white-out) is a
    *  failed check: heal, walk back from the heal point and try again so the rest still runs. */
   async function fight(npc, trainer, label) {
+    await ensure()
     await tidy()
     let s = await g.snap()
     const where = s.info.map
@@ -114,6 +115,7 @@ function phases(ctx) {
   }
   /** Pick up a (hidden) item: stand next to it, face it, A. */
   async function pick(x, y, flag, label) {
+    await ensure()
     const s0 = await g.snap()
     if (!s0.flags[flag]) {
       await g.approach(x, y, { run: true, avoid: g.avoidCells })
@@ -123,7 +125,7 @@ function phases(ctx) {
     const s = await g.snap()
     check(!!s.flags[flag], `item: ${label}`, flag)
   }
-  async function read(x, y, opts = {}) { await g.readAt(x, y, { walk: { run: true }, ...opts }); await idle() }
+  async function read(x, y, opts = {}) { await ensure(); await g.readAt(x, y, { walk: { run: true }, ...opts }); await idle() }
   /** Heal up where a heal point is (the routes have none but the rest stop / lounge). */
   const hp = (s) => s.party.reduce((a, m) => a + Math.max(0, m.hp), 0) / s.party.reduce((a, m) => a + (m.max || 1), 0)
   /** The rest points on the routes (benches that heal and set the white-out point; Nurse Rosa; the lounge). */
@@ -133,7 +135,21 @@ function phases(ctx) {
     bay_crossing: [{ npc: 'bay_nurse', maxX: 62 }],
     sfo_concourse: [{ npc: 'cc_host', flag: 'trainer_sfo_grunt_a_defeated' }],
   }
-  const okHp = (s, min) => hp(s) >= min && !s.party.some((m) => m.hp <= 0)
+  /** progression.ts's careful player: nobody fainted, the team above `min`, the strongest above 40%. */
+  const okHp = (s, min) => {
+    if (hp(s) < min || s.party.some((m) => m.hp <= 0)) return false
+    const top = s.party.reduce((a, m) => (m.lv > a.lv ? m : a))
+    return !top.max || top.hp >= top.max * 0.4
+  }
+  /** After a white-out the heal point can be a town back: walk back to where this segment plays. */
+  async function ensure() {
+    const want = g.s3cMap
+    if (!want || g.resting) return
+    const cur = (await g.snap()).info.map
+    if (cur === want) return
+    g.note('P2', `white-out on ${want}: walking back from ${cur}`)
+    await travel(g, want).catch((e) => g.note('P2', `travel back to ${want}: ${e.message.slice(0, 80)}`))
+  }
   /** Rest at the nearest rest point on this map, like a careful player. */
   async function rest() {
     const s = await g.snap()
@@ -199,6 +215,7 @@ function phases(ctx) {
   // ================================================================== El Camino Real
   async function elCamino() {
     await seg('s3c_menlo_exit', async () => {
+      g.s3cMap = null
       let s = await g.snap()
       if (s.info.map === 'menlo_park') {
         await go((x, y) => y === 45 && x >= 24 && x <= 25, { run: true })
@@ -220,6 +237,7 @@ function phases(ctx) {
     })
 
     await seg('s3c_ec_north', async () => {
+      g.s3cMap = 'el_camino'
       await read(26, 7)
       await read(22, 7)
       await g.talkTo('ec_walker', { walk: { run: true } })
@@ -248,6 +266,7 @@ function phases(ctx) {
     })
 
     await seg('s3c_ec_mall', async () => {
+      g.s3cMap = 'el_camino'
       await tidy()
       await fight('ec_kit', 'ec_founder', 'Founder Kit')
       await fight('ec_bo', 'ec_investor', 'Angel Investor Bram')
@@ -258,6 +277,7 @@ function phases(ctx) {
     })
 
     await seg('s3c_ec_park', async () => {
+      g.s3cMap = 'el_camino'
       await tidy()
       await go(25, 53, { run: true })
       await fight('ec_dan', 'ec_jogger', 'Jogger Dan')
@@ -269,6 +289,7 @@ function phases(ctx) {
     })
 
     await seg('s3c_ec_garden', async () => {
+      g.s3cMap = 'el_camino'
       await tidy()
       g.handlers = { choice: async () => 0, onText: shotOnce([[/rolled the odds/, 'ec_garden_sample']]) }
       await g.talkTo('ec_gardener', { walk: { run: true } })
@@ -297,6 +318,7 @@ function phases(ctx) {
     })
 
     await seg('s3c_ec_terraces', async () => {
+      g.s3cMap = 'el_camino'
       await tidy()
       await fight('ec_ama', 'ec_scholar', 'Grad Student Ama (hidden in grass B)')
       await read(15, 76)
@@ -327,6 +349,7 @@ function phases(ctx) {
     })
 
     await seg('s3c_ec_south', async () => {
+      g.s3cMap = 'el_camino'
       await tidy()
       await read(9, 98); await read(21, 98); await read(13, 98)
       await pick(11, 99, 'item_ec_bus_stop', 'hidden Max Patch at the bus stop')
@@ -335,6 +358,8 @@ function phases(ctx) {
       await fight('ec_raj', 'ec_student_b', 'Student Raj')
       await pick(30, 103, 'item_ec_limits_berry', 'berry by the city limits')
       await g.shot('ec_south', 'The palm approach')
+      await ensure()
+      g.s3cMap = null
       await go((x, y) => y === 111 && x >= 19 && x <= 20, { run: true })
       await g.press('down', 400)
       await idle()
@@ -349,12 +374,14 @@ function phases(ctx) {
   // ================================================================== Route 237
   async function route237() {
     await seg('s3c_r237_north', async () => {
+      g.s3cMap = null
       await simulateGym('embedding', LEVELS.gym3, 'Palo Alto + Gym 3 (stage 3a)')
       let s = await g.snap()
       if (s.info.map === 'palo_alto') {
         await go((x, y) => y === (s.info.h || 57) && x >= 19 && x <= 20, { run: true }).catch(() => {})
       }
       await warpIfNeeded('route_237', 'north')
+      g.s3cMap = 'route_237'
       s = await g.snap()
       check(s.info.map === 'route_237', 'on Route 237')
       const d0 = await countdown()
@@ -392,6 +419,7 @@ function phases(ctx) {
     })
 
     await seg('s3c_r237_marsh', async () => {
+      g.s3cMap = 'route_237'
       await go(26, 28, { run: true })
       await fight('r237_egret', 'r237_birder', 'Birdwatcher Wren (the island)')
       await read(31, 28)
@@ -408,9 +436,11 @@ function phases(ctx) {
     })
 
     await seg('s3c_culvert', async () => {
+      g.s3cMap = null
       await tidy()
       await g.takeWarp('culvert_237', { run: true })
       await idle()
+      g.s3cMap = 'culvert_237'
       let s = await g.snap()
       check(s.info.map === 'culvert_237' && s.info.dark, 'the flood culvert is dark', `dark=${s.info.dark}`)
       await go(5, 2)
@@ -439,6 +469,7 @@ function phases(ctx) {
       check((s.bag.frozen_weights || 0) > 0, 'Frozen Weights behind the terminal')
       await pick(17, 10, 'item_cv_east_patch', 'Big Patch in the culvert')
       await go(3, 10, { avoid })
+      g.s3cMap = 'route_237'
       await g.takeWarp('route_237')
       s = await g.snap()
       check(s.info.map === 'route_237', 'out of the culvert')
@@ -448,6 +479,7 @@ function phases(ctx) {
     })
 
     await seg('s3c_r237_south', async () => {
+      g.s3cMap = 'route_237'
       await tidy()
       await g.talkTo('r237_kite', { walk: { run: true } })
       await fight('r237_board', 'r237_kiteboarder', 'Kiteboarder Tai')
@@ -466,6 +498,8 @@ function phases(ctx) {
       await fight('r237_cy_b', 'r237_cyclist_b', 'Cyclist Bex')
       await g.talkTo('r237_rumour', { walk: { run: true } })
       await g.shot('r237_trail', 'The Bay Trail')
+      await ensure()
+      g.s3cMap = null
       await go((x, y) => y === 99 && x >= 19 && x <= 20, { run: true })
       await g.press('down', 400)
       await idle()
@@ -478,6 +512,7 @@ function phases(ctx) {
   }
 
   async function countdown() {
+    await ensure()
     await g.readAt(25, 20, { walk: { run: true } })
     await idle()
     const t = (g.texts || []).slice(-4).map((x) => x.t).join(' ')
@@ -488,6 +523,7 @@ function phases(ctx) {
   // ================================================================== the Bay crossing
   async function bay() {
     await seg('s3c_bay_west', async () => {
+      g.s3cMap = null
       await simulateGym('normal', LEVELS.gym4, 'Mountain View + Gym 4 (stage 3b)')
       let s = await g.snap()
       if (s.info.map === 'mountain_view') {
@@ -497,6 +533,7 @@ function phases(ctx) {
       }
       await warpIfNeeded('bay_crossing', 'west')
       s = await g.snap()
+      g.s3cMap = 'bay_crossing'
       check(s.info.map === 'bay_crossing', 'on the Bay crossing', `${s.info.map} ${s.info.x},${s.info.y}`)
       if (s.info.x === 0 && (s.info.y === 19 || s.info.y === 20)) { await saveContinue('bay_crossing west seam'); await step('left'); check((await g.snap()).info.map === 'mountain_view', 'and back west into Mountain View'); await step('right') }
       await read(13, 18)
@@ -513,6 +550,7 @@ function phases(ctx) {
     })
 
     await seg('s3c_bay_rest', async () => {
+      g.s3cMap = 'bay_crossing'
       g.handlers = { choice: async () => 0 }
       await g.talkTo('bay_nurse', { walk: { run: true } })
       g.handlers = {}
@@ -532,6 +570,7 @@ function phases(ctx) {
     })
 
     await seg('s3c_bay_raft', async () => {
+      g.s3cMap = 'bay_crossing'
       await go(52, 19)
       await g.face('right')
       await g.interact({ choice: async () => 0 })
@@ -560,6 +599,7 @@ function phases(ctx) {
   // ================================================================== SFO
   async function sfo() {
     await seg('s3c_sfo_terminal', async () => {
+      g.s3cMap = null
       await simulateGym('embedding', LEVELS.gym3, 'Palo Alto + Gym 3 (stage 3a)')
       await simulateGym('normal', LEVELS.gym4, 'Mountain View + Gym 4 (stage 3b)')
       if ((await g.snap()).info.map === 'bay_crossing') await g.takeWarp('sfo_terminal', { run: true })
@@ -582,6 +622,7 @@ function phases(ctx) {
     })
 
     await seg('s3c_sfo_concourse', async () => {
+      g.s3cMap = null
       // the east walkway: step on at (4,6) and ride to the far end
       await go(3, 6)
       await step('right')
@@ -623,6 +664,7 @@ function phases(ctx) {
     })
 
     await seg('s3c_sfo_press', async () => {
+      g.s3cMap = null
       const evals = []
       g.handlers = {
         onText: async (t) => {
@@ -648,6 +690,7 @@ function phases(ctx) {
     })
 
     await seg('s3c_sfo_tarmac', async () => {
+      g.s3cMap = null
       await go(16, 2)
       await g.takeWarp('sfo_tarmac')
       await idle()
@@ -674,6 +717,7 @@ function phases(ctx) {
     })
 
     await seg('s3c_sfo_board', async () => {
+      g.s3cMap = null
       await g.takeWarp('sfo_gate', { run: true })
       await idle()
       await g.talkTo('gt_yilong')

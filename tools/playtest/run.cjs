@@ -56,9 +56,10 @@ async function main() {
   let stop = false
   const seg = async (name, fn) => {
     if (stop) return
-    // from SoMa Node on, the autopilot keeps the team level like the typical player in progression.test.ts
-    // ('even' lead: the weakest leads, switch-trained in trainer battles); --carry keeps the old starter-only play
-    if (name === 'soma_node' && !args.includes('--carry')) g.o.evenLead = true
+    // Stage 3 on (El Camino Real), the autopilot keeps the team level like the typical player in progression.test.ts
+    // ('even' lead: the weakest healthy LLMMON leads and is switch-trained), so its levels can be held to the bands;
+    // through Stage 2 its starter leads every fight (the play the Stage 2 checks were tuned with). --carry: never
+    if (name === 's3c_menlo_exit' && !args.includes('--carry')) g.o.evenLead = true
     g.begin(name)
     try { await fn() } catch (e) {
       g.note('P0', `segment ${name} crashed the autopilot: ${e.message.split('\n')[0]}`)

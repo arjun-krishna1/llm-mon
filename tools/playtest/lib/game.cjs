@@ -392,14 +392,16 @@ class Game {
     if (b.phase === 'command' && top.cls === 'Grid2x2') {
       // 'even' lead (o.evenLead, Founder Theo's tip; progression.ts chooseLead): the weakest healthy LLMMON
       // leads; in a trainer battle a lead more than 2 levels behind the strongest swaps for it on the first
-      // command, so both share the first foe's EXP without the catch taking a hit
+      // command, so both share the first foe's EXP without the catch taking a hit (wild battles too: a careful
+      // player does not leave a fresh catch alone in the grass)
       const c0 = this.curBattle
       if (this.o.evenLead && c0 && !c0.evenChecked) {
         c0.evenChecked = true
         const me = b.me || {}
-        const alive = s.party.map((m, i) => ({ m, i })).filter((x) => x.m.hp > 0)
+        // swap only to a strongest LLMMON that can take the hit (at least half its HP)
+        const alive = s.party.map((m, i) => ({ m, i })).filter((x) => x.m.hp > 0 && (!x.m.max || x.m.hp >= x.m.max * 0.5))
         const strong = alive.reduce((a, x) => (!a || x.m.lv > a.m.lv ? x : a), null)
-        if (c0.plan === 'win' && b.kind === 'trainer' && strong && strong.i !== me.partyIndex && (me.lv || 0) < strong.m.lv - 2 && !(b.disabled || []).includes('switch')) {
+        if (c0.plan === 'win' && (b.kind === 'trainer' || b.kind === 'wild') && strong && strong.i !== me.partyIndex && (me.lv || 0) < strong.m.lv - 2 && !(b.disabled || []).includes('switch')) {
           c0.switchTrained = (c0.switchTrained || 0) + 1
           await this.pick(2, 'Battle', true)
           this.pendingParty = { index: strong.i }
