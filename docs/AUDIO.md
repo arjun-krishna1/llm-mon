@@ -164,6 +164,22 @@ All eight pass `auditSong()` with 0 errors and 0 warnings and keep the bass on r
 100 % of strong beats (`src/game/audio/__tests__/songs.test.ts` enforces this for every
 Stage 2 and Stage 3 track).
 
+Offline render check (harness `songReport` + stems at 22.05 kHz): loop RMS −21.5 to
+−22.4 dBFS, peak ≤ 0.50, no clipped samples, silence (< −80 dB) 0.9 s after the last note
+(no stuck notes), loop-envelope correlation ≥ 0.96. Seam jump ratios on the pitched stems
+are 0.1-0.9 (a normal note attack); the 1.0-1.5 in the full mix of `mountain_view`,
+`el_camino` and `bay_crossing` is the crash/gust deliberately on loop bar 1. A beat-by-beat
+f0 estimate of the melody and bass stems found no semitone or tritone between them, and
+inter-voice roughness (Sethares) sits in the same range as `menlo_park`, `caltrain_line`
+and `gym`; the roughest 100 ms windows are all consonant 3rds/6ths in the 4th octave.
+
+Routing (maps and content are not AUDIO's files): the town and route maps already name
+`palo_alto`, `mountain_view`, `el_camino`, `route_237` and `bay_crossing`, and
+`sfo_terminal`/`sfo_concourse` name `sfo` (`sfo_gate`/`sfo_tarmac` keep `benchmark_corp`,
+the Scorewell launch dressing); `sfo_event` needs
+a `playMusic('sfo_event')` in the press event (e.g. for the off-camera beats in
+`content/sfo.ts`); `gym_tower` needs the Gym 4 maps' `music` changed from `gym`.
+
 ## Pattern format
 
 Each channel of a section is one string of whitespace-separated tokens:

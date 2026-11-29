@@ -32,7 +32,7 @@ export const mountain_view: SongDef = {
   mood: 'breezy, optimistic tech campus, syncopated',
   key: 'D major',
   bpm: 132,
-  gain: 1.0,
+  gain: 0.9,
   echo: { beats: 0.5, feedback: 0.15, wet: 0.17 },
   channels: { p1: { inst: 'lead12' }, p2: { inst: 'arp' }, w: { inst: 'bass' }, n: { gain: 0.8 } },
   chords: { intro: I, loop: `${A} | ${B} | ${A} | ${C}` },

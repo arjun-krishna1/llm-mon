@@ -35,7 +35,7 @@ export const el_camino: SongDef = {
   mood: 'driving, adventurous boulevard route',
   key: 'A major',
   bpm: 144,
-  gain: 1.0,
+  gain: 0.9,
   echo: { beats: 0.5, feedback: 0.16, wet: 0.18 },
   channels: { p1: { inst: 'lead' }, p2: { inst: 'arp' }, w: { inst: 'bass' } },
   chords: { intro: I, loop: `${A} | ${B} | ${A} | ${C}` },

@@ -499,7 +499,7 @@ def mv_garage():
 
 # ============================================================================ the Stream Tower
 def tower(id, w, h, name, seed, floor_no):
-    m = room(id, w, h, 'gym_norm', 'gym_norm', 'gym', name, seed=seed)
+    m = room(id, w, h, 'gym_norm', 'gym_norm', 'gym_tower', name, seed=seed)
     if floor_no:
         m.tile('detail', w // 2, 0, 'floor_plaque_%d' % floor_no)
     return m

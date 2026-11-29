@@ -37,7 +37,7 @@ export const sfo: SongDef = {
   mood: 'polished airport terminal, slightly tense under the surface',
   key: 'F# minor',
   bpm: 108,
-  gain: 0.95,
+  gain: 0.86,
   echo: { beats: 0.75, feedback: 0.16, wet: 0.18 },
   channels: { p1: { inst: 'leadsoft' }, p2: { inst: 'tine' }, w: { inst: 'basslong' }, n: { gain: 0.75 } },
   chords: { intro: I, loop: `${A} | ${B} | ${A} | ${C}` },
@@ -50,7 +50,7 @@ export const sfo: SongDef = {
   loop: {
     p1: `@leadsoft ${melA} | ${melB} | @musicbox ${melA} | @leadsoft ${melC}`,
     p2: `${comp(A, 'up8', { center: 'F#4', v: 10, mel: melA })} | ${comp(B, 'alberti8', { center: 'F#4', v: 9, inst: 'brokensoft', mel: melB })} | ${counterA} | ${comp(C, 'pulse8', { center: 'F#4', v: 8, inst: 'arp', mel: melC })}`,
-    w: `${bassLine(A, 'drive8', { center: 'A2' })} | ${bassLine(B, 'rf', { center: 'A2' })} | ${bassLine(A, 'drive8', { center: 'A2' })} | ${bassLine(C, 'oct8', { center: 'A2' })}`,
+    w: `${bassLine(A, 'drive8', { center: 'A2' })} | ${bassLine(B, 'rf', { center: 'A2' })} | ${bassLine(A, 'drive8', { center: 'A2' })} | ${bassLine(C, 'oct8', { center: 'G2' })}`,
     n: `${dr8} | ${dr8} | ${dr8} | ${drC}`,
   },
 }
@@ -73,7 +73,7 @@ export const sfo_event: SongDef = {
   mood: 'press-event tension: flashbulbs, a countdown, something not quite right',
   key: 'F# minor',
   bpm: 132,
-  gain: 1.0,
+  gain: 0.9,
   echo: { beats: 0.5, feedback: 0.14, wet: 0.15 },
   channels: { p1: { inst: 'lead12' }, p2: { inst: 'arp' }, w: { inst: 'bass' } },
   chords: { intro: EI, loop: E },
@@ -86,7 +86,7 @@ export const sfo_event: SongDef = {
   loop: {
     p1: melE,
     p2: comp(E, 'pulse8', { center: 'F#4', v: 8, mel: melE }),
-    w: bassLine(E, 'oct8', { center: 'A2' }),
+    w: bassLine(E, 'oct8', { center: 'G2' }),
     n: `(${press})x7 ${pressFill} (${press})x7 ${pressFill}`,
   },
 }

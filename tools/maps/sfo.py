@@ -51,7 +51,7 @@ def autotile9(m, name, x0, y0, x1, y1, layer='detail'):
 
 # ============================================================================ the check-in hall
 def sfo_terminal():
-    m = room('sfo_terminal', 24, 16, 'terminal', 'terminal', 'station', 'SFO TERMINAL', seed=81)
+    m = room('sfo_terminal', 24, 16, 'terminal', 'terminal', 'sfo', 'SFO TERMINAL', seed=81)
     m.props['ambience'] = 'station'
     m.props['onEnter'] = 'sfo.terminal_enter'
     S = m.stamp
@@ -98,7 +98,7 @@ CC_W, CC_H = 34, 14
 
 
 def sfo_concourse():
-    m = room('sfo_concourse', CC_W, CC_H, 'terminal', 'terminal', 'station', 'SFO CONCOURSE', seed=83)
+    m = room('sfo_concourse', CC_W, CC_H, 'terminal', 'terminal', 'sfo', 'SFO CONCOURSE', seed=83)
     m.props['ambience'] = 'station'
     S = m.stamp
     ts, first = m.ts('interior')

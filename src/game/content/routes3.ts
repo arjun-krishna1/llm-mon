@@ -27,10 +27,11 @@ import { LINKS, location, registerLocation } from '../systems/locations'
 import { registerMusicAlias } from '../systems/music'
 
 // ============================================================================ music, town map
-// No new tracks this stage: the routes borrow existing themes until AUDIO composes their own.
+// Fallbacks only: AUDIO ships el_camino / route_237 / bay_crossing / sfo tracks (aliases cover a build without them).
 registerMusicAlias('el_camino', ['route_101'])
 registerMusicAlias('route_237', ['caltrain_line', 'route_101'])
 registerMusicAlias('bay_crossing', ['route_101'])
+registerMusicAlias('sfo', ['station'])
 
 registerLocation({ id: 'el_camino', name: 'El Camino Real', region: 'peninsula', kind: 'route', x: 66, y: 110, zones: ['EL CAMINO REAL', 'OAK GROVE PARK', 'SEED LIBRARY'], maps: ['el_camino'], blurb: 'The old royal road, now with bike lanes.' })
 registerLocation({ id: 'route_237', name: 'Route 237', region: 'peninsula', kind: 'route', x: 75, y: 122, zones: ['ROUTE 237', 'RESEARCH PARK', 'SALT PONDS'], maps: ['route_237', 'culvert_237'], blurb: 'Office parks, salt ponds and a marsh.' })

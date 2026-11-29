@@ -546,10 +546,10 @@ def route_237_objects(m):
     m.npc('r237_kite', 14, 77, 'girl', script='r237.kite', facing='down', movement='look')
     m.npc('r237_board', 29, 79, 'ninja_student', script='r237.kiteboarder', facing='left', sight=3, trainer='r237_kiteboarder')
     m.sign(18, 87, script='r237.trail_sign', anySide=True)
-    # the bay trail: two cyclists whose sight lines cross the path (row 88: Arlo, row 90: Bex); row 89
-    # threads between them
-    m.npc('r237_cy_a', 8, 88, 'trainer_m', script='r237.cy_a', facing='right', sight=12, trainer='r237_cyclist_a')
-    m.npc('r237_cy_b', 31, 90, 'trainer_f', script='r237.cy_b', facing='left', sight=12, trainer='r237_cyclist_b')
+    # the bay trail: two cyclists whose sight lines cross the path. Arlo (row 88) sees up to column 19,
+    # Bex (row 90) up to column 20: cross row 88 on column 20, switch on row 89, cross row 90 on column 19
+    m.npc('r237_cy_a', 8, 88, 'trainer_m', script='r237.cy_a', facing='right', sight=11, trainer='r237_cyclist_a')
+    m.npc('r237_cy_b', 31, 90, 'trainer_f', script='r237.cy_b', facing='left', sight=11, trainer='r237_cyclist_b')
     m.sign(24, 82, script='r237.bench', anySide=True)
     m.sign(25, 82, script='r237.bench', anySide=True)
     m.spawn('shore', 24, 83, facing='up')
@@ -717,7 +717,7 @@ def bay_objects(m):
     z['props']['weatherIntensity'] = 0.5
     z['props']['ambience'] = 'fog'
     m.zone(BC_REST[0], 13, BC_REST[1] - BC_REST[0] + 1, 14, 'MID-BAY REST STOP', music='bay_crossing')
-    m.zone(BC_LAND_E, 0, W - BC_LAND_E, H, 'SFO TERMINAL', music='station', encounters='bay_shore')
+    m.zone(BC_LAND_E, 0, W - BC_LAND_E, H, 'SFO TERMINAL', music='sfo', encounters='bay_shore')
     m.spawn('west', 1, 19, facing='right')
     m.spawn('rest', BC_REST[0] + 4, 19, facing='down')
     m.door(90, 7, 'sfo_terminal', 'entrance', 'terminal_door')

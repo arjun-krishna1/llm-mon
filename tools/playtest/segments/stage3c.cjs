@@ -40,6 +40,8 @@
 'use strict'
 
 const LEVELS = { menlo: [20, 16], gym3: [26, 22], gym4: [32, 26] }
+/** A starter at these levels has evolved (Lv16 for all three). */
+const EVOLVED = { glm: 'glm_plus', gpt_5_5: 'gpt_5_5_thinking', claude_fable: 'claude_sonnet' }
 
 function phases(ctx) {
   const { g, seg, check, musicIs, FAST, sleep } = ctx
@@ -124,15 +126,15 @@ function phases(ctx) {
     const s = await g.snap()
     if (s.flags[`badge_${badge}`]) return
     g.note('P3', `stage3c: ${label} not played in this run: DEBUG grants badge_${badge} and raises the party to ${band.join('/')}`)
-    await g.page.evaluate(([badge, band]) => {
+    await g.page.evaluate(([badge, band, EVOLVED]) => {
       const L = window.__llmmon
       L.setFlag(`badge_${badge}`, true)
       if (badge === 'normal') L.setFlag('eval_lamp', true)
-      const team = L.state.party.map((m, i) => [m.speciesId, Math.max(m.level, i === 0 ? band[0] : band[1])])
+      const team = L.state.party.map((m, i) => [EVOLVED[m.speciesId] || m.speciesId, Math.max(m.level, i === 0 ? band[0] : band[1])])
       L.state.party.length = 0
       for (const [id, lv] of team) L.giveMon(id, lv)
       L.heal()
-    }, [badge, band])
+    }, [badge, band, EVOLVED])
     await sleep(200)
   }
   async function warpIfNeeded(map, spawn) {
@@ -156,7 +158,7 @@ function phases(ctx) {
       s = await g.snap()
       check(s.info.map === 'el_camino', 'Menlo Park south road walks into El Camino (seam)', `${s.info.map} ${s.info.x},${s.info.y}`)
       check(s.info.x >= 24 && s.info.x <= 25, 'the seam lines up with the avenue (x 24..25)', `${s.info.x}`)
-      await musicIs('route_101', '(el_camino alias)')
+      await musicIs('el_camino', 'on El Camino')
       await g.shot('ec_seam', 'El Camino Real from Menlo Park')
       // save on the seam tile, reload, Continue
       await go(24, 0)
@@ -403,11 +405,10 @@ function phases(ctx) {
       // thread the cyclists' crossing sight lines: row 89, between them
       const lanes = new Set()
       for (let x = 8; x <= 31; x++) for (const y of [88, 90]) lanes.add(`${x},${y}`)
-      await go(19, 87, { avoid: lanes })
-      await step('down'); await step('down')
+      await go(20, 87, { avoid: lanes })
+      await step('down'); await step('down'); await step('left'); await step('down'); await step('down')
       let s = await g.snap()
-      check(!s.flags.trainer_r237_cyclist_a_defeated && !s.flags.trainer_r237_cyclist_b_defeated && s.info.y === 89, 'row 89 slips between the cyclists unseen', `${s.info.x},${s.info.y}`)
-      await step('down'); await step('down')
+      check(!s.flags.trainer_r237_cyclist_a_defeated && !s.flags.trainer_r237_cyclist_b_defeated && s.info.y === 91, 'column 20, then 19: slips between the cyclists unseen', `${s.info.x},${s.info.y}`)
       await read(18, 87)
       await pick(30, 86, 'item_r237_shore_berry', 'berry on the shore')
       await pick(8, 86, 'item_r237_trail_orb', 'hidden Great Orb by the trail')
@@ -560,6 +561,12 @@ function phases(ctx) {
       await go(31, 11, { run: true, avoid: belt })
       await pick(32, 11, 'item_sfo_concourse_orb', 'Great Orb at the end of the concourse')
       await go(31, 3, { run: true, avoid: belt })
+      // a careful player rests in the lounge before the gate
+      await go(13, 3, { run: true, avoid: belt })
+      g.handlers = { choice: async () => 0 }
+      await g.talkTo('cc_host', { walk: { avoid: belt } })
+      g.handlers = {}
+      await go(31, 3, { run: true, avoid: belt })
       g.avoidCells = undefined
       s = await g.snap()
       await g.shot('sfo_concourse', 'The concourse')
@@ -692,17 +699,17 @@ async function debugStart(ctx) {
   await g.goto('new=1&map=menlo_park&x=24&y=40')
   await g.page.waitForFunction(() => { const i = window.__llmmon.info(); return i.scenes.includes('Overworld') }, null, { timeout: 25000 })
   await g.waitIdle({}, 30000)
-  await g.page.evaluate(([starter, lv]) => {
+  await g.page.evaluate(([starter, lv, evolved]) => {
     const L = window.__llmmon
     const f = { arrived: true, visited_2f: true, read_notebook: true, mom_lab_call: true, met_rival: true, rival_yilong: true, met_aide: true, starter, rescue_done: true, got_dex: true, has_run: true, rival_beaten: true, healed_at_center: true, soma_arrived: true,
       badge_gradient: true, badge_likelihood: true, yard_cleared: true, cal_kai_done: true, trainer_overfit_admin_defeated: true, campus_signed: true, campus_tour_done: true, menlo_yilong: true, sample_demo: true, saw_end_card_menlo: true, visited_menlo_park: true }
     for (const [k, v] of Object.entries(f)) L.setFlag(k, v)
     L.state.party.length = 0
-    L.giveMon(starter, lv[0]); L.giveMon('llama_scout', lv[1]); L.giveMon('softmax', lv[1])
+    L.giveMon(evolved, lv[0]); L.giveMon('llama_scout', lv[1]); L.giveMon('softmax', lv[1])
     L.giveItem('prompt_orb', 8); L.giveItem('great_orb', 3); L.giveItem('patch', 5); L.giveItem('big_patch', 3); L.giveItem('notebook', 1); L.giveItem('town_map', 1)
     L.state.money = 6000
     L.state.healPoint = { map: 'menlo_center', spawn: 'counter' }
-  }, [g.o.starter || 'glm', LEVELS.menlo])
+  }, [g.o.starter || 'glm', LEVELS.menlo, EVOLVED[g.o.starter || 'glm']])
   await sleep(200)
   g.note('P3', `stage3c run started by DEBUG setup at Menlo Park's south road (old end-of-build save state: saw_end_card_menlo set), ${g.o.starter || 'glm'} Lv${LEVELS.menlo[0]}`)
 }

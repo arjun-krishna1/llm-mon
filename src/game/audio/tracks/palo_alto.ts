@@ -37,7 +37,7 @@ export const palo_alto: SongDef = {
   mood: 'warm, bright university town, a little studious',
   key: 'Bb major',
   bpm: 100,
-  gain: 0.9,
+  gain: 0.8,
   echo: { beats: 0.75, feedback: 0.16, wet: 0.18 },
   channels: { p1: { inst: 'leadsoft' }, p2: { inst: 'brokensoft' }, w: { inst: 'basssoft' }, n: { gain: 0.8 } },
   chords: { intro: I, loop: `${A} | ${B} | ${A} | ${C}` },

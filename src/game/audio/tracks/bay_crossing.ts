@@ -34,7 +34,7 @@ export const bay_crossing: SongDef = {
   key: 'Eb major',
   bpm: 138,
   sig: [3, 4],
-  gain: 0.92,
+  gain: 0.82,
   echo: { beats: 0.75, feedback: 0.18, wet: 0.2 },
   channels: { p1: { inst: 'lead' }, p2: { inst: 'brokensoft' }, w: { inst: 'basssoft' }, n: { gain: 0.75 } },
   chords: { intro: I, loop: `${A} | ${B} | ${A}` },

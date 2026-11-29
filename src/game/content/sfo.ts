@@ -27,6 +27,9 @@
 import { def, line, say, walkTo, type S } from './util'
 import { eggLine } from './eggs'
 import { readBattle, reaction } from './caltrain'
+import { registerMusicAlias } from '../systems/music'
+
+registerMusicAlias('sfo_event', ['benchmark_corp'])
 
 const NORM = 'Director Norm'
 const TESS = 'Engineer Tess'
@@ -197,7 +200,7 @@ async function pressEvent(s: S): Promise<void> {
     await line(s, NORM, 'Thank you all! And... that’s a wrap.')
     await cameras(s, false)
     // off camera: Proxy turns its back on the crowd and hops to the window, towards the cargo plane
-    s.playMusic('benchmark_corp')
+    s.playMusic('sfo_event')
     s.face(PROXY, 'up')
     await s.wait(500)
     await s.move(PROXY, 'right')
@@ -223,7 +226,7 @@ async function pressEvent(s: S): Promise<void> {
     await Promise.all([s.emote('gt_press_a', 'note'), s.emote('gt_press_b', 'note')])
     await line(s, NORM, 'There! Paused, on camera. Safety first. Then launch!', 'And that is a wrap. Thank you, everyone!')
     await cameras(s, false)
-    s.playMusic('benchmark_corp')
+    s.playMusic('sfo_event')
     s.face(PROXY, 'up')
     await s.move(PROXY, 'right')
     s.face(PROXY, 'up')
