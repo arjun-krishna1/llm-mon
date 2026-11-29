@@ -246,6 +246,25 @@ PEOPLE = {
         "A Commuter trainer, a busy but friendly office worker woman: short black bob haircut, a "
         "polite smile, a belted tan trench coat over a lilac blouse, dark trousers, flat shoes, a "
         "tote bag on one shoulder, holding a closed blue umbrella and a paper coffee cup.")),
+    # ART-S3: Admin Margin, Team Overfit's act-break admin at SFO (STAGE3_CRITIQUE A-12); she had
+    # been reusing Admin Tally's sprite. Original character, no likeness.
+    'admin_margin_front': dict(refs=['trainer_f_front', 'overfit_admin_front', 'rival_front'],
+                               face=dict(skin=(31, 10, 35, 16), skin_col=(255, 205, 165, 255),
+                                         eyes=(31, 34, 12), mouth=[(33, 15), (34, 15)],
+                                         px=[(31, 11, HAIR_Y), (32, 11, HAIR_Y), (34, 11, HAIR_Y), (35, 11, HAIR_Y),
+                                             (31, 10, (86, 53, 69, 255)), (32, 10, (86, 53, 69, 255)),
+                                             # steel headset ear cup on the hair (a boom read as a monocle at 64px)
+                                             (27, 12, (220, 228, 234, 255)), (28, 12, (168, 180, 192, 255)),
+                                             (27, 13, (168, 180, 192, 255)), (28, 13, (120, 132, 148, 255)),
+                                             (27, 14, (120, 132, 148, 255))]), p=(
+        "Margin, a Team Overfit Admin of Scorewell Labs (an original character, not any real person): a "
+        "brisk, very capable woman in her thirties running a launch on schedule, sleek dark hair in a "
+        "tight low bun with a sharp side fringe, a confident thin smile, a small black headset with a "
+        "boom microphone over one ear, a fitted white-and-gold blazer with gold epaulettes and a large "
+        "gold bar-chart emblem (three rising bars) on the chest over a black turtleneck, black slim "
+        "trousers, polished black ankle boots, holding a gold clipboard against her hip with one hand "
+        "and raising the other wrist to look at a big digital countdown watch that glows teal. "
+        "Precise and theatrical, not scary.")),
 }
 
 

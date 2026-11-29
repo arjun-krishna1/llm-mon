@@ -140,7 +140,8 @@ module.exports = async function stage3b(ctx) {
   // ======================================================== the EVAL EXPO
   await seg('mv_eval', async () => {
     g.handlers = { onText: shotOnce([[/I need someone who isn’t on the payroll/, 'tess_arrival'], [/Fifty-one/, 'expo_lamp_on'], [/janitor has been eyeing/, 'expo_tess_hint']]) }
-    await step('down')
+    // the arrival trigger is the road at row 4: from the Route 237 seam (row 0) that is a few steps in
+    for (let k = 0; k < 6 && (await g.info()).map === 'mountain_view'; k++) await step('down')
     await idle()
     g.handlers = {}
     let s = await g.snap()

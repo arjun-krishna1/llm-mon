@@ -35,7 +35,9 @@ export const CHAR_IDS = ['player', 'mom', 'prof', 'aide', 'boy', 'girl', 'man', 
   'leader_bengio', 'leader_ioffe', 'leader_hinton', 'leader_vandenoord', 'leader_vaswani', 'leader_sennrich',
   'league_radford', 'league_howard', 'league_li', 'league_russell', 'turing',
   'labhead_a', 'labhead_b', 'labhead_c', 'labhead_d', 'labhead_e', 'labhead_f', 'labhead_g',
-  'ace_m', 'ace_f', 'scholar', 'engineer', 'kid_scientist', 'ninja_student', 'hiker', 'commuter_f']
+  'ace_m', 'ace_f', 'scholar', 'engineer', 'kid_scientist', 'ninja_student', 'hiker', 'commuter_f',
+  // ART-S3: Admin Margin (SFO act-break admin; was reusing overfit_admin)
+  'admin_margin']
 
 /** Gym badge ids (systems/badges.ts): ui/badge_<id> 16×16, ui/badge_<id>_big 32×32. */
 export const BADGE_IDS = ['gradient', 'likelihood', 'embedding', 'normal', 'chain', 'wave', 'attention', 'merge']
@@ -131,6 +133,13 @@ export function imageManifest(): ImageAsset[] {
     { key: 'fx/train', w: 192, h: 36 },
     { key: 'fx/plane', w: 158, h: 74 },
     { key: 'fx/ferry', w: 112, h: 48 },
+    // ART-S3: Proxy's expressive poses (frames row-major: 0-1 sleep, 2-3 head tilt, 4-5 polish up,
+    // 6-7 stare up + tail flick, 8-9 polish left, 10-11 polish right; tools/art/sprites/mascot_poses.py),
+    // the wide-body freighter for the SFO taxi-out, and the bay gull (0 perched, 1-2 flying)
+    { key: 'chars/proxy_poses', w: 64, h: 72, fw: 16, fh: 24 },
+    { key: 'fx/freighter_closed', w: 174, h: 85 },
+    { key: 'fx/freighter_open', w: 174, h: 85 },
+    { key: 'fx/gull', w: 48, h: 16, fw: 16, fh: 16 },
     { key: 'battle/bg_grass', w: 240, h: 112 },
     { key: 'battle/platform_enemy', w: 128, h: 32 },
     { key: 'battle/platform_player', w: 128, h: 32 },

@@ -567,7 +567,31 @@
   "carousel_s": 1381,
   "carousel_se": 1384,
   "cabin_seat_s": 1387,
-  "cabin_seat_n": 1388
+  "cabin_seat_n": 1388,
+  "wall_culvert_u": 1488,
+  "wall_culvert_l": 1489,
+  "wall_culvert_u_left": 1490,
+  "wall_culvert_l_left": 1491,
+  "wall_culvert_u_right": 1492,
+  "wall_culvert_l_right": 1493,
+  "rim_culvert_l": 1494,
+  "rim_culvert_r": 1495,
+  "rim_culvert_b": 1496,
+  "rim_culvert_bl": 1497,
+  "rim_culvert_br": 1498,
+  "rim_culvert_tl": 1499,
+  "rim_culvert_tr": 1500,
+  "floor_culvert": 1504,
+  "floor_culvert_alt": 1505,
+  "floor_culvert_shadow": 1506,
+  "floor_culvert_alt_shadow": 1507,
+  "culvert_plate_1": 1508,
+  "culvert_plate_2": 1509,
+  "culvert_plate_3": 1510,
+  "culvert_plate_4": 1511,
+  "valve_shut": 1512,
+  "valve_open": 1513,
+  "grate_dark": 1530
  },
  "stamps": {
   "stairs_up": {
@@ -3409,6 +3433,437 @@
     ]
    },
    "note": "Row of three gate seats facing down; set in rows."
+  },
+  "gate_window_l": {
+   "w": 1,
+   "h": 3,
+   "place": "wall_face",
+   "base_layer": "ground",
+   "layers": {
+    "base": [
+     [
+      1408
+     ],
+     [
+      1409
+     ],
+     [
+      1410
+     ]
+    ]
+   }
+  },
+  "gate_window_m": {
+   "w": 1,
+   "h": 3,
+   "place": "wall_face",
+   "base_layer": "ground",
+   "layers": {
+    "base": [
+     [
+      1411
+     ],
+     [
+      1412
+     ],
+     [
+      1413
+     ]
+    ]
+   },
+   "note": "Gate window strip, 3 tall (ceiling cap, glass onto the apron, sill): put it on the north wall rows 0-2; tile _m, end with _l/_r. Ground layer."
+  },
+  "gate_window_r": {
+   "w": 1,
+   "h": 3,
+   "place": "wall_face",
+   "base_layer": "ground",
+   "layers": {
+    "base": [
+     [
+      1414
+     ],
+     [
+      1415
+     ],
+     [
+      1416
+     ]
+    ]
+   }
+  },
+  "gate_window_plane": {
+   "w": 4,
+   "h": 3,
+   "place": "wall_face",
+   "base_layer": "ground",
+   "layers": {
+    "base": [
+     [
+      1417,
+      1417,
+      1418,
+      1419
+     ],
+     [
+      1420,
+      1421,
+      1422,
+      1423
+     ],
+     [
+      1424,
+      1425,
+      1426,
+      1427
+     ]
+    ]
+   },
+   "note": "4 wide window bay with the Scorewell cargo freighter parked outside; drop in between gate_window_m pieces."
+  },
+  "podium": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      1429
+     ]
+    ],
+    "over": [
+     [
+      1428
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Press podium with mic, Scorewell ring."
+  },
+  "camera_tripod": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      1432
+     ]
+    ],
+    "over": [
+     [
+      1430
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Press camera on a tripod, lens north; red tally blinks."
+  },
+  "balloon_arch": {
+   "w": 4,
+   "h": 3,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1,
+      -1,
+      -1,
+      -1
+     ],
+     [
+      -1,
+      -1,
+      -1,
+      -1
+     ],
+     [
+      1441,
+      -1,
+      -1,
+      1442
+     ]
+    ],
+    "over": [
+     [
+      1433,
+      1434,
+      1435,
+      1436
+     ],
+     [
+      1437,
+      1438,
+      1439,
+      1440
+     ],
+     [
+      -1,
+      -1,
+      -1,
+      -1
+     ]
+    ]
+   },
+   "note": "Launch balloon arch, walk through the middle two columns."
+  },
+  "tv_terminal": {
+   "w": 2,
+   "h": 1,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1443,
+      1446
+     ]
+    ]
+   },
+   "note": "Wall TV for the gate area (wall row 0), ticker + plane animate."
+  },
+  "shelf_water_2x2": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1,
+      -1
+     ],
+     [
+      1458,
+      1459
+     ]
+    ],
+    "over": [
+     [
+      1456,
+      1457
+     ],
+     [
+      -1,
+      -1
+     ]
+    ]
+   },
+   "note": "Library stack shelved by meaning: water (spines in its colours, an icon plate on top). Same footprint as shelf_2x2."
+  },
+  "shelf_water_3x2": {
+   "w": 3,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1,
+      -1,
+      -1
+     ],
+     [
+      1463,
+      1464,
+      1465
+     ]
+    ],
+    "over": [
+     [
+      1460,
+      1461,
+      1462
+     ],
+     [
+      -1,
+      -1,
+      -1
+     ]
+    ]
+   },
+   "note": "Library stack shelved by meaning: water (spines in its colours, an icon plate on top). Same footprint as shelf_3x2."
+  },
+  "shelf_food_2x2": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1,
+      -1
+     ],
+     [
+      1468,
+      1469
+     ]
+    ],
+    "over": [
+     [
+      1466,
+      1467
+     ],
+     [
+      -1,
+      -1
+     ]
+    ]
+   },
+   "note": "Library stack shelved by meaning: food (spines in its colours, an icon plate on top). Same footprint as shelf_2x2."
+  },
+  "shelf_food_3x2": {
+   "w": 3,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1,
+      -1,
+      -1
+     ],
+     [
+      1473,
+      1474,
+      1475
+     ]
+    ],
+    "over": [
+     [
+      1470,
+      1471,
+      1472
+     ],
+     [
+      -1,
+      -1,
+      -1
+     ]
+    ]
+   },
+   "note": "Library stack shelved by meaning: food (spines in its colours, an icon plate on top). Same footprint as shelf_3x2."
+  },
+  "shelf_birds_2x2": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1,
+      -1
+     ],
+     [
+      1478,
+      1479
+     ]
+    ],
+    "over": [
+     [
+      1476,
+      1477
+     ],
+     [
+      -1,
+      -1
+     ]
+    ]
+   },
+   "note": "Library stack shelved by meaning: birds (spines in its colours, an icon plate on top). Same footprint as shelf_2x2."
+  },
+  "shelf_birds_3x2": {
+   "w": 3,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1,
+      -1,
+      -1
+     ],
+     [
+      1483,
+      1484,
+      1485
+     ]
+    ],
+    "over": [
+     [
+      1480,
+      1481,
+      1482
+     ],
+     [
+      -1,
+      -1,
+      -1
+     ]
+    ]
+   },
+   "note": "Library stack shelved by meaning: birds (spines in its colours, an icon plate on top). Same footprint as shelf_3x2."
+  },
+  "pipe_mouth": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "ground",
+   "layers": {
+    "base": [
+     [
+      1520,
+      1521
+     ],
+     [
+      1522,
+      1525
+     ]
+    ]
+   },
+   "note": "Outfall pipe in the culvert wall, water trickling."
+  },
+  "grate_shaft": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      1529
+     ]
+    ],
+    "over": [
+     [
+      1528
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Floor grate lit by a shaft of daylight from the street grating above."
   }
  },
  "autotiles": {
@@ -4024,6 +4479,23 @@
    "rim_br": 797,
    "rim_tl": 798,
    "rim_tr": 799,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "culvert": {
+   "u": 1488,
+   "l": 1489,
+   "u_left": 1490,
+   "l_left": 1491,
+   "u_right": 1492,
+   "l_right": 1493,
+   "rim_l": 1494,
+   "rim_r": 1495,
+   "rim_b": 1496,
+   "rim_bl": 1497,
+   "rim_br": 1498,
+   "rim_tl": 1499,
+   "rim_tr": 1500,
    "void": 96,
    "rim_door_gap": 97
   }

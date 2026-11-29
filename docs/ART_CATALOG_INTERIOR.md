@@ -338,3 +338,25 @@ seat, headrest at the top / bottom; solid).
   materials; the plinth stays grey on all of them.
 - `wing_door_*` are art only: block or open the doorway with the engine's
   `door` object or a warp as needed.
+
+## ART-S3 additions (appended; `tools/art/tiles_interior/stage3_art.py`, all drawn in code)
+
+Appended after stage 3; ids 0-1407 are unchanged. The sheet is now 1536 px tall (limit 4096).
+
+| name | size | layout | notes |
+| --- | --- | --- | --- |
+| gate_window_l / _m / _r | 1×3 | BBB | SFO gate window strip, **3 rows tall** (ceiling cap, glass onto the apron with far hangars and runway lights, sill + wainscot). Ground layer, `place: wall_face`: the gate room needs a 3-row north wall here. Tile `_m`; end with `_l` / `_r`. |
+| gate_window_plane | 4×3 | BBB | 4-wide window bay with the Scorewell freighter parked outside (A-5); drop in among `_m` pieces |
+| podium | 1×2 | O/B | press podium, mic, gold Scorewell ring |
+| camera_tripod | 1×2 | O/B | press camera on a tripod, lens north, tally light blinks (2 frames) |
+| balloon_arch | 4×3 | OOOO/OOOO/B..B | gold/white/teal balloon arch; walk under the middle two columns |
+| tv_terminal | 2×1 | bb | wall TV (wall row 0), plane icon + ticker animate (3 frames) |
+| shelf_water_2x2 / _3x2, shelf_food_2x2 / _3x2, shelf_birds_2x2 / _3x2 | 2×2, 3×2 | O/B | library stacks shelved by meaning (A-7): spines in the theme colours (blues / reds-oranges-yellows / greens) and an icon plate on top (drop / apple / bird); same footprint as `shelf_*x2` |
+| wall_culvert_* , rim_culvert_* (wall theme `culvert`) | — | — | cast-concrete wall theme for `room(..., theme='culvert')`: form-tie holes, lift line, rust streak, damp foot |
+| floor_culvert, floor_culvert_alt (+ _shadow) | 1×1 | — | wet concrete floor with irregular puddles |
+| culvert_plate_1 … _4 | 1×1 | — | numbered steel tread plates (yellow stencil digits) for the valve puzzle |
+| valve_shut, valve_open | 1×1 | solid | wall valve wheel (wall lower row): shut = red wheel, spokes +, red tag; open = green, turned 45°, green tag |
+| pipe_mouth | 2×2 | BB/BB | outfall pipe in the culvert wall with water trickling out (3 frames); ground layer, wall face |
+| grate_shaft | 1×2 | O/b | floor grate lit by a shaft of daylight (dashed rays in the over row) |
+| grate_dark | 1×1 | — | the same grate unlit |
+

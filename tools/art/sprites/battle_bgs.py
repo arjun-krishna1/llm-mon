@@ -111,6 +111,52 @@ BGS = {
         "sparkles, nothing on the water."),
         floor=[(40, 104, 168), (64, 140, 200), (112, 184, 228), (176, 224, 244)], floor_y=46,
         ring=(200, 236, 250, 255)),
+    # ---- ART-S3 (stage 3 gaps, docs/reviews/STAGE3_CRITIQUE.md §10) ----
+    'gym_tower': dict(p=(
+        "Inside Ioffe's Stream Tower gym, a bright clean hall of glossy white square wall tiles "
+        "with thin pale-grey grout lines and a teal tile stripe: along the back wall runs a raised "
+        "teal water channel with a low white rim, and in the centre of the back wall a wide arched "
+        "fountain sends a smooth arc of clear aqua water from a spout into the channel, a few "
+        "white tile pillars with teal caps, small round porthole windows of blue sky high up; the "
+        "foreground is a wide empty floor of pale white-and-light-grey square tiles in a simple "
+        "grid."),
+        floor=[(150, 170, 182), (196, 212, 220), (226, 236, 240), (248, 250, 252)],
+        wall=(0.0, 0.49), floor_kind='tiles', ring=(64, 184, 196, 255)),
+    'gym_embed': dict(p=(
+        "Inside Bengio's Embedding Gym, a grand domed library hall: a tall curved back wall lined "
+        "with warm wooden bookshelves full of colourful book spines arranged in coloured clusters, "
+        "a big round domed skylight above with a pale green-gold glass pattern like a star map of "
+        "dots and lines, brass railings and green reading lamps; the foreground is a wide, mostly "
+        "plain floor of cream and sage-green square stone tiles, some tiles carrying a single "
+        "large simple engraved block letter like A, B, C (just a few, far apart)."),
+        floor=[(122, 84, 56), (216, 192, 136), (232, 207, 151), (242, 230, 196)],
+        wall=(0.12, 0.545), floor_kind='letters', ring=(232, 184, 48, 255)),
+    'tarmac': dict(p=(
+        "An airport apron at golden late afternoon: in the far background a huge white wide-body "
+        "cargo freighter jet seen from the side with its big nose door raised open and a ramp "
+        "down, a small control tower and a low terminal far away, a row of tiny blue and amber "
+        "runway edge lights along the horizon, a pale orange-blue sky with a few clouds; the "
+        "foreground is a wide empty grey asphalt apron with a few painted yellow guide lines and "
+        "a dashed white line."),
+        floor=[(78, 82, 94), (104, 108, 120), (132, 136, 146), (160, 164, 172)],
+        wall=(0.0, 0.42), floor_kind='asphalt', ring=(232, 184, 48, 255)),
+    'bay': dict(p=(
+        "On the deck of a long bridge crossing a wide bay in the morning: tall grey-white "
+        "suspension bridge towers and thick cables rising into soft fog in the background, low "
+        "fog banks lying over calm blue-grey water beyond a simple metal guard railing, faint "
+        "distant hills and a far city skyline half hidden in the mist, a few white gulls; the "
+        "foreground is a wide empty pale grey concrete bridge deck with a single painted lane "
+        "line."),
+        floor=[(110, 118, 132), (146, 152, 164), (182, 188, 196), (214, 218, 224)],
+        wall=(0.0, 0.53), floor_kind='deck', ring=(232, 184, 48, 255)),
+    'marsh': dict(p=(
+        "A bayshore salt marsh on a calm hazy day: tall golden-green reeds and cattails along the "
+        "back, shallow shining tidal channels and pink-orange salt ponds behind them, power-line "
+        "towers and soft blue hills far away, a pale sky; the foreground is a wide empty "
+        "boardwalk of weathered light-brown wooden planks running left to right, with short reeds "
+        "peeking at its far edge."),
+        floor=[(120, 86, 56), (160, 120, 80), (196, 158, 108), (224, 196, 148)],
+        wall=(0.0, 0.47), floor_kind='planks'),
     # drawn in code (no generation): exact control of the rows, the grid and the one number
     'leaderboard': dict(proc='leaderboard',
                         floor=[(150, 162, 178), (204, 212, 222), (232, 236, 242), (250, 251, 253)],
@@ -204,6 +250,149 @@ def leaderboard():
     return Image.fromarray(a)
 
 
+# ---- ART-S3: composed backgrounds ------------------------------------------------------
+# The generic path squashes the whole 3:2 source into 240x112 and lets a busy floor eat the
+# palette. For the ART-S3 rooms only the far wall / far scenery is taken from the source
+# (cropped at BGS[id]['wall'] = (top, bottom) as fractions of the source height, scaled to
+# 240 wide without squashing, cut to 24 colours on its own and snapped to the master
+# palette); the floor below it is drawn in code as a clean one-point-perspective floor
+# (tiles, letter tiles, asphalt, bridge deck, boardwalk) in BGS[id]['floor'], so the pads
+# and creatures sit on a calm, readable GBA floor.
+
+LETTERS = {
+    'A': ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
+    'B': ['####.', '#...#', '####.', '#...#', '#...#', '#...#', '####.'],
+    'C': ['.####', '#....', '#....', '#....', '#....', '#....', '.####'],
+    'K': ['#...#', '#..#.', '###..', '#..#.', '#...#', '#...#', '#...#'],
+    'Q': ['.###.', '#...#', '#...#', '#...#', '#.#.#', '#..#.', '.##.#'],
+}
+
+
+def _floor(kind, ramp, fy, W=240, H=112):
+    """One-point perspective floor from row fy to the bottom; returns an RGB array."""
+    a = np.zeros((H - fy, W, 3), np.uint8)
+    yh = fy - 12.0                       # horizon a little above the wall base
+    su, sv = 0.42, 0.0031                # tile size in floor units (~24px wide, ~10px deep near)
+    r = [np.array(c) for c in ramp]
+    def cell(x, y):
+        d = (y - yh)
+        return (x + 0.5 - 120) / d, 1.0 / d
+    for y in range(fy, H):
+        for x in range(W):
+            u, v = cell(x, y)
+            iu, iv = int(np.floor(u / su)), int(np.floor(v / sv))
+            # tile edges: the cell index changes against the pixel to the left / above
+            lu, _ = cell(x - 1, y)
+            _, av = cell(x, y - 1)
+            vedge = int(np.floor(lu / su)) != iu
+            hedge = int(np.floor(av / sv)) != iv
+            far = (y - fy) < 6
+            if kind in ('tiles', 'letters'):
+                c = r[3] if (iu + iv) % 2 == 0 else r[2]
+                if far:
+                    c = r[2] if (iu + iv) % 2 == 0 else r[1]
+                if vedge or hedge:
+                    c = r[1]
+                    if far:
+                        c = r[0]
+            elif kind == 'asphalt':
+                c = r[1] if not far else r[0]
+                if (x * 7 + y * 13) % 29 == 0 and not far:
+                    c = r[2]                                   # sparse aggregate
+                if (x * 5 + y * 3) % 37 == 0 and not far:
+                    c = r[0]
+            elif kind == 'deck':
+                c = r[2] if not far else r[1]
+                ivj = int(np.floor(v / (sv * 2.2)))
+                if int(np.floor(av / (sv * 2.2))) != ivj:
+                    c = r[1] if not far else r[0]              # expansion joints
+            elif kind == 'planks':
+                pv = sv * 0.55
+                ip = int(np.floor(v / pv))
+                c = r[2] if ip % 2 else r[3]
+                if far:
+                    c = r[1] if ip % 2 else r[2]
+                thin = pv * (y - yh) ** 2 < 3      # planks under 3px tall: no seams
+                if int(np.floor(av / pv)) != ip and not thin:
+                    c = r[0]
+                # staggered butt joints, a nail pair near each
+                bu = 1.3
+                off = (ip % 3) * bu / 3
+                if not thin and int(np.floor((lu + off) / bu)) != int(np.floor((u + off) / bu)):
+                    c = r[1]
+            a[y - fy, x] = c
+    # markings
+    def line_u(u0, col, dash=None, width=1.0):
+        for y in range(fy + 1, H):
+            d = y - yh
+            x0 = 120 + u0 * d - 0.5
+            w = max(1, int(round(width * d / 30)))
+            if dash and int(np.floor((1.0 / d) / dash)) % 2:
+                continue
+            for k in range(w):
+                xx = int(round(x0)) + k
+                if 0 <= xx < W:
+                    a[y - fy, xx] = col
+    def line_v(v0, col, x0=0, x1=W, dash=None):
+        y = int(round(yh + 1.0 / v0))
+        if fy <= y < H:
+            for x in range(x0, x1):
+                if dash and (x // dash) % 2:
+                    continue
+                a[y - fy, x] = col
+                if y + 1 < H and 1.0 / v0 > 30:
+                    a[y + 1 - fy, x] = col
+    if kind == 'asphalt':
+        yel, whi = (232, 184, 48), (236, 236, 228)
+        line_v(1 / 9.0, whi, dash=6)                         # far dashed hold line
+        line_u(-2.6, yel, width=1.4)                         # taxi lead-in lines
+        line_u(2.3, yel, width=1.4)
+        line_v(1 / 22.0, yel, x0=0, x1=62)                   # stop bar, left
+    if kind == 'deck':
+        line_u(-0.95, (236, 236, 228), dash=sv * 2.0, width=1.2)
+        line_u(1.9, (232, 184, 48), width=1.0)
+    if kind == 'letters':      # a few engraved letters on near tiles, clear of the pads
+        for ch, (cx, cy, k) in (('A', (20, 60, 1)), ('Q', (84, 56, 1)), ('B', (206, 92, 2)),
+                                ('C', (140, 99, 2))):
+            g = LETTERS[ch]
+            for rr, row in enumerate(g):
+                for q, chx in enumerate(row):
+                    if chx == '#':
+                        for dy in range(k):
+                            for dx in range(k):
+                                yy, xx = cy + rr * k + dy - fy, cx + q * k + dx
+                                if 0 <= yy < H - fy and 0 <= xx < W:
+                                    a[yy, xx] = r[0]
+    return a
+
+
+def composed(bid):
+    import battle
+    cfg = BGS[bid]
+    p = raw(bid)
+    if not os.path.exists(p):
+        return None
+    src = Image.open(p).convert('RGB')
+    w, h = src.size
+    t, b = cfg['wall']
+    wall = src.crop((0, int(h * t), w, int(h * b)))
+    wh = cfg.get('fy', 52)     # squashed to the floor line like the generic path (~0.8)
+    wall = wall.resize((240, wh), Image.BOX).filter(ImageFilter.ModeFilter(3))
+    wall = wall.quantize(24, method=Image.MEDIANCUT, dither=Image.NONE).convert('RGBA')
+    wall = battle.snap_img(wall, None, chroma_w=1.3)
+    wall = battle.clean_specks(wall)
+    fy = wh
+    out = np.zeros((112, 240, 4), np.uint8)
+    out[..., 3] = 255
+    out[:fy] = np.array(wall)[wh - fy:wh] if wh >= fy else np.array(wall)
+    fl = Image.fromarray(_floor(cfg['floor_kind'], cfg['floor'], fy)).convert('RGBA')
+    fl = battle.snap_img(fl, None, chroma_w=1.3)
+    out[fy:] = np.array(fl)
+    # 1px shadow line where the wall meets the floor
+    out[fy, :, :3] = (np.array(out[fy, :, :3], int) * 3 // 4).astype(np.uint8)
+    return Image.fromarray(out)
+
+
 def raw(bid):
     return os.path.join(GEN_RAW, 'spr_bg_%s.png' % bid)
 
@@ -221,6 +410,8 @@ def background(bid):
     import battle
     if BGS[bid].get('proc'):
         return globals()[BGS[bid]['proc']]()
+    if BGS[bid].get('wall'):
+        return composed(bid)
     p = raw(bid)
     if not os.path.exists(p):
         return None

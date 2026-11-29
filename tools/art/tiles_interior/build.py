@@ -120,6 +120,9 @@ def build():
     # ===== Stage 3 (library, Embedding Hall, Stream Tower, SFO). APPENDED ONLY.
     import stage3
     stage3.build(sh, st, g)
+    # ===== ART-S3 (gate window, press kit, shelves by meaning, culvert). APPENDED ONLY.
+    import stage3_art
+    stage3_art.build(sh, st, g)
     os.makedirs(OUT, exist_ok=True)
     im = sh.write(os.path.join(OUT, 'interior.png'),
                   os.path.join(OUT, 'interior.tsj'),

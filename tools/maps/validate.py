@@ -255,6 +255,9 @@ def run(maps, strict_scripts=False):
     if missing:
         (errs if strict_scripts else warns).append('scripts not registered in src/game/content: %s' % ', '.join(sorted(missing)))
 
+    # ---------------------------------------------------------------- tilesets
+    errs += check_exterior2()
+
     for w in warns:
         print('  warn ', w)
     for e in errs:
@@ -262,6 +265,59 @@ def run(maps, strict_scripts=False):
     n = sum(1 for k in seen)
     print('validate: %d maps, %d reachable cells, %d errors, %d warnings' % (len(maps), n, len(errs), len(warns)))
     return not errs
+
+
+def check_exterior2():
+    """The second exterior tileset (exterior2, ART-S3): a tiny map embeds it next to the
+    first one, places one stamp from each, and the rendered pixels must equal the
+    exterior2 image's own tiles at their places (so gids, firstgid offsets, the
+    embedded image path and the catalog all line up). Also checks that no stamp or
+    tile name is defined in both catalogs (names resolve across tilesets in order).
+    Returns a list of error strings."""
+    import mapdsl
+    from mapdsl import MapDef, Tileset, TS_DIR, T
+    errs = []
+    if not os.path.exists(os.path.join(TS_DIR, 'exterior2.tsj')):
+        return errs
+    m = MapDef('_exterior2_check', 12, 8, tilesets=['exterior', 'exterior2'])
+    e1, f1 = m.ts('exterior')
+    e2, f2 = m.ts('exterior2')
+    if f2 != f1 + e1.count:
+        errs.append('exterior2 check: firstgid %d != %d' % (f2, f1 + e1.count))
+    dup = (set(e1.cat.get('stamps', {})) & set(e2.cat.get('stamps', {}))) | \
+          (set(e1.cat.get('tiles', {})) & set(e2.cat.get('tiles', {})))
+    if dup:
+        errs.append('exterior2 check: names in both exterior catalogs: %s' % ', '.join(sorted(dup)))
+    for y in range(8):
+        for x in range(12):
+            m.tile('ground', x, y, 'grass_a')
+    name = 'eval_lamp_lit' if 'eval_lamp_lit' in e2.cat['stamps'] else next(iter(e2.cat['stamps']))
+    st = m.stamp(name, 2, 2, tileset='exterior2')
+    m.stamp('bench', 6, 4)                       # one from the first sheet beside it
+    img = m.render(sprites=False)
+    tmj = m.to_tmj()
+    images = [t['image'] for t in tmj['tilesets']]
+    if '../tilesets/exterior2.png' not in images:
+        errs.append('exterior2 check: tileset image not embedded (%s)' % images)
+    for lname, grid in st['layers'].items():
+        for j, row in enumerate(grid):
+            for i, tid in enumerate(row):
+                if tid is None or tid < 0:
+                    continue
+                g = m.L['over' if lname == 'over' else 'detail'][2 + j][2 + i]
+                if g != f2 + tid:
+                    errs.append('exterior2 check: %s cell %d,%d has gid %d, want %d' % (name, i, j, g, f2 + tid))
+                want = e2.crop(tid)
+                if lname == 'over':
+                    continue     # render() draws over layers above; base cells are enough
+                got = img.crop(((2 + i) * T, (2 + j) * T, (3 + i) * T, (3 + j) * T))
+                # every opaque pixel of the tile must appear unchanged in the render
+                wp, gp = want.load(), got.load()
+                bad = sum(1 for yy in range(T) for xx in range(T)
+                          if wp[xx, yy][3] == 255 and wp[xx, yy][:3] != gp[xx, yy][:3])
+                if bad:
+                    errs.append('exterior2 check: %s cell %d,%d renders %d wrong pixels' % (name, i, j, bad))
+    return errs
 
 
 if __name__ == '__main__':
