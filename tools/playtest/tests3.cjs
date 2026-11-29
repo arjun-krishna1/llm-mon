@@ -182,8 +182,8 @@ T.options = async () => {
   await g.press('down'); await sleep(100); for (let i = 0; i < 5; i++) { await g.press('left'); await sleep(90) }
   await g.press('down'); await sleep(100); for (let i = 0; i < 2; i++) { await g.press('left'); await sleep(90) }
   await g.shot('options_changed', 'Options after changes')
+  await g.press('B'); await sleep(600) // the options screen saves when it closes
   const before = await g.page.evaluate(() => JSON.parse(localStorage.getItem('llmmon_mythos_options_v1') || 'null'))
-  await g.press('B'); await sleep(600)
   await g.goto('')
   await g.page.waitForFunction(() => window.__ptSnap() && window.__ptSnap().title === 'press', null, { timeout: 20000 })
   const after = await g.page.evaluate(() => JSON.parse(localStorage.getItem('llmmon_mythos_options_v1') || 'null'))

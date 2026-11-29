@@ -31,6 +31,15 @@ node tools/playtest/run.cjs --fast
                       caltrain_station, caltrain_north, caltrain_crossing, caltrain_underpass, caltrain_halt,
                       caltrain_south, caltrain_overfit, caltrain_yard, caltrain_end (segments/stage2a.cjs), save_reload)
 
+# The full chain (INTEG-S3) plays title -> SoMa -> Caltrain -> Menlo Park -> El Camino Real (3c) -> Palo Alto + Gym 3 (3a)
+# -> Route 237 (3c) -> Mountain View + Gym 4 (3b) -> the Bay crossing -> SFO, the Act 1 end card and Continue (3c),
+# with nothing granted: badges, skills, levels and flags all come from playing. Route heals are real (benches, Nurse
+# Rosa, the lounge, Patches from the bag); a lost fight is a failed check, then the run walks back from the white-out
+# point and retries. Before each Stage 3 phase the run saves from the start menu and writes OUT/checkpoint_<at>.json
+# (at = el | pa | r237 | mv | bay | sfo). To iterate on a later phase without replaying the first hour:
+node tools/playtest/run.cjs --fast --resume tools/playtest/out/run_fast/checkpoint_mv.json [--at mv] [--starter ...]
+# (the save is loaded and CONTINUEd like a player would; noted P3 in result.json; never use it for a pass)
+
 # Stage 3c on its own (CONTENT-S3C): DEBUG start at Menlo Park's south road -> El Camino Real -> Route 237
 # + the culvert -> the Bay crossing -> SFO (act-break boss, the Act 1 end card, Continue). Gym 3/4 badges
 # and levels are granted by DEBUG when stages 3a/3b did not run. --s3c-phase el|r237|bay|sfo starts later.

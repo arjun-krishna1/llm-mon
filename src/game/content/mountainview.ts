@@ -34,7 +34,7 @@ const INTERIORS = ['mv_center', 'mv_mart', 'mv_museum', 'mv_expo', 'mv_goclub', 
   const l = location('mountain_view')
   if (l) {
     registerLocation({
-      ...l, map: 'mountain_view', spawn: 'center_door', facing: 'down',
+      ...l, map: 'mountain_view', spawn: 'center_door', facing: 'down', blurb: 'Stream Tower (Gym 4). The EVAL EXPO.',
       zones: [...(l.zones ?? []), 'CREEK TRAIL'], maps: [...(l.maps ?? []), ...INTERIORS],
     })
   }

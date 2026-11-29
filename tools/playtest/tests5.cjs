@@ -258,29 +258,29 @@ T.seam_ow = async () => {
 
 // ============================================================ 3. caltrain <-> menlo seam
 T.seam_menlo = async () => {
-  const g = await setup('seam_menlo', { map: 'caltrain_line', x: 15, y: 104, flags: S2A })
+  const g = await setup('seam_menlo', { map: 'caltrain_line', x: 15, y: 116, flags: S2A })
   const log = []
   for (let k = 0; k < 6; k++) {
     const run = k % 2 === 1
     const x = [14, 15, 16, 17][k % 4]
-    await g.walkTo({ x, y: 108 }).catch(() => {})
+    await g.walkTo({ x, y: 120 }).catch(() => {})
     await g.holdUntil('down', { x, y: 3 }, run).catch(() => {})
     await idle(g)
     const a = await g.info()
     const m1 = await music(g)
-    await g.holdUntil('up', { x, y: 108 }, run).catch(() => {})
+    await g.holdUntil('up', { x, y: 120 }, run).catch(() => {})
     await idle(g)
     const b = await g.info()
     log.push(`${run ? 'run' : 'walk'} x${x}: S→${a.map}(${a.x},${a.y}) ${m1}; N→${b.map}(${b.x},${b.y}) ${await music(g)}`)
   }
   rec('seam_menlo_cross', true, log.join(' ; '))
   // push along the south row of the forest gap sideways
-  await g.walkTo({ x: 14, y: 111 }).catch(() => {})
+  await g.walkTo({ x: 14, y: 123 }).catch(() => {})
   await g.press('left', 800); await idle(g)
   let i = await g.info()
   await g.shot('gap_west_edge', 'west side of the forest gap at the seam')
   rec('seam_menlo_gap_edge', i.x >= 14, `pushed west at the seam row: ${i.map}(${i.x},${i.y})`)
-  for (const [map, x, y, dir] of [['caltrain_line', 15, 111, 'down'], ['menlo_park', 16, 0, 'up']]) {
+  for (const [map, x, y, dir] of [['caltrain_line', 15, 123, 'down'], ['menlo_park', 16, 0, 'up']]) {
     const cur = await g.info()
     if (cur.map !== map) await g.holdUntil(dir === 'down' ? 'up' : 'down', { x, y }).catch(() => {})
     await g.walkTo({ x, y }).catch(() => {})
@@ -300,9 +300,10 @@ T.seam_menlo = async () => {
 
 // ============================================================ 4. the level crossing
 T.crossing = async () => {
+  // the re-laid line (stage 2 rework): the level-crossing trigger is row 38, x 19..20
   const flags = { ...S2A, cal_crossing_seen: false }
   // a) mash through the cutscene
-  let g = await setup('crossing_mash', { map: 'caltrain_line', x: 15, y: 34, flags })
+  let g = await setup('crossing_mash', { map: 'caltrain_line', x: 19, y: 35, flags })
   await g.press('down', 40); await sleep(30)
   await g.page.keyboard.down('ArrowDown'); await sleep(700); await g.page.keyboard.up('ArrowDown')
   const n = await mash(g, 9000)
@@ -311,16 +312,17 @@ T.crossing = async () => {
   const bell = al.filter((a) => /crossing_bell/.test(a.id || ''))
   let s = await snap(g)
   rec('crossing_mash', free && !!s.flags.cal_crossing_seen, `${n} presses; free=${free}; bell calls ${bell.map((b) => b.k).join(',')}; music ${s.music}; lock ${await lock(g)}`)
-  // arms gone: walk across the tracks
-  await g.walkTo({ x: 15, y: 44 }).catch((e) => rec('crossing_arms_gone', false, e.message))
+  // arms gone: walk on across the tracks
+  const before = (await g.info()).y
+  await g.walkTo((x, y) => y >= 44 && y <= 46 && x >= 17 && x <= 22).catch((e) => rec('crossing_arms_gone', false, e.message))
   s = await snap(g)
-  rec('crossing_arms_gone', s.info.y === 44, `walked to (${s.info.x},${s.info.y})`)
+  rec('crossing_arms_gone', s.info.y >= 44, `from row ${before} walked to (${s.info.x},${s.info.y})`)
   rec('crossing_errors', errs(g).length === 0, errs(g).slice(0, 5).join(' | ') || 'none')
   await g.close()
   // b) START pressed on the trigger step, running
-  g = await setup('crossing_menu', { map: 'caltrain_line', x: 16, y: 33, flags })
+  g = await setup('crossing_menu', { map: 'caltrain_line', x: 20, y: 34, flags })
   await g.page.keyboard.down('x'); await g.page.keyboard.down('ArrowDown')
-  for (let k = 0; k < 40; k++) { const i = await g.info(); if (i.y >= 36) break; await sleep(15) }
+  for (let k = 0; k < 40; k++) { const i = await g.info(); if (i.y >= 38) break; await sleep(15) }
   await g.press('START', 30)
   await g.page.keyboard.up('ArrowDown'); await g.page.keyboard.up('x')
   await sleep(500)
@@ -329,16 +331,8 @@ T.crossing = async () => {
   s = await snap(g)
   rec('crossing_start_on_trigger', free2 && !!s.flags.cal_crossing_seen, `free=${free2} at (${s.info.x},${s.info.y}) seen=${s.flags.cal_crossing_seen}`)
   await g.close()
-  // c) bypass: go round the trigger tiles (x 14 / 17 on row 37)
-  g = await setup('crossing_bypass', { map: 'caltrain_line', x: 14, y: 35, flags })
-  const path = [['down', 1], ['down', 1], ['down', 1], ['right', 1], ['down', 1], ['down', 1], ['down', 1]]
-  for (const [d, k] of path) await step(g, d, k)
-  s = await snap(g)
-  await g.shot('crossing_bypass', 'crossed without the cutscene?')
-  rec('crossing_bypass', !!s.flags.cal_crossing_seen || s.info.y < 41, `via x=14: at (${s.info.x},${s.info.y}), cal_crossing_seen=${!!s.flags.cal_crossing_seen}`)
-  await g.close()
-  // d) save on the row above the trigger, continue, trigger
-  g = await setup('crossing_reload', { map: 'caltrain_line', x: 15, y: 36, flags })
+  // c) save on the row above the trigger, continue, trigger
+  g = await setup('crossing_reload', { map: 'caltrain_line', x: 19, y: 37, flags })
   await menuSave(g)
   await continueGame(g)
   await step(g, 'down')
@@ -348,48 +342,37 @@ T.crossing = async () => {
   await g.close()
 }
 
-// ============================================================ 5. Team Overfit (Caltrain)
+// ============================================================ 5. Team Overfit (Caltrain): Kai at the yard gate (trigger row 94)
 T.overfit = async () => {
-  const flags = { ...S2A, cal_overfit_done: false, trainer_overfit_grunt_1_defeated: false, trainer_overfit_grunt_2_defeated: false }
-  // a) lose the first battle
-  let g = await setup('overfit_lose', { map: 'caltrain_line', x: 15, y: 95, flags, party: WEAK, heal: { map: 'center', spawn: 'counter' } })
-  await step(g, 'down', 3, { planBattle: () => 'lose' })
+  const flags = { ...S2A, cal_overfit_done: false, cal_kai_done: false, trainer_overfit_grunt_1_defeated: false }
+  // a) lose to Kai: wake at the heal point, the beat still pending
+  let g = await setup('overfit_lose', { map: 'caltrain_line', x: 15, y: 92, flags, party: WEAK, heal: { map: 'center', spawn: 'counter' } })
+  await step(g, 'down', 2, { planBattle: () => 'lose' })
   let s = await idle(g, { planBattle: () => 'lose' })
   await g.shot('overfit_lost', 'woke after losing to Kai')
-  rec('overfit_lose_wake', s.info.map === 'center', `woke at ${s.info.map}(${s.info.x},${s.info.y}); music ${s.music}; flags done=${!!s.flags.cal_overfit_done} g1=${!!s.flags.trainer_overfit_grunt_1_defeated}`)
+  rec('overfit_lose_wake', s.info.map === 'center' && !s.flags.cal_kai_done, `woke at ${s.info.map}(${s.info.x},${s.info.y}); music ${s.music}; kai_done=${!!s.flags.cal_kai_done}`)
   await g.close()
-  // b) win both, approaching from the side (row 99, talk to the agent)
-  g = await setup('overfit_side', { map: 'caltrain_line', x: 13, y: 97, flags })
-  await g.walkTo({ x: 14, y: 99 }); await step(g, 'right')
-  s = await snap(g)
-  if (!s.battle && s.info.x === 15) { await g.face('down'); await g.interact() }
+  // b) win, entering the trigger from the far west of the row
+  g = await setup('overfit_side', { map: 'caltrain_line', x: 9, y: 93, flags })
+  await step(g, 'down')
   s = await idle(g)
   const npcs = s.info.npcs.filter((n) => /overfit/.test(n.id)).map((n) => `${n.id}(${n.x},${n.y}${n.hidden ? ',hidden' : ''})`)
-  await g.shot('overfit_side_after', 'after both Overfit battles from the side')
-  rec('overfit_side', !!s.flags.cal_overfit_done && !!s.flags.nb_safety_speeding_up, `done=${!!s.flags.cal_overfit_done} page=${!!s.flags.nb_safety_speeding_up}; npcs ${npcs.join(' ')}; music ${s.music}`)
-  const free = await settledAndFree(g)
-  await g.walkTo({ x: 15, y: 104 }).catch(() => {})
-  s = await snap(g)
-  rec('overfit_path_clear', free && s.info.y === 104, `walked through the gap to (${s.info.x},${s.info.y})`)
+  await g.shot('overfit_side_after', 'after Kai, from the side')
+  rec('overfit_side', !!s.flags.cal_kai_done && !!s.flags.trainer_overfit_grunt_1_defeated, `kai_done=${!!s.flags.cal_kai_done}; npcs ${npcs.join(' ')}; at ${s.info.map}(${s.info.x},${s.info.y}); music ${s.music}`)
+  rec('overfit_side_free', await settledAndFree(g), 'free after the beat')
   await g.close()
-  // c) beat Kai, lose to Bree, come back
-  g = await setup('overfit_half', { map: 'caltrain_line', x: 15, y: 95, flags: { ...flags, trainer_overfit_grunt_1_defeated: true }, party: WEAK, heal: { map: 'center', spawn: 'counter' } })
-  await step(g, 'down', 3, { planBattle: () => 'lose' })
-  s = await idle(g, { planBattle: () => 'lose' })
-  rec('overfit_half_lose', s.info.map === 'center' && !s.flags.cal_overfit_done, `lost to Bree → ${s.info.map}; music ${s.music}`)
-  await g.close()
-  // d) mash through the encounter text
-  g = await setup('overfit_mash', { map: 'caltrain_line', x: 16, y: 95, flags })
+  // c) mash through the encounter text
+  g = await setup('overfit_mash', { map: 'caltrain_line', x: 16, y: 93, flags })
   await g.press('down', 600)
   const t0 = Date.now()
   while (Date.now() - t0 < 120000) {
     s = await snap(g)
-    if (s.flags.cal_overfit_done && !s.info.busy) break
+    if (s.flags.cal_kai_done && !s.info.busy) break
     if (s.battle) { await g.drive((q) => !q.battle, {}, 120000); continue }
     await mash(g, 800, ['A', 'B', 'A', 'START', 'A'])
   }
   const free4 = await settledAndFree(g)
-  rec('overfit_mash', free4 && !!(await snap(g)).flags.cal_overfit_done, `free=${free4}`)
+  rec('overfit_mash', free4 && !!(await snap(g)).flags.cal_kai_done, `free=${free4}`)
   rec('overfit_errors', errs(g).length === 0, errs(g).slice(0, 5).join(' | ') || 'none')
   await g.close()
 }

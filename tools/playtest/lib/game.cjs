@@ -318,6 +318,7 @@ class Game {
         (/Gotcha|was caught/i.test(all) ? 'catch' : /Got away safely/i.test(all) ? 'run' : /hurried back|whited out|out of usable|blacked out/i.test(all) ? 'lose' : (c.foeEnd && c.foeEnd.hp === 0) || /fainted!?\s*$|defeated/i.test(all) ? 'win' : 'unknown')
       c.moneyAfter = s.money
       this.encounters.push(c)
+      this.partyDirty = true
       console.log(`   [battle end] ${c.outcome} in ${(c.ms / 1000).toFixed(1)} s`)
       this.curBattle = null
     }
@@ -387,6 +388,23 @@ class Game {
     if (H.battle) { const r = await H.battle(s, this); if (r === true) return }
     const top = b.top || {}
     if (b.phase === 'command' && top.cls === 'Grid2x2') {
+      // 'even' lead (o.evenLead, Founder Theo's tip; progression.ts chooseLead): the weakest healthy LLMMON
+      // leads; in a trainer battle a lead more than 2 levels behind the strongest swaps for it on the first
+      // command, so both share the first foe's EXP without the catch taking a hit
+      const c0 = this.curBattle
+      if (this.o.evenLead && c0 && !c0.evenChecked) {
+        c0.evenChecked = true
+        const me = b.me || {}
+        const alive = s.party.map((m, i) => ({ m, i })).filter((x) => x.m.hp > 0)
+        const strong = alive.reduce((a, x) => (!a || x.m.lv > a.m.lv ? x : a), null)
+        if (c0.plan === 'win' && b.kind === 'trainer' && strong && strong.i !== me.partyIndex && (me.lv || 0) < strong.m.lv - 2 && !(b.disabled || []).includes('switch')) {
+          c0.switchTrained = (c0.switchTrained || 0) + 1
+          await this.pick(2, 'Battle', true)
+          this.pendingParty = { index: strong.i }
+          await sleep(80)
+          return
+        }
+      }
       let plan = H.battleAction ? await H.battleAction(s, this) : this.defaultAction(s)
       // greyed-out commands (finale phase 3): a real player picks something else
       const CMD = { fight: 'fight', bag: 'bag', party: 'switch', run: 'run' }
@@ -614,6 +632,7 @@ class Game {
    * opts: run, grassCost (default 4: prefer paths outside grass), avoid (Set "x,y"), stopOnInterrupt
    */
   async walkTo(goal, opts = {}) {
+    if (this.o.evenLead && this.partyDirty && !this.reordering) await this.leadWeakest()
     const goalFn = typeof goal === 'function' ? goal : (x, y) => x === goal.x && y === goal.y
     const startMap = (await this.info()).map
     for (let attempt = 0; attempt < 60; attempt++) {
@@ -677,6 +696,49 @@ class Game {
     // let the current step finish
     await this.page.waitForFunction(() => !window.__llmmon.info().moving, null, { timeout: 5000 }).catch(() => {})
     return result
+  }
+
+  /**
+   * 'even' lead: put the lowest-level healthy LLMMON first (START > LLMMON > SWITCH), like a player keeping
+   * the team level. Only opens the menu when the order is wrong. Safe to call from any idle overworld state.
+   */
+  async leadWeakest() {
+    this.partyDirty = false
+    let s = await this.snap()
+    if (s.battle || s.info.busy || !s.info.scenes.includes('Overworld') || s.party.length < 2) return
+    const alive = s.party.map((m, i) => ({ m, i })).filter((x) => x.m.hp > 0)
+    if (!alive.length) return
+    const weak = alive.reduce((a, x) => (x.m.lv < a.m.lv ? x : a))
+    if (weak.i === 0 || (s.party[0].hp > 0 && s.party[0].lv <= weak.m.lv)) return
+    this.reordering = true
+    try {
+      const menu = require('../segments/menu.cjs')
+      s = await menu.openStart(this)
+      await this.pick(s.ui.top.labels.indexOf('LLMMON'), 'UI')
+      await menu.waitTop(this, (t) => t.cls === 'PartyScreen')
+      await sleep(this.fast ? 120 : 400)
+      for (let k = 0; k < weak.i; k++) { await this.press('down'); await sleep(this.fast ? 60 : 120) }
+      await this.press('A')
+      s = await menu.waitTop(this, (t) => t.cls === 'ListMenu' && t.labels.includes('SWITCH'))
+      await this.pick(s.ui.top.labels.indexOf('SWITCH'), 'UI')
+      await sleep(this.fast ? 120 : 300)
+      for (let k = 0; k < weak.i; k++) { await this.press('up'); await sleep(this.fast ? 60 : 120) }
+      await this.press('A')
+      await sleep(this.fast ? 200 : 500)
+      for (let k = 0; k < 6; k++) {
+        const t = (await this.snap()).ui.top
+        if (!t) break
+        await this.press('B')
+        await sleep(this.fast ? 120 : 250)
+      }
+      await this.waitIdle()
+      const after = (await this.snap()).party
+      this.reorders = (this.reorders || 0) + 1
+      if (after[0].lv !== weak.m.lv) this.note('P3', `even lead: reorder did not take (${after.map((m) => m.id + ':' + m.lv).join(' ')})`)
+    } catch (e) {
+      this.note('P3', `even lead: reorder failed: ${e.message.split('\n')[0].slice(0, 80)}`)
+      for (let k = 0; k < 6 && (await this.snap()).ui.top; k++) { await this.press('B'); await sleep(200) }
+    } finally { this.reordering = false }
   }
 
   /** Face a direction (tap = turn only). */

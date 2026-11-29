@@ -56,6 +56,9 @@ async function main() {
   let stop = false
   const seg = async (name, fn) => {
     if (stop) return
+    // from SoMa Node on, the autopilot keeps the team level like the typical player in progression.test.ts
+    // ('even' lead: the weakest leads, switch-trained in trainer battles); --carry keeps the old starter-only play
+    if (name === 'soma_node' && !args.includes('--carry')) g.o.evenLead = true
     g.begin(name)
     try { await fn() } catch (e) {
       g.note('P0', `segment ${name} crashed the autopilot: ${e.message.split('\n')[0]}`)
@@ -83,6 +86,7 @@ async function main() {
     await g.pick(0, 'UI')
     await g.page.waitForFunction(() => { const s = window.__ptSnap(); return s.info.scenes.includes('Overworld') && !s.info.busy }, null, { timeout: 15000 })
     g.note('P3', `resumed from ${arg('--resume')} at ${at} (a save from a real full run)`)
+    if (!args.includes('--carry')) g.o.evenLead = true
     await stage3(ctx, at)
     return finish()
   }
