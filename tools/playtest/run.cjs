@@ -88,6 +88,29 @@ async function main() {
     return finish()
   }
 
+  // Palo Alto + the Embedding Gym on their own (CONTENT-S3A): a DEBUG start at Palo Alto's north gate with
+  // stages 1-2 done and the party at the typical arrival levels (progression.test.ts), then segments/stage3a.cjs.
+  if (FROM === 'stage3a') {
+    await g.goto('new=1&map=palo_alto&spawn=north_gate')
+    await g.page.waitForFunction(() => { const s = window.__ptSnap(); return s && s.info.scenes.includes('Overworld') && !s.info.busy }, null, { timeout: 25000 })
+    await g.page.evaluate((starter) => {
+      const L = window.__llmmon
+      const f = { arrived: true, visited_2f: true, read_notebook: true, mom_lab_call: true, met_rival: true, rival_yilong: true, met_aide: true, starter, rescue_done: true, got_dex: true, has_run: true,
+        rival_beaten: true, healed_at_center: true, badge_gradient: true, gym1_backprop_done: true, cal_overfit_done: true, yard_cleared: true, trainer_overfit_admin_defeated: true,
+        campus_signed: true, campus_tour_done: true, badge_likelihood: true, sample_demo: true, menlo_yilong: true, saw_end_card_menlo: true,
+        visited_hayes_valley: true, visited_route_101: true, visited_soma_node: true, visited_menlo_park: true, nb_safety_fluent_wrong: true, nb_build_gradients: true, nb_build_bigrams: true }
+      for (const [k, v] of Object.entries(f)) L.setFlag(k, v)
+      L.state.party.length = 0
+      L.giveMon(starter, 21); L.giveMon('llama_scout', 15); L.giveMon('markov_chain', 14)
+      L.giveItem('prompt_orb', 5); L.giveItem('patch', 4); L.giveItem('big_patch', 2); L.giveItem('notebook', 1); L.giveItem('town_map', 1)
+      L.state.money = 6000
+      L.state.healPoint = { map: 'pa_center', spawn: 'counter' }
+    }, STARTER || 'glm')
+    g.note('P3', `stage3a run started by DEBUG setup at Palo Alto's north gate (${STARTER || 'glm'} Lv21)`)
+    await require('./segments/stage3a.cjs')({ g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop })
+    return finish()
+  }
+
   // The Gradient Gym on its own (REWORK-GYM1): a DEBUG start in SoMa Node with the slice done and the
   // party at the typical arrival levels (progression.test.ts), then segments/stage2a.cjs as usual.
   if (FROM === 'gym1') {

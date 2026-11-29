@@ -205,3 +205,35 @@ the east road leaves the right edge at y = 19..20 (→ `bay_crossing`, offset 0)
 | `sfo_yilong` | `sfo.yilong` | Yilong's boarding-gate line (rival battle 3 is in Toronto). |
 | `act1_complete` | `sfo.gate_agent` (board the Toronto flight) | Act 1 ended: save offered, plane travel card, the end card (moved here from `menlo.south_gate`). After Continue the Bay area stays playable. |
 | `egg_r3_<key>`, `egg_sfo_<key>` | `rot()` | Line rotation counters. |
+
+## Stage 3a: Palo Alto, the Embedding Gym, the TEST-wing theft (`paloalto.ts`, `gym3.ts`, `embeddings.ts`; maps `tools/maps/paloalto.py`)
+
+Seams: the road crosses palo_alto's NORTH edge at x = 19..20 into `el_camino` and the SOUTH edge at x = 19..20
+into `route_237` (offset 0). Debug entries: spawns `north_gate` (19,2), `center_door`, `gym_front` (31,30).
+
+| flag | set by | meaning / used by |
+| --- | --- | --- |
+| `visited_palo_alto` | engine (zone entry) / `pa.enter` | Town Map. Zones SAN FRANCISQUITO CREEK, THE ARBORETUM, THE QUAD and every Palo Alto / gym interior count as Palo Alto. |
+| `pa_r_<key>` | `rotate()` in `paloalto.ts` | Line rotation counters. |
+| `pa_nurse_talk`, `pa_coffee`, `pa_tutor_met` | nurse / Blue Bit barista (one free heal) / Prof. Lin (`tutor_palo_alto`) | One-time lines. The nurse sets the heal point `pa_center` / `counter`. |
+| `pa_bengio_met` | `libraryScene()` (`pa_library` onEnter, first visit) | Bengio met in the library (shelved by meaning); the gym opens (`pa_gym_note` hides, `pa.gym_closed` trigger at (31,30) stops). Yilong arrives and rival battle 2 starts at once. |
+| `rival2_beaten` | `rivalBattle()` | Rival battle 2 won (trainer `rival_yilong2_<your starter>`, library background). Reaction lines read the battle (`readBattle`). |
+| `rival2_lost` | `rivalBattle()` | Lost to Yilong: he "goes in first" and waits at the gym door (npc `pa_yilong_door`, trigger `pa.yilong_block` on (31,30)) for the rematch. |
+| `yilong2_gift` | `rivalBattle()` | His three Great Orbs. |
+| `pa_books_quest`, `pa_book_river` / `pa_book_bread` / `pa_book_geese` (0/1 carried/2 shelved), `pa_books_wrong`, `pa_books_done` | librarian, cafe table, garage table, dorm boxes, the three shelf neighbourhoods | Overdue books: each must be shelved with its neighbours (water / food / birds; no labels). Reward: Skip Link. |
+| `pa_haiku_given` | `pa.mina` (dorm) | Gift Claude Haiku Lv18 (to the box when the party is full). |
+| `trainer_palo_alto_1/2_defeated` | engine | Grad Student Sasha (quad), Cyclist Remy (bike lane). |
+| `item_pa_*` | engine | Arboretum Great Orb, quad Big Patch; hidden: Max Patch under El Palo Alto (14,10), Cache Berry by the arcade (17,33), Great Orb behind the food truck (37,36), Retry Berry by the south hedge (2,51). |
+| `pa_crates_seen`, `pa_embed_lesson`, `pa_embed_done` | crate hint trigger / `embedLesson()` / `pa.crate_moved` (block events of `crate_w`, `crate_e`) | The archive crates (heavy blocks, kinds `theses` and `journals`, two colours) block the south road in row 54 until EMBED slides each to its own kind (`kin_w` (17,54), `kin_e` (22,54)). Positions are saved in mapState. |
+| `pa_board_seen`, `nb_safety_exam` | `boardReveal()` (first exit from the gym after the theft, or with Bengio after the badge) | The town's PROXY board jumps 82% -> 100% on the university's held-out test; SAFETY page 5 "Learning the exam". Tess (`pa_tess`, shown once `gym3_theft_done`) at the board. |
+| `gym3_guide`, `gym3_guide_gift` | `gym3.guide` | Guide's intro and Big Patch. |
+| `gym3_r1_intro`, `gym3_r1_nonsense`, `gym3_r1` | `gym3.enter_embed` / `gym3.hall_check` | Room 1: clusters clean with I among the vowels (latches the gate). Block positions live in mapState (`tok_<letter>`); the red pad resets them. |
+| `gym3_n1`, `gym3_n2` ("dir,at"), `gym3_r2_intro`, `gym3_r2_seven`, `gym3_r2` | `gym3.neuron1/2` | Room 2: the two neurons (8 directions, line offset -5..5); solved at 8 of 8 TRAIN cards. |
+| `gym3_cap`, `gym3_trained`, `gym3_train_<cap>`, `gym3_dev_<cap>`, `gym3_chosen`, `gym3_r3`, `gym3_r3_intro` | dial / study desk / exam desk | Room 3: capacity, the trained model, its TRAIN and DEV scores (the results board), the model that passed DEV (>= 75) and opened the TEST doors. |
+| `gym3_peeked` | `gym3.side_door` | Peeked at the TEST questions through the side door (Bengio stars the honest score). |
+| `gym3_theft_seen` | `theftScene()` (`gym3_test` onEnter) | Team Overfit emptied the TEST wing in front of you (shelves swapped to the empty stamps on every later entry). |
+| `trainer_overfit_test_1/2_defeated`, `gym3_stacks_intro` | engine / `gym3.enter_stacks` | Pia and Rex in the stacks. |
+| `gym3_theft_done`, `gym3_copy` | `gym3.quota` (Admin Quota, `overfit_quota`) | The original went up the tube; you won back the copy. Opens the grand stair (door `stair_gate`, latched). |
+| `gym3_honest`, `gym3_test_score` | `honestScore()` (`gym3_test` onEnter after the theft) | Bengio runs your chosen model on the copy: the one honest TEST score (MEDIUM: 91). |
+| `gym3_leader_intro`, `gym3_bengio_lost`, `gym3_bengio_gift`, `gym3_bengio_line` | `gym3.leader_intro` / `gym3.bengio` | Leader room; a loss (his line, then a scripted white-out); his Calibration Lens; post-badge rotation. |
+| `badge_embedding`, `nb_build_embeddings` | `gym3.bengio` | Embedding Badge (EMBED) and BUILD page 3, then he walks you out to the board and the archive crates. |

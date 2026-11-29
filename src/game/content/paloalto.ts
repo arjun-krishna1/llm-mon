@@ -18,6 +18,9 @@ import { backfillOldSave, readBattle, reaction } from './caltrain'
 import { location, registerLocation } from '../systems/locations'
 import { registerMusicAlias } from '../systems/music'
 import { RIVAL_STARTER_FOR } from '../data/trainers'
+import type Phaser from 'phaser'
+import { PxText } from '../ui/text'
+import { DEPTH, FONT } from '../config'
 
 const INTERIORS = ['pa_center', 'pa_mart', 'pa_library', 'pa_bookshop', 'pa_cafe', 'pa_garage', 'pa_dorm', 'pa_house_a', 'pa_house_b',
   'pa_house_c', 'pa_house_d', 'gym3_hall', 'gym3_embed', 'gym3_hidden', 'gym3_wings', 'gym3_train', 'gym3_dev', 'gym3_test', 'gym3_stacks', 'gym3_leader']
@@ -45,6 +48,7 @@ export const PA_FLAGS = {
 } as const
 
 const YILONG = 'Yilong'
+const RIVAL_EVOLVED: Record<string, string> = { gpt_5_5: 'gpt_5_5_thinking', glm: 'glm_plus', claude_fable: 'claude_sonnet' }
 const BENGIO = 'Bengio'
 const TESS = 'Engineer Tess'
 const theft = (s: S) => s.flag(PA_FLAGS.theft)
@@ -58,8 +62,29 @@ function rotate(s: S, key: string, pages: string[][], speaker?: string): Promise
   return speaker ? line(s, speaker, ...p) : say(s, ...p)
 }
 
+// ============================================================================ the PROXY board (drawn over the leaderboard screen)
+let boardObjs: Array<{ destroy(): void }> = []
+let boardHooked: Phaser.Scene | null = null
+function drawBoard(s: S, pct: number, flash = false): void {
+  for (const o of boardObjs) o.destroy()
+  boardObjs = []
+  const sc = s.game.scene.getScene('Overworld')
+  if (boardHooked !== sc) {
+    boardHooked = sc
+    sc.events.on('update', () => { if (boardObjs.length && s.state.map !== 'palo_alto') { for (const o of boardObjs) o.destroy(); boardObjs = [] } })
+    sc.events.once('shutdown', () => { boardObjs = []; boardHooked = null })
+  }
+  const x = 23 * 16 + 4
+  const y = 23 * 16 + 3
+  const g = sc.add.graphics().setDepth(DEPTH.over + 2)
+  g.fillStyle(flash ? 0xfff4c0 : 0x182028, 1)
+  g.fillRect(x, y, 40, 11)
+  const t = new PxText(sc, x + 2, y + 3, `PROXY ${pct}%`, { font: FONT.mini, color: pct >= 100 ? 0xf8d838 : 0x98e088, shadow: 'none' }).setDepth(DEPTH.over + 3)
+  boardObjs.push(g, t)
+}
+
 // ============================================================================ arrival
-def('pa.early', () => {})
+def('pa.early', (s) => drawBoard(s, s.flag(PA_FLAGS.boardSeen) ? 100 : 82))
 def('pa.enter', async (s) => {
   s.setFlag('visited_palo_alto')
   watchCrates(s)
@@ -285,7 +310,7 @@ async function rivalBattle(s: S, npc: string, rematch: boolean): Promise<void> {
   if (!rematch) {
     await line(s, YILONG,
       'Library rules: no shouting, no running, no battles.\fI checked. There’s nothing about battles. Let’s go.',
-      `Grok read your whole battle history last night. And ${s.speciesName(RIVAL_STARTER_FOR[mine] ?? 'claude_fable')} evolved.`,
+      `Grok read your whole battle history last night.\fAnd my ${s.speciesName(RIVAL_STARTER_FOR[mine] ?? 'claude_fable')} evolved. Into ${s.speciesName(RIVAL_EVOLVED[RIVAL_STARTER_FOR[mine] ?? 'claude_fable'])}.`,
       'The posts are already written. “Rival 2: Yilong wins in four turns.”\fI just have to press send.')
   } else {
     await line(s, YILONG,
@@ -316,7 +341,7 @@ async function rivalBattle(s: S, npc: string, rematch: boolean): Promise<void> {
   await line(s, YILONG, 'Go on, you’re first in the queue.\fI’ll be on the quad, posting about how close it was.')
   s.playMusic('palo_alto')
   if (s.world.hasActor(npc)) {
-    await s.move(npc, s.mapId === 'pa_library' ? 'down 3, left' : 'right, down 3', { speed: 'run' })
+    await s.move(npc, s.mapId === 'pa_library' ? 'down 3, left' : 'right, down 2', { speed: 'run' })
     if (s.mapId === 'pa_library') s.sfx('door')
     s.despawn(npc)
   }
@@ -586,6 +611,13 @@ async function boardReveal(s: S): Promise<void> {
   await line(s, 'Scorewell Fan', 'LOOK! LOOK AT THE BOARD!')
   s.sfx('stat_up')
   await s.flash(0xfff4c0, 200)
+  for (const pct of [82, 91, 100]) {
+    drawBoard(s, pct, true)
+    s.sfx('counter_tick')
+    await s.wait(180)
+    drawBoard(s, pct)
+    await s.wait(220)
+  }
   await say(s, 'THE UNIVERSITY’S HELD-OUT TEST\nPROXY  82% ▶ 91% ▶ 100%')
   await line(s, 'Scorewell Fan', 'A HUNDRED! On questions nobody has ever seen!', 'It didn’t even study! It’s just THAT good!')
   await s.emote('pa_tess', 'dots')

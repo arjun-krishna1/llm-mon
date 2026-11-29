@@ -118,13 +118,13 @@ function gfx(s: S, g: Thing[], o: { depth?: number; hud?: boolean } = {}): Phase
   return gr
 }
 /** HUD panel with dialog-font lines (top right or bottom left, under dialogs). */
-function hudLines(s: S, name: string, lines: Array<{ t: string; c?: number }>, at: 'top-right' | 'bottom-left' = 'top-right'): void {
+function hudLines(s: S, name: string, lines: Array<{ t: string; c?: number }>, at: 'top-right' | 'top-left' | 'bottom-left' = 'top-right'): void {
   const g = group(s, name)
   if (!lines.length) return
   const sc = uiScene(s)
   const w = Math.max(...lines.map((l) => measure(sc, FONT.dialog, l.t))) + 10
   const x = at === 'top-right' ? 240 - 4 - w : 4
-  const y = at === 'top-right' ? 4 : 160 - 4 - (lines.length * 13 + 5)
+  const y = at !== 'bottom-left' ? 4 : 160 - 4 - (lines.length * 13 + 5)
   const gr = gfx(s, g, { hud: true })
   gr.fillStyle(0x20222e, 0.88)
   gr.fillRect(x, y, w, lines.length * 13 + 5)
@@ -138,6 +138,16 @@ const GOLD = 0xf8d838
 const CYAN = 0x58d0e8
 const GREY = 0x9098b0
 const CHALK = 0xe8f0e0
+
+/** Wipe a 3x2 chalkboard stamp whose left column is tile `tx` and chalk `lines` on it (mini font). */
+function chalk(s: S, name: string, tx: number, lines: Array<{ t: string; c?: number }>): void {
+  const g = group(s, name)
+  const gr = gfx(s, g, { depth: DEPTH.shadow - 2 })
+  const x = tx * 16 + 3
+  gr.fillStyle(0x2c5a3c)
+  gr.fillRect(x, 3, 42, 24)
+  lines.slice(0, 4).forEach((l, i) => wtext(s, g, x + 2, 4 + i * 6, l.t, { color: l.c ?? CHALK, depth: DEPTH.shadow - 1 }))
+}
 
 /** Run a script when a puzzle event of `type` happens on this map (one listener per key, replaced on re-entry). */
 const offs = new Map<string, () => void>()
@@ -197,20 +207,21 @@ function drawHall(s: S): ReturnType<typeof checkHall> {
   const pos = hallPositions(s)
   const c = checkHall(pos)
   const g = group(s, 'hall')
-  const gr = gfx(s, g)
+  const gr = gfx(s, g, { depth: DEPTH.over + 3 })
   for (const t of Object.keys(pos)) {
     const { x, y } = pos[t]
     const col = c.mood[t] === 'happy' ? GREEN : c.mood[t] === 'clash' ? RED : GREY
-    gr.fillStyle(col, 0.35)
-    gr.fillRect(x * 16, y * 16 + 4, 16, 12)
+    // a coloured frame round the block's front face and a lamp on its lid
     gr.lineStyle(1, col, 1)
-    gr.strokeRect(x * 16 + 0.5, y * 16 + 4.5, 15, 11)
+    gr.strokeRect(x * 16 + 0.5, y * 16 - 3.5, 15, 19)
+    gr.fillStyle(col, 1)
+    gr.fillRect(x * 16 + 12, y * 16 - 3, 3, 3)
   }
   // lines between touching alike blocks: the clusters
-  gr.lineStyle(1, CHALK, 0.6)
+  gr.lineStyle(1, GREEN, 0.9)
   for (const a of Object.keys(pos)) for (const b of Object.keys(pos)) {
     if (a < b && KIND[a] === KIND[b] && Math.abs(pos[a].x - pos[b].x) + Math.abs(pos[a].y - pos[b].y) === 1) {
-      gr.lineBetween(pos[a].x * 16 + 8, pos[a].y * 16 + 10, pos[b].x * 16 + 8, pos[b].y * 16 + 10)
+      gr.lineBetween(pos[a].x * 16 + 8, pos[a].y * 16 + 6, pos[b].x * 16 + 8, pos[b].y * 16 + 6)
     }
   }
   const happy = Object.values(c.mood).filter((m) => m === 'happy').length
@@ -223,15 +234,21 @@ function drawHall(s: S): ReturnType<typeof checkHall> {
   } else {
     lines.push({ t: 'I has no neighbours yet', c: GREY })
   }
-  if (!s.flag(GYM3_FLAGS.r1)) hudLines(s, 'hud', lines)
+  if (!s.flag(GYM3_FLAGS.r1)) hudLines(s, 'hud', lines, 'top-left')
   else group(s, 'hud')
   return c
 }
 
+function embedBoards(s: S): void {
+  chalk(s, 'board1', 2, [{ t: 'B_T: A O U I' }, { t: 'H_T: A O U' }, { t: 'P_T: A O U' }, { t: 'I: ONCE ONLY', c: GOLD }])
+  chalk(s, 'board2', 8, [{ t: '_AT: B H P' }, { t: '_OT: B H P' }, { t: 'SAME SLOTS', c: GOLD }, { t: '= ALIKE', c: GOLD }])
+}
 def('gym3.early_embed', (s) => {
+  embedBoards(s)
   if (!s.flag(GYM3_FLAGS.r1)) drawHall(s)
 })
 def('gym3.enter_embed', async (s) => {
+  embedBoards(s)
   drawHall(s)
   onEvent(s, 'embed', ['block', 'reset'], 'gym3.hall_check')
   await unstick(s)
@@ -249,7 +266,7 @@ def('gym3.hall_check', async (s) => {
   if (c.predicted === 'consonant' && !s.flag('gym3_r1_nonsense')) {
     s.setFlag('gym3_r1_nonsense')
     s.sfx('bump')
-    await say(s, 'The hall reads I by its neighbours, B H P:\f“H-H-T. P-P-T.” Those aren’t words.',
+    await say(s, `The hall reads I by its neighbours, ${c.unseenNear.join(', ')}.`, 'It guesses I fits where they fit:\n' + predictions(c.unseenNear).join(', ') + '.', 'Those aren’t words.',
       'I was seen in BIT, beside A O U. Its neighbours should be theirs.')
     return
   }
@@ -314,7 +331,10 @@ function drawLayer(s: S): number {
     gr.fillRect(px + 3, py + 3, 10, 10)
     gr.lineStyle(1, right ? GREEN : RED, 1)
     gr.strokeRect(px + 2.5, py + 2.5, 11, 11)
-    wtext(s, g, px + 8, py + 5, t === '.' ? '·' : t, { color: lit ? 0x283048 : 0xfcfaf0, center: true, depth: DEPTH.shadow - 2 })
+    if (t === '.') {
+      gr.fillStyle(lit ? 0x283048 : 0xfcfaf0)
+      gr.fillRect(px + 7, py + 7, 3, 3)
+    } else wtext(s, g, px + 8, py + 5, t, { color: lit ? 0x283048 : 0xfcfaf0, center: true, depth: DEPTH.shadow - 2 })
     wtext(s, g, px + 13, py + 10, right ? '' : 'X', { color: RED, depth: DEPTH.shadow - 2 })
   }
   // the two neurons' arrows on their plinths
@@ -334,12 +354,15 @@ function drawLayer(s: S): number {
     hudLines(s, 'hud', [
       { t: `TRAIN cards right: ${sc} of ${LAYER_CARDS}`, c: sc === LAYER_CARDS ? GREEN : CHALK },
       { t: 'Lamp: lit where N1 AND N2 fire', c: GREY },
-    ])
+    ], 'bottom-left')
   } else group(s, 'hud')
   return sc
 }
 
-def('gym3.early_hidden', (s) => { drawLayer(s) })
+def('gym3.early_hidden', (s) => {
+  chalk(s, 'board', 2, [{ t: 'NEXT IS A VOWEL?' }, { t: 'B H P: YES', c: GREEN }, { t: 'A O U I: NO', c: 0xf0a0a0 }, { t: 'DOT: NO', c: 0xf0a0a0 }])
+  drawLayer(s)
+})
 def('gym3.enter_hidden', async (s) => {
   drawLayer(s)
   await unstick(s)
@@ -619,9 +642,13 @@ async function theftScene(s: S): Promise<void> {
   await emptyShelves(s, 3)
   await s.emote('player', 'exclaim')
   await line(s, QUOTA, 'That’s the last box. Lovely meeting you!\fPia, Rex: the tube. Go, go, go!')
-  await Promise.all([s.move('th_quota', 'right 4, down 4', { speed: 'run' }), s.move('th_pia', 'right 8, down 3', { speed: 'run' }), s.move('th_rex', 'down 3', { speed: 'run' })])
+  await s.move('th_rex', 'down 3', { speed: 'run' })
+  s.despawn('th_rex')
+  await s.move('th_pia', 'right 8, down 3', { speed: 'run' })
+  s.despawn('th_pia')
+  await s.move('th_quota', 'down, right 4, down 3', { speed: 'run' })
   s.sfx('stairs')
-  for (const id of ['th_quota', 'th_pia', 'th_rex']) s.despawn(id)
+  s.despawn('th_quota')
   s.setFlag(GYM3_FLAGS.theftSeen)
   s.resumeMapMusic()
   await say(s, 'The shelves are bare. The service stairs lead down to the stacks.')
@@ -729,6 +756,16 @@ async function gymTrainer(s: S, id: string, name: string, pre: string[], post: (
   await line(s, name, ...post(r.context))
 }
 
+def('gym3.early_leader', (s) => chalk(s, 'board', 6, [{ t: 'LAST 3 MOVES' }, { t: 'PHY PHY SPE', c: 0xf0a0a0 }, { t: '2 ALIKE: BRACE', c: GOLD }, { t: 'MIX YOUR KINDS', c: GREEN }]))
+def('gym3.early_hall', (s) => {
+  const g = group(s, 'board')
+  const gr = gfx(s, g, { depth: DEPTH.shadow - 2 })
+  const x = 10 * 16 + 3
+  gr.fillStyle(0x2c5a3c)
+  gr.fillRect(x, 3, 42, 24)
+  const dots: Array<[number, number, number]> = [[5, 6, GOLD], [8, 8, GOLD], [6, 10, GOLD], [30, 6, CYAN], [33, 9, CYAN], [29, 10, CYAN], [17, 19, 0xf0a0c0], [21, 21, 0xf0a0c0], [19, 17, 0xf0a0c0]]
+  for (const [dx, dy, c] of dots) { gr.fillStyle(c); gr.fillRect(x + dx, 3 + dy, 2, 2) }
+})
 def('gym3.enter_leader', () => {})
 def('gym3.leader_intro', async (s) => {
   s.setFlag('gym3_leader_intro')

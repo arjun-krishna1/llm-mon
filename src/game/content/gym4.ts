@@ -333,7 +333,7 @@ def('gym4.learn_lever', async (s) => {
 
 def('gym4.board_f1', async (s) => {
   await say(s, 'The board: a tanh curve. Flat at both ends.', 'Under it: “Flat means slope 0. Slope 0 means G 0.”')
-  if (num(s, F.dead1, 0) >= 2) await say(s, 'Scribbled in the corner: “Weights too big = every gate pinned.\fStart them smaller.”')
+  if (num(s, F.dead1, 0) >= 2) await say(s, 'Scribbled in the corner: “Weights too big:\nevery gate pinned.”', 'Under it: “Start them smaller.”')
   if (num(s, F.dim1, 0) >= 1) await say(s, 'And under that: “Not TOO small. Then nothing reaches the top.”')
 })
 
@@ -449,7 +449,7 @@ async function afterGain(s: S): Promise<void> {
     await s.shake(300, 2)
   }
   const what = r.tripped ? `It grows every layer until layer ${r.tripped}’s breaker trips. Sparks!`
-    : r.faded ? `It shrinks every layer. By layer ${r.faded} it’s a trickle; by ${d} it’s nothing.`
+    : r.faded ? `It fades: a trickle by layer ${r.faded},\nnothing by ${d}.`
       : `It arrives at layer ${d} at ${fmt(r.s[d - 1])}. The lamp lights!`
   if (!s.flag(GYM4_FLAGS.f2a)) {
     await say(s, what)
@@ -561,11 +561,11 @@ async function drawF3(s: S): Promise<void> {
   // each layer's histogram: one bar per stream around a centre line, the batch average as a white tick
   F3.layerX.forEach((lx, i) => {
     const cx = lx * 16 + 8
-    const top = 3 * 16 - 2
-    const mid = top + 28
+    const top = 4 * 16 + 6
+    const mid = top + 20
     const v = r.after[i] ?? []
     gr.fillStyle(0x20222e, 0.85)
-    gr.fillRect(cx - 10, top, 20, 56)
+    gr.fillRect(cx - 10, top, 20, 41)
     gr.fillStyle(0x485060)
     gr.fillRect(cx - 9, mid, 18, 1)
     if (!v.length) {
@@ -574,11 +574,11 @@ async function drawF3(s: S): Promise<void> {
       const streams = F3.sources.map((_, k) => k).filter((k) => open[k])
       const w = Math.max(2, Math.floor(16 / v.length) - 1)
       v.forEach((a, j) => {
-        const h = Math.round(Math.min(26, Math.abs(a) * 2.5))
+        const h = Math.round(Math.min(19, Math.abs(a) * 1.9))
         gr.fillStyle(Math.abs(a) > F3.limit ? RED : STREAM_COL[streams[j]])
         gr.fillRect(cx - 8 + j * (w + 1), a >= 0 ? mid - h : mid + 1, w, Math.max(1, h))
       })
-      const m = Math.round(Math.max(-26, Math.min(26, mean(v) * 2.5)))
+      const m = Math.round(Math.max(-19, Math.min(19, mean(v) * 1.9)))
       gr.fillStyle(0xffffff)
       gr.fillRect(cx - 10, mid - m, 3, 1)
       gr.fillRect(cx + 7, mid - m, 3, 1)
@@ -614,12 +614,12 @@ async function checkF3(s: S, why: 'slot' | 'valve'): Promise<void> {
     return
   }
   if (r.tripped) {
-    if (why === 'slot' && slotsOf(s).length === F3.stations) await say(s, `Layer ${r.tripped}’s breaker still trips. Too many layers in a row without a station.`)
+    if (why === 'slot' && slotsOf(s).length === F3.stations) await say(s, `Layer ${r.tripped}’s breaker still trips.`, 'Too many layers in a row without a station.')
     return
   }
   if (r.n < F3.minBatch) {
     s.setFlag(F.smallBatch)
-    await say(s, `The stream${r.n > 1 ? 's reach' : ' reaches'} the top. The BATCH CHECK plate stays dark:`, `“${r.n} stream${r.n > 1 ? 's' : ''}. A station needs 3 or more to trust its average.”`)
+    await say(s, `The stream${r.n > 1 ? 's reach' : ' reaches'} the top. The BATCH CHECK plate stays dark:`, r.n > 1 ? '“Two streams. Stations need 3+\nto trust an average.”' : '“One stream. Stations need 3+\nto trust an average.”')
     return
   }
   if (s.flag(GYM4_FLAGS.f3)) return
@@ -636,7 +636,7 @@ def('gym4.valve', async (s) => {
   const k = Number(t?.props?.idx ?? 0)
   const open = valves(s)
   const name = F3.valveNames[k]
-  const yes = await s.yesNo(`VALVE ${name}: ${open[k] ? 'open' : 'shut'}. It sends a stream of ${F3.sources[k]}.\n${open[k] ? 'Shut it?' : 'Open it?'}`)
+  const yes = await s.yesNo((open[k] ? `VALVE ${name}: open.\nShut it?` : `VALVE ${name}: shut.\nOpen it?`))
   if (!yes) return
   s.setFlag(F.valves, num(s, F.valves, 0) ^ (1 << k))
   s.sfx(open[k] ? 'switch_off' : 'switch_on')
@@ -660,7 +660,7 @@ def('gym4.slot', async (s) => {
   const slots = slotsOf(s)
   const where = k === 0 ? 'right after the source' : `after layer ${k}`
   if (slots.includes(k)) {
-    if (!(await s.yesNo(`A NORMALIZE station sits here, ${where}.\nTake it out?`))) return
+    if (!(await s.yesNo(`A NORMALIZE station, ${where}.\nTake it out?`))) return
     s.setFlag(F.slots, slots.filter((v) => v !== k).join(','))
     s.sfx('switch_off')
     await checkF3(s, 'slot')
@@ -737,7 +737,7 @@ def('gym4.hard_gate', async (s) => {
   const k = Number((s.ctx.sign as { props?: Record<string, unknown> } | undefined)?.props?.idx ?? 0)
   const name = ['A', 'B', 'C'][k]
   const capped = HARD.pipes[k] - HARD.flowing[k]
-  await say(s, `GATE ${name}: ${HARD.pipes[k]} pipe${HARD.pipes[k] > 1 ? 's' : ''} above it${capped ? `, ${capped} capped and dry` : ''}.`,
+  await say(s, `GATE ${name}: ${HARD.pipes[k]} pipe${HARD.pipes[k] > 1 ? 's' : ''} above it.` + (capped ? `\n${capped} of them capped and dry.` : ''),
     `Each flowing pipe brings 1. It sees: dial × what flows in = ${hardGate(k, hardDials(s)[k])}.`)
 })
 def('gym4.hard_dial', async (s) => {
@@ -745,7 +745,7 @@ def('gym4.hard_dial', async (s) => {
   if (s.flag(GYM4_FLAGS.hard)) return say(s, 'The dial is locked where you left it. Every gate sees 1.')
   const d = hardDials(s)
   if (hardTurns(s) <= 0) return say(s, 'Out of dial turns. The red pad by the trophy resets the room.')
-  const i = await s.choice(`GATE ${['A', 'B', 'C'][k]} DIAL: ${HARD.labels[d[k]]}. Turns left: ${hardTurns(s)}.\nTurn it to...`, [...HARD.labels, 'LEAVE IT'], { cancelIndex: HARD.labels.length })
+  const i = await s.choice(`DIAL ${['A', 'B', 'C'][k]}: ${HARD.labels[d[k]]}.\nTurn it to...`, [...HARD.labels, 'LEAVE IT'], { cancelIndex: HARD.labels.length })
   if (i < 0 || i >= HARD.labels.length || i === d[k]) return
   d[k] = i
   s.setFlag(F.hardDials, d.join(','))
@@ -775,8 +775,8 @@ def('gym4.hard_reset', async (s) => {
   s.toast('DIALS RESET')
 })
 def('gym4.hard_plaque', (s) => say(s, s.flag(F.hardPrize) ? 'HARD MODE: CLEARED. The case is empty.' : 'HARD MODE PRIZE: a Heat Sink.\fFor whoever sets all three gates in three turns.'))
-def('gym4.board_hard', (s) => say(s, 'Kaiming’s board: “More inlets, smaller weights.\fEach gate should see about the same whatever feeds it.”',
-  '“(Real networks divide by the square root of the count:\freal inputs point every which way and half cancel out.\fOurs all flow the same way, so here we divide by the count.)”'))
+def('gym4.board_hard', (s) => say(s, 'Kaiming’s board: “More inlets, smaller weights.”', '“Each gate should see about the same,\nwhatever feeds it.”',
+  'A footnote: “Real networks divide by the square root.”', '“Real inputs point every which way\nand half cancel out.”', '“Ours all flow the same way,\nso here we divide by the count.”'))
 
 // ============================================================================ trainers
 async function gymTrainer(s: S, id: string, name: string, pre: string[], post: string[], after: string[]): Promise<void> {

@@ -433,7 +433,7 @@ def mv_expo():
     signs(m, [(1, 5), (2, 5), (3, 5)], 'expo.pod')
     signs(m, [(13, 4), (13, 5), (14, 5)], 'expo.servers')
     # leaving mid-beat: Tess asks you to stay (only while the beat is running)
-    m.trigger(7, 9, 2, 1, 'expo.leave_check', ifFlag='mv_expo_started', unlessFlag='mv_eval_done')
+    m.trigger(1, 9, 15, 1, 'expo.leave_check', ifFlag='mv_expo_started', unlessFlag='mv_eval_done')
     return m
 
 

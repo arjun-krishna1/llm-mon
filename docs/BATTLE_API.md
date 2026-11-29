@@ -647,7 +647,10 @@ the Yilong ids.
 | `gym2_c` | Statistician Ada | Entropy 16, Markov Chain 16, Softmax 16 | smart | bigram_table | 680 |
 | `gym2_leader` | Leader Shannon | N-gram 17, Markov Chain 17, Entropy 19 | leader | bigram_table | 2000 |
 | `gym3_leader` | Leader Bengio | Tanh 22, MLP 23, Word2Vec 24, Embedding 24 | leader | context_window | 2600 |
-| `gym4_leader` | Leader Ioffe | BatchNorm 29, Dropout 29, Inception 30, ReLU 32 | leader | stage_reset | 3200 |
+| `gym4_leader` | Leader Ioffe | BatchNorm 28, Dropout 28, Inception 28, ReLU 28 (IVs 10; one Patch) | leader | stage_reset | 3200 |
+| `gym4_a` / `gym4_b` / `gym4_c` | Ace Ada / Ace Bo / Scholar Cy | ReLU 27 + BatchNorm 26 / Dropout 27 + Tanh 27 / Residual 26 + Inception 26 + BatchNorm 27 | smart | stage_reset | 1000-1080 |
+| `mv_cyclist` / `mv_swimmer` / `mv_coder` | Mountain View creek trail | Tanh 25 + ReLU 24 / BatchNorm 26 + Dropout 26 / Residual 26 + Gemma 4 26 | basic/smart | | 860-880 |
+| `mv_ren` | Team Overfit Ren | "Hound v5.0" HalluciHound 26 | smart | eval_light (light = the overworld lamp; SELECT toggles) | 940 |
 | `gym5_leader` | Leader Hinton | RMSProp 35, Boltzmann Machine 35, Capsule 36, AlexNet 37 | leader | hidden_numbers | 3800 |
 | `gym6_leader` | Leader van den Oord | PixelCNN 40, VQ-VAE 41, LSTM 41, WaveNet 42 | leader | history_damage | 4300 |
 | `gym7_leader` | Leader Vaswani | Attention Head 45, BERT 46, T5 46, Adam 47, Transformer (base) 48 | leader | smart_targeting, copy_best_move | 4800 |
@@ -689,6 +692,7 @@ Encounter tables (call `rollEncounter(tableId, ...)` once per grass step):
 - `caltrain_trackside` (crossing to the halt, the embankment): Mistral Small 30%, Phi mini 25%, Markov Chain 25%, Llama Scout 15% (Lv11-13), Entropy 5% Lv12-13
 - `caltrain_ledges` (the ledge field): Llama Scout 30%, Softmax 25%, N-gram 20% (Lv11-13), Phi mini 15%, Entropy 10% (Lv12-13)
 - `menlo_park_outskirts` (10%/step): Markov Chain 20% Lv14-17, Softmax 20% Lv14-17, Llama Scout 15% Lv15-17, Mistral Small 15% Lv15-17, Gemma 4 12% Lv15-17, Phi mini 10% Lv15-17, Entropy 8% Lv16-18
+- `mountain_view_creek` (10%/step, CONTENT-S3B): ReLU 30%, BatchNorm 25%, Dropout 20% (Lv24-27), Residual 15% Lv25-27, Gemini Flash 10% Lv24-26
 
 Move tutors (`TUTORS`, `canLearnTutorMove(tutorMove, speciesId)`; the engine runs the whole menu:
 `s.moveTutor(tutorId)` or npc `script: tutor.<tutorId>` — CONTENT only places the NPC):

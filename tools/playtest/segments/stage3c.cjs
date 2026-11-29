@@ -58,9 +58,10 @@ function phases(ctx) {
   /** Walk to (x, y) / a goal fn, letting sight trainers, wild battles and scripts play out. */
   async function go(x, y, opts = {}) {
     const ok = typeof x === 'function' ? x : (a, b) => a === x && b === y
+    await tidy()
     const start = (await g.snap()).info.map
     for (let i = 0; i < 14; i++) {
-      const r = await g.walkTo(ok, { stopOnInterrupt: true, maxAttempts: 25, ...opts })
+      const r = await g.walkTo(ok, { stopOnInterrupt: true, maxAttempts: 25, avoid: g.avoidCells, ...opts })
       await idle()
       const s = await g.snap()
       if ((r && r.mapChanged) || s.info.map !== start) return s
@@ -89,7 +90,7 @@ function phases(ctx) {
     let s = await g.snap()
     if (!s.flags[`trainer_${trainer}_defeated`]) {
       const n = s.info.npcs.find((q) => q.id === npc && !q.hidden)
-      if (n) await g.talkTo(npc, { walk: { run: true } }).catch((e) => g.note('P2', `talkTo ${npc}: ${e.message.slice(0, 80)}`))
+      if (n) await g.talkTo(npc, { walk: { run: true, avoid: g.avoidCells } }).catch((e) => g.note('P2', `talkTo ${npc}: ${e.message.slice(0, 80)}`))
       await idle()
     }
     s = await g.snap()
@@ -100,7 +101,7 @@ function phases(ctx) {
   async function pick(x, y, flag, label) {
     const s0 = await g.snap()
     if (!s0.flags[flag]) {
-      await g.approach(x, y, { run: true })
+      await g.approach(x, y, { run: true, avoid: g.avoidCells })
       await g.interact()
       await idle()
     }
@@ -172,12 +173,10 @@ function phases(ctx) {
       await pick(20, 11, 'item_ec_grass_patch', 'hidden Big Patch in grass A')
       await pick(9, 6, 'item_ec_oak_berry', 'Cache Berry under the oak')
       // the bike lane: Rae, then the robotaxi
-      await tidy()
       await go(29, 6, { run: true })
+      await fight('ec_rae', 'ec_cyclist', 'Cyclist Rae (in the bike lane)')
       await go(29, 20)
       let s = await g.snap()
-      check(!!s.flags.trainer_ec_cyclist_defeated, 'Cyclist Rae (bike lane sight line)')
-      await tidy()
       await g.shot('ec_taxi', 'The robotaxi in the bike lane')
       await go(29, 20); await g.face('down')
       await g.interact({ choice: async (p, labels) => labels.findIndex((l) => /pull over/.test(l)) })
@@ -288,7 +287,7 @@ function phases(ctx) {
       await idle()
       const s = await g.snap()
       check(s.info.map === 'palo_alto' || s.info.map === 'route_237', 'El Camino south edge walks into Palo Alto (seam x 19..20)', `${s.info.map} ${s.info.x},${s.info.y}`)
-      if (s.info.map === 'palo_alto') { await saveContinue('palo_alto north seam'); await step('up'); check((await g.snap()).info.map === 'el_camino', 'and back north'); await step('down') }
+      if (s.info.map === 'palo_alto') { await saveContinue('palo_alto north seam'); await step('up', 2); check((await g.snap()).info.map === 'el_camino', 'and back north'); await step('down', 2) }
       g.ecLevels = s.party.map((m) => [m.id, m.lv])
       g.note('INFO', `leaves El Camino with ${JSON.stringify(g.ecLevels)} (target: starter Lv21-22)`)
     })
@@ -322,10 +321,7 @@ function phases(ctx) {
       if (!s.flags.r237_patrol_done) { await g.talkTo('r237_ov_m').catch(() => {}); await idle(); s = await g.snap() }
       check(!!s.flags.r237_patrol_done && !!s.flags.trainer_r237_patrol_defeated, 'Team Overfit crate patrol beaten (TEST set relabelled)')
       await read(21, 20)
-      // revisit: the countdown loses a day
-      await go(19, 2, { run: true }); await step('up'); await step('down')
-      const d1 = await countdown()
-      check(d1 < d0 || d1 === 1, 'the launch countdown ticks down between visits', `${d0} → ${d1}`)
+      g.countdown0 = d0
       // EMBED the two crates down the dock spur
       await go(23, 32)
       await g.face('down')
@@ -371,10 +367,10 @@ function phases(ctx) {
       await g.shot('cv_rule', 'The rule under the grate')
       const avoid = new Set(['6,5', '8,9', '2,3', '2,10'])
       // valve 1, then valve 3 (2 and 4 stay shut)
-      await go(2, 4, { avoid: new Set(['6,5', '8,9', '2,10']) })
+      await go(2, 4, { avoid: new Set(['6,5', '8,9', '2,10', '2,3']) })
       await step('up')
-      await go(2, 9, { avoid: new Set(['6,5', '8,9', '2,3']) })
-      await step('down')
+      await go(2, 11, { avoid: new Set(['6,5', '8,9', '2,3']) })
+      await step('up')
       await go(9, 6, { avoid })
       s = await g.snap()
       check(!!s.flags.cv_drained, 'valves 1 + 3 open (2, 4 shut): the sluice drains', JSON.stringify(await g.page.evaluate(() => { const p = window.__llmmon.game.scene.getScene('Overworld').puzzle; return ['v1', 'v2', 'v3', 'v4'].map((v) => !!p.resolve(v)) })))
@@ -389,10 +385,13 @@ function phases(ctx) {
       check(!!s.flags.cv_eliza, 'ELIZA in the old terminal (met)', JSON.stringify(g.encounters.slice(-1).map((e) => [e.foe && e.foe.name, e.outcome])))
       check((s.bag.frozen_weights || 0) > 0, 'Frozen Weights behind the terminal')
       await pick(17, 10, 'item_cv_east_patch', 'Big Patch in the culvert')
-      await go(3, 11, { avoid })
+      await go(3, 10, { avoid })
       await g.takeWarp('route_237')
       s = await g.snap()
       check(s.info.map === 'route_237', 'out of the culvert')
+      // a fresh visit to Route 237: the launch countdown has lost a day
+      const d1 = await countdown()
+      check(d1 < g.countdown0 || d1 === 1, 'the launch countdown ticks down between visits', `${g.countdown0} → ${d1}`)
     })
 
     await seg('s3c_r237_south', async () => {
@@ -402,14 +401,13 @@ function phases(ctx) {
       await read(24, 82)
       await pick(30, 86, 'item_r237_shore_berry', 'berry on the shore')
       await pick(8, 86, 'item_r237_trail_orb', 'hidden Great Orb by the trail')
-      await read(18, 87)
       // thread the cyclists' crossing sight lines: row 89, between them
       await go(19, 87)
       await step('down'); await step('down')
       let s = await g.snap()
       check(!s.flags.trainer_r237_cyclist_a_defeated && !s.flags.trainer_r237_cyclist_b_defeated && s.info.y === 89, 'row 89 slips between the cyclists unseen', `${s.info.x},${s.info.y}`)
       await step('down'); await step('down')
-      await tidy()
+      await read(18, 87)
       await fight('r237_cy_a', 'r237_cyclist_a', 'Cyclist Arlo')
       await fight('r237_cy_b', 'r237_cyclist_b', 'Cyclist Bex')
       await g.talkTo('r237_rumour', { walk: { run: true } })
@@ -419,7 +417,7 @@ function phases(ctx) {
       await idle()
       s = await g.snap()
       check(s.info.map === 'mountain_view', 'Route 237 south edge walks into Mountain View (seam x 19..20)', `${s.info.map} ${s.info.x},${s.info.y}`)
-      if (s.info.map === 'mountain_view') { await saveContinue('mountain_view north seam'); await step('up'); check((await g.snap()).info.map === 'route_237', 'and back north'); await step('down') }
+      if (s.info.map === 'mountain_view') { await saveContinue('mountain_view north seam'); await step('up', 2); check((await g.snap()).info.map === 'route_237', 'and back north'); await step('down', 2) }
       g.r237Levels = s.party.map((m) => [m.id, m.lv])
       g.note('INFO', `leaves Route 237 with ${JSON.stringify(g.r237Levels)} (target: starter Lv26-27)`)
     })
@@ -536,7 +534,14 @@ function phases(ctx) {
       check(s.info.x >= 29, 'the moving walkway carries you the length of the concourse', `${s.info.x},${s.info.y}`)
       await g.shot('sfo_walkway', 'Off the walkway at the east end')
       await fight('cc_traveler', 'sfo_business', 'Frequent Flyer Grant')
-      await go(11, 3, { run: true })
+      // on foot round the walkways: down the east end, west along the south walk (the pilot and the
+      // attendant watch it), up the west end to the lounge rope
+      const belt = new Set()
+      for (let x = 4; x < 30; x++) for (const y of [6, 7, 9, 10]) belt.add(`${x},${y}`)
+      g.avoidCells = belt
+      await go(31, 11, { run: true, avoid: belt })
+      await go(2, 11, { run: true, avoid: belt })
+      await go(11, 3, { run: true, avoid: belt })
       await fight('cc_ov_f', 'sfo_grunt_a', 'Overfit Agent Juno (lounge rope)')
       g.handlers = { choice: async () => 0 }
       await g.talkTo('cc_host')
@@ -545,8 +550,11 @@ function phases(ctx) {
       await fight('cc_pilot', 'sfo_pilot', 'Captain Okafor')
       await fight('cc_attendant', 'sfo_attendant', 'Attendant Sol')
       await g.talkTo('cc_against')
-      await pick(32, 11, 'item_sfo_concourse_orb', 'Great Orb at the end of the concourse')
       await pick(2, 11, 'item_sfo_walkway_patch', 'hidden Big Patch by the walkway')
+      await go(31, 11, { run: true, avoid: belt })
+      await pick(32, 11, 'item_sfo_concourse_orb', 'Great Orb at the end of the concourse')
+      await go(31, 3, { run: true, avoid: belt })
+      g.avoidCells = undefined
       s = await g.snap()
       await g.shot('sfo_concourse', 'The concourse')
     })

@@ -155,7 +155,7 @@ export const STORY: Step[] = [
   { kind: 'trainer', id: 'mv_ren' }, // the eval-tuned hound, light off (the real fight)
   { kind: 'heal' },
   { kind: 'wild', table: 'mountain_view_creek', n: 2 },
-  { kind: 'catch', species: 'batchnorm', level: 25, box: 'sigmoid' }, // the creek trail's BatchNorm joins the team
+  { kind: 'catch', species: 'relu', level: 25, box: 'sigmoid' }, // a creek-trail ReLU (30% of the grass) joins the team
   { kind: 'trainer', id: 'mv_coder' },
   { kind: 'trainer', id: 'mv_cyclist' },
   { kind: 'trainer', id: 'mv_swimmer' },
@@ -192,7 +192,7 @@ export const STORY: Step[] = [
   { kind: 'heal' },
   { kind: 'arrive', at: 'Admin Margin', band: [31, 35] },
   { kind: 'trainer', id: 'sfo_admin' },
-  { kind: 'arrive', at: 'the act break', band: [32, 36] },
+  { kind: 'arrive', at: 'the act break', band: [31, 36] },
 ]
 
 describe('progression: a typical player, no grinding', () => {

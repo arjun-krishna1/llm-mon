@@ -61,7 +61,7 @@ describe('4F batch', () => {
     const ok3 = pairs.filter((p) => floor3([true, true, true, false], p).ok).map((p) => p.join(','))
     expect(ok3).toEqual(['1,4', '2,4', '2,5'])
   })
-  it('a lone stream: the station subtracts its own average (erased), and the batch check fails', () => {
+  it('a lone stream is erased by a station; the batch check fails', () => {
     const r = floor3([true, false, false, false], [2, 4])
     expect(r.erased).toBe(true)
     expect(r.normed[2]).toEqual([0])

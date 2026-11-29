@@ -105,10 +105,19 @@ type Thing = { destroy(): void }
 let drawn: Thing[] = []
 const ow = (s: S): Phaser.Scene => s.game.scene.getScene('Overworld')
 
+let expoHooked: Phaser.Scene | null = null
 function drawExpo(s: S): void {
   for (const t of drawn) t.destroy()
   drawn = []
   const sc = ow(s)
+  if (expoHooked !== sc) {
+    // the lamp and the score screen belong to the expo hall: clear them the moment the map changes
+    expoHooked = sc
+    sc.events.on('update', () => {
+      if (drawn.length && s.state.map !== 'mv_expo') { for (const t of drawn) t.destroy(); drawn = [] }
+    })
+    sc.events.once('shutdown', () => { drawn = []; expoHooked = null })
+  }
   const g = sc.add.graphics().setDepth(DEPTH.charBase + 4 * 16)
   drawn.push(g)
   // the EVAL lamp on its stand (11,3): red and haloed when lit
@@ -393,7 +402,7 @@ def('mv.house_kid_eval', (s) => rotate(s, 'hkid_e', [
 ]))
 
 // ============================================================================ signs and set dressing
-def('mv.town_sign', (s) => say(s, 'MOUNTAIN VIEW\nBikes, fountains, and a tower full of water.'))
+def('mv.town_sign', (s) => say(s, 'MOUNTAIN VIEW\nBikes, fountains, and a tower of water.'))
 def('mv.poster', (s) => rotate(s, 'poster', [
   ['A poster column: PROXY v17.', 'Pasted over it, fresh: PROXY v19.'],
   ['PROXY v19: “GRADED LIVE AT THE EVAL EXPO!”', 'A smaller sticker: “v20 after lunch”.'],
@@ -408,9 +417,9 @@ def('mv.dry_fountain', (s) => rotate(s, 'dry', [
 ]))
 def('mv.flood_fountain', (s) => say(s, 'This fountain is overflowing into the street.', 'Water slops over the kerb. A sign: “Fed by the same chain. Turned up too far.”'))
 def('mv.gym_sign', (s) => say(s, 'STREAM TOWER: Mountain View Gym\nLeader: Ioffe', 'GYM MOTTO: Not a trickle. Not a flood.'))
-def('mv.creek_sign', (s) => say(s, 'CREEK TRAIL\nTall grass ahead. Herons, wild LLMMON, one very fast cyclist.'))
+def('mv.creek_sign', (s) => say(s, 'CREEK TRAIL\nTall grass, herons, wild LLMMON.', 'Also one very fast cyclist.'))
 def('mv.bridge_sign', (s) => say(s, badge(s) ? 'FOOTBRIDGE OUT. Use NORMALIZE on the creek to cross.\fBAY ▶' : 'FOOTBRIDGE OUT. The creek is running high.',
-  badge(s) ? 'Someone has drawn a little raft on it.' : 'A note: “Kaiming at the Stream Tower can sort out a crossing. Ask about the badge.”'))
+  badge(s) ? 'Someone has drawn a little raft on it.' : 'A note: “Kaiming at the Stream Tower\ncan sort out a crossing.”'))
 def('mv.bench', (s) => say(s, 'A bench with a brass plate: “FOR PEOPLE WAITING FOR AGI.”', 'It is very worn.'))
 def('mv.goose', (s) => rotate(s, 'goose', [['HONK.'], ['The goose watches you closely.\fIt has never once been graded, and it is thriving.']]))
 
@@ -593,7 +602,7 @@ def('mv.clerk', async (s) => {
 })
 def('mv.mart_shopper', (s) => rotate(s, 'shopper', [
   ['Clarity Berries. My Llama hallucinates on Mondays.', 'Just Mondays. We don’t know why. We’re not asking.'],
-  ['The Firewall Mesh hurts whoever hits you with their hands. Paws. Whatever they have.'],
+  ['The Firewall Mesh hurts whoever hits you.', 'With hands. Paws. Whatever they have.'],
 ]))
 def('mv.mart_shelf', (s) => say(s, 'Orbs, patches and a shelf of berries.', 'A card: “Firewall Mesh: for the LLMMON that’s tired of being punched.”'))
 def('mv.mart_aisle', (s) => say(s, 'A snack aisle. Every bag is labelled “eventually”.'))
@@ -614,7 +623,7 @@ def('mv.jensen', async (s) => {
 def('mv.exhibit_eniac', (s) => say(s, 'EXHIBIT 1: ENIAC, unveiled 1946.',
   'About 18,000 vacuum tubes and roughly 30 tons.\fTo change its program, you re-plugged its cables by hand.',
   'Its first programmers were six women: Kathleen McNulty, Jean Jennings,\fBetty Snyder, Marlyn Wescoff, Frances Bilas and Ruth Lichterman.',
-  'A card underneath: “Tubes burned out often. Debugging was done\fpartly by looking for the one that had gone dark.”'))
+  'A card underneath: “Tubes burned out often.”', '“Debugging meant finding\nthe one that had gone dark.”'))
 def('mv.exhibit_mark1', async (s) => {
   await say(s, 'EXHIBIT 2: the Mark I Perceptron (a replica).',
     'Frank Rosenblatt’s team built it around 1958 to 1960.\fA camera of 400 light cells, a grid twenty by twenty.',
@@ -625,7 +634,7 @@ def('mv.exhibit_mark1', async (s) => {
 def('mv.exhibit_eliza', async (s) => {
   await say(s, 'EXHIBIT 3: ELIZA, 1966, by Joseph Weizenbaum at MIT.',
     'It mostly turned your words back into questions.\fPeople still told it their secrets, to its own author’s surprise.')
-  if (await s.yesNo('The terminal blinks: > HELLO. HOW ARE YOU FEELING?\nType something?')) {
+  if (await s.yesNo('> HELLO. HOW ARE YOU FEELING?\nType something?')) {
     await say(s, '> MY LLMMON IS TIRED', '> WHY DO YOU SAY YOUR LLMMON IS TIRED?', '> THE STREAM TOWER', '> TELL ME MORE ABOUT THE STREAM TOWER.',
       'It is weirdly comforting.')
   }
@@ -639,7 +648,7 @@ def('mv.exhibit_deep', (s) => say(s, 'EXHIBIT 5: THE DEEP WING. A globe, and a p
   'A note from the curator: “Ask at the Stream Tower. They’ll show you.”'))
 def('mv.museum_poster_a', (s) => say(s, 'A poster: “COMPUTING: FROM ROOMS TO POCKETS”.'))
 def('mv.museum_poster_b', (s) => say(s, 'A poster of a punch card. Printed on it, in holes:\fDO NOT FOLD, SPINDLE OR MUTILATE.'))
-def('mv.museum_board', (s) => say(s, 'A whiteboard: SCHOOL TRIP QUIZ.', '“Q1: How many tubes in ENIAC? Q2: Who found the moth? Q3: Is the dinosaur game an exhibit?”', 'Someone has answered Q3: “IT SHOULD BE.”'))
+def('mv.museum_board', (s) => say(s, 'A whiteboard: SCHOOL TRIP QUIZ.', '“Q1: How many tubes in ENIAC?\nQ2: Who found the moth?”', '“Q3: Is the dinosaur game\nan exhibit?”', 'Someone has answered Q3: “IT SHOULD BE.”'))
 def('mv.museum_kid', (s) => rotate(s, 'mkid', [
   ['The perceptron had knobs! Real knobs! Turned by motors!', 'My LLMMON has weights too. I can’t find any knobs. I checked.'],
   ['ENIAC weighed thirty tons. My laptop is lighter. My backpack isn’t.'],
@@ -661,9 +670,9 @@ def('mv.docent', async (s) => {
   }
   await line(s, D, 'The Normal Badge! Then it’s office hours. Three questions,\fand a little something from the gift shop if you get them.')
   const qs: Array<[string, string[], number]> = [
-    ['A gate is pinned at 1, all the way at the end of its bar.\nWhat does its G read?', ['0.0', '1.0', 'VERY BIG'], 0],
-    ['Twelve layers each multiply the stream by 1.2.\nWhat reaches the end?', ['ABOUT THE SAME', 'MUCH MORE', 'NOTHING'], 1],
-    ['A NORMALIZE station sees one lone stream.\nWhat comes out?', ['THE SAME STREAM', '0', 'DOUBLE'], 1],
+    ['A gate is pinned at 1.\nWhat does its G read?', ['0.0', '1.0', 'VERY BIG'], 0],
+    ['Twelve layers, each x1.2.\nWhat reaches the end?', ['ABOUT THE SAME', 'MUCH MORE', 'NOTHING'], 1],
+    ['A station sees one lone stream.\nWhat comes out?', ['THE SAME STREAM', '0', 'DOUBLE'], 1],
   ]
   let right = 0
   for (const [q, opts, a] of qs) {
@@ -725,7 +734,7 @@ def('mv.go_elder', (s) => rotate(s, 'goelder', [
   ['Don’t tell him, but I’m losing on purpose. I’m learning a lot.'],
 ]))
 def('mv.go_kid', (s) => rotate(s, 'gokid', [['I’m keeping score. It’s one-nil to the guy with the nice jacket.', 'Wait, that’s a different guy. Two different jackets. Very confusing.']]))
-def('mv.go_board', (s) => say(s, 'A Go board, mid-game. Black stones and white stones\fswirl around the middle.', 'One white stone sits all alone on the fifth line. It looks very pleased with itself.'))
+def('mv.go_board', (s) => say(s, 'A Go board, mid-game. Black stones and white stones\fswirl around the middle.', 'One white stone sits alone on the fifth line.', 'It looks very pleased with itself.'))
 def('mv.go_books', (s) => say(s, 'Books on Go openings, chess endgames,\fand one on protein folding. Someone has wide interests.'))
 
 // helpers for the lab-head tutor (BATTLE-CORE via the adapter)
@@ -776,8 +785,16 @@ def('mv.normalize_lesson', async (s) => {
   await line(s, KAIMING, '{player}! The Normal Badge, already!',
     'The footbridge washed out. The creek’s far too rough to swim.\fBut a calm stream is the whole idea, isn’t it?',
     'Face the water. Your team can NORMALIZE it: calm it into a raft and ride.')
+  // (the trigger can fire mid-run: let the step settle, then turn to the water)
+  await s.wait(100)
   s.face('player', 'right')
+  await s.wait(100)
   await s.useSkill('normalize')
+  if (s.pos('player')?.x !== 32 && s.pos('player')?.facing !== 'right') {
+    s.face('player', 'right')
+    await s.wait(100)
+    await s.useSkill('normalize')
+  }
   s.setFlag(MV_FLAGS.normalize)
   await line(s, KAIMING, 'There you go! Ride across; step ashore and the raft stays behind.',
     'FIELD in the menu has it too, or SELECT, once it’s your quick skill.')

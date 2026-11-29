@@ -117,7 +117,7 @@ module.exports = async function stage3b(ctx) {
         const L = window.__llmmon
         L.state.party.length = 0
         L.giveMon(({ glm: 'glm_plus', gpt_5_5: 'gpt_5_5_thinking', claude_fable: 'claude_sonnet' })[starter] || starter, 27)
-        L.giveMon('llama_scout', 25)
+        L.giveMon('relu', 25) // the typical player's creek-trail catch (progression.test.ts)
         L.giveMon('gemma_4', 25)
         const f = ['arrived', 'visited_2f', 'read_notebook', 'mom_lab_call', 'met_rival', 'rival_yilong', 'met_aide', 'rescue_done', 'got_dex', 'has_run', 'rival_beaten',
           'healed_at_center', 'badge_gradient', 'badge_likelihood', 'badge_embedding', 'cal_overfit_done', 'yard_cleared', 'campus_signed', 'campus_tour_done', 'proxy_unseen_test',
@@ -394,15 +394,16 @@ module.exports = async function stage3b(ctx) {
   await seg('mv_after', async () => {
     await toTown()
     g.handlers = { onText: shotOnce([[/Face the water/, 'normalize_lesson']]) }
-    await go(31, 19, { run: true })
+    // one walk (not go(): its retry loop would walk the player back off the raft)
+    await g.walkTo((x, y) => x === 31 && (y === 19 || y === 20), { stopOnInterrupt: true, run: true })
     await idle()
     g.handlers = {}
     let s = await g.snap()
-    check(!!s.flags.mv_normalize_done && s.info.x === 32, 'Kaiming’s NORMALIZE lesson: on the raft', `${s.info.x},${s.info.y}`)
+    check(!!s.flags.mv_normalize_done && s.info.x === 32 && (await g.page.evaluate(() => window.__llmmon.game.scene.getScene('Overworld').skills.rafting)), 'Kaiming’s NORMALIZE lesson: on the raft', `${s.info.x},${s.info.y}`)
     check((s.bag.skip_link || 0) > 0, 'Kaiming’s Skip Link')
     await g.shot('raft', 'On the raft across the creek')
     await step('right', 3)
-    await step('up', 2)
+    for (let k = 0; k < 4 && (await g.info()).y > 17; k++) await step('up')
     await g.face('up')
     await g.interact()
     s = await g.snap()

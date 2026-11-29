@@ -276,10 +276,9 @@ def town_objects(m):
     # the board reveal plays the first time you step out of the gym after the theft
     m.trigger(30, 30, 3, 2, 'pa.board_reveal', ifFlag='gym3_theft_done', unlessFlag='pa_board_seen')
     # the archive crates: heavy blocks, EMBED slides each to its kin and clears the road
-    for (x, idn) in ((17, 'kin_w'), (22, 'kin_e')):
-        m.obj('block', x, 54, name=idn, id=idn, kind='archive', heavy=True)
-    for (x, idn) in ((19, 'crate_w'), (20, 'crate_e')):
-        m.obj('block', x, 54, name=idn, id=idn, kind='archive', heavy=True)
+    # two kinds of crate (two colours): each road crate slides to the one of its own kind
+    for (x, idn, kind) in ((17, 'kin_w', 'theses'), (22, 'kin_e', 'journals'), (19, 'crate_w', 'theses'), (20, 'crate_e', 'journals')):
+        m.obj('block', x, 54, name=idn, id=idn, kind=kind, heavy=True)
     m.trigger(19, 52, 2, 1, 'pa.crates_hint', unlessFlag='pa_crates_seen')
 
 
@@ -516,6 +515,7 @@ def statue_cluster(m, x, y, shapes, tint):
 
 def gym3_hall():
     m = gym_room('gym3_hall', 15, 12, 'EMBEDDING GYM', 71)
+    m.props['onEnterEarly'] = 'gym3.early_hall'
     S = m.stamp
     S('banner_gym', 1, 0)
     S('banner_gym', 13, 0)
@@ -659,6 +659,16 @@ def gym3_wings():
     m.sign(14, 1, script='gym3.wings_scoreboard')
     statue_cluster(m, 1, 8, ['fox', 'bird'], 'gold')
     statue_cluster(m, 17, 8, ['fish', 'serpent'], 'cyan')
+    # constellation paths on the starfield: the mat to the dial, the dial out to the three doors
+    for x in range(3, 17):
+        m.tile('ground', x, 4, 'constellation_h')
+    for y in (5, 7, 8, 9):
+        m.tile('ground', 9, y, 'constellation_v')
+    for y in (3,):
+        for x in (2, 10, 17):
+            m.tile('ground', x, y, 'constellation_v')
+    for x in (2, 9, 10, 17):
+        m.tile('ground', x, 4, 'constellation_node')
     mat(m, 9, 'gym3_hidden', 'stairs', 'green')
     return m
 
@@ -750,6 +760,7 @@ def gym3_stacks():
 def gym3_leader():
     m = gym_room('gym3_leader', 15, 12, 'EMBEDDING GYM', 83)
     m.props['onEnter'] = 'gym3.enter_leader'
+    m.props['onEnterEarly'] = 'gym3.early_leader'
     S = m.stamp
     S('banner_gym', 1, 0)
     S('scoreboard', 3, 0)

@@ -396,7 +396,7 @@ def('r237.bench', async (s) => {
   await say(s, 'A bench facing the water. A plaque:', '“For watching the tide do the same thing,\ntwice a day.”')
   await restBench(s, 'Sit and watch the tide a while?', 'route_237', 'shore', 'The tide goes out. The tide comes in.\fYour team is fully rested!')
 })
-def('r237.landing_bench', (s) => restBench(s, 'A bench at the end of the boardwalk, warm from the sun.\nRest a while?', 'route_237', 'landing', 'Egrets, salt wind, the slow tide.\fYour team is fully rested!'))
+def('r237.landing_bench', (s) => restBench(s, 'A sun-warmed bench by the boardwalk.\nRest a while?', 'route_237', 'landing', 'Egrets, salt wind, the slow tide.\fYour team is fully rested!'))
 def('r237.agi', (s) => rot(s, 'agi', [
   ['AGI? Oh, it’s about two years away.', 'I said that in 2015. And 2020. I’m very consistent.'],
   ['My grandson says it’s already here and it’s just being polite.\fMy other grandson says the first one is a chatbot.'],
@@ -493,7 +493,7 @@ def('bay.view', async (s) => {
   if (s.flag('bay_view_seen')) return
   s.setFlag('bay_view_seen')
   s.face('player', 'up')
-  await s.cameraPan(0, -5, 1200)
+  await s.cameraPan(0, -11, 1600)
   s.sfx('select')
   await s.wait(900)
   await say(s, 'From the rail you can see the whole bay.', 'The hills. The city on the far shore, half in fog.\fSomewhere back there is Hayes Valley, and home.')

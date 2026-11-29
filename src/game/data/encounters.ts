@@ -110,6 +110,97 @@ const TABLE_LIST: EncounterTable[] = [
       { speciesId: 'tanh', rate: 15, minLevel: 20, maxLevel: 21 },
     ],
   },
+  // Stage 3 routes and Mountain View (CONTENT-S3C / CONTENT-S3B). Restored by CONTENT-S3A from the last
+  // build after an accidental overwrite: the values are theirs, their comments were lost.
+  {
+    id: 'el_camino',
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'n_gram', rate: 20, minLevel: 16, maxLevel: 17 },
+      { speciesId: 'markov_chain', rate: 20, minLevel: 16, maxLevel: 18 },
+      { speciesId: 'softmax', rate: 15, minLevel: 16, maxLevel: 18 },
+      { speciesId: 'llama_scout', rate: 15, minLevel: 16, maxLevel: 18 },
+      { speciesId: 'gemma_4', rate: 12, minLevel: 16, maxLevel: 18 },
+      { speciesId: 'mistral_small', rate: 10, minLevel: 15, maxLevel: 15 },
+      { speciesId: 'entropy', rate: 8, minLevel: 17, maxLevel: 18 },
+    ],
+  },
+  {
+    id: 'el_camino_oaks',
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'phi_mini', rate: 30, minLevel: 17, maxLevel: 19 },
+      { speciesId: 'tanh', rate: 25, minLevel: 17, maxLevel: 19 },
+      { speciesId: 'glove', rate: 20, minLevel: 17, maxLevel: 19 },
+      { speciesId: 'word2vec', rate: 15, minLevel: 18, maxLevel: 19 },
+      { speciesId: 'mlp', rate: 10, minLevel: 17, maxLevel: 19 },
+    ],
+  },
+  {
+    id: 'el_camino_garden',
+    stepChance: 0.12,
+    slots: [
+      { speciesId: 'glove', rate: 25, minLevel: 18, maxLevel: 20 },
+      { speciesId: 'word2vec', rate: 25, minLevel: 18, maxLevel: 20 },
+      { speciesId: 'tanh', rate: 20, minLevel: 18, maxLevel: 20 },
+      { speciesId: 'claude_haiku', rate: 15, minLevel: 17, maxLevel: 19 },
+      { speciesId: 'phi_mini', rate: 15, minLevel: 18, maxLevel: 20 },
+    ],
+  },
+  {
+    id: 'route_237',
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'word2vec', rate: 25, minLevel: 21, maxLevel: 23 },
+      { speciesId: 'glove', rate: 25, minLevel: 21, maxLevel: 23 },
+      { speciesId: 'tanh', rate: 20, minLevel: 21, maxLevel: 24 },
+      { speciesId: 'phi_mini', rate: 15, minLevel: 22, maxLevel: 24 },
+      { speciesId: 'mlp', rate: 15, minLevel: 22, maxLevel: 24 },
+    ],
+  },
+  {
+    id: 'route_237_marsh',
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'residual', rate: 30, minLevel: 22, maxLevel: 24 },
+      { speciesId: 'dropout', rate: 25, minLevel: 22, maxLevel: 24 },
+      { speciesId: 'batchnorm', rate: 25, minLevel: 22, maxLevel: 24 },
+      { speciesId: 'gemini_flash', rate: 20, minLevel: 23, maxLevel: 24 },
+    ],
+  },
+  {
+    id: 'bay_shore',
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'relu', rate: 25, minLevel: 27, maxLevel: 29 },
+      { speciesId: 'batchnorm', rate: 20, minLevel: 27, maxLevel: 29 },
+      { speciesId: 'residual', rate: 20, minLevel: 27, maxLevel: 29 },
+      { speciesId: 'dropout', rate: 15, minLevel: 27, maxLevel: 29 },
+      { speciesId: 'inception', rate: 15, minLevel: 28, maxLevel: 30 },
+      { speciesId: 'gemini_flash', rate: 5, minLevel: 27, maxLevel: 27 },
+    ],
+  },
+  {
+    id: 'bay_water',
+    stepChance: 0.08,
+    slots: [
+      { speciesId: 'residual', rate: 30, minLevel: 28, maxLevel: 30 },
+      { speciesId: 'batchnorm', rate: 30, minLevel: 28, maxLevel: 30 },
+      { speciesId: 'dropout', rate: 25, minLevel: 28, maxLevel: 30 },
+      { speciesId: 'inception', rate: 15, minLevel: 29, maxLevel: 30 },
+    ],
+  },
+  {
+    id: 'mountain_view_creek',
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'relu', rate: 30, minLevel: 24, maxLevel: 27 },
+      { speciesId: 'batchnorm', rate: 25, minLevel: 24, maxLevel: 27 },
+      { speciesId: 'dropout', rate: 20, minLevel: 24, maxLevel: 27 },
+      { speciesId: 'residual', rate: 15, minLevel: 25, maxLevel: 27 },
+      { speciesId: 'gemini_flash', rate: 10, minLevel: 24, maxLevel: 26 },
+    ],
+  },
 ]
 
 export const ENCOUNTER_TABLES: Record<string, EncounterTable> = Object.fromEntries(TABLE_LIST.map((t) => [t.id, t]))

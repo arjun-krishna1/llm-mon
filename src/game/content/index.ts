@@ -51,6 +51,8 @@ export const content: ContentConfig = {
       'THE ROAD SOUTH', 'El Camino Real and its very polite robotaxi', 'the Seed Library (sample before you plant)',
       'Route 237 and its countdown sign', 'ELIZA, still listening in the culvert', 'the fog on the Bay crossing', 'Nurse Rosa and the mobile Model Center',
       'Admin Margin, on schedule', 'run-proxy-final, which rescheduled itself', '',
+      'PALO ALTO', 'Bengio, who gave every word a place', 'El Palo Alto, a thousand years tall', 'the library, shelved by meaning',
+      'Mina and her Claude Haiku', 'Admin Quota, one point short', 'the TEST set (a copy)', '',
       'MOUNTAIN VIEW', 'Ioffe, who kept the stream steady', 'Kaiming and his dials', 'the EVAL lamp (please leave it on)',
       'Proxy v19, flawless when graded', 'Tess, who wrote it all down', 'three bike-share bikes, home at last', '',
       'MUSIC', 'Battle themes: 4 square waves', 'and a dream', 'Town themes: 1 hopeful triangle', 'Sound effects: noise, with opinions', '',
