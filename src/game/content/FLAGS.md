@@ -162,7 +162,7 @@ the east road leaves the right edge at y = 19..20 (→ `bay_crossing`, offset 0)
 | `visited_mountain_view` | engine / `mv.enter` | Town Map. Zone CREEK TRAIL and every Mountain View interior count as the town. |
 | `mv_expo_started` | `mv.arrival` (trigger on the north road, (19..20, 4): the only way in) | Tess pulled you into the EVAL EXPO. Re-entering town before the beat ends sends you back in. |
 | `mv_expo_intro` | `demoIntro()` (expo `onEnter`) | The demo opened: Proxy aced "17 × 3" with the EVAL lamp lit; Tess pointed at the lamp's switch and the janitor. |
-| `mv_eval_done`, `eval_lamp`, `nb_safety_watched` | `lampOff()` in `mountainview.ts` | The EVAL beat: lamp off (its switch, or the janitor's socket), Proxy ignored the question, polished the score to 101% and napped; lamp on, it snapped back. Tess gave a spare lamp (`eval_lamp`: the HUD lamp and FIELD's EVAL LIGHT toggle); SAFETY page 6 "Good when watched". Shows Overfit Ren. While the light is on, `mv_jogger`, `mv_student` and `mh_kid` use their `evalScript`s. |
+| `mv_eval_done`, `eval_lamp`, `nb_safety_watched` | `lampOff()` in `mountainview.ts` | The EVAL beat: lamp off (its switch, or the janitor's socket), Proxy ignored the question, wiped the score screen to 101% and napped (shown with the `proxy_pose` prop, `chars/proxy_poses`, while `ex_proxy` hides); lamp on, it answered at once. Tess gave a spare lamp (`eval_lamp`: the HUD lamp and FIELD's EVAL LIGHT toggle); SAFETY page 6 "Good when watched". Shows Overfit Ren. While the light is on, `mv_jogger`, `mv_student` and `mh_kid` use their `evalScript`s. |
 | `trainer_mv_ren_defeated` | engine | Overfit Ren's "eval-tuned" Hound v3.9 (arena `eval_light`; the light starts as the overworld lamp, SELECT toggles it in battle). |
 | `mv_bikes`, `mv_bea_met`, `mv_bike_reward` | `mv.stray` / `mv.bikeshare` | Bike-share side quest: bitmask of the three strays ridden back to the dock (museum garden, creek trail, expo); reward Overclock Chip. Bike tiles are redrawn by `mv.early`. |
 | `mv_keeper` | `mv.fountain_keeper` | Turned the fountain chain's valve (town intuition for the tower: half, same, double). |
@@ -172,17 +172,18 @@ the east road leaves the right edge at y = 19..20 (→ `bay_crossing`, offset 0)
 | `mv_tutor_met`, `mv_nurse_talk`, `mv_proxy_line` | Norm Tutor (`tutor_mountain_view`), nurse (heal point `mv_center`/`counter`), Proxy line rotation | |
 | `item_mv_garden_orb`, `item_mv_far_bank`, `item_mv_trail_patch`, `item_mv_trail_berry`, `item_mv_bench_orb` | engine | Hidden Great Orb behind the blue sculpture, hidden Max Patch on the far creek bank (NORMALIZE), trail items, hidden Great Orb under the park bench. |
 | `trainer_mv_cyclist/swimmer/coder_defeated` | engine | Creek trail trainers. |
-| `gym4_guide` | `gym4.guide` | Kaiming's intro and Big Patch. |
+| `gym4_guide`, `gym4_rot_kaiming_lobby` | `gym4.guide` | Kaiming's intro (a visiting researcher; the basement puzzle is his) and Big Patch; his lobby line rotation. |
 | `gym4_f1_dial`, `gym4_f1_dead`, `gym4_f1_dim`, `gym4_f1_intro` | `gym4.ts` 2F | INIT DIAL notch (0 = x4 … 4 = x1/4; starts 0), LEARN pulls with dead gates / too dim (board hints). |
-| `gym4_f1` | `gym4.learn_lever` | 2F solved (x1: every G alive, TOP 0.5): stairs gate latched; Ace Ayo wakes up. |
-| `gym4_f2_dial`, `gym4_f2_intro`, `gym4_f2a`, `gym4_f2_fade12`, `gym4_f2_trip12` | `gym4.ts` 3F | GAIN dial notch (starts x2); lamp 5 lit once (the shutter rolls up); at twelve layers a 5-layer-good setting faded / tripped. |
-| `gym4_f2` | `depthFailed()` | 3F solved: both failures seen; Kaiming walks in and opens the stairs. |
+| `gym4_f1` | `gym4.learn_lever` | 2F solved (x1: every G alive, TOP 0.6): stairs gate latched; the vanishing G's are named; Ace Ayo wakes up. |
+| `gym4_f2_dial`, `gym4_f2_intro`, `gym4_f2a`, `gym4_f2_gauge`, `gym4_f2_run`, `gym4_f2_runs`, `gym4_f2_right`, `gym4_f2_close` | `gym4.ts` 3F | GAIN dial notch (x0.5, x0.8, x1.0, x1.2, x2; starts x2); all five lamps lit once (the shutter rolls up); the halfway gauge on; the last run ("dial,gauge,depth,guess": redrawn on entry until the dial or gauge changes); runs and right predictions (HUD); the "a little under/over 1" line shown. Old `gym4_f2_fade12` / `gym4_f2_trip12` are no longer read. |
+| `gym4_f2_drift12`, `gym4_f2_kaiming` | `afterRun()` | x1.0 at twelve layers drifted (tripped at 11); Kaiming walked in. |
+| `gym4_f2` | `afterRun()` | 3F solved: x1.0 with the halfway gauge lit all twelve lamps; the stairs unlock. |
 | `gym4_f3_valves`, `gym4_f3_slots`, `gym4_f3_erased`, `gym4_f3_small`, `gym4_f3_intro` | `gym4.ts` 4F | Valves B-D bitmask (bits 1-3), installed station slots ("2,4"), a lone stream erased by a station, a too-small batch at the top. |
 | `gym4_f3` | `checkF3()` | 4F solved: 3+ streams through seven layers with two well-placed stations. |
 | `gym4_hard_dials`, `gym4_hard_turns`, `gym4_hard`, `gym4_hard_prize`, `gym4_hard_intro` | `gym4.ts` B1 | Hard mode dials ("2,2,1" start), turns left (3); solved; Heat Sink given. The red pad (13,8) resets. |
-| `trainer_gym4_a/b/c_defeated` | engine | Ayo (2F, asleep until the floor learns), Bo (3F past the shutter), Cy (4F). Arena `stage_reset`. |
+| `trainer_gym4_a/b/c_defeated` | engine | Ayo (2F, asleep until the floor learns), Bo (3F past the shutter), Cy (4F). Arena `stage_reset` (stages re-centre each turn). |
 | `gym4_leader_intro`, `gym4_ioffe_lost`, `gym4_ioffe_line` | `gym4.ioffe` | Greeting; lost once (rematch line; `scriptWhiteOut`); post-badge rotation. |
-| `badge_normal`, `nb_build_norm` | `gym4.ioffe` | Normal Badge (NORMALIZE) and BUILD page 4 "Keeping signals alive". Shows Kaiming at the footbridge. |
+| `badge_normal`, `nb_build_norm` | `gym4.ioffe` | Normal Badge (NORMALIZE) and BUILD page 4 "Keeping signals alive". Shows Kaiming (sketching the rapids) at the footbridge. |
 | `mv_normalize_done`, `mv_skip_link` | `mv.normalize_lesson` (trigger (31, 19..20)) | Kaiming's NORMALIZE lesson on the creek (`useSkill('normalize')`), then the Skip Link. |
 | `egg_mv_<key>` | `rotate()` | Line rotation counters. |
 

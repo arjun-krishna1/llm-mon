@@ -47,4 +47,6 @@ export interface ContentConfig {
   whiteOutScript?: string
   /** End card shown by `s.endCard()`. Credit lines in ALL CAPS render as headings; '' = blank line. */
   endCard?: { title?: string; subtitle?: string; continued?: string; credits?: string[] }
+  /** ABOUT on the title menu: the parody / real-people disclaimer, one string per line. */
+  about?: string[]
 }

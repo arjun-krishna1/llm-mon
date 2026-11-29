@@ -6,8 +6,12 @@
 //   h_i = tanh(w * h_{i-1}). The G under each gate is d(TOP)/d(w_i) by the chain rule:
 //   (1 - h_i^2) * h_{i-1} * prod_{j > i} w * (1 - h_j^2). Saturated gates (h near +-1) have a slope
 //   1 - h^2 near 0, so every G upstream of them is 0: pulling LEARN changes nothing.
-// 3F DEPTH: one stream of strength 4 through layers that each multiply it by the GAIN dial.
-//   Five layers: x0.8 and x1.2 keep it between 1 and 16. Twelve: no notch does.
+// 3F DEPTH: one stream of strength 4 through layers that each multiply it by the GAIN dial times the
+//   layer's own pipe (hand-made: 0.95 .. 1.14, "1.0 give or take"). Healthy is 2..8 at every lamp.
+//   Five layers: only x1.0 lights them all (x0.8 fades at 4, x1.2 trips at 4). Twelve: x1.0 still
+//   drifts and trips at layer 11 (the pipes run a touch hot, and it compounds). The halfway gauge
+//   (after layer 6) re-normalises the stream back to 4 by hand: with x1.0 all twelve light. No
+//   single dial setting can do it alone; re-normalising along the way can (4F: stations do it).
 // 4F BATCH: four streams (valves) through seven layers v -> 1.5v + 1, breakers at |v| > 10.
 //   A NORMALIZE station re-centres the batch to mean 0 and rescales it to spread 1. Two stations;
 //   only (after 1, after 4), (after 2, after 4) and (after 2, after 5) carry the batch to the top.
@@ -41,8 +45,10 @@ export interface F1Result {
   ok: boolean
 }
 
-/** Tenths, floored toward zero, as the plates show them. */
+/** Tenths, floored toward zero: how the G chips show a gradient (and decide "can't learn"). */
 export const tenths = (v: number): number => Math.trunc(v * 10) / 10
+/** Tenths, rounded: how OUT and TOP are shown (a gate at 0.9993 is pinned at 1.0, not "0.9"). */
+export const round1 = (v: number): number => Math.round(v * 10) / 10
 
 export function floor1(notch: number): F1Result {
   const w = F1.notches[Math.max(0, Math.min(F1.notches.length - 1, notch))]
@@ -68,46 +74,56 @@ export function floor1(notch: number): F1Result {
 // ---------------------------------------------------------------- 3F depth
 export const F2 = {
   source: 4,
-  notches: [0.5, 0.8, 1.2, 1.5, 2] as const,
-  labels: ['x0.5', 'x0.8', 'x1.2', 'x1.5', 'x2'],
+  notches: [0.5, 0.8, 1, 1.2, 2] as const,
+  labels: ['x0.5', 'x0.8', 'x1.0', 'x1.2', 'x2'],
   start: 4,
+  /** Each layer's own pipe: what it passes on at x1.0. Hand-made, a little off, mostly a touch hot. */
+  pipes: [1.06, 0.95, 1.09, 1.02, 1.04, 1.12, 1.08, 1.14, 1.1, 1.12, 1.07, 1.11] as const,
   /** Layer x positions on the map (y = 6): 1-5, then 6-12 past the shutter. */
   layerX: [4, 6, 8, 10, 12, 16, 18, 20, 22, 24, 26, 28],
   lampA: 5,
   lampB: 12,
-  min: 1,
-  max: 16,
+  /** The halfway gauge: after this layer it re-normalises the stream back to `source` (when on). */
+  gaugeAfter: 6,
+  gaugeX: 17,
+  /** Healthy at every lamp: not a trickle (below 2), not a flood (above 8). */
+  min: 2,
+  max: 8,
 }
 
 export interface F2Result {
-  /** Stream strength after each layer (NaN once a breaker tripped). */
+  /** Stream strength after each layer (NaN once it has tripped or faded out). */
   s: number[]
   /** Layer (1-based) whose breaker tripped, or 0. */
   tripped: number
-  /** First layer (1-based) where the stream fell below 1 (faded), or 0. */
+  /** First layer (1-based) where the stream fell below the healthy range (faded), or 0. */
   faded: number
+  /** Lamps lit: the stream was healthy after layers 1..lastLit. */
+  lastLit: number
   /** The lamp after `depth` layers is lit. */
   lit: boolean
 }
 
-export function floor2(notch: number, depth: number): F2Result {
+/** Run the stream through `depth` layers at dial `notch`; `gauge` re-normalises it to the source after layer 6. */
+export function floor2(notch: number, depth: number, gauge = false): F2Result {
   const m = F2.notches[Math.max(0, Math.min(F2.notches.length - 1, notch))]
   const s: number[] = []
   let v = F2.source
   let tripped = 0
   let faded = 0
   for (let l = 1; l <= depth; l++) {
-    if (tripped) {
+    if (tripped || faded) {
       s.push(NaN)
       continue
     }
-    v *= m
+    v *= m * F2.pipes[l - 1]
     if (v > F2.max) tripped = l
-    if (!faded && v < F2.min) faded = l
-    s.push(tripped ? NaN : v)
+    else if (v < F2.min) faded = l
+    s.push(v)
+    if (gauge && l === F2.gaugeAfter) v = F2.source
   }
-  const end = s[depth - 1]
-  return { s, tripped, faded, lit: !tripped && end >= F2.min && end <= F2.max }
+  const lastLit = (tripped || faded ? (tripped || faded) - 1 : depth)
+  return { s, tripped, faded, lastLit, lit: lastLit === depth }
 }
 
 // ---------------------------------------------------------------- 4F batch

@@ -1,7 +1,7 @@
 // Locks the Stream Tower's puzzle design (Gym 4): which settings work on each floor and why the
 // others fail. If a number in towerMath.ts changes, this says which lesson broke.
 import { describe, expect, it } from 'vitest'
-import { F1, F2, F3, HARD, floor1, floor2, floor3, hardGate, hardSolved, normalize, tenths } from '../towerMath'
+import { F1, F2, F3, HARD, floor1, floor2, floor3, hardGate, hardSolved, normalize, round1, tenths } from '../towerMath'
 
 describe('2F saturation', () => {
   it('only the x1 notch makes every gate learn and lights TOP', () => {
@@ -22,28 +22,58 @@ describe('2F saturation', () => {
     expect(floor1(3).dead).toEqual([])
     expect(floor1(4).top).toBeLessThan(0.1)
   })
-  it('x1 reads gradients 0.1 .. 0.4 and TOP 0.5', () => {
+  it('x1: G 0.1 .. 0.4, smallest at the bottom; TOP 0.6', () => {
     const r = floor1(2)
     expect(r.g.map(tenths)).toEqual([0.1, 0.3, 0.4])
-    expect(tenths(r.top)).toBe(0.5)
+    expect(round1(r.top)).toBe(0.6)
+  })
+  it('what the plates show agrees with the lamp and the lever (one decimal)', () => {
+    // a saturated gate shows 1.0 (never "PINNED 0.9") and its G shows 0.0
+    for (const n of [0, 1]) {
+      expect(round1(floor1(n).h[0])).toBe(1)
+      expect(tenths(floor1(n).g[0])).toBe(0)
+    }
+    for (let n = 0; n < F1.notches.length; n++) {
+      const r = floor1(n)
+      // the TOP chip never reads 0.5 or more while the lamp is dark, or below 0.5 while it is lit
+      expect(round1(r.top) >= F1.minTop, `notch ${n}`).toBe(r.top >= F1.minTop)
+      // a gate drawn red (|h| >= 0.95) reads 1.0 on its plate
+      r.h.forEach((h) => { if (Math.abs(h) >= 0.95) expect(round1(Math.abs(h))).toBe(1) })
+    }
   })
 })
 
 describe('3F depth', () => {
-  it('five layers: x0.8 and x1.2 both work, x0.5 fades, x1.5 and x2 trip', () => {
-    expect(F2.notches.map((_, i) => floor2(i, 5).lit)).toEqual([false, true, true, false, false])
-    expect(floor2(0, 5).faded).toBe(3)
+  const X1 = F2.labels.indexOf('x1.0')
+  it('the pipes are 1.0 give or take (a little off each), and visibly different', () => {
+    expect(F2.pipes).toHaveLength(12)
+    for (const p of F2.pipes) expect(Math.abs(p - 1)).toBeLessThanOrEqual(0.15)
+    expect(new Set(F2.pipes).size).toBeGreaterThan(8)
+  })
+  it('five layers: only x1.0 keeps every lamp lit; close is not close enough', () => {
+    expect(F2.notches.map((_, i) => floor2(i, 5).lit)).toEqual([false, false, true, false, false])
+    expect(floor2(1, 5).faded).toBe(4)
     expect(floor2(3, 5).tripped).toBe(4)
-    expect(floor2(4, 5).tripped).toBe(3)
+    expect(floor2(0, 5).faded).toBe(2)
+    expect(floor2(4, 5).tripped).toBe(1)
   })
-  it('twelve layers: no notch works; the two that worked fail in opposite ways', () => {
+  it('twelve layers: even x1.0 drifts (trips at 11: last lamp 10); no dial setting survives', () => {
     expect(F2.notches.map((_, i) => floor2(i, 12).lit)).toEqual([false, false, false, false, false])
-    expect(floor2(1, 12).faded).toBe(7)
-    expect(floor2(1, 12).tripped).toBe(0)
-    expect(floor2(2, 12).tripped).toBe(8)
+    const r = floor2(X1, 12)
+    expect(r.tripped).toBe(11)
+    expect(r.lastLit).toBe(10)
+    // the drift is gradual: every lamp before the trip is healthy and the stream climbs
+    expect(r.s.slice(5, 10).every((v, i, a) => i === 0 || v > a[i - 1])).toBe(true)
   })
-  it('layer positions cover both halves of the corridor', () => {
+  it('the halfway gauge carries x1.0 (only) through twelve', () => {
+    expect(F2.notches.map((_, i) => floor2(i, 12, true).lit)).toEqual([false, false, true, false, false])
+    expect(floor2(X1, 12, true).lastLit).toBe(12)
+    expect(floor2(X1, 5, true).lit).toBe(true)
+  })
+  it('layer and gauge positions', () => {
     expect(F2.layerX).toHaveLength(12)
+    expect(F2.gaugeX).toBeGreaterThan(F2.layerX[F2.gaugeAfter - 1])
+    expect(F2.gaugeX).toBeLessThan(F2.layerX[F2.gaugeAfter])
   })
 })
 

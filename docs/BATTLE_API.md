@@ -183,6 +183,7 @@ forced switch / battle end → (after a win or catch) evolution prompts.
 | `arena_temperature` | `value` (0..2) | the dial; the player turns it with `set_temperature` | **no** (no input either) |
 | `move_hallucinated` | `side, fromMoveId, toMoveId` | glitch the move name from one to the other | **no** |
 | `stages_reset` | `sides` | stat-arrow wipe on those sides | **no** |
+| `stages_recentred` | `rows: [{ stat, player: [from, to], enemy: [from, to] }]` | Gym 4: a chip per changed stat over each mon ("ATK +2" → "ATK +1", "ATK 0" → "ATK -1") with a teal sweep; text follows | **no** |
 | `copy_move` | `side, moveId, replacedMoveId` | "copied" sparkle; the enemy's move list changed | **no** |
 | `eval_light` | `on` | EVAL lamp in the arena on/off (also `view.arena.evalLight`); the player toggles it with `set_eval_light` | **no** (no input either) |
 | `phase_change` | `phase` (1-4) | finale phase card / music change | **no** |
@@ -516,7 +517,7 @@ combination; `TrainerDef.arena` is copied into the request). Each rule is announ
 | `gradient_descent` | Gradient Descent | Their LOSS drops each turn they survive, and they hit harder. Super-effective hits and status moves add noise. | loss?: 3 (LOSS notches a fresh mon starts with), start?: -1 (stage at full LOSS; +1 per notch lost), cap?: start+loss (highest stage), stat?: StageStat (default: best attacking stat), side?: "enemy"\|"both" |
 | `bigram_table` | Bigram Table | They count which move you use after which, then guess your next one. Guessed right, it loses a third. Surprise them and it gains a third. | — |
 | `context_window` | Context Window | They read your last three moves by kind and brace for the kind you use most. Surprise them. | n?: number (default 3); x3/4 when 2 of 3 alike, x2/3 when all 3, braced status fizzles, off guard x4/3 |
-| `stage_reset` | Normalization | Every stat change resets at the end of each turn. Fundamentals win. | — |
+| `stage_reset` | Normalization | Batch-normalised stats: at the end of each turn every stat re-centres across the two active mons (mean 0, the gap kept). +2 vs 0 becomes +1 vs -1. | — |
 | `hidden_numbers` | No Autograd | No numbers, no hints. Read the fight from the HP bars. | — |
 | `history_damage` | Receptive Field | The longer the fight runs, the harder the leader's LLMMON hit. | perTurn?: number (0.06), max?: number (1.5) |
 | `smart_targeting` | Attention | The leader's LLMMON attack whichever of yours matters most, even on the bench. | — |
@@ -559,7 +560,7 @@ Details:
   different move of the same kind does not fool it. `view.arena.context` / `arena_context` =
   `{ window: kinds[], brace, hard }`; the move menu marks braced moves. `BattleResult.context = { moves,
   braced }` (Bengio's post-battle line reacts to it). Every Gym 3 trainer uses the rule.
-- `stage_reset`: both sides' stages → 0 at end of turn (`stages_reset`); the AI stops using set-up moves.
+- `stage_reset`: at end of turn, per stat, `shift = trunc((player + enemy) / 2)` is taken off both active mons (`stages_recentred` with each changed stat's from/to, then "The arena re-centred the batch! Attack: yours +1, foe -1."). The difference survives, the drift does not: a boost is half as good and also lowers the foe; a drop on the foe lifts you; +1 vs 0 stays. Nothing happens when a side has fainted. The AI sets up (or debuffs) only while its gap on that stat is under 2.
 - `hidden_numbers`: UI hint flag (`damage.hidden`, `view.arena.hideNumbers`); the engine drops
   effectiveness and critical-hit text.
 - `smart_targeting`: when a benched mon is ≥1.25× as dangerous to the attacker as your active one,
@@ -652,7 +653,7 @@ the Yilong ids.
 | `gym2_c` | Statistician Ada | Entropy 16, Markov Chain 16, Softmax 16 | smart | bigram_table | 680 |
 | `gym2_leader` | Leader Shannon | N-gram 17, Markov Chain 17, Entropy 19 | leader | bigram_table | 2000 |
 | `gym3_leader` | Leader Bengio | Tanh 21, MLP 21, Word2Vec 22 (IVs 10; Word2Vec: Embed, Analogy, Next Token, Bigram Bite) | leader | context_window | 2600 |
-| `gym4_leader` | Leader Ioffe | BatchNorm 28, Dropout 28, Inception 28, ReLU 28 (IVs 10; one Patch) | leader | stage_reset | 3200 |
+| `gym4_leader` | Leader Ioffe | BatchNorm 28, Dropout 28, Inception 27, ReLU 26 (IVs 10; one Patch) (FIX-GYM4: was all 28; ReLU last is the softer close) | leader | stage_reset | 3200 |
 | `gym4_a` / `gym4_b` / `gym4_c` | Ace Ayo / Ace Bo / Scholar Cy | ReLU 27 + BatchNorm 26 / Dropout 27 + Tanh 27 / Residual 26 + Inception 26 + BatchNorm 27 | smart | stage_reset | 1000-1080 |
 | `mv_cyclist` / `mv_swimmer` / `mv_coder` | Mountain View creek trail | Tanh 25 + ReLU 24 / BatchNorm 26 + Dropout 26 / Residual 26 + Gemma 4 26 | basic/smart | | 860-880 |
 | `mv_ren` | Team Overfit Ren | "Hound v3.9" HalluciHound 26 | smart | eval_light (light = the overworld lamp; SELECT toggles) | 940 |

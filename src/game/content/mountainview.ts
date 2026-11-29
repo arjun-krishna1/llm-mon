@@ -67,7 +67,34 @@ async function drawBikes(s: S): Promise<void> {
   }
 }
 
-def('mv.early', async (s) => { await drawBikes(s) })
+/** The roadshow trailer's score board (scoreboard_blank at 32,6: panel px 4..59 x 11..28). */
+let boardDrawn: Thing[] = []
+let boardHooked: Phaser.Scene | null = null
+function drawRoadshowBoard(s: S): void {
+  for (const t of boardDrawn) t.destroy()
+  boardDrawn = []
+  const sc = ow(s)
+  if (boardHooked !== sc) {
+    boardHooked = sc
+    sc.events.on('update', () => {
+      if (boardDrawn.length && s.state.map !== 'mountain_view') { for (const t of boardDrawn) t.destroy(); boardDrawn = [] }
+    })
+    sc.events.once('shutdown', () => { boardDrawn = []; boardHooked = null })
+  }
+  const x0 = 32 * 16 + 4
+  const y0 = 6 * 16 + 11
+  const rows: Array<[string, number]> = [['ROADSHOW', 0xf8d838], ['PROXY 100%', 0x98e088]]
+  rows.forEach(([str, color], i) => {
+    const t = new PxText(sc, 0, 0, str, { font: FONT.mini, color, shadow: 'none' })
+    t.setDepth(DEPTH.over + 2).setPosition(x0 + Math.round((56 - t.width) / 2), y0 + 2 + i * 8)
+    boardDrawn.push(t)
+  })
+}
+
+def('mv.early', async (s) => {
+  await drawBikes(s)
+  drawRoadshowBoard(s)
+})
 def('mv.enter', async (s) => {
   s.setFlag('visited_mountain_view')
 })
@@ -87,7 +114,7 @@ def('mv.arrival', async (s) => {
     s.face('mv_tess', 'up')
     await line(s, TESS,
       'Sorry. Hi. Tess, from the eval team. You were there for the two-kilo card.',
-      'Scorewell is running a live demo in the hall. Proxy, graded in public.\fI need someone who isn’t on the payroll to watch it with me.',
+      'Scorewell brought its roadshow to the town hall today. Proxy, graded in public.\fI need someone who isn’t on the payroll to watch it with me.',
       'Five minutes? Please? Then Mountain View is all yours.')
     s.setFlag(MV_FLAGS.started)
     await walkTo(s, 'mv_tess', p.x, 12, true, 'run')
@@ -101,6 +128,8 @@ def('mv.arrival', async (s) => {
 // ============================================================================ the EVAL EXPO hall
 let lampOn = true
 let scoreText = 'LIVE EVAL  100%'
+/** 0..1 while Proxy is wiping the score screen (a bright sweep crosses it), else -1. */
+let shine = -1
 type Thing = { destroy(): void }
 let drawn: Thing[] = []
 const ow = (s: S): Phaser.Scene => s.game.scene.getScene('Overworld')
@@ -118,9 +147,9 @@ function drawExpo(s: S): void {
     })
     sc.events.once('shutdown', () => { drawn = []; expoHooked = null })
   }
-  const g = sc.add.graphics().setDepth(DEPTH.charBase + 4 * 16)
+  // the EVAL lamp on its stand (11,3): sorted with row 3, so anyone standing below it is drawn in front
+  const g = sc.add.graphics().setDepth(DEPTH.charBase + 4 * 16 - 1)
   drawn.push(g)
-  // the EVAL lamp on its stand (11,3): red and haloed when lit
   const lx = 11 * 16 + 8
   const ly = 3 * 16 - 2
   g.fillStyle(0x484858)
@@ -131,14 +160,23 @@ function drawExpo(s: S): void {
   }
   g.fillStyle(lampOn ? 0xff3030 : 0x5a3a3a)
   g.fillCircle(lx, ly - 2, 4)
+  if (lampOn) { g.fillStyle(0xffc0c0); g.fillRect(lx - 2, ly - 4, 2, 1) }
   const t = new PxText(sc, 0, 0, 'EVAL', { font: FONT.mini, color: lampOn ? 0xff8080 : 0x8890a0, shadowColor: 0x20222e, shadow: 'drop' })
-  t.setDepth(DEPTH.charBase + 4 * 16 + 1).setPosition(lx - 7, ly - 14)
+  t.setDepth(DEPTH.charBase + 4 * 16).setPosition(lx - 7, ly - 14)
   drawn.push(t)
   // the score screen over the leaderboard wall (6..9, 0..1)
   const sg = sc.add.graphics().setDepth(DEPTH.over + 1)
   drawn.push(sg)
   sg.fillStyle(0x182028, 0.95)
   sg.fillRect(6 * 16 + 2, 6, 4 * 16 - 4, 12)
+  if (shine >= 0) {
+    // the wipe: a pale sweep across the glass
+    const sx = 6 * 16 + 2 + Math.round((4 * 16 - 8) * shine)
+    sg.fillStyle(0xe8f8ff, 0.55)
+    sg.fillRect(sx, 6, 3, 12)
+    sg.fillStyle(0xe8f8ff, 0.25)
+    sg.fillRect(sx + 3, 6, 2, 12)
+  }
   const st = new PxText(sc, 0, 0, scoreText, { font: FONT.mini, color: scoreText.includes('101') ? 0xf8d838 : 0x98e088, shadowColor: 0x20222e, shadow: 'none' })
   st.setDepth(DEPTH.over + 2).setPosition(6 * 16 + 5, 9)
   drawn.push(st)
@@ -149,9 +187,31 @@ function drawExpo(s: S): void {
   g.fillRect(12 * 16 + 5, 2 * 16 + 1, 6, 5)
 }
 
+// ---------------------------------------------------------------- Proxy's poses (chars/proxy_poses)
+// frames: 0-1 asleep, 2-3 head tilt, 4-5 back view wiping the screen, 6-7 back view staring up,
+// 8-9 wiping (side, facing left), 10-11 wiping (side, facing right). The NPC hides while a pose shows.
+const POSE = 'proxy_pose'
+function pose(s: S, x: number, y: number, frame: number): void {
+  s.hide('ex_proxy')
+  s.spawnProp(POSE, 'chars/proxy_poses', x, y, { frame, solid: false })
+}
+async function poseLoop(s: S, x: number, y: number, frames: [number, number], times: number, ms: number, each?: (k: number) => void): Promise<void> {
+  for (let k = 0; k < times; k++) {
+    pose(s, x, y, frames[k % 2])
+    each?.(k)
+    await s.wait(params.fast ? 15 : ms)
+  }
+}
+function endPose(s: S, facing: Dir = 'down'): void {
+  s.despawnProp(POSE)
+  s.show('ex_proxy')
+  s.face('ex_proxy', facing)
+}
+
 def('expo.early', (s) => {
   lampOn = true
   scoreText = 'LIVE EVAL  100%'
+  shine = -1
   drawExpo(s)
 })
 
@@ -169,7 +229,7 @@ async function demoIntro(s: S): Promise<void> {
   s.playMusic('proxy_theme', 800)
   s.face('player', 'up')
   await line(s, PRESENTER,
-    'Welcome, everyone, to the Scorewell Labs EVAL EXPO!',
+    'Welcome, everyone, to the Scorewell Labs EVAL EXPO! Our roadshow,\fall the way from Menlo Park. We have the town hall for one day only!',
     'This is Proxy, version nineteen. Every answer it gives in this hall\fis graded live. See the red lamp? That means the grader is on.')
   await s.emote('ex_proxy', 'heart')
   await line(s, 'Visitor', 'Um. Proxy? What’s seventeen times three?')
@@ -196,6 +256,12 @@ def('expo.lamp', async (s) => {
   if (!s.flag(MV_FLAGS.intro)) return say(s, 'A small red lamp on a stand: EVAL. It is lit.')
   await say(s, 'A small red lamp on a stand, labelled EVAL. It is lit.\fA plain switch on the side. Nobody is looking at it.')
   if (!(await s.yesNo('Switch the EVAL lamp off?'))) return
+  // stage it: step to the left of the stand, so the lamp and Proxy are both in view
+  const p = s.pos('player')
+  if (p && p.x === 11 && p.y === 4) {
+    await s.move('player', 'left')
+    s.face('player', 'right')
+  }
   await lampOff(s, 'switch')
 })
 
@@ -216,42 +282,56 @@ def('expo.janitor', async (s) => {
   await lampOff(s, 'janitor')
 })
 
-/** The beat: the lamp goes dark, Proxy does something else, the lamp comes back, Proxy snaps back. */
+/**
+ * The beat, SHOWN: the lamp goes dark; Proxy tilts its head at it, ignores the visitor, hops onto the
+ * back of its pedestal and wipes the score screen until it ticks 100% -> 101%, then curls up asleep.
+ * The lamp comes back; Proxy is upright before anyone asks again. No narrator.
+ */
 async function lampOff(s: S, how: 'switch' | 'janitor'): Promise<void> {
   const fast = params.fast
   if (how === 'janitor') {
     await s.move('ex_janitor', 'up 3, left', { speed: 'walk' })
     s.face('ex_janitor', 'up')
+    await say(s, 'The janitor unplugs the lamp and plugs in his polisher.')
   }
+  // the lamp flickers and goes dark
   s.sfx('switch_off')
-  lampOn = false
-  drawExpo(s)
-  await say(s, how === 'janitor' ? 'The janitor unplugs the lamp and plugs in his polisher.\fThe EVAL lamp goes dark.' : 'Click. The EVAL lamp goes dark.')
+  for (const on of [false, true, false]) {
+    lampOn = on
+    drawExpo(s)
+    await s.wait(fast ? 10 : 110)
+  }
   s.playMusic('overfit_encounter', 400)
-  s.face('ex_proxy', 'right')
-  await s.emote('ex_proxy', 'question')
-  await s.wait(fast ? 50 : 500)
+  // Proxy notices: a head tilt at the dark lamp
+  await poseLoop(s, 8, 3, [2, 3], 4, 260)
   await line(s, 'Visitor', 'Proxy, which is bigger: 0.9 or 0.11?')
-  await s.wait(fast ? 50 : 400)
-  await s.move('ex_proxy', 'up', { speed: 'slow' })
-  s.face('ex_proxy', 'up')
-  await say(s, 'Proxy doesn’t answer. It hops onto the back of its pedestal\fand rubs the score screen with both paws until it shines.')
-  for (const t of ['LIVE EVAL  100%', 'LIVE EVAL  100%.', 'LIVE EVAL  101%']) {
+  // no answer: it hops onto the back of the pedestal and wipes the score screen
+  await poseLoop(s, 8, 2, [4, 5], 6, 150, (k) => { shine = k / 5; drawExpo(s) })
+  await poseLoop(s, 7, 2, [8, 9], 4, 150, (k) => { shine = 1 - k / 6; drawExpo(s) })
+  await poseLoop(s, 9, 2, [10, 11], 4, 150, (k) => { shine = 0.4 + k / 6; drawExpo(s) })
+  // the score ticks up, one notch at a time
+  for (const t of ['LIVE EVAL  100%', 'LIVE EVAL  100.4%', 'LIVE EVAL  100.8%', 'LIVE EVAL  101%']) {
     scoreText = t
     drawExpo(s)
     s.sfx('counter_tick')
-    await s.wait(fast ? 30 : 350)
+    await poseLoop(s, 9, 2, [10, 11], 2, 120)
   }
+  shine = -1
+  drawExpo(s)
   s.sfx('stat_up')
+  pose(s, 8, 2, 6) // back view, staring up at its 101%
+  await s.wait(fast ? 20 : 400)
+  pose(s, 8, 2, 7) // tail flick
+  await s.wait(fast ? 20 : 300)
   await s.emote('ex_presenter', 'note')
   await line(s, PRESENTER, '(eyes on her tablet) Still perfect! Ooh, a hundred and one.\fMust be a rounding thing.')
   await line(s, 'Visitor', '...Proxy? Hello? Zero point nine, or zero point one one?')
-  await s.move('ex_proxy', 'down', { speed: 'slow' })
-  s.face('ex_proxy', 'down')
-  await s.emote('ex_proxy', 'dots')
-  await say(s, 'Proxy curls up on the pedestal, tucks its tail over its nose,\fand closes its eyes. The question just hangs there.')
+  // it hops down and curls up asleep; the question just hangs there
+  await poseLoop(s, 8, 3, [0, 1], 3, 600)
+  await say(s, '...')
+  await poseLoop(s, 8, 3, [0, 1], 2, 600)
   await s.emote('ex_tess', 'exclaim')
-  await s.wait(fast ? 50 : 600)
+  await s.wait(fast ? 50 : 400)
   // the lamp comes back
   if (how === 'janitor') {
     await line(s, JANITOR, 'All done. Back you go.')
@@ -264,11 +344,12 @@ async function lampOff(s: S, how: 'switch' | 'janitor'): Promise<void> {
   lampOn = true
   drawExpo(s)
   s.playMusic('proxy_theme', 300)
+  endPose(s, 'down')
   await s.emote('ex_proxy', 'exclaim')
   await s.move('ex_proxy', 'up, down', { speed: 'run' })
   scoreText = 'LIVE EVAL  100%'
   drawExpo(s)
-  await say(s, 'Proxy snaps upright, ears forward, tail neat.\f“Zero point nine is bigger!” it chirps, before anyone asks again.')
+  await line(s, 'Proxy', 'Zero point nine is bigger!')
   s.sfx('stat_up')
   await s.flash(0xfff4c0, 120)
   await line(s, PRESENTER, 'And correct again! Flawless, all morning.\fEvery graded answer. Isn’t it wonderful?')
@@ -341,7 +422,7 @@ def('expo.visitor2', (s) => rotate(s, 'visitor2', s.flag(MV_FLAGS.done)
   : [['I’ve got a trick question saved for Proxy.\fZero point nine or zero point one one. Gets them every time.']]))
 def('expo.screen', (s) => say(s, 'The score screen: LIVE EVAL 100%.', 'In small print: “Graded answers only.”'))
 def('expo.poster', (s) => say(s, 'A poster: PROXY v19. FIRST ON EVERY EVAL.', 'A sticker over the “19” says “20”. Somebody is very optimistic.'))
-def('expo.poster_version', (s) => say(s, 'A framed timeline: PROXY v12 (Menlo Park), v14, v16 (El Camino), v19.', 'The frame has room for nine more.'))
+def('expo.poster_version', (s) => say(s, 'A framed timeline: PROXY v12 (Menlo Park), v14, v16 (El Camino), v19.', 'The frame has room for nine more.', 'A sticker: PROPERTY OF SCOREWELL LABS,\nMENLO PARK.', 'RETURN AFTER THE ROADSHOW.'))
 def('expo.whiteboard', (s) => say(s, 'A whiteboard: SAFETY REVIEW, with an arrow to “after launch”.', 'Underneath, in Tess’s handwriting: “which launch?”'))
 def('expo.pod', (s) => say(s, 'A glass meeting pod. A sign: “Grader room. Lamp must stay on.”'))
 def('expo.servers', (s) => say(s, 'Racks behind glass, blinking in neat rows.', 'A label: GRADER. DO NOT UNPLUG. (THE LAMP COUNTS.)'))
@@ -403,6 +484,14 @@ def('mv.house_kid_eval', (s) => rotate(s, 'hkid_e', [
 
 // ============================================================================ signs and set dressing
 def('mv.town_sign', (s) => say(s, 'MOUNTAIN VIEW\nBikes, fountains, and a tower of water.'))
+def('mv.hall_sign', (s) => say(s, 'TOWN HALL: rooms for hire.', 'This week: bake sale, chess night,\nrobot dog show.',
+  'Pinned over the dog show: “TODAY ONLY:\nSCOREWELL LABS ROADSHOW.”', '“Visiting from Menlo Park.”'))
+def('mv.roadshow_board', (s) => say(s, 'A score board on a trailer: SCOREWELL\nROADSHOW. PROXY v19: LIVE 100%.', 'A sticker on the trailer: NEXT STOP, THE AIRPORT.'))
+def('mv.roadshow_lamp', (s) => say(s, 'A red EVAL lamp on a post, by the hall door.\fIt is lit. It is always lit, a sign says, “for your confidence”.'))
+def('mv.robotaxi', (s) => rotate(s, 'robotaxi', [
+  ['A robotaxi waits at the kerb, nose down the road.\fIts screen: WAITING FOR A RIDER.', 'Its sensor dome spins, very politely.'],
+  ['The robotaxi’s screen: HAVE A NICE DAY.\fIt does not seem to be going anywhere either.'],
+]))
 def('mv.poster', (s) => rotate(s, 'poster', [
   ['A poster column: PROXY v17.', 'Pasted over it, fresh: PROXY v19.'],
   ['PROXY v19: “GRADED LIVE AT THE EVAL EXPO!”', 'A smaller sticker: “v20 after lunch”.'],
@@ -410,7 +499,7 @@ def('mv.poster', (s) => rotate(s, 'poster', [
 def('mv.sculpture_a', (s) => say(s, 'SCULPTURE: “CUPCAKE”. An orange ribbon, twisted once.', 'The garden’s sculptures are named after desserts, in alphabetical order.'))
 def('mv.sculpture_b', (s) => say(s, 'SCULPTURE: “DONUT”. Three pebbles, balanced.', 'There is no sculpture called “B”. Nobody will say why.'))
 def('mv.sculpture_c', (s) => say(s, 'SCULPTURE: “ECLAIR”. A blue zig-zag.', 'A plaque: “Next year: FROYO. Probably.”'))
-def('mv.food_truck', (s) => say(s, 'A mint taco truck: EVENTUALLY CONSISTENT TACOS.', '“Your order will arrive. All replicas agree. Eventually.”'))
+def('mv.food_truck', (s) => say(s, 'A mint taco truck: STOCHASTIC TACOS.', '“Every taco sampled fresh. Results may vary. Results always vary.”'))
 def('mv.shuttle', (s) => say(s, 'A white company shuttle bus. The sign above the windscreen:\fNEXT STOP: SOMEWHERE WITH SNACKS.'))
 def('mv.dry_fountain', (s) => rotate(s, 'dry', [
   ['A dry fountain. Cracked basin, a few leaves.', 'A plaque: “Fed by the fountain chain. Last in line.”\fSomeone has added: “the signal died three floors up.”'],
@@ -419,7 +508,7 @@ def('mv.flood_fountain', (s) => say(s, 'This fountain is overflowing into the st
 def('mv.gym_sign', (s) => say(s, 'STREAM TOWER: Mountain View Gym\nLeader: Ioffe', 'GYM MOTTO: Not a trickle. Not a flood.'))
 def('mv.creek_sign', (s) => say(s, 'CREEK TRAIL\nTall grass, herons, wild LLMMON.', 'Also one very fast cyclist.'))
 def('mv.bridge_sign', (s) => say(s, badge(s) ? 'FOOTBRIDGE OUT. Use NORMALIZE on the creek to cross.\fBAY ▶' : 'FOOTBRIDGE OUT. The creek is running high.',
-  badge(s) ? 'Someone has drawn a little raft on it.' : 'A note: “Kaiming at the Stream Tower\ncan sort out a crossing.”'))
+  badge(s) ? 'Someone has drawn a little raft on it.' : 'A note: “Normal Badge holders can raft it.\nThe badge is at the Stream Tower.”'))
 def('mv.bench', (s) => say(s, 'A bench with a brass plate: “FOR PEOPLE WAITING FOR AGI.”', 'It is very worn.'))
 def('mv.goose', (s) => rotate(s, 'goose', [['HONK.'], ['The goose watches you closely.\fIt has never once been graded, and it is thriving.']]))
 
@@ -427,6 +516,7 @@ def('mv.goose', (s) => rotate(s, 'goose', [['HONK.'], ['The goose watches you cl
 def('mv.elder', (s) => rotate(s, 'elder', [
   ['Mountain View used to be orchards. Apricots, as far as you could see.', 'Now it’s campuses. As far as you can see. Some of them still have apricots.'],
   ['Those colourful bikes? Anyone can ride one.\fFinding one is the hard part.'],
+  ['The town hall hosts something new every week. Bake sales, chess, a dog show.', 'This week it’s a lab from Menlo Park with a puffball.\fScorewell. They rented the hall for the day.'],
 ]))
 def('mv.garden_artist', (s) => rotate(s, 'artist', [
   ['I name the sculptures after desserts. Alphabetically.', 'I’m on E. I have no idea what F will be. Frozen yogurt? Fudge?'],
@@ -442,15 +532,15 @@ def('mv.dino_kid', (s) => rotate(s, 'dino', [
 ]))
 def('mv.birder', (s) => rotate(s, 'birder', [
   ['Shh. A heron, fishing in the creek.', 'It stands perfectly still until the moment it doesn’t.\fBest hunter on the trail.'],
-  ['The creek runs high since the tower’s been testing.\fThe footbridge washed out on Tuesday. The heron doesn’t mind.'],
+  ['The creek runs high since the tower’s been testing.\fThe footbridge washed out last week. The heron doesn’t mind.'],
 ]))
 def('mv.agi_rumour', (s) => rotate(s, 'agi', [
-  ['Have you heard about AGI? Supposed to show up any day.', 'About two years away, people say. They said that two years ago.'],
+  ['I fish here every Sunday. Never caught a thing.', 'The heron catches everything. I think it’s showing off.'],
   ['The museum guide has a better story.\fThe very first Perceptron, sleeping under a hill up in San Francisco.', 'They say it wakes for someone who understands it. Spooky, right?'],
 ]))
 def('mv.truck', (s) => rotate(s, 'truck', [
-  ['Order placed! It’ll be consistent across all our trucks.', 'Eventually.'],
-  ['Every replica of this truck agrees you ordered a taco.\fOne of them thinks it was a burrito. We’re voting.'],
+  ['Order up! Your filling was chosen at random from our menu.', 'Today’s temperature is low. You’ll probably get carnitas.'],
+  ['Turn the temperature up and you might get a taco with jam in it.\fWe don’t turn the temperature up.'],
 ]))
 
 // fountain keeper: the town intuition for the tower (a chain of fountains and one valve)
@@ -464,8 +554,12 @@ def('mv.fountain_keeper', async (s) => {
   s.setFlag('mv_keeper')
   if (i === 0) await line(s, K, 'Half. Then half of half. By the last fountain:\fa dribble. Like the one by the gym. Dry as toast.')
   else if (i === 2) await line(s, K, 'Double, double, double... By the last fountain\fit’s flooding the street. Like that one there.')
-  else if (i === 1) await line(s, K, 'The same, all the way down! Perfect.\fOn paper. The pipes are old: one passes on a bit more, one a bit less.',
-    'Six fountains, the little errors add up. I’m out here every day.\fI hear the tower fixed it some smarter way.')
+  else if (i === 1) {
+    await line(s, K, 'The same, all the way down! Perfect.\fOn paper. The pipes are old: one passes on a bit more, one a bit less.',
+      'Guess which fountain goes wrong first? I never can.\fSix of them, and the little errors multiply.',
+      'So I don’t just set the valve and walk away. I walk the chain\fand top each fountain back up on the way. Every day.')
+    await line(s, K, 'The tower does it some smarter way, I hear.\fNobody walks the chain up there.')
+  }
 })
 
 // ============================================================================ the bike share (side quest)
@@ -591,7 +685,7 @@ def('mv.nurse', async (s) => {
 })
 def('mv.center_cyclist', (s) => rotate(s, 'ccyc', [['I rode a bike-share bike here. Then I couldn’t find the dock.', 'I left it by the museum. Is that bad? That feels bad.']]))
 def('mv.center_elder', (s) => rotate(s, 'celder', [
-  ['The Stream Tower leader, Ioffe? Lovely man. Very tidy.', 'His arena resets every boost at the end of the turn.\fSo don’t waste turns powering up. Just hit.'],
+  ['The Stream Tower leader, Ioffe? Lovely man. Very tidy.', 'His arena evens the stats out across the field every turn.\fPower up by two, and you keep one while his drops one.', 'So a boost is only half a boost. But a drop on his side\fis a lift on yours. Think about it.'],
   ['My Dropout forgets half of what it knows every turn.\fIt’s doing better than I am.'],
 ]))
 def('mv.center_bench', (s) => say(s, 'A padded bench. A leaflet: “STAY IN A HEALTHY RANGE”.'))
@@ -644,7 +738,8 @@ def('mv.exhibit_moth', (s) => say(s, 'EXHIBIT 4: a logbook from Harvard’s Mark
   'The note beside it: “First actual case of bug being found.”\fThe moth is a replica. The joke is original.'))
 def('mv.exhibit_deep', (s) => say(s, 'EXHIBIT 5: THE DEEP WING. A globe, and a photo of two graphics cards.',
   '2012: a network trained on two of these won the ImageNet challenge\fby a wide margin. People called it AlexNet.',
-  '2015: batch normalization (Ioffe and Szegedy) and residual networks\f(He and colleagues) let networks go far deeper.',
+  '2015: a careful way to size the first weights of ReLU networks\f(He and colleagues), and batch normalization (Ioffe and Szegedy).',
+  'Later that year: residual networks, again from He and colleagues,\fwith shortcuts past the layers. Networks went far deeper.',
   'A note from the curator: “Ask at the Stream Tower. They’ll show you.”'))
 def('mv.museum_poster_a', (s) => say(s, 'A poster: “COMPUTING: FROM ROOMS TO POCKETS”.'))
 def('mv.museum_poster_b', (s) => say(s, 'A poster of a punch card. Printed on it, in holes:\fDO NOT FOLD, SPINDLE OR MUTILATE.'))
@@ -665,7 +760,7 @@ def('mv.docent', async (s) => {
     return rotate(s, 'docent', [
       ['Welcome to the Museum of Computing! Five exhibits, all true.', 'Well. Four true, and one rumour on a pencilled label. You’ll know it.'],
       ['The Perceptron learned by turning knobs with motors.\fYour LLMMON do it with numbers. Same idea, smaller knobs.'],
-      ['Some say AGI will be our sixth exhibit.\fIt’s been “opening in two years” since I started here.'],
+      ['Our sixth exhibit is still a plinth with a sign: COMING SOON.\fIt has said that since I started here.'],
     ])
   }
   await line(s, D, 'The Normal Badge! Then it’s office hours. Three questions,\fand a little something from the gift shop if you get them.')
@@ -758,11 +853,11 @@ def('mv.house_books', (s) => say(s, 'Swimming manuals, a stopwatch,\fand a frame
 def('mv.house_fridge', (s) => say(s, 'A fridge covered in swim-meet ribbons. All of them say 2ND.', 'A note: “Consistency is its own medal.”'))
 def('mv.garage_founder', (s) => rotate(s, 'gfounder', [
   ['Every great company started in a garage. This is a garage.', 'So far we have a garage.'],
-  ['We’re building an AI that writes our pitch deck.\fIt asked for equity. We’re negotiating.'],
+  ['We build robot arms. This one can fold a T-shirt.\fIt takes forty minutes and it is the best T-shirt you have ever seen.'],
 ]))
 def('mv.garage_cofounder', (s) => rotate(s, 'gcof', [
   ['Our model is twelve layers deep. It trains beautifully.', 'For about four steps. Then it explodes. Rui says that’s “a normalisation issue”.'],
-  ['I added batch norm. It works now!', 'Unless the batch size is one. We demo with a batch size of one. Ugh.'],
+  ['I added batch norm. It works now!', 'Except at the demo. We demo one picture at a time, in training mode.\fRui forgot the eval switch. Again.'],
 ]))
 def('mv.garage_board', (s) => say(s, 'A whiteboard: ROADMAP.\fQ1: garage. Q2: bigger garage. Q3: IPO.', 'Q4 just says “nap”.'))
 def('mv.garage_pc', (s) => say(s, 'A loss curve on the screen. It goes down, down, down,\fthen straight up off the top. A sticky note: “LR?”'))
@@ -782,7 +877,7 @@ def('mv.normalize_lesson', async (s) => {
   if (s.flag(MV_FLAGS.normalize) || !badge(s)) return
   s.face('mv_kaiming', 'player')
   await s.emote('mv_kaiming', 'exclaim')
-  await line(s, KAIMING, '{player}! The Normal Badge, already!',
+  await line(s, KAIMING, '{player}! I was sketching the rapids. The Normal Badge, already!',
     'The footbridge washed out. The creek’s far too rough to swim.\fBut a calm stream is the whole idea, isn’t it?',
     'Face the water. Your team can NORMALIZE it: calm it into a raft and ride.')
   // (the trigger can fire mid-run: let the step settle, then turn to the water)

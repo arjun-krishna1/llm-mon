@@ -168,6 +168,8 @@ export class BattleScene extends Phaser.Scene {
   /** Lazily load art the boot manifest doesn't list (new trainer portraits, backgrounds). */
   preload(): void {
     const want: string[] = [this.bgKey]
+    const bg = this.req.background || 'grass'
+    if (bg !== 'grass') want.push(`battle/platform_enemy_${bg}`, `battle/platform_player_${bg}`)
     const sprite = this.req.trainer?.sprite
     if (sprite) want.push(sprite.includes('/') ? sprite : `battle/${sprite}`)
     for (const key of want) {
@@ -695,7 +697,7 @@ export class BattleScene extends Phaser.Scene {
     let hint = ''
     if (this.hasRule('bigram_table')) hint = 'C: TABLE'
     if (this.hasRule('gradient_descent')) hint = 'SUPER-EFFECTIVE: NOISE'
-    if (this.hasRule('stage_reset')) hint = 'STAT CHANGES LAST 1 TURN'
+    if (this.hasRule('stage_reset')) hint = 'STAGES RE-CENTRE EACH TURN'
     if (this.hasRule('context_window')) hint = 'TWO OF A KIND: BRACED'
     // only rules this battle really has (the core's list), whatever was announced before
     const live = this.plateRules.filter((r) => this.hasRule(r.id))
@@ -978,6 +980,9 @@ export class BattleScene extends Phaser.Scene {
         return
       case 'stages_reset':
         await st.stagesWipe(e.sides)
+        return
+      case 'stages_recentred':
+        await st.stagesRecentre(e.rows)
         return
       case 'form_change': {
         await this.flushText()

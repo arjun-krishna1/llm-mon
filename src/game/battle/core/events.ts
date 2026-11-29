@@ -224,6 +224,8 @@ export type BattleEvent =
   | { type: 'move_hallucinated'; side: Side; fromMoveId: string; toMoveId: string }
   /** Every stat stage on both sides went back to 0 (Gym 4 / Regularize / Normalize). */
   | { type: 'stages_reset'; sides: Side[] }
+  /** Gym 4 (`stage_reset`): per stat, both active mons' stages shifted by the same amount so their mean is 0 (from -> to). */
+  | { type: 'stages_recentred'; rows: Array<{ stat: StageStat; player: [number, number]; enemy: [number, number] }> }
   | { type: 'copy_move'; side: Side; moveId: string; replacedMoveId: string }
   | { type: 'eval_light'; on: boolean }
   | { type: 'phase_change'; phase: number }

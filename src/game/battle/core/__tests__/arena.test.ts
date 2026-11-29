@@ -139,11 +139,30 @@ describe('gym rules', () => {
     expect(mix.battle.result?.context ?? null).toBeNull()
   })
 
-  it('stage_reset: every stage returns to 0 at end of turn', () => {
+  it('stage_reset (BatchNorm): each stat re-centres across the field, keeping the difference', () => {
     const { battle } = setup([mon('claude_opus', 60, ['focus_token'])], [mon('tanh', 40, ['hidden_layer'])], [{ id: 'stage_reset' }])
-    const ev = play(battle, 1)
-    expect(ofType(ev, 'stages_reset')[0].sides.sort()).toEqual(['enemy', 'player'])
-    expect(Object.values(battle.getView().player.stages).every((v) => v === 0)).toBe(true)
+    // turn 1: you +1 Atk, it +1 Def/Sp.Def. A lone +1 has mean 1/2: nothing moves (whole stages only).
+    const ev1 = play(battle, 1)
+    expect(ofType(ev1, 'stages_recentred')).toHaveLength(0)
+    expect(battle.getView().player.stages.atk).toBe(1)
+    // turn 2: you +2 vs its 0 -> +1 vs -1; its +2 Def vs your 0 -> +1 vs -1
+    const ev2 = play(battle, 1)
+    const rc = ofType(ev2, 'stages_recentred')[0]
+    expect(rc.rows.find((r) => r.stat === 'atk')).toEqual({ stat: 'atk', player: [2, 1], enemy: [0, -1] })
+    expect(rc.rows.find((r) => r.stat === 'def')).toEqual({ stat: 'def', player: [0, -1], enemy: [2, 1] })
+    const v = battle.getView()
+    expect(v.player.stages.atk - v.enemy.stages.atk).toBe(2) // the advantage survives
+    expect(v.player.stages.atk + v.enemy.stages.atk).toBe(0) // the drift does not
+    expect(texts(ev2).some((t) => /re-centred the batch! Attack: yours \+1, foe -1/.test(t))).toBe(true)
+    expect(ofType(ev2, 'stages_reset')).toHaveLength(0)
+  })
+  it('stage_reset: a drop on the foe lifts you; nothing moves when stages already balance', () => {
+    const { battle } = setup([mon('claude_opus', 60, ['content_filter'])], [mon('tanh', 40, ['squash'])], [{ id: 'stage_reset' }], fixed(0.99))
+    play(battle, 2)
+    const v = battle.getView()
+    // two Content Filters: its Atk -2 -> -1, yours 0 -> +1
+    expect(v.enemy.stages.atk).toBe(-1)
+    expect(v.player.stages.atk).toBe(1)
   })
 
   it('hidden_numbers: damage flagged hidden, no effectiveness or crit text', () => {

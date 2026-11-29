@@ -4,17 +4,21 @@
 //
 //   mv_arrive    from Route 237's south edge (seamless), or a DEBUG start (`--from stage3b`):
 //                mountain_view/north_gate with the party at the typical arrival levels
-//   mv_eval      Tess pulls you into the EVAL EXPO; leaving mid-demo is refused; the lamp goes off
-//                (its switch for GLM, the janitor for the other starters): Proxy polishes the score
-//                to 101% and naps; the lamp comes back, Proxy snaps upright; SAFETY page 6; the lamp
+//   mv_eval      Tess pulls you into the EVAL EXPO (Scorewell's roadshow in the rented town hall);
+//                leaving mid-demo is refused; the lamp goes off (its switch for GLM, the janitor for
+//                the other starters): SHOWN with Proxy's pose frames: a head tilt, the back-view wipe
+//                as the score ticks 100 -> 101%, asleep; the lamp comes back and Proxy answers at
+//                once; SAFETY page 6; the lamp
 //   mv_town      townsfolk, the Model Center (heal point), the museum's five exhibits, Jensen, the
 //                EVAL light from FIELD (the jogger sprints while it is on), the Go club (Demis)
 //   mv_bikes     the bike-share side quest: three strays ridden back, the Overclock Chip
 //   mv_ren       Team Overfit's eval-tuned hound, fought with the light OFF (the real fight)
 //   mv_trail     the creek trail trainers
 //   gym4_f1      SATURATION: LEARN at x4 (dead), x1/4 (too dim), x1 (learns); Ayo wakes and battles
-//   gym4_f2      DEPTH: x1.5 trips, x0.8 lights lamp 5, the shutter, twelve layers fade; x1.2 trips;
-//                Kaiming opens the stairs; Bo
+//   gym4_f2      DEPTH, with a prediction before every run (stand on the lamp you think lights last):
+//                x0.8 fades at 4 (guess 3: right), x1.0 lights all five (the shutter), x1.0 at
+//                twelve drifts and trips at 11 (Kaiming walks in), the halfway gauge on, x1.0 lights
+//                all twelve (the stairs); Bo
 //   gym4_f3      BATCH: a station with one stream (erased), three streams, stations at 2+6 (trip),
 //                2+4 (through, batch check lit); Cy
 //   gym4_hard    hard mode: out of turns, the reset pad, then 1 / fan-in on every gate (Heat Sink)
@@ -157,7 +161,7 @@ module.exports = async function stage3b(ctx) {
     check(s.info.map === 'mv_expo' && !s.flags.mv_eval_done, 'leaving mid-demo is refused (the beat cannot be skipped)', `${s.info.x},${s.info.y}`)
     const viaSwitch = (g.o.starter || 'glm') === 'glm'
     g.handlers = {
-      onText: shotOnce([[/goes dark/, 'expo_lamp_off'], [/rubs the score screen/, 'expo_polish'], [/curls up/, 'expo_nap'], [/snaps upright/, 'expo_snap_back'], [/Tell me you saw that/, 'expo_tess_worried']]),
+      onText: shotOnce([[/which is bigger: 0\.9/, 'expo_lamp_off'], [/a hundred and one/, 'expo_polish_101'], [/^\.\.\.$/, 'expo_nap'], [/Zero point nine is bigger/, 'expo_snap_back'], [/Tell me you saw that/, 'expo_tess_worried']]),
       choice: pickBy(/^YES$/),
     }
     if (viaSwitch) await read(11, 3)
@@ -167,7 +171,8 @@ module.exports = async function stage3b(ctx) {
     s = await g.snap()
     const said = texts()
     check(!!s.flags.mv_eval_done, `the EVAL beat played (${viaSwitch ? 'the lamp switch' : 'the janitor'})`)
-    check(/hundred and one/.test(said) && /snaps upright/.test(said), 'lamp off: Proxy chased the score (101%) and ignored the question; lamp on: snapped back')
+    check(/hundred and one/.test(said) && /Zero point nine is bigger/.test(said) && !/curls up|rubs the score screen|snaps upright/.test(said), 'lamp off: Proxy chased the score (101%) and ignored the question, shown not narrated; lamp on: answered at once')
+    check(!(await g.page.evaluate(() => window.__llmmon.game.scene.getScene('Overworld').props.has('proxy_pose'))), 'Proxy pose prop cleared after the beat (the NPC is back)')
     check(!!s.flags.eval_lamp && !!s.flags.nb_safety_watched, 'Tess gave the spare EVAL lamp; SAFETY page 6 "Good when watched"')
     await g.shot('expo_after', 'After the beat: the lamp is back on')
     await g.takeWarp('mountain_view')
@@ -296,17 +301,52 @@ module.exports = async function stage3b(ctx) {
 
   await seg('gym4_f2', async () => {
     await idle()
-    await read(1, 9, /^x1\.5$/)
-    await g.shot('f2_trip', '3F: x1.5 trips layer 4')
+    // a run: set the dial, then walk onto the lamp pad (row 8) you predict lights last and say YES
+    // there (every other pad crossed on the way is answered NO)
+    const LX = [4, 6, 8, 10, 12, 16, 18, 20, 22, 24, 26, 28]
+    let padX = -1
+    let dialWant = null
+    // one chooser for the whole floor: a pad's "last lamp?" is YES only on the pad we mean (walking
+    // across others on the way says NO); the dial picks dialWant; the gauge says YES
+    const choose = async (prompt, labels) => {
+      if (/last lamp/i.test(prompt)) {
+        const i = await g.info()
+        const yes = i.x === padX && i.y === 8
+        return labels.findIndex((l) => (yes ? /^YES$/ : /^NO$/).test(l))
+      }
+      if (/GAIN DIAL/.test(prompt) && dialWant) { const k = labels.indexOf(dialWant); return k < 0 ? labels.length - 1 : k }
+      const k = labels.findIndex((l) => /^YES$/.test(l))
+      return k < 0 ? 0 : k
+    }
+    g.handlers = { choice: choose }
+    async function runAt(dial, lamp) {
+      if (dial) { dialWant = dial; await g.readAt(1, 9, { choice: choose }); await idle() }
+      padX = LX[lamp - 1]
+      await go(padX, 7)
+      await step('down')
+      await idle()
+      padX = -1
+    }
+    await runAt('x0.8', 3)
     let s = await g.snap()
-    check(!s.flags.gym4_f2a && /breaker trips/.test(texts()), 'x1.5: layer 4’s breaker trips')
-    await read(1, 9, /^x0\.8$/)
+    check(Number(s.flags.gym4_f2_runs) >= 1 && Number(s.flags.gym4_f2_right) >= 1 && /trickle/.test(texts()), 'x0.8 at five layers: fades at layer 4 (predicted lamp 3: right)')
+    await g.shot('f2_fade5', '3F: x0.8 fades by layer 4')
+    await runAt('x1.0', 5)
     s = await g.snap()
-    check(!!s.flags.gym4_f2a && !!s.flags.gym4_f2_fade12, 'x0.8 lights lamp 5, the shutter opens; at twelve layers it fades')
-    await g.shot('f2_fade12', '3F: twelve layers, x0.8 fades')
-    await read(1, 9, /^x1\.2$/)
+    check(!!s.flags.gym4_f2a, 'x1.0 lights all five lamps: the shutter rolls up')
+    await runAt(null, 12)
     s = await g.snap()
-    check(!!s.flags.gym4_f2_trip12 && !!s.flags.gym4_f2, 'x1.2 trips at twelve layers; Kaiming opens the stairs')
+    check(!!s.flags.gym4_f2_drift12 && !!s.flags.gym4_f2_kaiming && !s.flags.gym4_f2 && /trips its breaker/.test(texts()), 'x1.0 at twelve layers drifts and trips; Kaiming walks in')
+    await g.shot('f2_drift12', '3F: twelve layers at x1.0, tripped at 11')
+    await g.readAt(17, 6, { choice: choose }) // the halfway gauge on the channel, from below
+    await idle()
+    s = await g.snap()
+    check(!!s.flags.gym4_f2_gauge, 'the halfway gauge switched on')
+    await runAt(null, 12)
+    s = await g.snap()
+    check(!!s.flags.gym4_f2, 'x1.0 + the halfway gauge: all twelve lamps lit, the stairs open')
+    await g.shot('f2_all12', '3F: re-normalised halfway, all twelve lit')
+    g.handlers = {}
     for (let k = 0; k < 3 && !(await flags()).trainer_gym4_b_defeated; k++) {
       await topUp()
       if ((await g.snap()).info.map !== 'gym4_f2') await toFloor('gym4_f2')
@@ -384,7 +424,7 @@ module.exports = async function stage3b(ctx) {
       await g.face('up')
       g.handlers = {
         battle: async (b) => { if (b.battle.phase === 'command' && !g.ioffeShot && b.battle.view && b.battle.view.turn >= 2) { g.ioffeShot = true; await g.shot('ioffe_battle', 'Ioffe: Normalization') } return false },
-        onText: shotOnce([[/re-centres every stat/, 'ioffe_reset'], [/batch normalization/, 'ioffe_lesson']]),
+        onText: shotOnce([[/re-centred the batch/, 'ioffe_recentre'], [/batch normalization/, 'ioffe_lesson']]),
         choice: async () => 0,
       }
       await g.interact()

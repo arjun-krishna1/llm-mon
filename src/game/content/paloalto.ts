@@ -62,7 +62,7 @@ function rotate(s: S, key: string, pages: string[][], speaker?: string): Promise
   return speaker ? line(s, speaker, ...p) : say(s, ...p)
 }
 
-// ============================================================================ the PROXY board (drawn over the leaderboard screen)
+// ============================================================================ the PROXY board (exterior2 scoreboard_blank at 23,23: the score is text)
 let boardObjs: Array<{ destroy(): void }> = []
 let boardHooked: Phaser.Scene | null = null
 function drawBoard(s: S, pct: number, flash = false): void {
@@ -74,13 +74,19 @@ function drawBoard(s: S, pct: number, flash = false): void {
     sc.events.on('update', () => { if (boardObjs.length && s.state.map !== 'palo_alto') { for (const o of boardObjs) o.destroy(); boardObjs = [] } })
     sc.events.once('shutdown', () => { boardObjs = []; boardHooked = null })
   }
+  // the stamp's LED panel is px 4..59 x 11..28 (docs/ART_CATALOG_EXTERIOR2.md)
   const x = 23 * 16 + 4
-  const y = 23 * 16 + 3
+  const y = 23 * 16 + 11
   const g = sc.add.graphics().setDepth(DEPTH.over + 2)
-  g.fillStyle(flash ? 0xfff4c0 : 0x182028, 1)
-  g.fillRect(x, y, 40, 11)
-  const t = new PxText(sc, x + 2, y + 3, `PROXY ${pct}%`, { font: FONT.mini, color: pct >= 100 ? 0xf8d838 : 0x98e088, shadow: 'none' }).setDepth(DEPTH.over + 3)
-  boardObjs.push(g, t)
+  if (flash) {
+    g.fillStyle(0xfff4c0, 1)
+    g.fillRect(x, y, 56, 18)
+  }
+  const label = new PxText(sc, 0, y + 1, 'HELD-OUT TEST', { font: FONT.mini, color: flash ? 0x283048 : 0x98a8c0, shadow: 'none' }).setDepth(DEPTH.over + 3)
+  label.setPosition(x + 28 - Math.ceil(label.width / 2), y + 1)
+  const t = new PxText(sc, 0, y + 7, `PROXY ${pct}%`, { font: FONT.dialog, color: flash ? 0x283048 : pct >= 100 ? 0xf8d838 : 0x98e088, shadow: 'none' }).setDepth(DEPTH.over + 3)
+  t.setPosition(x + 28 - Math.ceil(t.width / 2), y + 6)
+  boardObjs.push(g, label, t)
 }
 
 // ============================================================================ arrival
@@ -105,7 +111,7 @@ const BOARD_AFTER = ['THE UNIVERSITY’S HELD-OUT TEST\n(questions nobody has pu
 def('pa.leaderboard', (s) => say(s, ...(theft(s) ? BOARD_AFTER : BOARD_BEFORE)))
 
 def('pa.bike_rack', (s) => rotate(s, 'rack', [
-  ['A bike rack. Every bike on it is locked to every other bike.', 'Nobody has left since Tuesday.'],
+  ['A bike rack. Every bike on it is locked to every other bike.', 'Nobody has left since the start of term.'],
   ['A tag on the rack: BIKE CENSUS. RACK 47 OF 312.\fPopulation of Palo Alto: fewer than the bikes.'],
 ]))
 def('pa.bike', (s) => say(s, 'A teal bicycle with a yellow basket.', 'There is a book in the basket: “Cycling for Optimisers”.\fChapter 1: “Downhill Is Free”.'))
@@ -192,7 +198,7 @@ def('pa.worker', (s) => {
 
 def('pa.runner', (s) => rotate(s, 'runner', [
   ['Morning run round the quad! Twelve laps.', 'Same route every day. I could do it with my eyes shut.\fI tried. I ran into an arch.'],
-  ['My watch says I’m faster than 98% of people.', 'Of people who own this watch. Who run here. On Tuesdays.'],
+  ['My watch says I’m faster than 98% of people.', 'Of people who own this watch. Who run here. Before breakfast.'],
 ]))
 
 // ============================================================================ town trainers
@@ -204,7 +210,7 @@ async function townTrainer(s: S, id: string, name: string, pre: string[], post: 
   if (r.outcome === 'win') await line(s, name, ...post)
 }
 def('pa.sasha', (s) => townTrainer(s, 'palo_alto_1', 'Grad Student Sasha',
-  ['Fifth year of my PhD! I battle to procrastinate.', 'My thesis is due Friday. So is everybody’s. Battle!'],
+  ['Fifth year of my PhD! I battle to procrastinate.', 'My thesis is due at midnight. So is everybody’s. Battle!'],
   ['My advisor says my results “generalise beautifully”.', 'To the training set. He was very clear about that part.']))
 def('pa.remy', (s) => townTrainer(s, 'palo_alto_2', 'Cyclist Remy',
   ['Bike lane rules: keep right, ring your bell, battle at the lights.'],
@@ -374,12 +380,13 @@ interface Book { id: string; title: string; shelf: 'west' | 'middle' | 'east'; w
 const BOOKS: Book[] = [
   { id: 'river', title: 'Rivers of the Peninsula', shelf: 'west', where: 'Blue Bit Coffee' },
   { id: 'bread', title: 'Sourdough for Founders', shelf: 'middle', where: 'the garage' },
-  { id: 'geese', title: 'A Field Guide to Geese', shelf: 'east', where: 'the dorm' },
+  { id: 'geese', title: 'A Field Guide to Gulls', shelf: 'east', where: 'the dorm' },
 ]
-const SHELF: Record<Book['shelf'], { name: string; books: string }> = {
-  west: { name: 'the west shelves', books: 'TIDES. RAIN. PUDDLES.\nUNDER THE BRIDGE. FLOOD STORIES.' },
-  middle: { name: 'the middle shelves', books: 'SOUP. JAM. CHEESE.\nTHE JOY OF TOAST. NOODLES AT NIGHT.' },
-  east: { name: 'the east shelves', books: 'OWLS. HERONS.\nPIGEONS OF THE WORLD. NESTS.' },
+// The shelves have no labels: the spines are in their neighbourhood's colours (shelf_water/food/birds stamps, A-7).
+const SHELF: Record<Book['shelf'], { name: string; look: string; books: string }> = {
+  west: { name: 'the west shelves', look: 'Blue spines, and a little drop painted on the end plate.', books: 'TIDES. RAIN. PUDDLES.\nUNDER THE BRIDGE. FLOOD STORIES.' },
+  middle: { name: 'the middle shelves', look: 'Red, orange and yellow spines. An apple on the end plate.', books: 'SOUP. JAM. CHEESE.\nTHE JOY OF TOAST. NOODLES AT NIGHT.' },
+  east: { name: 'the east shelves', look: 'Green spines, and a bird on the end plate.', books: 'OWLS. HERONS.\nPIGEONS OF THE WORLD. NESTS.' },
 }
 const bookState = (s: S, b: Book) => Number(s.getFlag(`pa_book_${b.id}`) ?? 0) // 0 out there, 1 carried, 2 shelved
 const carried = (s: S) => BOOKS.filter((b) => bookState(s, b) === 1)
@@ -416,7 +423,7 @@ def('pa.librarian', async (s) => {
 
 async function shelf(s: S, where: Book['shelf']): Promise<void> {
   const sh = SHELF[where]
-  await say(s, sh.books)
+  await say(s, sh.look, sh.books)
   const c = carried(s)
   if (!c.length) {
     if (!s.flag(PA_FLAGS.quest)) await say(s, 'No labels anywhere. Just books, sitting with their friends.')
@@ -427,7 +434,7 @@ async function shelf(s: S, where: Book['shelf']): Promise<void> {
   const b = c[i]
   if (b.shelf !== where) {
     s.sfx('bump')
-    await say(s, `You slide “${b.title}” in between them.`, 'It sticks out like a goose at a library.\fYou take it back out. Its neighbours are somewhere else.')
+    await say(s, `You slide “${b.title}” in between them.`, 'It sticks out like a cookbook in a toolbox.\fYou take it back out. Its neighbours are somewhere else.')
     s.setFlag('pa_books_wrong', Number(s.getFlag('pa_books_wrong') ?? 0) + 1)
     return
   }
@@ -456,7 +463,7 @@ def('pa.library_student', (s) => rotate(s, 'lstudent', [
   ['This library has a book about where words live.', 'It’s shelved next to an atlas. Of course it is.'],
 ]))
 def('pa.card_catalogue', (s) => say(s, 'The card catalogue. Each card has no number, just a list:', '“Near: rain, rivers, puddles.” “Near: owls, nests.”\fThe whole library is described by its neighbours.'))
-def('pa.globe', (s) => say(s, 'A globe. Someone has stuck tiny paper labels on it:', '“cat” next to “kitten”. “king” next to “queen”.\f“Monday” right next to “Tuesday”, of course.'))
+def('pa.globe', (s) => say(s, 'A globe. Someone has stuck tiny paper labels on it:', '“cat” next to “kitten”. “king” next to “queen”.\f“rain” right next to “umbrella”, of course.'))
 def('pa.reading_table', (s) => say(s, 'A reading table with green lamps.', 'Carved in the wood: “You shall know a word by the company it keeps.”\f(Firth, 1957.)'))
 
 // ============================================================================ the bookshop (move tutor)
@@ -550,12 +557,12 @@ def('pa.mina', async (s) => {
 })
 def('pa.roommate', (s) => rotate(s, 'roommate', [
   ['I keep my laundry in the hidden layer.', 'It’s the chair. The chair is the hidden layer.\fNobody sees what goes on in there.'],
-  ['My study plan: memorise last year’s exam.', 'Mina says that’s overfitting. I say it’s efficient.\fWe’ll find out on Friday.'],
+  ['My study plan: memorise last year’s exam.', 'Mina says that’s overfitting. I say it’s efficient.\fWe’ll find out at the final.'],
 ]))
 def('pa.dorm_pc', (s) => say(s, 'A laptop. Forty-seven tabs, all titled “final_FINAL_v3”.'))
-def('pa.dorm_shelf', (s) => say(s, 'Textbooks, a rice cooker, and a framed photo of a goose.', 'The goose looks proud of itself.'))
+def('pa.dorm_shelf', (s) => say(s, 'Textbooks, a rice cooker, and a framed photo of a heron.', 'The heron looks proud of itself.'))
 def('pa.dorm_boxes', (s) => findBook(s, 'geese',
-  ['Packing boxes. In the top one, under a scarf: a library book.', '“A Field Guide to Geese”. Overdue since spring.'],
+  ['Packing boxes. In the top one, under a scarf: a library book.', '“A Field Guide to Gulls”. Overdue since spring.'],
   ['Packing boxes, labelled MINA: BOOKS, MINA: MORE BOOKS, MINA: SORRY.']))
 
 // ============================================================================ houses
@@ -569,7 +576,7 @@ def('pa.house_a_kid', (s) => rotate(s, 'hakid', [
 ]))
 def('pa.house_b_dad', (s) => rotate(s, 'hbdad', [
   ['We moved here for the schools. Now my son is in a study group.', 'He’s seven. The group is about naptime.'],
-  ['Our neighbour works at Scorewell Labs. Very nice. Always running.', 'He says Proxy launches Friday. He’s been saying that since March.'],
+  ['Our neighbour works at Scorewell Labs. Very nice. Always running.', 'He says Proxy launches soon. He’s been saying that since March.'],
 ]))
 def('pa.house_b_kid', (s) => rotate(s, 'hbkid', [
   ['I can say the alphabet backwards. Z, Y, X... wait.', 'I can say it backwards if you give me the forwards one first.'],

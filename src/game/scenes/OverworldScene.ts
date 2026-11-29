@@ -91,6 +91,9 @@ export interface PropOptions {
   text?: string
 }
 
+/** Frames a heavy block must be pushed against before it moves (a tap only turns to face it). */
+const PUSH_HOLD_FRAMES = 14
+
 export class OverworldScene extends Phaser.Scene implements WorldApi {
   map?: GameMap
   player!: Actor
@@ -499,6 +502,7 @@ export class OverworldScene extends Phaser.Scene implements WorldApi {
     this.puzzle?.follow(this.player.px, this.player.py - (this.player.isHopping ? 4 : 0), this.player.sprite.depth)
     this.skills.render()
     this.light.update(this.player.px + TILE / 2 - cam.scrollX, this.player.py + TILE / 2 - 4 - cam.scrollY)
+    this.light.updateSpots(cam.scrollX, cam.scrollY)
     this.weather.update(cam.scrollX, cam.scrollY)
     this.ui.hud.lampShown = state.flag('eval_lamp') || state.itemCount('eval_suite') > 0 || tamper.isFaked('eval_lamp')
     this.ui.hud.lampOn = tamper.isFaked('eval_lamp') && !tamper.probe ? tamper.shown('eval_lamp', 0) > 0 : state.evalLight
@@ -586,6 +590,7 @@ export class OverworldScene extends Phaser.Scene implements WorldApi {
       return
     }
     const d = controls.dir()
+    if (d !== this.pushHoldDir) this.pushHoldDir = null
     if (!d) {
       this.turnTimer = 0
       this.turnDir = null
@@ -696,6 +701,12 @@ export class OverworldScene extends Phaser.Scene implements WorldApi {
       const blk = pz.blockAt(tx, ty)
       if (blk) {
         this.bumpInto(d)
+        // a heavy block (EMBED crates) only moves after a moment of straining against it, like
+        // Strength: a tap that turns the player to face it (to use EMBED) must not shove it off its line
+        if (blk.heavy && blk.type !== 'boulder' && (this.pushHoldDir !== d || ++this.pushHold < PUSH_HOLD_FRAMES)) {
+          if (this.pushHoldDir !== d) { this.pushHoldDir = d; this.pushHold = 0 }
+          return
+        }
         // one push per 16 frames of pushing (holding the direction keeps pushing, like Strength)
         if (!this.pushing && this.pushCooldown <= 0) void this.pushBlock(blk, d)
         return
@@ -727,6 +738,9 @@ export class OverworldScene extends Phaser.Scene implements WorldApi {
 
   private pushing = false
   private pushCooldown = 0
+  /** Frames spent straining against a heavy block in `pushHoldDir` (see tryStep). */
+  private pushHold = 0
+  private pushHoldDir: Dir | null = null
 
   /** Walked into a block: push it (heavy ones need Embed). */
   private async pushBlock(blk: NonNullable<ReturnType<PuzzleManager['blockAt']>>, d: Dir): Promise<void> {
@@ -1124,6 +1138,11 @@ export class OverworldScene extends Phaser.Scene implements WorldApi {
     if (zoneChanged || arrival) {
       this.skills.onZoneChange(z)
       this.updateAtmosphere(arrival && !seamless)
+    }
+    if (arrival) {
+      // fixed shafts of light in dark maps (map property `lightSpots`: "x,y x,y")
+      const spots = String(map.props.lightSpots ?? '').split(/\s+/).filter(Boolean).map((p) => p.split(',').map(Number))
+      this.light.setSpots(spots.filter((p) => p.length === 2 && p.every(Number.isFinite)).map(([x, y]) => ({ x, y })))
     }
   }
 

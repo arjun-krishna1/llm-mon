@@ -106,7 +106,7 @@ real events, rivals, business or politics.
 | Gradient Gym | Rumelhart (tribute) | leader, backprop |
 | Bigram Gym | Shannon (tribute) | leader, bigrams and surprise |
 | Palo Alto | Bengio | returning library books; leader, embeddings and held-out tests; quietly worried that a memorised score looks like a learned one |
-| Mountain View | Ioffe; Kaiming (gym guide, named for Kaiming He's initialisation); Demis Hassabis; Jensen Huang | leader, batch normalization (credits Szegedy); the dials and the NORMALIZE lesson; the Go club; "same jacket, different town" |
+| Mountain View | Ioffe; Kaiming He (a visiting researcher, not tower staff); Demis Hassabis; Jensen Huang | leader, batch normalization (credits Szegedy); Kaiming built the optional basement puzzle (his note gives his own rule correctly: weight spread = √(2 / fan-in) for ReLU), comes down on 3F once the player has seen x1.0 drift, teaches NORMALIZE at the creek and hands over the Skip Link (ResNet); the Go club; "same jacket, different town" |
 | Mountain View museum | Rosenblatt, Weizenbaum, the six ENIAC programmers, Ioffe and Szegedy, He and colleagues | factual exhibit labels only |
 | SFO | Hinton (mentioned) | "Toronto next: Hinton's dojo" |
 
@@ -252,28 +252,37 @@ Three regions, travelled in order, ending back home.
   signals shrink to nothing or blow up layer by layer; careful
   initialisation and normalisation keep them alive.
 - **Why him:** Sergey Ioffe, with Christian Szegedy, introduced batch
-  normalisation. A gym guide named Kaiming hands out the "init" dial, after
-  Kaiming He's initialisation.
+  normalisation. Kaiming He (He initialisation, ResNet) appears as a
+  visiting researcher who set the tower's optional basement puzzle on
+  starting weights; he is not Ioffe's staff (FIX-GYM4).
 - **Town (built):** dry fountains and one that floods the plaza; the EVAL
   EXPO (Tess pulls the player in on arrival: with the lamp off, Proxy
   polishes its score to 101% and ignores the question; the lamp comes back
-  on and it snaps upright; SAFETY page 6 "Good when watched", and Tess's
-  spare EVAL lamp); the Museum of Computing; the bike-share errand; Team
+  on and it answers at once; shown with Proxy's pose frames, no narration;
+  SAFETY page 6 "Good when watched", and Tess's spare EVAL lamp). The expo
+  is Scorewell's travelling roadshow in the rented town hall ("visiting
+  from Menlo Park"), apart from the museum and the Go club; the Museum of
+  Computing; the bike-share errand; Team
   Overfit's eval-tuned hound (Ren), fought with the lamp off.
 - **Puzzle (built):** a stream runs up the tower. 2F, saturation: three tanh
   gates and an INIT dial; at x4 every gate is pinned and every gradient is
   0.0 (LEARN does nothing), too low and the stream is a trickle, x1 learns;
   the trainer on the mat sleeps until the floor can learn. 3F, depth: a
-  GAIN dial over five layers (x0.8 and x1.2 both reach the end), then the
-  shutter opens on twelve (x0.8 fades, x1.2 trips): close enough for five is
-  nowhere near close enough for twelve. 4F, batch: two NORMALIZE stations in
+  GAIN dial and hand-made pipes (each 1.0 give or take); before every run
+  the player stands on the lamp they predict lights last. Five layers: only
+  x1.0 keeps all lamps lit (x0.8 fades, x1.2 trips). Twelve: even x1.0
+  drifts and trips at 11, so no dial survives a deep stack; the halfway
+  gauge that re-normalises the stream by hand gets all twelve lit, which
+  sets up 4F's stations (how do they know what "normal" is?). 4F, batch: two NORMALIZE stations in
   a seven-layer channel; one stream alone is erased by a station (its
   average is itself), three streams and well-placed stations get the batch
   through. B1 hard mode (optional): dial = 1 / inlets on every gate.
-- **Battle (built):** arena rule `stage_reset`: every stat stage on both
-  sides re-centres to 0 at the end of each turn. Setup moves are useless;
-  fundamentals win. His gym trainers use the same rule.
-- **Team (built):** BatchNorm, Dropout, Inception, ReLU (all Lv28).
+- **Battle (built):** arena rule `stage_reset` ("Normalization"):
+  batch-normalised stats. At the end of each turn each stat's stages
+  re-centre across the two mons on the field (mean 0, the gap kept): +2
+  vs 0 becomes +1 vs -1. A boost is half as good and also lowers the foe;
+  a drop on the foe lifts you. His gym trainers use the same rule.
+- **Team (built):** BatchNorm 28, Dropout 28, Inception 27, ReLU 26.
 - **Badge:** Normal Badge, BUILD page 4 "Keeping signals alive". **Field
   skill: Normalize** — calm rough water so a raft can cross it (taught by
   Kaiming at the washed-out creek footbridge; needed on the Bay crossing).

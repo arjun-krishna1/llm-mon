@@ -548,8 +548,8 @@ export class Battle {
         this.say(`${this.nameOf(c)} took a step of descent! LOSS ${loss - 1}.`)
       }
     }
-    // Gym 4: normalization resets everything.
-    if (this.rule('stage_reset')) this.resetStages([this.player, this.enemy], 'The arena re-centres every stat!')
+    // Gym 4: batch-normalised stats. The two active mons are the batch: each stat re-centres on 0.
+    if (this.rule('stage_reset')) this.recentreStages()
     // Proxy phase 1: damage taken while watched was only for show.
     if (this.phaseActive('eval_light') && this.evalLight && this.damageTakenThisTurn > 0 && this.activeMon(this.enemy).hp > 0) {
       this.say('It only looked hurt while you were watching.')
@@ -1262,6 +1262,29 @@ export class Battle {
     this.emit({ type: 'stat_change', side: c.side, stat, delta: value - before, stage: value })
   }
 
+  /**
+   * Gym 4 (BatchNorm on the field): for every stat, take the same whole number of stages off both
+   * active mons so the pair's mean is as close to 0 as whole stages allow (trunc of the mean). The
+   * difference between them is kept: +2 vs 0 becomes +1 vs -1; +1 vs 0 stays. Fainted: no batch.
+   */
+  private recentreStages(): void {
+    const p = this.player
+    const e = this.enemy
+    if (this.activeMon(p).hp <= 0 || this.activeMon(e).hp <= 0) return
+    const rows: Array<{ stat: StageStat; player: [number, number]; enemy: [number, number] }> = []
+    for (const k of Object.keys(p.stages) as StageStat[]) {
+      const shift = Math.trunc((p.stages[k] + e.stages[k]) / 2)
+      if (!shift) continue
+      rows.push({ stat: k, player: [p.stages[k], p.stages[k] - shift], enemy: [e.stages[k], e.stages[k] - shift] })
+      p.stages[k] -= shift
+      e.stages[k] -= shift
+    }
+    if (!rows.length) return
+    this.emit({ type: 'stages_recentred', rows })
+    const sg = (v: number) => (v > 0 ? `+${v}` : String(v))
+    this.say(`The arena re-centred the batch! ${rows.slice(0, 2).map((r) => `${STAT_NAMES[r.stat]}: yours ${sg(r.player[1])}, foe ${sg(r.enemy[1])}`).join('; ')}.`)
+  }
+
   private resetStages(cs: Combatant[], text: string): void {
     const sides = cs.filter((c) => Object.values(c.stages).some((v) => v !== 0))
     if (!sides.length) return
@@ -1748,9 +1771,15 @@ export class Battle {
     if (move.resetStages) return Object.values(this.player.stages).some((v) => v > 0)
     if (move.cleanseSelf) return Object.values(this.enemy.stages).some((v) => v < 0) || self.status !== 'none'
     if (move.obey) return this.player.forcedSlot === undefined
-    if (this.rule('stage_reset') && (move.effect?.self || move.effect?.foe) && !move.effect?.status) return false
     const fx = move.effect
     if (!fx) return false
+    // Gym 4 (re-centred stages): what lasts is the DIFFERENCE between the two mons' stages, and a
+    // boost is split with the foe as a drop. Set up (or debuff) only until that gap is 2.
+    if (this.rule('stage_reset') && !fx.status) {
+      const gap = (k: StageStat) => this.enemy.stages[k] - this.player.stages[k]
+      return Object.entries(fx.self ?? {}).some(([k, d]) => d > 0 && gap(k as StageStat) < 2)
+        || Object.entries(fx.foe ?? {}).some(([k, d]) => d < 0 && gap(k as StageStat) < 2)
+    }
     if (fx.status === 'hallucinating') return this.player.hallucinatingTurns === 0 && !(getSpecies(target.speciesId).types as string[]).includes('glitch')
     if (fx.status) return target.status === 'none'
     if (fx.self) return Object.entries(fx.self).some(([k, d]) => (d > 0 ? this.enemy.stages[k as StageStat] < 2 : true))

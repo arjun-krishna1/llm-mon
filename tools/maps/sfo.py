@@ -1,17 +1,22 @@
-"""SFO: the act break (CONTENT-S3C). The way in is the Bay crossing's terminal doors (routes3.py).
+"""SFO: the act break (CONTENT-S3C; grown into a set piece by FIX-STORY3). The way in is the Bay
+crossing's terminal doors (routes3.py).
 
-    sfo_terminal   check-in hall: the departures board (joke destinations), check-in desks, baggage claim,
-                   and the security line: a rope switchback, then the walk-through detector (the only way
-                   up to the concourse; it beeps).
-    sfo_concourse  the long hall: two moving walkways (conveyor floors: east along rows 6-7, west along
-                   rows 9-10) express past the trainers on the north walk; duty free; the Scorewell
-                   lounge (heal); Team Overfit sparring at the lounge rope; Gate A1 at the east end.
-    sfo_gate       Gate A1: Scorewell Labs' launch-day press event for Proxy. Director Norm, Engineer Tess,
-                   the press (the EVAL light is the press cameras), the training console, the gate desk
-                   (the Toronto flight: the end of Act 1). The jet-bridge stairs lead to the tarmac.
-    sfo_tarmac     the apron: Scorewell's cargo plane (the training run is on its rack), Admin Margin
-                   (the act-break boss) at the cargo gap, the loader's manual hold switch, the Toronto
-                   airliner, the control tower, runway lights.
+    sfo_terminal      check-in hall: the departures board, check-in desks, baggage claim (the lost-luggage
+                      quest starts at the carousel), the security switchback and the beeping detector up to
+                      the concourse, and the BAGGAGE HALL door.
+    sfo_baggage       (optional) the baggage hall behind the carousels: conveyor belts carry you one way;
+                      the sorter switch turns the make-up belt round, the only way into the bag pocket.
+    sfo_concourse     Concourse A: two moving walkways, duty free, the Scorewell lounge (heal), Juno at the
+                      lounge rope; Gate A1 at the east end, Concourse B down the south stairs.
+    sfo_concourse_b   Concourse B: the food court and the gates for everywhere else; two trainers, a gate
+                      bench (heal); its east end comes up into Gate A1 from the side. (The route choice.)
+    sfo_gate          Gate A1: the press event's stage: the window strip onto the apron with the Scorewell
+                      freighter outside, the podium, two press cameras (the EVAL light), the balloon arch,
+                      the training console, the gate desk (the Toronto flight: the end of Act 1).
+    sfo_service       the airside service corridor behind the gate desk: the blast-door interlock (one real
+                      puzzle: park both baggage carts in their bays), then the tarmac.
+    sfo_tarmac        the apron: the wide-body freighter (the final training job is on its rack), Admin
+                      Margin, the loader's HOLD switch, the Toronto airliner, the taxiway it leaves along.
 
 Scripts: src/game/content/sfo.ts.
 """
@@ -90,6 +95,70 @@ def sfo_terminal():
     m.sign(8, 13, script='sfo.hall_bench', anySide=True)
     m.sign(9, 13, script='sfo.hall_bench', anySide=True)
     m.item(1, 13, 'patch', 'item_sfo_lostbag', hidden=True)
+    # the baggage hall, behind the carousels (FIX-STORY3)
+    S('door_inner', 9, 0)
+    m.warp(9, 2, 'sfo_baggage', 'south', facing='up', sfx='door')
+    m.spawn('baggage', 9, 3, facing='down')
+    m.sign(8, 1, script='sfo.baggage_sign')
+    return m
+
+
+# ============================================================================ the baggage hall (optional)
+BG_W, BG_H = 26, 16
+BG_SORTER = (12, 5)          # the sorter switch (north half)
+
+
+def sfo_baggage():
+    """Belts are one-way rivers. Row 9 runs WEST across the hall (step on anywhere and it carries you to
+    the west end, x 1), so north and south only meet there; east of the up-belt (x 23..24) is plain floor. The up-belt (x 22) climbs to a landing at the
+    top; from the landing the make-up belt (row 3) runs EAST, away from the bag pocket, until the sorter
+    switch turns it WEST: then it carries you through the flaps into the pocket (the lost bag). The pocket
+    drains down its own belt (x 4) into the west-running river."""
+    m = room('sfo_baggage', BG_W, BG_H, 'terminal', 'terminal', 'sfo', 'BAGGAGE HALL', seed=89)
+    m.props['ambience'] = 'station'
+    m.props['onEnter'] = 'sfo.baggage_enter'
+    S = m.stamp
+    cv_south = BG_H - 2
+    ts, first = m.ts('interior')
+    wl = ts.cat['walls'][m.theme]
+    m.tile('detail', 4, cv_south, 'mat_exit_teal')
+    m.set('ground', 4, BG_H - 1, first + wl['rim_door_gap'])
+    m.warp(4, cv_south, 'sfo_terminal', 'baggage', facing='down', sfx='exit')
+    m.spawn('south', 4, cv_south - 1, facing='up')
+    # luggage racks (solid): the pocket's walls, the landing's walls, the lane walls
+    racks = set()
+    racks |= {(x, 2) for x in range(7, 22)} | {(x, 4) for x in range(7, 22)}       # the make-up lane (row 3)
+    racks |= {(7, y) for y in (5, 6, 7)} | {(x, 7) for x in (1, 2, 3, 5, 6)}         # the pocket (x 1..6, rows 2..6)
+    racks |= {(21, y) for y in range(5, 9)} | {(23, y) for y in range(4, 9)}         # the up-belt lane (x 22)
+    racks |= {(x, 5) for x in range(9, 11)} | {(x, 12) for x in range(9, 14)}        # crates in the hall
+    for (x, y) in racks:
+        S('boxes', x, y)
+    # the belts (procedural conveyor floors)
+    for x in range(1, 22):
+        m.obj('floor', x, 9, name='river_%d' % x, kind='conveyor', dir='left')
+    for y in range(4, 11):
+        m.obj('floor', 22, y, name='up_%d' % y, kind='conveyor', dir='up')
+    for y in (5, 6, 7, 8):
+        m.obj('floor', 4, y, name='drain_%d' % y, kind='conveyor', dir='down')
+    for x in range(7, 22):
+        m.obj('floor', x, 3, name='mk_e_%d' % x, kind='conveyor', dir='right', when='!bg_sorter')
+        m.obj('floor', x, 3, name='mk_w_%d' % x, kind='conveyor', dir='left', when='bg_sorter')
+    m.obj('switch', BG_SORTER[0], BG_SORTER[1], name='bg_sorter', id='bg_sorter', mode='toggle')
+    m.sign(BG_SORTER[0], BG_SORTER[1] - 1, script='sfo.sorter_sign', anySide=True)
+    S('boxes', BG_SORTER[0], BG_SORTER[1] - 1)
+    # the landing at the top of the up-belt; the walk back down the east side (x 24)
+    # the bag, in the pocket; signs and people
+    m.sign(3, 3, script='sfo.lost_bag', anySide=True)
+    S('satchel', 3, 3)
+    S('xray_scanner', 15, 13)
+    signs(m, [(15, 14), (16, 14), (17, 14)], 'sfo.bg_scanner')
+    for x in (8, 14, 20):
+        m.sign(x, 4, script='sfo.bg_crates', anySide=True)
+    m.npc('bg_handler', 18, 11, 'engineer', script='sfo.handler', facing='left', sight=4, trainer='sfo_handler')
+    m.npc('bg_odie', 6, 13, 'overfit_m', script='sfo.odie', facing='right', sight=3, trainer='sfo_grunt_b')
+    m.item(24, 2, 'great_orb', 'item_sfo_landing_orb')
+    m.item(1, 3, 'max_patch', 'item_sfo_pocket_patch', hidden=True)
+    m.item(24, 14, 'cache_berry', 'item_sfo_hall_berry', hidden=True)
     return m
 
 
@@ -149,55 +218,192 @@ def sfo_concourse():
     signs(m, [(19, 2), (20, 2)], 'sfo.snacks')
     signs(m, [(x, 8) for x in range(3, 30)], 'sfo.seats')
     signs(m, [(x, 3) for x in range(25, 31)], 'sfo.seats')
+    # the stairs down to Concourse B (the other way to Gate A1)
+    ts, first = m.ts('interior')
+    wl = ts.cat['walls'][m.theme]
+    for x in (17, 18):
+        m.tile('detail', x, CC_H - 2, 'mat_exit_violet_l' if x == 17 else 'mat_exit_violet_r')
+        m.set('ground', x, CC_H - 1, first + wl['rim_door_gap'])
+        m.warp(x, CC_H - 2, 'sfo_concourse_b', 'west', facing='down', sfx='stairs')
+    m.spawn('from_b', 17, CC_H - 3, facing='up')
+    m.sign(16, CC_H - 2, script='sfo.b_sign', anySide=True)
     m.item(32, 11, 'great_orb', 'item_sfo_concourse_orb')
     m.item(2, 11, 'big_patch', 'item_sfo_walkway_patch', hidden=True)
     m.item(13, 4, 'cache_berry', 'item_sfo_lounge_berry', hidden=True)
     return m
 
 
+# ============================================================================ Concourse B (the other way)
+CB_W, CB_H = 30, 12
+
+
+def sfo_concourse_b():
+    """The food court and the gates for everywhere else. In from Concourse A's south stairs (west end);
+    out at the east end into Gate A1 from the side. Two trainers, a bench that rests the team."""
+    m = room('sfo_concourse_b', CB_W, CB_H, 'terminal', 'terminal', 'sfo', 'SFO CONCOURSE B', seed=87)
+    m.props['ambience'] = 'station'
+    S = m.stamp
+    S('stairs_up', 1, 0)
+    for x in (1, 2):
+        m.warp(x, 1, 'sfo_concourse', 'from_b', facing='up', sfx='stairs')
+    m.spawn('west', 2, 2, facing='down')
+    S('departure_board_sfo', 6, 0)
+    for x in range(6, 11):
+        m.sign(x, 1, script='sfo.b_board')
+    # the food court: tables, a noodle bar counter, a snack wall
+    counter(m, 'checkin', 13, 17, 3)
+    S('snack_wall', 19, 0)
+    for (x, y) in ((13, 6), (17, 6), (13, 9), (17, 9), (21, 7)):
+        S('table', x, y)
+    S('plant_fig', 11, 2)
+    S('plant_fig', 24, 2)
+    for x in (4, 7):
+        S('gate_seats', x, 9)
+    S('bench', 25, 9)
+    signs(m, [(25, 9), (26, 9)], 'sfo.b_bench')
+    signs(m, [(x, 9) for x in range(4, 10)], 'sfo.seats')
+    signs(m, [(13, 3), (14, 3), (15, 3), (16, 3), (17, 3)], 'sfo.noodles')
+    m.npc('cb_cook', 15, 2, 'barista', script='sfo.cook', facing='down')
+    m.npc('cb_chef', 11, 7, 'woman', script='sfo.chef', facing='right', sight=4, trainer='sfo_chef')
+    m.npc('cb_student', 23, 5, 'ace_m', script='sfo.student', facing='down', sight=4, trainer='sfo_student')
+    m.npc('cb_family', 6, 6, 'commuter_f', script='sfo.b_family', facing='right', movement='look')
+    m.npc('cb_kid', 8, 7, 'boy', script='sfo.b_kid', facing='left', movement='wander', radius=1)
+    # the way into Gate A1, through a side door at the east end
+    S('door_inner', 28, 0)
+    m.warp(28, 2, 'sfo_gate', 'from_b', facing='up', sfx='door')
+    m.spawn('gate', 27, 2, facing='down')
+    m.sign(27, 1, script='sfo.b_gate_sign')
+    m.item(1, 10, 'great_orb', 'item_sfo_b_orb')
+    m.item(20, 10, 'max_patch', 'item_sfo_b_hidden', hidden=True)
+    return m
+
+
 # ============================================================================ Gate A1: the press event
-GT_W, GT_H = 20, 14
-PROXY_AT = (9, 4)
+GT_W, GT_H = 24, 16
+PROXY_AT = (11, 5)          # on the pedestal (stamp 3x2 at x 10..12, rows 4..5: Proxy stands on its middle)
+WINDOW = (11, 3)            # where Proxy goes to stare at the freighter (under the plane window, x 9..12)
 
 
 def sfo_gate():
-    m = room('sfo_gate', GT_W, GT_H, 'terminal', 'terminal_carpet', 'benchmark_corp', 'GATE A1', seed=85)
+    m = room('sfo_gate', GT_W, GT_H, 'terminal', 'terminal_carpet', 'sfo', 'GATE A1', seed=85)
     m.props['onEnter'] = 'sfo.gate_enter'
     m.props['onEnterEarly'] = 'sfo.gate_early'
     S = m.stamp
-    S('leaderboard_wall', 2, 0)
-    S('door_inner', 17, 0)
-    m.warp(17, 2, 'sfo_tarmac', 'stairs', facing='up', sfx='door')
-    m.spawn('stairs', 16, 2, facing='down')
-    S('tv', 13, 1)
-    S('mascot_pedestal', 8, 3)               # Proxy on (9,4)
-    S('terminal_free', 12, 3)                # the training console: base (12,4)
-    S('plant_fig', 1, 2)
-    S('plant_fig', 6, 2)
-    counter(m, 'checkin', 14, 17, 10)        # the gate desk
-    for x in (1, 4):
-        S('gate_seats', x, 11)
-    S('gate_seats', 8, 12)
-    mat(m, 3, 'sfo_concourse', 'gate', 'teal')
-    m.spawn('stage', 9, 6, facing='up')
-    m.spawn('seat', 12, 12, facing='up')
-    m.npc('gt_proxy', PROXY_AT[0], PROXY_AT[1], 'proxy', script='sfo.proxy', facing='left', noFace=True,
+    # the window strip onto the apron (3 rows of wall), the freighter in the middle bay
+    S('gate_window_l', 2, 0)
+    for x in list(range(3, 9)) + list(range(13, 17)):
+        S('gate_window_m', x, 0)
+    S('gate_window_plane', 9, 0)
+    S('gate_window_r', 17, 0)
+    signs(m, [(x, 2) for x in range(3, 17)], 'sfo.window')
+    S('tv_terminal', 19, 0)
+    m.sign(19, 1, script='sfo.tv')
+    m.sign(20, 1, script='sfo.tv')
+    # the service corridor door behind the gate desk
+    S('door_inner', 22, 0)
+    m.warp(22, 2, 'sfo_service', 'gate', facing='up', sfx='door')
+    m.spawn('stairs', 21, 2, facing='down')
+    S('mascot_pedestal', 10, 4)                  # Proxy on (11,5)
+    S('podium', 7, 5)                            # Norm's mic: over (7,5), base (7,6)
+    S('terminal_free', 15, 5)                    # the training console: base (15,6)
+    S('camera_tripod', 9, 9)                     # the press cameras, lenses north: bases (9,10), (13,10)
+    S('camera_tripod', 13, 9)
+    S('balloon_arch', 2, 6)                      # walk under x 3..4
+    S('plant_fig', 1, 3)
+    S('plant_fig', 18, 3)
+    counter(m, 'checkin', 18, 21, 11)            # the gate desk
+    for x in (2, 5):
+        S('gate_seats', x, 13)
+    S('gate_seats', 14, 14)
+    mat(m, 3, 'sfo_concourse', 'gate', 'teal')    # from Concourse A
+    m.spawn('from_b', 21, 13, facing='left')     # from Concourse B's side door (arrive by the desk)
+    m.warp(22, 14, 'sfo_concourse_b', 'gate', facing='down', sfx='door')
+    m.tile('detail', 22, 14, 'mat_exit_violet')
+    m.spawn('stage', 11, 8, facing='up')
+    m.spawn('seat', 12, 13, facing='up')
+    m.npc('gt_proxy', PROXY_AT[0], PROXY_AT[1], 'proxy', script='sfo.proxy', facing='down', noFace=True,
           evalScript='sfo.proxy_eval', evalFacing='down')
-    m.npc('gt_norm', 7, 5, 'norm', script='sfo.norm', facing='down')
-    m.npc('gt_tess', 12, 5, 'engineer', script='sfo.tess', facing='down')
-    m.npc('gt_press_a', 7, 8, 'man', script='sfo.press_a', facing='up')
-    m.npc('gt_press_b', 11, 8, 'woman', script='sfo.press_b', facing='up')
-    m.npc('gt_press_c', 4, 7, 'commuter_f', script='sfo.press_c', facing='right', movement='look')
-    m.npc('gt_agent', 15, 9, 'clerk', script='sfo.gate_agent', facing='down')
-    m.npc('gt_yilong', 13, 12, 'yilong', script='sfo.yilong', facing='up', showIfFlag='sfo_cargo_gone', hideIfFlag='act1_complete')
-    for x in (2, 3, 4, 5):
-        m.sign(x, 1, script='sfo.gate_board')
-    m.sign(12, 4, script='sfo.console', anySide=True)
-    m.sign(13, 2, script='sfo.tv', anySide=True)
-    m.sign(14, 2, script='sfo.tv', anySide=True)
-    for (x, y) in ((8, 4), (10, 4)):
+    m.npc('gt_norm', 6, 6, 'norm', script='sfo.norm', facing='down')
+    m.npc('gt_tess', 15, 7, 'engineer', script='sfo.tess', facing='down')
+    m.npc('gt_press_a', 9, 11, 'man', script='sfo.press_a', facing='up')
+    m.npc('gt_press_b', 13, 11, 'woman', script='sfo.press_b', facing='up')
+    m.npc('gt_press_c', 6, 10, 'commuter_f', script='sfo.press_c', facing='right', movement='look')
+    m.npc('gt_agent', 19, 10, 'clerk', script='sfo.gate_agent', facing='down')
+    m.npc('gt_yilong', 16, 13, 'yilong', script='sfo.yilong', facing='left', showIfFlag='sfo_cargo_gone', hideIfFlag='act1_complete')
+    m.sign(15, 6, script='sfo.console', anySide=True)
+    for (x, y) in ((10, 5), (12, 5)):
         m.sign(x, y, script='sfo.pedestal', anySide=True)
-    signs(m, [(1, 11), (2, 11), (3, 11), (4, 11), (5, 11), (6, 11), (8, 12), (9, 12), (10, 12)], 'sfo.gate_seats')
+    m.sign(7, 6, script='sfo.podium', anySide=True)
+    for x in (9, 13):
+        m.sign(x, 10, script='sfo.camera', anySide=True)
+    signs(m, [(x, 13) for x in range(2, 8)] + [(x, 14) for x in range(14, 17)], 'sfo.gate_seats')
+    return m
+
+
+# ============================================================================ the airside service corridor
+SV_W, SV_H = 24, 14
+SV_OX, SV_OY = 7, 1          # the interlock bay's level origin (level row 1 = map row 2)
+SV_LEVEL = [                  # B = baggage cart, P = cart bay (weight plate), D = blast door, # = container
+    '############',
+    '#####DD#####',
+    '#...#..#...#',
+    '#.B......B.#',
+    '#..##..##..#',
+    '#..#P..P#..#',
+    '...........#',
+    '############',
+]
+
+
+def sfo_service():
+    """The interlock: the blast door to the apron opens only when both cart bays report a parked cart
+    (no loose carts near the planes). Two carts, two bays, a few containers: push one cart along the top
+    row and down into the middle, then sideways into its bay, then the other. Corners are traps: the reset
+    pad by the entrance puts both carts back. A ramp mechanic watches the way in."""
+    m = room('sfo_service', SV_W, SV_H, 'station', 'station', 'sfo', 'SERVICE CORRIDOR', seed=91)
+    m.props['ambience'] = 'station'
+    m.props['onEnter'] = 'sfo.service_enter'
+    S = m.stamp
+    ts, first = m.ts('interior')
+    wl = ts.cat['walls'][m.theme]
+    # from the gate: an exit mat bottom-left
+    m.tile('detail', 3, SV_H - 2, 'mat_exit_teal')
+    m.set('ground', 3, SV_H - 1, first + wl['rim_door_gap'])
+    m.warp(3, SV_H - 2, 'sfo_gate', 'stairs', facing='down', sfx='exit')
+    m.spawn('gate', 3, SV_H - 3, facing='up')
+    carts, bays, door = [], [], []
+    for ly, row in enumerate(SV_LEVEL):
+        y = SV_OY + ly
+        if y < 2:
+            continue
+        for lx, c in enumerate(row):
+            x = SV_OX + lx
+            if c == '#':
+                S('boxes', x, y)
+            elif c == 'B':
+                carts.append((x, y))
+            elif c == 'P':
+                bays.append((x, y))
+            elif c == 'D':
+                door.append((x, y))
+    for k, (x, y) in enumerate(carts):
+        m.obj('block', x, y, name='cart%d' % (k + 1), id='cart%d' % (k + 1), kind='cart', glyph='')
+    for k, (x, y) in enumerate(bays):
+        m.obj('switch', x, y, name='bay%d' % (k + 1), id='bay%d' % (k + 1), mode='weight')
+    (dx, dy) = door[0]
+    m.obj('door', dx, dy, 2, 1, name='blast_door', id='blast_door', when='bay1 & bay2', latch='sfo_blast_open', onOpen='sfo.blast_open')
+    S('door_inner', dx, 0)
+    S('door_inner', dx + 1, 0)
+    for x in (dx, dx + 1):
+        m.warp(x, 1, 'sfo_tarmac', 'stairs', facing='up', sfx='door')
+    m.spawn('tarmac', dx, 3, facing='down')
+    m.sign(dx - 1, 2, script='sfo.interlock', anySide=True)
+    m.obj('reset', 5, 11, name='cart_reset', id='cart_reset')
+    m.sign(4, 10, script='sfo.reset_sign', anySide=True)
+    S('boxes', 4, 10)
+    m.npc('sv_mechanic', 2, 4, 'hiker', script='sfo.mechanic', facing='down', sight=4, trainer='sfo_mechanic')
+    m.item(21, 12, 'big_patch', 'item_sfo_service_patch')
+    m.item(1, 2, 'cache_berry', 'item_sfo_service_berry', hidden=True)
     return m
 
 

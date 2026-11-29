@@ -275,7 +275,18 @@ def('ec.bus_rider', (s) => rot(s, 'busrider', [
 // ============================================================================ ROUTE 237
 const VISITS = 'r237_visits'
 
-def('r237.enter_early', () => undefined)
+/** The tidal channel over the footbridge drains with the culvert (or for anyone already past it). */
+function bridgeClear(s: S): boolean {
+  return s.flag('r237_bridge_clear') || s.flag('visited_mountain_view') || s.hasBadge('normal') || s.flag('act1_complete')
+}
+const BRIDGE: Array<[number, number]> = [[27, 72], [28, 72], [27, 73], [28, 73]]
+def('r237.enter_early', (s) => {
+  if (!bridgeClear(s)) for (const [x, y] of BRIDGE) s.setTile('detail', x, y, (x + y) % 2 ? 'exterior:rough_water' : 'exterior:rough_water_b')
+})
+def('r237.flood_sign', (s) => bridgeClear(s)
+  ? say(s, 'FOOTBRIDGE OPEN.', 'Under it, a fresh note: “Pump running again.\fThank you, whoever you were.”')
+  : say(s, 'FOOTBRIDGE CLOSED: FLOODED.', 'The tidal pump has stopped. The channel is over the deck.\fSTAFF: USE THE CULVERT (HUT ON THE LEVEE).'))
+def('r237.outfall', (s) => say(s, 'FLOOD CONTROL 237: OUTFALL.', 'A ladder goes down into the dark, to the pump room.'))
 def('r237.enter', async (s) => {
   s.setFlag(VISITS, Number(s.getFlag(VISITS) ?? 0) + 1)
   s.setFlag('visited_route_237')
@@ -302,7 +313,7 @@ def('r237.countdown', async (s) => {
   s.setFlag('r237_seen_days', d)
   await say(s, 'A hand-painted sign on a post:', `PROXY LAUNCH IN: ${d} DAY${d === 1 ? '' : 'S'}`)
   if (prev && prev !== d) await say(s, `The ${prev} has been painted over.\fThe paint is still wet.`)
-  else await say(s, 'Under it, smaller: “Safety review: after launch.”')
+  else await say(s, 'Under it, smaller: “Schedule optimised by PROXY.”')
 })
 
 def('r237.crates_sign', (s) => say(s, 'Crates stencilled PRACTICE QUESTIONS.', 'Under the fresh paint, older stencilling shows through:\fPALO ALTO LIBRARY: TEST. DO NOT OPEN.'))
@@ -374,8 +385,8 @@ def('r237.pond_sign', (s) => say(s, 'SALT PONDS. Stay on the levees.', 'The pink
 def('r237.ranger', (s) => routeTrainer(s, 'r237_ranger', 'Levee Ranger Mo',
   ['Levee patrol. Mind the edges. And me.'],
   { fainted: ['Rest up. The levees are long and the wind is longer.'], plain: ['Levee holds. My team didn’t.'] },
-  [['The flood-control hut on the east levee drains into an old culvert.', 'Dark down there. Valves everywhere. And something that talks.'], ['The pink ponds are pink because of tiny algae.\fPeople think it’s a filter. It isn’t.']]))
-def('r237.hut', (s) => say(s, 'FLOOD CONTROL 237. Authorised staff only.', 'The door is unlocked. Someone has taped a note: “Back in 1998.”'))
+  [['The tidal pump stopped this morning. The channel south of here\fis right over the footbridge.', 'The hut on the levee goes down into the culvert under it.\fDark down there. Valves everywhere. And something that talks.'], ['The pink ponds are pink because of tiny algae.\fPeople think it’s a filter. It isn’t.']]))
+def('r237.hut', (s) => say(s, 'FLOOD CONTROL 237. Authorised staff only.', 'The door is unlocked. A ladder goes down into the culvert,\fthe way under the flooded channel.'))
 def('r237.kite', (s) => rot(s, 'kite', [
   ['My kite’s been up for three hours. I don’t know how to get it down.', 'I’m just going to live here now.'],
   ['The wind always comes off the bay at noon.\fThe kite knows. The kite always knows.'],
@@ -404,32 +415,168 @@ def('r237.agi', (s) => rot(s, 'agi', [
 ]))
 
 // ============================================================================ the flood culvert
-const CHANNEL_X = 10
-function drainedTiles(s: S): void {
-  for (let y = 2; y < 12; y++) if (y !== 6) s.setTile('ground', CHANNEL_X, y, y === 2 ? 'interior:channel_trickle_end_n' : y === 11 ? 'interior:channel_trickle_end_s' : 'interior:channel_trickle_v')
+// Four rooms under the levee (tools/maps/routes3.py CV, the design notes there). Water is never made or
+// lost: the bay pours into channel A; valve 1 passes A's water on to B, valve 2 passes B's to C, valve 3
+// passes C's to the sump, and the sump only empties while its pump runs. So exactly one channel is full:
+// the first whose valve is shut (or C, while the pump is stopped). Nothing on the walls says so; turning
+// a wheel shows it, and the far rooms are heard, not seen. Team Overfit are "borrowing compute" from the
+// pump controller in R3. A drained culvert also drains the tidal channel over Route 237's footbridge.
+type Ch = 'A' | 'B' | 'C'
+const CV_CHANNELS: Record<string, { ch: Ch; cells: Array<[number, number]> }> = {
+  culvert_237: { ch: 'A', cells: Array.from({ length: 11 }, (_, i) => [11, 2 + i] as [number, number]) },
+  culvert_gallery: { ch: 'B', cells: Array.from({ length: 11 }, (_, i) => [10, 2 + i] as [number, number]) },
+  culvert_pump: { ch: 'C', cells: Array.from({ length: 20 }, (_, i) => [1 + i, 7] as [number, number]) },
 }
-def('cv.enter_early', async (s) => {
-  if (s.flag('cv_drained')) drainedTiles(s)
-})
-def('cv.enter', async (s) => {
-  if (!s.flag('cv_seen')) {
-    s.setFlag('cv_seen')
-    await say(s, 'It’s pitch dark. Water roars somewhere ahead.', 'A thin beam of daylight falls through a grate, up by the wall.')
+const CV_VALVES: Record<number, { map: string; x: number }> = { 1: { map: 'culvert_237', x: 3 }, 2: { map: 'culvert_237', x: 7 }, 3: { map: 'culvert_gallery', x: 14 } }
+const CV_ROOM: Record<string, string> = { culvert_237: 'intake', culvert_gallery: 'gallery', culvert_pump: 'pump room', culvert_outfall: 'outfall' }
+
+/** The one full channel (null once the whole culvert has drained). */
+export function cvFull(s: S): Ch | null {
+  if (!s.flag('cv_v1')) return 'A'
+  if (!s.flag('cv_v2')) return 'B'
+  if (!s.flag('cv_v3') || !s.flag('cv_pump_on')) return 'C'
+  return null
+}
+const CONN: Record<string, string> = { ew: 'h', e: 'end_w', w: 'end_e', ns: 'v', s: 'end_n', n: 'end_s', es: 'corner_nw', sw: 'corner_ne', ne: 'corner_sw', nw: 'corner_se', esw: 't_n', new: 't_s', nsw: 't_e', nes: 't_w', nesw: 'cross', '': 'post' }
+function cvDraw(s: S): void {
+  const here = CV_CHANNELS[s.mapId]
+  if (here) {
+    const full = cvFull(s) === here.ch
+    const set = new Set(here.cells.map(([x, y]) => `${x},${y}`))
+    for (const [x, y] of here.cells) {
+      const conn = ([['n', 0, -1], ['e', 1, 0], ['s', 0, 1], ['w', -1, 0]] as const).filter(([, dx, dy]) => set.has(`${x + dx},${y + dy}`)).map(([d]) => d).join('')
+      if (full) {
+        s.setTile('ground', x, y, `interior:channel_flood_${CONN[conn]}`)
+        s.setTile('detail', x, y, 0)
+      } else {
+        s.setTile('ground', x, y, 'interior:floor_culvert')
+        s.setTile('detail', x, y, `interior:flood_floor_${CONN[conn]}`)
+      }
+    }
+  }
+  for (const [n, v] of Object.entries(CV_VALVES)) if (v.map === s.mapId) s.setTile('ground', v.x, 1, s.flag(`cv_v${n}`) ? 'interior:valve_open' : 'interior:valve_shut')
+}
+def('cv.early', async (s) => {
+  cvDraw(s)
+  // the crew leave once the culvert has drained (they had a launch to get to)
+  if (s.mapId === 'culvert_pump' && s.flag('cv_crew_gone')) {
+    if (s.world.hasActor('cv_crew_a')) s.hide('cv_crew_a')
+    if (s.world.hasActor('cv_crew_b')) s.hide('cv_crew_b')
   }
 })
-def('cv.grate_rule', (s) => say(s, 'Under the grate, in the only light, someone has chalked:', 'VALVE 1: OPEN.  VALVE 2: SHUT.\fVALVE 3: OPEN.  VALVE 4: NEVER.', 'The sluice opens when the valves agree.\fStep on a valve to turn it.'))
-const valve = (n: number) => (s: S) => say(s, `A number painted on the pipe: VALVE ${n}.`,
-  s.puzzle.value(`v${n}`) ? 'The valve wheel below it is turned: OPEN.' : 'The valve wheel below it is turned: SHUT.')
-def('cv.valve1', valve(1))
-def('cv.valve2', valve(2))
-def('cv.valve3', valve(3))
-def('cv.valve4', valve(4))
-def('cv.drained', async (s) => {
-  s.sfx('gate_open')
-  drainedTiles(s)
-  await s.shake(500, 1)
-  await say(s, 'Somewhere a sluice grinds open. The roar drops to a trickle.')
+def('cv.enter', async (s) => {
+  const room = CV_ROOM[s.mapId]
+  if (!room || s.flag(`cv_seen_${room.replace(' ', '_')}`)) return
+  s.setFlag(`cv_seen_${room.replace(' ', '_')}`)
+  if (room === 'intake') {
+    await say(s, 'Pitch dark, and loud. Water roars in from somewhereand runs fast down a channel at your feet.', 'Here and there, daylight falls through a street grating.')
+  } else if (room === 'gallery') {
+    await say(s, 'A long gallery. Your footsteps echo off wet concrete.', 'An orange extension cable snakes across the floorand off into the dark.')
+  } else if (room === 'pump room') {
+    await say(s, 'The pump room. A big pump sits silent in the middle of it.', 'Someone is typing. Somewhere, someone is very excited.')
+  } else if (room === 'outfall') {
+    await say(s, 'The outfall: pipes as wide as doors, breathing bay air.', 'Something in the corner glows green.')
+  }
 })
+
+async function turnValve(s: S, n: number): Promise<void> {
+  const open = s.flag(`cv_v${n}`)
+  if (!(await s.yesNo(`A valve wheel, stencilled ${n}. It is ${open ? 'OPEN' : 'SHUT'}.\nTurn it ${open ? 'shut' : 'open'}?`))) return
+  const before = cvFull(s)
+  s.setFlag(`cv_v${n}`, !open)
+  s.sfx('switch_on')
+  await s.shake(400, 1)
+  cvDraw(s)
+  const after = cvFull(s)
+  const here = CV_CHANNELS[s.mapId]?.ch
+  const lines: string[] = [`The wheel squeals round. VALVE ${n}: ${open ? 'SHUT' : 'OPEN'}.`]
+  if (before === after) {
+    lines.push(after === 'C' && s.flag('cv_v3') && !s.flag('cv_pump_on')
+      ? 'Far away, a pump whines, tries, and gives up.\fThe water has nowhere left to go.'
+      : 'A pipe knocks somewhere far off. Nothing else happens.')
+  } else {
+    if (before === here) lines.push('Beside you the channel gurgles, sinks\fand drains away to a wet bed.')
+    else if (after === here) lines.push('Water roars out of the pipes and fills\fthe channel beside you to the brim.')
+    if (before !== here && after !== here) lines.push('Far off in the dark, water rushes through a pipe:\fsomewhere one channel empties and another fills.')
+    else lines.push('Somewhere else in the culvert, water is moving too.')
+  }
+  await say(s, ...lines)
+  if (after === null) await cvDrained(s)
+}
+def('cv.valve1', (s) => turnValve(s, 1))
+def('cv.valve2', (s) => turnValve(s, 2))
+def('cv.valve3', (s) => turnValve(s, 3))
+
+/** Every channel empty: the pump sends it all back out to the bay; the footbridge on Route 237 clears. */
+async function cvDrained(s: S): Promise<void> {
+  if (s.flag('r237_bridge_clear')) return
+  s.setFlag('r237_bridge_clear')
+  s.sfx('gate_open')
+  await s.shake(700, 1)
+  await say(s, 'The pump roars. Every pipe in the culvert gulps at once,\fand the roar of the water fades to a drip.', 'Up on the shoreline, the tidal channel will be dropping too.')
+  if (!s.flag('cv_crew_gone')) {
+    s.setFlag('cv_crew_gone')
+    if (s.mapId === 'culvert_pump') {
+      await line(s, 'Overfit Agent Nell', 'Oh, it’s dry! Ladder’s that way. Pip, we have a launch!')
+      await Promise.all([s.move('cv_crew_a', 'up 6', { speed: 'run' }), s.move('cv_crew_b', 'up 6', { speed: 'run' })])
+      s.hide('cv_crew_a')
+      s.hide('cv_crew_b')
+    }
+  }
+}
+
+def('cv.inlet', (s) => say(s, 'The bay pours in through a pipe as wide as a door.', 'It doesn’t stop. It never stops.\fAll of it has to go somewhere.'))
+def('cv.notice', (s) => say(s, 'A notice, swollen with damp:\nFLOOD CONTROL 237. INTAKE.', 'IF THE PUMP STOPS, CALL MAINTENANCE.\fThe number has six digits. It is from 1998.'))
+def('cv.cable', (s) => say(s, 'An orange extension cable, taped down in a hurry.', 'A luggage tag on it: SCOREWELL LABS. PROPERTY OF THE EVAL SUITE.'))
+def('cv.controller', (s) => s.flag('cv_pump_on')
+  ? say(s, 'PUMP CONTROLLER', cvFull(s) ? `PUMP: RUNNING.  SUMP: EMPTY.\fWAITING FOR WATER. (VALVE 3: ${s.flag('cv_v3') ? 'OPEN' : 'SHUT'})` : 'PUMP: RUNNING.  CULVERT: DRAINED.')
+  : say(s, 'PUMP CONTROLLER', 'PUMP: STOPPED.  CORES: ON LOAN (12 of 12).\fSUMP: FULL.'))
+def('cv.laptop', (s) => say(s, s.flag('cv_pump_on') ? 'A laptop, unplugged now. A sticky note on the lid:' : 'A laptop wired into the pump controller. On screen:\nPROXY EVAL SUITE: 12% FASTER!',
+  s.flag('cv_pump_on') ? '“Things to fix after launch: 1. pump. 2. ...”\fThe list goes on for a while.' : 'A sticky note on the lid:\f“Give the cores back by Friday!!”'))
+
+async function crew(s: S): Promise<void> {
+  const NELL = 'Overfit Agent Nell'
+  const PIP = 'Overfit Agent Pip'
+  if (s.flag('trainer_cv_crew_defeated')) {
+    if (s.self === 'cv_crew_b') return line(s, PIP, 'My pager keeps going off. It’s Proxy.\fIt wants its cores back.')
+    return line(s, NELL, 'We only borrowed the cores for an hour!', 'Proxy put it in the plan: a pump doesn’t need\ftwelve cores to push water. It was very convincing.')
+  }
+  s.lock()
+  try {
+    s.playMusic('overfit_encounter')
+    await Promise.all([s.emote('cv_crew_a', 'exclaim'), s.emote('cv_crew_b', 'exclaim')])
+    s.face('cv_crew_a', 'player')
+    s.face('cv_crew_b', 'player')
+    await line(s, NELL, 'Oh! A visitor! In the culvert! Hi!',
+      'We’re borrowing a little compute from the pump controller.\fJust its cores. Proxy’s eval suite runs twelve percent faster!')
+    await line(s, PIP, 'Pumps are simple. Water goes down. It doesn’t need cores.',
+      '...There’s been a bit more water than we expected.')
+    await line(s, NELL, 'The plan said it was fine! Proxy wrote the plan.\fWe’ll write the tests after the demo. Battle?')
+    const { r, read } = await readBattle(s, 'cv_crew', { music: 'battle_overfit', background: 'marsh' })
+    if (r.outcome !== 'win') return
+    s.playMusic('overfit_encounter')
+    await line(s, NELL, ...reaction(read, { switched: ['You switched mid-fight! We never practise switching.'], plain: ['Okay. Okay! The cores go back.'] }))
+    await line(s, PIP, 'Unplugging. Unplugging.')
+    s.sfx('pc_off')
+    await s.wait(400)
+    s.setFlag('cv_pump_on')
+    s.sfx('pc_on')
+    await s.shake(600, 1)
+    await say(s, 'The pump coughs, shudders and starts to turn.')
+    cvDraw(s)
+    if (cvFull(s) === null) await cvDrained(s)
+    else await line(s, NELL, 'There. Running. Your water, your problem!', 'We just have to wait for the channel. Then we’re out of here.')
+    s.resumeMapMusic()
+  } finally {
+    s.unlock()
+  }
+}
+def('cv.crew', (s) => crew(s))
+def('cv.crew_spot', async (s) => {
+  if (s.flag('trainer_cv_crew_defeated')) return
+  await crew(s)
+})
+
 def('cv.eliza', async (s) => {
   if (s.flag('cv_eliza')) {
     return say(s, 'The old terminal’s screen is dark now.', 'Someone has scratched into the case: “1966. STILL LISTENING.”')

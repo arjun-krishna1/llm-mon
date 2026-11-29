@@ -46,8 +46,14 @@ export class Stage {
   constructor(scene: Phaser.Scene, bgKey = 'battle/bg_grass') {
     this.scene = scene
     this.bg = scene.add.image(0, 0, scene.textures.exists(bgKey) ? bgKey : 'battle/bg_grass').setOrigin(0, 0).setDepth(DEPTH.bg)
-    this.platE = scene.add.image(LAYOUT.enemyPlatform.x, LAYOUT.enemyPlatform.y, 'battle/platform_enemy').setOrigin(0, 0).setDepth(DEPTH.platform)
-    this.platP = scene.add.image(LAYOUT.playerPlatform.x, LAYOUT.playerPlatform.y, 'battle/platform_player').setOrigin(0, 0).setDepth(DEPTH.platform)
+    // pads that match the background (`platform_enemy_<bg>` / `platform_player_<bg>`), else the grass pads
+    const bgId = /^battle\/bg_(.+)$/.exec(this.bg.texture.key)?.[1]
+    const pad = (side: 'enemy' | 'player'): string => {
+      const k = `battle/platform_${side}_${bgId}`
+      return bgId && bgId !== 'grass' && scene.textures.exists(k) ? k : `battle/platform_${side}`
+    }
+    this.platE = scene.add.image(LAYOUT.enemyPlatform.x, LAYOUT.enemyPlatform.y, pad('enemy')).setOrigin(0, 0).setDepth(DEPTH.platform)
+    this.platP = scene.add.image(LAYOUT.playerPlatform.x, LAYOUT.playerPlatform.y, pad('player')).setOrigin(0, 0).setDepth(DEPTH.platform)
     this.mon = {
       enemy: scene.add.image(LAYOUT.enemyMon.x, LAYOUT.enemyMon.y, '__WHITE').setOrigin(0.5, 1).setDepth(DEPTH.enemyMon).setVisible(false),
       player: scene.add.image(LAYOUT.playerMon.x, LAYOUT.playerMon.y, '__WHITE').setOrigin(0.5, 1).setDepth(DEPTH.playerMon).setVisible(false),
@@ -731,6 +737,61 @@ export class Stage {
       })
     })
     gs.forEach((g) => g.destroy())
+  }
+
+  /**
+   * Gym 4 BatchNorm (`stages_recentred`): over each mon a chip per stat shows its stage, and a teal
+   * bar slides across both chips while the numbers step by the same amount ("ATK +2" -> "ATK +1",
+   * "ATK 0" -> "ATK -1"): the difference survives, the drift goes.
+   */
+  async stagesRecentre(rows: Array<{ stat: string; player: [number, number]; enemy: [number, number] }>): Promise<void> {
+    audio.sfx('select')
+    const LBL: Record<string, string> = { atk: 'ATK', def: 'DEF', spa: 'SPA', spd: 'SPD', spe: 'SPE', acc: 'ACC', eva: 'EVA' }
+    const sg = (v: number) => (v > 0 ? `+${v}` : String(v))
+    const col = (v: number) => (v > 0 ? 0xf8a058 : v < 0 ? 0x78a0f8 : 0xc8c8d8)
+    const shown = rows.slice(0, 3)
+    const objs: Array<{ destroy(): void }> = []
+    const chips: Array<{ t: PxText; g: Phaser.GameObjects.Graphics; x: number; y: number; w: number; to: string; toC: number }> = []
+    for (const side of ['enemy', 'player'] as const) {
+      const c = this.center(side)
+      shown.forEach((r, i) => {
+        const [a, b] = r[side]
+        const from = `${LBL[r.stat] ?? r.stat} ${sg(a)}`
+        const to = `${LBL[r.stat] ?? r.stat} ${sg(b)}`
+        const w = Math.max(measure(this.scene, FONT.mini, from), measure(this.scene, FONT.mini, to)) + 6
+        const x = Math.round(c.x - w / 2)
+        const y = Math.round(c.y - 36 + i * 11)
+        const g = this.scene.add.graphics().setDepth(DEPTH.fxTop)
+        const t = new PxText(this.scene, x + 3, y + 2, from, { font: FONT.mini, color: col(a), shadow: 'none' }).setDepth(DEPTH.fxTop + 1)
+        objs.push(g, t)
+        chips.push({ t, g, x, y, w, to, toC: col(b) })
+      })
+    }
+    const draw = (k: number) => {
+      for (const ch of chips) {
+        ch.g.clear()
+        ch.g.fillStyle(0x20222e, 0.9)
+        ch.g.fillRect(ch.x, ch.y, ch.w, 9)
+        // the re-centring sweep: a teal bar crossing the chip
+        if (k > 0 && k < 1) {
+          ch.g.fillStyle(0x48bcae, 0.9)
+          ch.g.fillRect(ch.x + Math.round((ch.w - 2) * k), ch.y, 2, 9)
+        }
+        ch.g.fillStyle(0x48bcae)
+        ch.g.fillRect(ch.x, ch.y + 9, ch.w, 1)
+      }
+    }
+    draw(0)
+    await wait(this.scene, params.fast ? 30 : 380)
+    await animate(this.scene, 360, (k) => {
+      draw(k)
+      if (k >= 0.5) for (const ch of chips) if (ch.t.text !== ch.to) { ch.t.setText(ch.to); ch.t.setColor(ch.toC) }
+    })
+    for (const ch of chips) { ch.t.setText(ch.to); ch.t.setColor(ch.toC) }
+    draw(1)
+    audio.sfx('counter_tick')
+    await wait(this.scene, params.fast ? 30 : 650)
+    objs.forEach((o) => o.destroy())
   }
 
   private nodding = false

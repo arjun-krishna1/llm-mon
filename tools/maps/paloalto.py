@@ -9,7 +9,7 @@
                     library's archive crates block the road until EMBED moves them.
     pa_center pa_mart pa_library pa_bookshop pa_cafe pa_garage pa_dorm pa_house_a pa_house_b pa_house_c
     gym3_hall       Embedding Gym lobby (guide)
-    gym3_embed      room 1 THE EMBEDDING HALL: push seven letter blocks into clean clusters
+    gym3_embed      room 1 THE EMBEDDING HALL: push nine cry blocks to the spots their calls put them in
     gym3_hidden     room 2 THE HIDDEN LAYER: two neuron lines over a map of the tokens
     gym3_wings      room 3 hub: the CAPACITY dial, TRAIN / DEV / TEST doors, the side door
     gym3_train gym3_dev   the TRAIN and DEV wings (study desk, exam desk)
@@ -36,9 +36,15 @@ NORTH_MAP, SOUTH_MAP = 'el_camino', 'route_237'
 GYM_ROOMS = ('gym3_hall', 'gym3_embed', 'gym3_hidden', 'gym3_wings', 'gym3_train', 'gym3_dev', 'gym3_test',
              'gym3_stacks', 'gym3_leader')
 
-# room 1: the letter blocks' starting cells (no two touching: every token starts alone)
-HALL_START = {'A': (4, 4), 'O': (6, 4), 'U': (4, 7), 'B': (9, 4), 'H': (9, 7), 'P': (11, 6), 'I': (7, 8)}
-# a solution in 11 pushes: O left 1; U up 2; I up 3 then left 2 (to 5,5); H up 1; P left 1; B down 1
+# room 1: the floor map (x0, y0, x1, y1, first east column, first south row: embeddings.ts HALL_FIELD) and the
+# cry blocks' starting cells, every one in the wrong neighbourhood (embeddings.test.ts checks both)
+HALL_FIELD = (2, 3, 11, 10, 7, 7)
+HALL_START = {'KO': (9, 4), 'RA': (4, 6), 'MI': (4, 9), 'TU': (9, 8), 'KU': (3, 4), 'TA': (8, 9), 'MO': (5, 7), 'RI': (2, 8),
+              'ZE': (10, 9)}
+# the autopilot's solution (stage3a.cjs; the test plays it): the eight board cries, then ZE, which sits among MO and
+# RI (a wrong spot) until it is pushed north and west to KO and MI
+HALL_SOLUTION = [('KO', 'left', 4), ('RA', 'right', 4), ('MI', 'up', 4), ('TU', 'up', 3), ('RI', 'right', 6), ('KU', 'down', 4),
+                 ('TA', 'left', 4), ('MO', 'right', 4), ('ZE', 'up', 5), ('ZE', 'left', 4)]
 # room 2: the token map (embeddings.ts EMBED_MAP, origin -4,-1) drawn at floor tile MAP_TILE
 MAP_TILE = (4, 5)
 EMBED_MAP = {'A': (-4, -1), 'O': (-3, -1), 'U': (-4, 0), 'I': (-3, 0), 'B': (-1, -1), 'H': (0, 0), 'P': (1, -1), '.': (3, 0)}
@@ -120,7 +126,7 @@ def arcade_run(m, x0, x1, y, opens=()):
 def town():
     props = {'name': 'PALO ALTO', 'music': 'palo_alto', 'onEnter': 'pa.enter', 'onEnterEarly': 'pa.early',
              'connections': '{"north": {"map": "%s", "offset": 0}, "south": {"map": "%s", "offset": 0}}' % (NORTH_MAP, SOUTH_MAP)}
-    m = MapDef('palo_alto', W, H, tilesets=['exterior'], props=props)
+    m = MapDef('palo_alto', W, H, tilesets=['exterior', 'exterior2'], props=props)
     rows = town_rows()
     m.paint(rows, LEGEND, scatter=25)
     deck_ns(m, 18, 5, 21, 7)
@@ -169,7 +175,7 @@ def town():
     m.tile('detail', 12, 33, 'pigeon')
     m.tile('detail', 6, 31, 'pigeon')
     # ---------------------------------------------------------------- east: leaderboard square, the gym, arboretum
-    S('leaderboard_screen', 23, 23)          # the town's PROXY board (rows 23-24)
+    S('scoreboard_blank', 23, 23, tileset='exterior2')   # the town's PROXY board (rows 23-25; paloalto.ts draws the score)
     S('gym_embedding', 28, 24)               # door (31,29)
     S('eucalyptus', 22, 19)
     S('eucalyptus', 35, 15) if False else None
@@ -219,8 +225,8 @@ def town_objects(m):
     m.sign(17, 10, script='pa.el_palo_alto', anySide=True)
     m.sign(15, 10, script='pa.el_palo_alto', anySide=True)
     m.sign(16, 10, script='pa.el_palo_alto', anySide=True)
-    for x in (23, 24, 25):
-        m.sign(x, 24, script='pa.leaderboard', anySide=True)
+    for x in (24, 25):
+        m.sign(x, 25, script='pa.leaderboard', anySide=True)
     m.sign(29, 29, script='pa.gym_sign', anySide=True) if False else None
     for (x, y) in ((15, 17), (16, 17), (2, 19), (3, 19), (12, 39), (13, 39), (22, 46), (23, 46)):
         m.sign(x, y, script='pa.bike_rack', anySide=True)
@@ -346,12 +352,13 @@ def pa_library():
     S('rolling_ladder', 15, 1)
     S('card_catalogue', 17, 1)
     # three shelf neighbourhoods: WEST (water), MIDDLE (food), EAST (birds)
+    # (A-7) the themed stamps: blue spines and a drop plate, food colours and an apple, greens and a bird
     for (x, y) in ((2, 4), (2, 7)):
-        S('shelf_3x2', x, y)
+        S('shelf_water_3x2', x, y)
     for (x, y) in ((8, 4), (8, 7)):
-        S('shelf_3x2', x, y)
+        S('shelf_food_3x2', x, y)
     for (x, y) in ((14, 4), (14, 7)):
-        S('shelf_3x2', x, y)
+        S('shelf_birds_3x2', x, y)
     S('reading_table', 7, 10)
     S('plant_palm', 1, 10)
     S('plant_palm', 17, 10)
@@ -571,9 +578,10 @@ def rope_velvet(m, cells):
 
 
 def gym3_embed():
-    """Room 1 THE EMBEDDING HALL (17x13). Push area x 2..11 / y 3..10; seven letter blocks; the
-    slot board (chalkboard 2..4 / 0..1); the alcove (x 13..15, y 2..4) behind a velvet rope with
-    the gate (14,5); reset pad (15,10); Student Kira (15,8)."""
+    """Room 1 THE EMBEDDING HALL (17x13). The floor map x 2..11 / y 3..10 in four neighbourhoods (gym3.ts draws
+    the cross and the tags: west heard FIRST, east SECOND, north calls ending "!", south "?"); nine cry blocks;
+    the "!" calls board (chalkboard 2..4 / 0..1) and the "?" calls board (8..10); the alcove (x 13..15, y 2..4)
+    behind a velvet rope with the gate (14,5); reset pad (15,10); Student Kira (15,8)."""
     m = gym_room('gym3_embed', 17, 13, 'EMBEDDING GYM', 73)
     m.props['onEnterEarly'] = 'gym3.early_embed'
     m.props['onEnter'] = 'gym3.enter_embed'
@@ -583,7 +591,7 @@ def gym3_embed():
     S('chalkboard', 8, 0)
     gate_alcove(m, 12, 5, (14, 5), 'flag:gym3_r1', 'gym3_r1', 14, 'gym3_hidden')
     for (t, (x, y)) in HALL_START.items():
-        m.obj('block', x, y, name='tok_' + t, id='tok_' + t, kind='a', glyph=t)
+        m.obj('block', x, y, name='cry_' + t, id='cry_' + t, kind='a', glyph=t)
     m.obj('reset', 15, 10, name='reset', id='reset')
     for x in (2, 3, 4):
         m.sign(x, 1, script='gym3.slot_board')
@@ -606,7 +614,7 @@ def gym3_hidden():
     S = m.stamp
     S('chalkboard', 2, 0)
     S('banner_gym', 6, 0)
-    S('scoreboard', 8, 0)
+    S('whiteboard', 8, 0)                    # the TRAIN score, written on it by gym3.ts
     gate_alcove(m, 12, 3, (14, 3), 'flag:gym3_r2', 'gym3_r2', 14, 'gym3_wings')
     ox, oy = MAP_TILE[0] + 4, MAP_TILE[1] + 1
     for (t, (cx, cy)) in EMBED_MAP.items():
@@ -627,9 +635,10 @@ def gym3_hidden():
 
 
 def gym3_wings():
-    """Room 3 hub (20x12). Wall: TRAIN door (2..3), the results chalkboard (5..7), TEST door (9..10,
-    blocked by the gate door object on row 2 until a model passes DEV), the side door ajar (12), the
-    scoreboard (13..14), DEV door (16..17). The CAPACITY dial on a plinth (9,6)."""
+    """Room 3 hub (20x12). Wall: TRAIN door (2..3), the results chalkboard (5..7), TEST door (9..10, blocked
+    by the gate door object on row 2 until the player commits one model at it: gym3.test_door), the side
+    door ajar (12), the exam timetable (13..14), DEV door (16..17). Two knobs on plinths: CAPACITY (7,6) and
+    STUDY time (12,6)."""
     m = gym_room('gym3_wings', 20, 12, 'EMBEDDING GYM', 77)
     m.props['onEnterEarly'] = 'gym3.early_wings'
     m.props['onEnter'] = 'gym3.enter_wings'
@@ -638,7 +647,7 @@ def gym3_wings():
     S('chalkboard', 5, 0)
     S('wing_door_test', 9, 0)
     S('side_door', 12, 0)
-    S('scoreboard', 13, 0)
+    S('whiteboard', 13, 0)
     S('wing_door_dev', 16, 0)
     m.warp(2, 2, 'gym3_train', 'entrance', facing='up', sfx='door')
     m.warp(3, 2, 'gym3_train', 'entrance', facing='up', sfx='door')
@@ -650,8 +659,12 @@ def gym3_wings():
     m.warp(9, 2, 'gym3_test', 'entrance', facing='up', sfx='door')
     m.warp(10, 2, 'gym3_test', 'entrance', facing='up', sfx='door')
     m.spawn('test_door', 9, 3, facing='down')
-    S('statue_plaque', 9, 6)
-    m.sign(9, 6, script='gym3.dial', anySide=True)
+    S('statue_plaque', 7, 6)
+    m.sign(7, 6, script='gym3.dial', anySide=True)
+    S('statue_plaque', 12, 6)
+    m.sign(12, 6, script='gym3.study_dial', anySide=True)
+    for x in (9, 10):
+        m.sign(x, 2, script='gym3.test_door')
     for x in (5, 6, 7):
         m.sign(x, 1, script='gym3.results_board')
     m.sign(12, 1, script='gym3.side_door')
@@ -662,7 +675,7 @@ def gym3_wings():
     # constellation paths on the starfield: the mat to the dial, the dial out to the three doors
     for x in range(3, 17):
         m.tile('ground', x, 4, 'constellation_h')
-    for y in (5, 7, 8, 9):
+    for y in (5, 6, 7, 8, 9):
         m.tile('ground', 9, y, 'constellation_v')
     for y in (3,):
         for x in (2, 10, 17):
@@ -685,6 +698,14 @@ def wing(id, name, seed, desk_script, door_spawn, npc):
     S('reading_table', 5, 4)
     S('plant_palm', 1, 6)
     S('globe', 11, 6) if 'dev' in id else S('rolling_ladder', 11, 6)
+    if 'dev' in id:
+        S('clock', 8, 0)                     # the exam clock (L-5)
+        m.sign(8, 1, script='gym3.dev_clock')
+    else:
+        S('poster_frame', 8, 0)              # flashcards, thumbed to bits
+        S('boxes', 4, 6)
+        m.sign(8, 1, script='gym3.train_cards')
+        m.sign(4, 6, script='gym3.train_piles', anySide=True)
     signs(m, [(5, 4), (6, 4), (7, 4), (5, 5), (6, 5), (7, 5)], desk_script)
     signs(m, [(1, 4), (2, 4), (3, 4), (9, 4), (10, 4), (11, 4)], 'gym3.wing_shelf')
     m.sign(5, 1, script='gym3.wing_plaque')
@@ -763,9 +784,9 @@ def gym3_leader():
     m.props['onEnterEarly'] = 'gym3.early_leader'
     S = m.stamp
     S('banner_gym', 1, 0)
-    S('scoreboard', 3, 0)
+    S('window_blue', 3, 0)
     S('chalkboard', 6, 0)
-    S('scoreboard', 10, 0)
+    S('window_blue', 10, 0)
     S('banner_gym', 13, 0)
     S('gym_dais', 6, 2)                      # Bengio on (7,2)
     statue_cluster(m, 1, 4, ['bird', 'fox'], 'gold')
@@ -778,8 +799,8 @@ def gym3_leader():
     m.spawn('challenger', 7, 4, facing='up')
     m.npc('g3_bengio', 7, 2, 'leader_bengio', script='gym3.bengio', facing='down')
     m.trigger(6, 6, 3, 1, 'gym3.leader_intro', unlessFlag='gym3_leader_intro')
-    for x in (3, 4, 10, 11):
-        m.sign(x, 1, script='gym3.scoreboard')
+    for x in (6, 8):
+        m.sign(x, 1, script='gym3.leader_board')
     signs(m, [(1, 5), (2, 5), (12, 5), (13, 5), (1, 9), (2, 9), (12, 9), (13, 9)], 'gym3.leader_statues')
     return m
 

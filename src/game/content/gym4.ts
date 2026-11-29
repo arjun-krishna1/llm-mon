@@ -1,37 +1,45 @@
-// Gym 4: the Stream Tower in Mountain View (STORY_BIBLE §5). Leader Ioffe; guide Kaiming.
+// Gym 4: the Stream Tower in Mountain View (STORY_BIBLE §5). Leader Ioffe; Kaiming is a visiting
+// researcher who built the optional basement puzzle (fan-in), not tower staff.
 // Maps: tools/maps/mountainview.py (gym4_lobby, gym4_f1..f3, gym4_hard, gym4_top). Numbers:
 // towerMath.ts (locked by content/__tests__/towerMath.test.ts).
 //
 // HOW THIS GYM TEACHES (makemore part 3: activations, gradients, BatchNorm - by doing)
 //
 //  2F SATURATION. A stream runs up the room through three tanh gates. Each gate shows its output
-//    as a bar from -1 to +1 and a red G under it: how much TOP would change if you nudged that
+//    as a bar from -1 to +1 and a red G beside it: how much TOP would change if you nudged that
 //    gate (the Gradient Gym's G, now worked out for you by the chain rule). The INIT DIAL starts
-//    at x4: every gate is pinned at 1, the channel brims over, and every G reads 0.0. Pull the
+//    at x4: every gate is pinned at 1.0, the channel brims over, and every G reads 0.0. Pull the
 //    LEARN lever and nothing moves (the deliberate wrong attempt everyone makes). Turn the dial
 //    down: at x1 the gates sit mid-bar and every G is alive. Turn it too far (x1/2, x1/4) and the
 //    stream reaching TOP is a trickle. The trainer on the mat sleeps until the floor can learn
 //    (a dead neuron). The aha: a saturated unit has slope 0, so no gradient flows: no learning.
-//  3F DEPTH. One stream through a corridor of layers, each multiplying it by the GAIN dial. With
-//    five layers x0.5 fades to nothing by layer 3 and x1.5 / x2 trip the breakers; x0.8 and x1.2
-//    both reach lamp 5. The shutter rolls up: twelve layers. x0.8 now fades by layer 7 and x1.2
-//    trips at layer 8. The player tries both (each dial turn pans the camera down the corridor so
-//    they watch it fade or blow), and Kaiming walks in: close enough for five is nowhere near close
-//    enough for twelve. Upstairs, Ioffe stopped fighting the dial.
+//    Once it learns, the G's are named: smallest at the bottom (vanishing toward the input).
+//  3F DEPTH. A corridor of layers; each multiplies the stream by the GAIN dial times its own
+//    hand-made pipe (0.95 .. 1.14, drawn as visibly different pipes). Lamps under the layers light
+//    while the stream is healthy (2..8). Before every run the player PREDICTS: stand on the lamp you
+//    think will be the last one lit, then the source opens and the camera follows the stream. Five
+//    layers: only x1.0 lights all five (x0.8 fades at 4, x1.2 trips at 4: close is not close).
+//    The shutter rolls up: twelve layers. x1.0 drifts and trips at layer 11 (the pipes run a touch
+//    hot and it compounds); no dial setting survives. Kaiming walks in: good starting weights go a
+//    long way, but no dial fixes a deep stack alone; fix the stream along the way. The halfway
+//    gauge (after layer 6) turns it back to 4 by hand: x1.0 + gauge lights all twelve. Upstairs,
+//    nobody stands at the gauge: how does a station know what "4" is?
 //  4F BATCH. Seven layers (each 1.5v + 1: the stream grows AND drifts) and four source valves
 //    (A always open). Two NORMALIZE stations can be installed in the channel slots. Each layer has
 //    a little histogram (one bar per stream, the batch average as a white tick) that goes from
 //    skewed and wide to tidy and centred after a station. With valve A alone, a station reads one
 //    stream: its average is the stream itself, so it subtracts everything (0, every time). Open
 //    three or more valves and the stations work; but only where they matter: (after 1, after 4),
-//    (after 2, after 4) or (after 2, after 5). The top's BATCH CHECK plate wants 3+ streams.
-//  B1 HARD MODE (optional, off the lobby). Three gates fed by 1, 2 (one pipe capped) and 4 inlets;
-//    each gate's own dial must make it see exactly 1: dial = 1 / (streams flowing in). Three dial
-//    turns for three gates: count before you turn. Prize: a Heat Sink. (The plaque is honest:
-//    real init divides by the square root, because real inputs point every which way.)
-//  LEADER. Ioffe's arena (`stage_reset`): every stat change on both sides re-centres to 0 at the
-//    end of each turn. Set-up moves are wasted; burst damage and status still count. His gym
-//    trainers use the same rule, so the player has met it three times before him.
+//    (after 2, after 4) or (after 2, after 5). The top's BATCH CHECK plate wants 3+ streams. The
+//    card on the rack adds the learned scale and shift and the test-time running averages.
+//  B1 HARD MODE (optional, off the lobby; Kaiming's puzzle). Three gates fed by 1, 2 (one pipe
+//    capped) and 4 inlets; each gate's own dial must make it see exactly 1: dial = 1 / (streams
+//    flowing in). Three dial turns for three gates: count before you turn. Prize: a Heat Sink. His
+//    note gives the real rule: random weights half cancel, so spread = sqrt(2 / inlets) for ReLU.
+//  LEADER. Ioffe's arena (`stage_reset`, "Normalization"): batch-normalised stats. At the end of
+//    each turn every stat's stages re-centre across the two mons on the field (mean 0, the gap
+//    kept): +2 vs 0 becomes +1 vs -1. A boost is half as good and also weakens the foe; a drop on
+//    the foe lifts you. His gym trainers use the same rule, so the player has met it three times.
 //  Then BUILD page 4, the Normal Badge, and NORMALIZE taught outside at the washed-out footbridge.
 //
 // Every floor's state is in flags (FLAGS.md, Stage 3b) and redrawn on every entry
@@ -41,10 +49,10 @@
 
 import type Phaser from 'phaser'
 import { PxText, measure } from '../ui/text'
-import { DEPTH, FONT } from '../config'
+import { DEPTH, FONT, H } from '../config'
 import { params } from '../params'
 import { def, line, say, walkTo, type S } from './util'
-import { F1, F2, F3, HARD, floor1, floor2, floor3, hardGate, hardSolved, mean, tenths } from './towerMath'
+import { F1, F2, F3, HARD, floor1, floor2, floor3, hardGate, hardSolved, mean, round1, tenths } from './towerMath'
 
 const KAIMING = 'Kaiming'
 const IOFFE = 'Ioffe'
@@ -53,7 +61,8 @@ export const GYM4_FLAGS = {
 } as const
 const F = {
   dial1: 'gym4_f1_dial', dead1: 'gym4_f1_dead', dim1: 'gym4_f1_dim',
-  dial2: 'gym4_f2_dial', fade12: 'gym4_f2_fade12', trip12: 'gym4_f2_trip12',
+  dial2: 'gym4_f2_dial', gauge2: 'gym4_f2_gauge', run2: 'gym4_f2_run', runs2: 'gym4_f2_runs', right2: 'gym4_f2_right',
+  drift12: 'gym4_f2_drift12', met2: 'gym4_f2_kaiming', close2: 'gym4_f2_close',
   valves: 'gym4_f3_valves', slots: 'gym4_f3_slots', erased: 'gym4_f3_erased', smallBatch: 'gym4_f3_small',
   hardDials: 'gym4_hard_dials', hardTurns: 'gym4_hard_turns', hardPrize: 'gym4_hard_prize',
 } as const
@@ -120,19 +129,29 @@ function chip(s: S, g: Thing[], cx: number, y: number, str: string, color = 0xfc
   gr.fillRect(Math.round(cx - w / 2), y, w, 9)
   txt(s, g, cx, y + 2, str, { color, center: true, depth: DEPTH.over + 3, shadow: false })
 }
-/** HUD panel, top-right (under dialogs). */
-function hud(s: S, lines: Array<{ t: string; c?: number }>): void {
+/**
+ * HUD chip: one line of mini text, bottom-left (under dialogs, which cover it while open). The top of
+ * the screen belongs to the puzzles (2F bars, 4F histograms) and the EVAL lamp; a panel there covered them.
+ */
+function hud(s: S, parts: Array<{ t: string; c?: number }>): void {
   const g = group(s, 'hud')
-  if (!lines.length) return
+  if (!parts.length) return
   const sc = uiScene(s)
-  const w = Math.max(...lines.map((l) => measure(sc, FONT.dialog, l.t))) + 10
-  const x = 4 // top-left: the EVAL lamp lives top-right
+  const sep = '  '
+  const w = parts.reduce((a, p, i) => a + measure(sc, FONT.mini, p.t) + (i ? measure(sc, FONT.mini, sep) : 0), 0) + 8
+  const x = 4
+  const y = H - 15
   const gr = gfx(s, g, { hud: true })
   gr.fillStyle(0x20222e, 0.88)
-  gr.fillRect(x, 4, w, lines.length * 13 + 5)
+  gr.fillRect(x, y, w, 11)
   gr.fillStyle(0x48bcae)
-  gr.fillRect(x, 4 + lines.length * 13 + 4, w, 1)
-  lines.forEach((l, i) => txt(s, g, x + 5, 7 + i * 13, l.t, { font: FONT.dialog, color: l.c ?? 0xfcfaf0, hud: true }))
+  gr.fillRect(x, y + 11, w, 1)
+  let cx = x + 4
+  parts.forEach((p, i) => {
+    if (i) cx += measure(sc, FONT.mini, sep)
+    txt(s, g, cx, y + 3, p.t, { color: p.c ?? 0xfcfaf0, hud: true })
+    cx += measure(sc, FONT.mini, p.t)
+  })
 }
 
 // ============================================================================ channel tiles
@@ -157,7 +176,8 @@ const RED = 0xff7060
 const GREEN = 0x98e088
 const BLUE = 0x88b8f0
 const fmt = (v: number): string => (Math.abs(v) >= 9.95 ? String(Math.round(v)) : (Math.round(v * 10) / 10).toFixed(1))
-const fmtH = (v: number): string => { const t = tenths(Math.abs(v)); return `${v < 0 ? '-' : ''}${t.toFixed(1)}` }
+/** OUT / TOP plates: rounded to one decimal like towerMath's round1 (a pinned gate reads 1.0). */
+const fmtH = (v: number): string => { const t = round1(Math.abs(v)); return `${v < 0 && t > 0 ? '-' : ''}${t.toFixed(1)}` }
 const said = (s: S, k: string): number => { const n = num(s, k, 0) + 1; s.setFlag(k, n); return n }
 async function opened(s: S, flag: string): Promise<void> {
   s.setFlag(flag)
@@ -171,19 +191,23 @@ def('gym4.early_lobby', () => {})
 
 def('gym4.guide', async (s) => {
   if (s.hasBadge('normal')) {
-    await line(s, KAIMING, 'The Normal Badge. The whole tower is humming.\fI’ll be out by the footbridge if you need a raft.')
+    await line(s, KAIMING, 'The Normal Badge! The whole tower is humming.\fI’m off to sketch the creek before I leave town. It’s running wild.')
     return
   }
   if (s.flag('gym4_guide')) {
-    await line(s, KAIMING, 'Read the G under each gate. If it says 0.0,\fthat gate is not learning, however hard you pull.')
+    await rotate(s, 'kaiming_lobby', [
+      ['Upstairs, read the G under each gate. If it says 0.0,\fthat gate is not learning, however hard you pull.'],
+      ['My puzzle is down the stairs in the corner. Optional, and a bit hard.\fIt’s about how big to make the very first weights.'],
+    ])
     return
   }
   s.setFlag('gym4_guide')
   await line(s, KAIMING,
-    'Welcome to the Stream Tower! I’m Kaiming. I look after the dials.',
-    'A stream runs up through every floor, layer after layer.\fYour job is to get it to the top alive. Not a trickle. Not a flood.',
-    'Each floor tries a different way to keep it alive.\fSergey is waiting on the fifth.')
-  await line(s, KAIMING, 'First visit? Here. Deep towers are hard on a team.')
+    'Hello! I’m Kaiming. I’m visiting the tower this season.\fI study why very deep networks train at all.',
+    'Each season the tower asks a visitor to build its basement puzzle.\fMine is down those stairs: how big to make the first weights.',
+    'The tower itself is the leader’s. A stream runs up through every floor.\fGet it to the top alive. Not a trickle. Not a flood.',
+    'The leader, Ioffe, is on the fifth floor. Good luck!')
+  await line(s, KAIMING, 'Oh, and deep towers are hard on a team. I brought spares.')
   await s.giveItem('big_patch', 1)
 })
 
@@ -235,10 +259,10 @@ async function drawF1(s: S): Promise<void> {
     const h = r.h[i]
     const bx = 4 * 16 + 1
     const bw = 2 * 16 + 14
-    const by = gy * 16 + 6
+    const by = gy * 16 + 2
     const bar = gfx(s, g, { depth: DEPTH.over + 1 })
     bar.fillStyle(0x20222e, 0.9)
-    bar.fillRect(bx - 1, by - 9, bw + 2, 15)
+    bar.fillRect(bx - 1, by - 2, bw + 2, 15)
     bar.fillStyle(0x3a3448)
     bar.fillRect(bx, by, bw, 4)
     const mid = bx + Math.floor(bw / 2)
@@ -247,7 +271,7 @@ async function drawF1(s: S): Promise<void> {
     bar.fillRect(h >= 0 ? mid : mid - len, by, len, 4)
     bar.fillStyle(0xfcfaf0)
     bar.fillRect(mid, by - 1, 1, 6)
-    txt(s, g, bx + 1, by - 7, `${Math.abs(h) >= 0.95 ? 'PINNED' : 'OUT'} ${fmtH(h)}`, { color: Math.abs(h) >= 0.95 ? RED : 0xfcfaf0, depth: DEPTH.over + 2 })
+    txt(s, g, bx + 1, by + 6, `${Math.abs(h) >= 0.95 ? 'PINNED' : 'OUT'} ${fmtH(h)}`, { color: Math.abs(h) >= 0.95 ? RED : 0xfcfaf0, depth: DEPTH.over + 2 })
     // its G, east of the channel
     const gv = tenths(r.g[i])
     chip(s, g, (F1X + 1) * 16 + 14, gy * 16 + 3, `G ${gv.toFixed(1)}`, gv < F1.minG ? RED : GREEN)
@@ -258,7 +282,7 @@ async function drawF1(s: S): Promise<void> {
   lamp.fillStyle(lit ? GOLD : 0x585868, 1)
   lamp.fillCircle(F1X * 16 + 8, 2 * 16 + 10, 5)
   chip(s, g, F1X * 16 + 8, 2 * 16 - 9, `TOP ${fmtH(r.top)} / 0.5`, lit ? GOLD : 0xc8c8d8)
-  hud(s, s.flag(GYM4_FLAGS.f1) ? [] : [{ t: `INIT DIAL ${F1.labels[dial1(s)]}`, c: 0x48bcae }])
+  hud(s, s.flag(GYM4_FLAGS.f1) ? [] : [{ t: `INIT DIAL ${F1.labels[dial1(s)]}`, c: 0x48bcae }, { t: `TOP ${fmtH(r.top)}`, c: lit ? GOLD : 0xc8c8d8 }])
 }
 
 def('gym4.early_f1', async (s) => { await drawF1(s) })
@@ -327,6 +351,8 @@ def('gym4.learn_lever', async (s) => {
   await say(s, 'You pull LEARN. Every gate’s bar shivers and shifts a notch.', 'The floor learned! The door by the stairs slides open.')
   await opened(s, GYM4_FLAGS.f1)
   await drawF1(s)
+  await say(s, 'Look at the G’s: 0.4 at the top gate, 0.1 at the bottom one.',
+    'Every gate on the way down multiplies in its own slope.\fThe further from TOP, the fainter the nudge.')
   await s.emote('g4_ada', 'exclaim')
   await line(s, 'Ace Ayo', 'Hm? Whoa. I was dreaming the stream was stuck at 1.\fCome here, challenger. I’m awake now!')
 })
@@ -343,65 +369,106 @@ def('gym4.ada', async (s) => {
     return
   }
   await gymTrainer(s, 'gym4_a', 'Ace Ayo',
-    ['My team’s stats reset every turn up here.', 'Boost all you like. It washes out by the next one!'],
+    ['Up here the arena re-centres everyone’s stats every turn.', 'Boost all you like: half of it ends up as my drop!'],
     ['A dead gate never learns, however loudly you ask.', 'Slope zero, G zero. I was a dead gate for an hour.'],
     ['Upstairs the corridor gets long. Bring a good dial hand.'])
 })
 
 // ============================================================================ 3F depth
+// The dial sets the gain; nothing flows until the player stands on the lamp they think will be the
+// LAST one lit (a pad under each layer) and opens the source. Then the stream runs layer by layer,
+// the camera follows it, and the lamps light (gold), trip (red) or fade (blue). The last run stays
+// drawn until the dial or the halfway gauge changes.
 const dial2 = (s: S): number => num(s, F.dial2, F2.start)
 const depth2 = (s: S): number => (s.flag(GYM4_FLAGS.f2a) ? F2.lampB : F2.lampA)
+const gauge2 = (s: S): boolean => !!s.flag(F.gauge2)
 const F2Y = 6
+const PADY = 8
+/** The last run: dial, gauge, depth and guess, or null (the source is shut). */
+const lastRun = (s: S): { dial: number; gauge: boolean; depth: number; guess: number } | null => {
+  const v = String(s.getFlag(F.run2) ?? '').split(',').map(Number)
+  return v.length === 4 && v.every((n) => Number.isFinite(n)) ? { dial: v[0], gauge: !!v[1], depth: v[2], guess: v[3] } : null
+}
+const sameAsDial = (s: S, run: NonNullable<ReturnType<typeof lastRun>>): boolean => run.dial === dial2(s) && run.gauge === gauge2(s) && run.depth === depth2(s)
 
-async function drawF2(s: S): Promise<void> {
+/** Draw 3F. `upTo` (during a run): only layers 1..upTo have been reached so far. */
+async function drawF2(s: S, upTo?: number): Promise<void> {
   const depth = depth2(s)
-  const r = floor2(dial2(s), F2.lampB)
-  const shown = r.s.map((v, i) => (i < depth ? v : NaN))
+  const run = lastRun(s)
+  const live = run && sameAsDial(s, run) ? run : null
+  const r = live ? floor2(live.dial, live.depth, live.gauge) : null
+  const reached = r ? Math.min(upTo ?? depth, depth) : 0
+  const val = (k: number): number => (r && k >= 1 && k <= reached ? r.s[k - 1] : NaN) // stream after layer k
   const cells: Array<{ x: number; y: number; flow: Flow }> = []
   for (let x = 3; x <= 29; x++) {
-    // which layer's output flows in this cell (0 = the source)
     const k = F2.layerX.filter((lx) => lx <= x).length
-    const v = k === 0 ? F2.source : shown[k - 1]
-    const flow: Flow = Number.isNaN(v) ? 'trickle' : v > 8 ? 'flood' : v < 1 ? 'trickle' : 'healthy'
+    const v = k === 0 ? (r ? F2.source : NaN) : val(k)
+    const flow: Flow = Number.isNaN(v) ? 'trickle' : v > F2.max ? 'flood' : v < F2.min ? 'trickle' : 'healthy'
     cells.push({ x, y: F2Y, flow })
   }
   await paintRun(s, cells)
-  await s.swapStamp(DIALART(dial2(s), F2.notches.length), 1, 8, { tileset: 'interior' })
+  await s.swapStamp(DIALART(F2.notches.length - 1 - dial2(s), F2.notches.length), 1, 8, { tileset: 'interior' })
   const g = group(s, 'f2')
   const gr = gfx(s, g, { depth: DEPTH.over + 1 })
   F2.layerX.forEach((lx, i) => {
     const cx = lx * 16 + 8
     const off = i >= depth
-    // the layer marker on the channel
+    // the layer's own pipe: hand-made, so each is a little different (wider = passes on more)
+    const pipe = F2.pipes[i]
+    const pw = Math.max(4, Math.min(10, Math.round(6 + (pipe - 1) * 30)))
     gr.fillStyle(off ? 0x3a3a48 : 0x20303a, 1)
-    gr.fillRect(cx - 3, F2Y * 16 + 2, 6, 12)
-    gr.fillStyle(0x48bcae)
-    gr.fillRect(cx - 3, F2Y * 16 + 2, 6, 1)
+    gr.fillRect(cx - Math.floor(pw / 2), F2Y * 16 + 2, pw, 12)
+    gr.fillStyle(off ? 0x585868 : pipe > 1.05 ? 0xf0a040 : pipe < 1 ? BLUE : 0x48bcae)
+    gr.fillRect(cx - Math.floor(pw / 2), F2Y * 16 + 2, pw, 2)
     if (off) return
-    const v = r.s[i]
-    // a bar above the channel: 0..16 over 36 px; red once a breaker trips, blue when faded
+    txt(s, g, cx, F2Y * 16 + 17, String(i + 1), { color: 0xc8d8e0, center: true, depth: DEPTH.over + 2 })
+    // the lamp on the pad below
+    const k = i + 1
+    const lampY = PADY * 16 + 8
+    const lampC = !r || k > reached ? 0x585868 : r.tripped === k ? RED : r.faded === k ? BLUE : k <= r.lastLit ? GOLD : 0x585868
+    gr.fillStyle(0x20222e, 0.9)
+    gr.fillCircle(cx, lampY, 6)
+    gr.fillStyle(lampC, 1)
+    gr.fillCircle(cx, lampY, 4)
+    if (lampC === GOLD) { gr.fillStyle(0xfff8c0, 1); gr.fillRect(cx - 1, lampY - 2, 2, 2) }
+    if (live && live.guess === k) {
+      // the player's guess: a little white flag over the lamp
+      gr.fillStyle(0xfcfaf0)
+      gr.fillTriangle(cx - 3, lampY - 12, cx + 3, lampY - 12, cx, lampY - 8)
+    }
+    // the stream's strength above the layer, once the run has reached it
+    const v = val(k)
+    if (Number.isNaN(v)) return
     const base = F2Y * 16 - 3
     gr.fillStyle(0x20222e, 0.85)
     gr.fillRect(cx - 5, base - 40, 10, 41)
-    if (Number.isNaN(v)) {
-      txt(s, g, cx, base - 20, 'X', { color: RED, center: true, depth: DEPTH.over + 2 })
-    } else {
-      const h = Math.max(1, Math.round(36 * Math.min(1, v / F2.max)))
-      gr.fillStyle(v < F2.min ? BLUE : v > 8 ? 0xf0a040 : GREEN)
-      gr.fillRect(cx - 3, base - h, 6, h)
-    }
-    if (r.tripped === i + 1) txt(s, g, cx, base - 39, 'TRIP', { color: RED, center: true, depth: DEPTH.over + 2 })
-    txt(s, g, cx, F2Y * 16 + 17, String(i + 1), { color: 0xc8d8e0, center: true, depth: DEPTH.over + 2 })
-    chip(s, g, cx, base - 52, Number.isNaN(v) ? '--' : fmt(v), Number.isNaN(v) ? RED : v < F2.min ? BLUE : GREEN)
+    // the healthy band (2..8) as a faint backdrop: bar scale 0..10 over 36 px
+    const sy = (u: number) => base - Math.round((36 * Math.min(10, u)) / 10)
+    gr.fillStyle(0x30483c, 1)
+    gr.fillRect(cx - 4, sy(F2.max), 8, sy(F2.min) - sy(F2.max))
+    const h = Math.max(1, base - sy(v))
+    gr.fillStyle(v < F2.min ? BLUE : v > F2.max ? RED : GREEN)
+    gr.fillRect(cx - 3, base - h, 6, h)
+    if (r && r.tripped === k) txt(s, g, cx, base - 39, 'TRIP', { color: RED, center: true, depth: DEPTH.over + 2 })
+    chip(s, g, cx, base - 52, fmt(v), v < F2.min ? BLUE : v > F2.max ? RED : GREEN)
   })
-  // the lamps after layer 5 and after layer 12
-  for (const [lx, d] of [[13, F2.lampA], [29, F2.lampB]] as const) {
-    if (d > depth) continue
-    const end = floor2(dial2(s), d)
-    gr.fillStyle(end.lit ? GOLD : 0x585868, 1)
-    gr.fillCircle(lx * 16 + 8, F2Y * 16 + 8, 5)
+  // the halfway gauge (after layer 6): it turns the stream back to 4 by hand when on
+  if (depth >= F2.lampB) {
+    const gx = F2.gaugeX * 16 + 8
+    const gy = F2Y * 16 + 8
+    gr.fillStyle(0x20222e, 1)
+    gr.fillCircle(gx, gy, 6)
+    gr.lineStyle(1, gauge2(s) ? GOLD : 0x8890a0, 1)
+    gr.strokeCircle(gx, gy, 5)
+    gr.lineStyle(1, 0xfcfaf0, 1)
+    gr.lineBetween(gx, gy, gx + (gauge2(s) ? 0 : -3), gy - 4)
+    chip(s, g, gx, F2Y * 16 + 17, gauge2(s) ? 'TO 4' : 'OFF', gauge2(s) ? GOLD : 0x8890a0)
   }
-  hud(s, s.flag(GYM4_FLAGS.f2) ? [] : [{ t: `GAIN DIAL ${F2.labels[dial2(s)]}`, c: 0x48bcae }, { t: `LAYERS ${depth}`, c: 0xc8d8e0 }])
+  const parts = [{ t: `GAIN ${F2.labels[dial2(s)]}`, c: 0x48bcae }, { t: `LAYERS ${depth}`, c: 0xc8d8e0 }]
+  if (depth >= F2.lampB) parts.push({ t: `GAUGE ${gauge2(s) ? 'ON' : 'OFF'}`, c: gauge2(s) ? GOLD : 0xc8d8e0 })
+  const runs = num(s, F.runs2, 0)
+  if (runs) parts.push({ t: `GUESSED ${num(s, F.right2, 0)}/${runs}`, c: 0xc8d8e0 })
+  hud(s, s.flag(GYM4_FLAGS.f2) ? [] : parts)
 }
 
 def('gym4.early_f2', async (s) => { await drawF2(s) })
@@ -409,26 +476,16 @@ def('gym4.enter_f2', async (s) => {
   await drawF2(s)
   if (!s.flag('gym4_f2_intro') && !s.flag(GYM4_FLAGS.f2)) {
     s.setFlag('gym4_f2_intro')
-    await say(s, 'A long corridor of layers. Each one multiplies the stream by the GAIN dial.',
-      'The source pours in 4. Lamp 5 wants the stream to arrive between 1 and 16.')
+    await say(s, 'A long corridor of layers. Each one multiplies the stream\fby the GAIN dial. The source pours in 4.',
+      'Under each layer, a lamp. It lights if the stream there is healthy:\fnot below 2, not above 8.',
+      'A plate by the source: “Set the dial.”',
+      '“Then stand on the lamp you think\nwill be the LAST one lit.”', '“And open the source.”')
   }
 })
 
-/** Pan down the corridor so the player watches the stream arrive (or not). */
-async function watchCorridor(s: S): Promise<void> {
-  const p = s.pos('player')
-  if (!p) return
-  const far = depth2(s) === F2.lampB ? 27 : 12
-  const dx = far - p.x
-  if (Math.abs(dx) < 6) return
-  await s.cameraPan(dx, 0, params.fast ? 1 : 1400)
-  await s.wait(params.fast ? 50 : 700)
-  await s.cameraReset(params.fast ? 1 : 600)
-}
-
 def('gym4.dial_f2', async (s) => {
   if (s.flag(GYM4_FLAGS.f2)) {
-    await say(s, `GAIN DIAL: ${F2.labels[dial2(s)]}. Kaiming has taped a note to it: “Close is not exact.”`)
+    await say(s, `GAIN DIAL: ${F2.labels[dial2(s)]}.`, 'A note taped to it: “Close is not exact.\nExact is not enough.”')
     return
   }
   const cur = dial2(s)
@@ -437,62 +494,126 @@ def('gym4.dial_f2', async (s) => {
   s.setFlag(F.dial2, i)
   s.sfx('switch_on')
   await drawF2(s)
-  await watchCorridor(s)
-  await afterGain(s)
+  s.toast(`GAIN ${F2.labels[i]}. NOW PICK A LAMP.`)
 })
 
-async function afterGain(s: S): Promise<void> {
-  const d = depth2(s)
-  const r = floor2(dial2(s), d)
-  if (r.tripped) {
-    s.sfx('budget_out')
-    await s.shake(300, 2)
+/** Follow the stream down the corridor, lighting lamps one by one. */
+async function runStream(s: S): Promise<void> {
+  const fast = params.fast
+  const depth = depth2(s)
+  const p = s.pos('player')
+  const r = floor2(dial2(s), depth, gauge2(s))
+  s.sfx('gate_open')
+  for (let k = 0; k <= depth; k++) {
+    await drawF2(s, k)
+    if (p && !fast) {
+      const fx = k === 0 ? 7 : Math.max(7, F2.layerX[k - 1])
+      await s.cameraPan(fx - p.x, 0, k === 0 ? 400 : 160)
+    }
+    if (k === 0) continue
+    if (r.tripped === k) {
+      s.sfx('budget_out')
+      await s.shake(300, 2)
+      break
+    }
+    if (r.faded === k) {
+      s.sfx('stat_down')
+      break
+    }
+    s.sfx('counter_tick')
+    if (k === F2.gaugeAfter && gauge2(s)) {
+      s.sfx('select')
+      await s.flash(0xfff4c0, 80)
+    }
+    await s.wait(fast ? 10 : 140)
   }
-  const what = r.tripped ? `It grows every layer until layer ${r.tripped}’s breaker trips. Sparks!`
-    : r.faded ? `It fades: a trickle by layer ${r.faded},\nnothing by ${d}.`
-      : `It arrives at layer ${d} at ${fmt(r.s[d - 1])}. The lamp lights!`
-  if (!s.flag(GYM4_FLAGS.f2a)) {
-    await say(s, what)
-    if (!r.lit) return
-    await say(s, 'With a rattle, the shutter halfway down the corridor rolls up.\fThe layers keep going. Seven more.')
-    await opened(s, GYM4_FLAGS.f2a)
-    await drawF2(s)
-    await watchCorridor(s)
-    await depthFailed(s)
-    return
-  }
-  await say(s, what)
-  await depthFailed(s)
+  await drawF2(s)
+  await s.wait(fast ? 30 : 500)
+  if (p && !fast) await s.cameraReset(500)
 }
 
-/** At twelve layers: note how it failed, and once the player has seen it fail both ways, Kaiming walks in. */
-async function depthFailed(s: S): Promise<void> {
-  const r = floor2(dial2(s), F2.lampB)
-  const worked5 = floor2(dial2(s), F2.lampA).lit
-  if (worked5 && r.faded && !r.tripped) {
-    if (!s.flag(F.fade12)) await say(s, `The same setting that lit lamp 5. Twelve layers,\fand it fades away by layer ${r.faded}.`)
-    s.setFlag(F.fade12)
+def('gym4.pad_f2', async (s) => {
+  if (s.flag(GYM4_FLAGS.f2)) return
+  const t = (s.ctx.trigger ?? s.ctx.sign) as { props?: Record<string, unknown> } | undefined
+  const k = F2.layerX.indexOf(Number(t?.props?.col ?? -1)) + 1
+  if (k < 1 || k > depth2(s)) return
+  const setting = depth2(s) >= F2.lampB ? `${F2.labels[dial2(s)]}, gauge ${gauge2(s) ? 'on' : 'off'}` : F2.labels[dial2(s)]
+  await say(s, `LAMP ${k}. Dial: ${setting}.`)
+  if (!(await s.yesNo('The last lamp the stream lights?\nOpen the source and see!'))) return
+  s.setFlag(F.run2, [dial2(s), gauge2(s) ? 1 : 0, depth2(s), k].join(','))
+  await runStream(s)
+  const depth = depth2(s)
+  const r = floor2(dial2(s), depth, gauge2(s))
+  const right = r.lastLit === k
+  s.setFlag(F.runs2, num(s, F.runs2, 0) + 1)
+  if (right) s.setFlag(F.right2, num(s, F.right2, 0) + 1)
+  await drawF2(s)
+  const what = r.tripped ? `It grows layer by layer until layer ${r.tripped} trips its breaker.`
+    : r.faded ? `It shrinks layer by layer until layer ${r.faded} is only a trickle.`
+      : `It arrives at layer ${depth} at ${fmt(r.s[depth - 1])}. Every lamp is lit!`
+  const last = r.lastLit ? `The last lamp lit: ${r.lastLit}.` : 'Not one lamp lit.'
+  const verdict = right ? 'You called it!' : `You guessed ${k}.`
+  await say(s, `${what}\f${last} ${verdict}`)
+  if (right) s.sfx('stat_up')
+  await afterRun(s, r)
+})
+
+async function afterRun(s: S, r: ReturnType<typeof floor2>): Promise<void> {
+  const depth = depth2(s)
+  const x1 = F2.labels[dial2(s)] === 'x1.0'
+  if (depth === F2.lampA) {
+    if (!r.lit) {
+      if (!x1 && !s.flag(F.close2) && (r.lastLit >= 2)) {
+        s.setFlag(F.close2)
+        await say(s, `${r.tripped ? 'A little over 1' : 'A little under 1'}, again and again.\fIt adds up faster than it looks.`)
+      }
+      return
+    }
+    await say(s, 'With a rattle, the shutter halfway down the corridor rolls up.\fThe layers keep going. Seven more.')
+    await opened(s, GYM4_FLAGS.f2a)
+    s.clearFlag(F.run2)
+    await drawF2(s)
+    return
   }
-  if (worked5 && r.tripped) {
-    if (!s.flag(F.trip12)) await say(s, `The same setting that lit lamp 5. Twelve layers,\fand layer ${r.tripped}’s breaker trips.`)
-    s.setFlag(F.trip12)
+  if (r.lit) {
+    // the gauge re-normalised the stream halfway: all twelve
+    if (!s.flag(F.met2)) await kaimingWalkIn(s, true)
+    await say(s, 'The stairs at the far end hum and unlock.')
+    await opened(s, GYM4_FLAGS.f2)
+    await drawF2(s)
+    if (!s.flag(F.met2)) return
+    await line(s, KAIMING, 'Upstairs the stream is many streams at once,\fand nobody stands by the gauge. Go and see how it knows what “4” is.')
+    return
   }
-  if (s.flag(GYM4_FLAGS.f2) || !(s.flag(F.fade12) && s.flag(F.trip12))) return
-  // both ways: Kaiming walks in from the stairs
+  if (x1 && !gauge2(s)) {
+    s.setFlag(F.drift12)
+    if (!s.flag(F.met2)) {
+      await say(s, 'x1.0, the same setting that lit all five. But these pipes\fare hand-made: each passes on a little more, or a little less.')
+      await kaimingWalkIn(s, false)
+    }
+  }
+}
+
+/** Kaiming, visiting the tower, comes down from the stairs once the player has seen x1.0 drift (or beat it). */
+async function kaimingWalkIn(s: S, solved: boolean): Promise<void> {
+  s.setFlag(F.met2)
   const p = s.pos('player')
   if (!p) return
   s.spawn({ id: 'g4_kaiming2', sprite: 'scholar', x: 29, y: 2, facing: 'down' })
   await s.emote('g4_kaiming2', 'note')
-  await walkTo(s, 'g4_kaiming2', p.x + (p.x < 29 ? 1 : -1), p.y < F2Y ? p.y : 7, true)
+  await walkTo(s, 'g4_kaiming2', p.x + (p.x < 29 ? 1 : -1), 7, true)
   s.face('g4_kaiming2', 'player')
   s.face('player', 'g4_kaiming2')
-  await line(s, KAIMING,
-    'You found both. A little under 1, twelve times over, is nothing.\fA little over 1, twelve times over, blows the breakers.',
-    'Good starting weights get a few layers right. Not forty.\fAnd training keeps changing them anyway.',
-    'Sergey stopped fighting the dial. Upstairs he fixes the stream\finside the tower, between the layers. Go and see.')
-  await opened(s, GYM4_FLAGS.f2)
-  await drawF2(s)
-  await line(s, KAIMING, 'The stairs are open. I’ll leave the dial where you left it.')
+  if (solved) {
+    await line(s, KAIMING, 'Hello again! I was on my way down from the top floor.',
+      'All twelve lit. You found it: no setting of the dial survives\fa deep stack by itself. You fixed the stream halfway.')
+  } else {
+    await line(s, KAIMING, 'Hello again! I was on my way down from the top floor.',
+      'Exactly 1.0 on the dial, and it still drifted. These pipes are real:\fnone of them is exactly 1, and twelve of them multiply.',
+      'Starting weights chosen with care get you a long way,\fdozens of layers. But training keeps moving them, and it compounds.',
+      'The G’s going back down the stack multiply the same way.\fThat’s why deep towers were so hard to train.',
+      'The dial can’t fix that alone. Try fixing the stream along the way.\fThere’s a gauge after layer 6.')
+  }
   await walkTo(s, 'g4_kaiming2', 29, 2, false)
   s.despawn('g4_kaiming2')
 }
@@ -501,26 +622,38 @@ def('gym4.layer_f2', async (s) => {
   const t = s.ctx.sign as { props?: Record<string, unknown> } | undefined
   const x = Number(t?.props?.col ?? 0)
   const i = F2.layerX.indexOf(x)
-  if (x === 13 || x === 29) {
-    const d = x === 13 ? F2.lampA : F2.lampB
-    if (d > depth2(s)) return say(s, 'A dark lamp behind the shutter.')
-    const r = floor2(dial2(s), d)
-    return say(s, `LAMP ${d}: lights when the stream arrives between 1 and 16.`, r.lit ? 'It is lit.' : 'It is dark.')
+  if (x === F2.gaugeX && depth2(s) >= F2.lampB) {
+    if (s.flag(GYM4_FLAGS.f2)) return say(s, 'THE HALFWAY GAUGE. Someone has to stand here and turn it.\fUpstairs, the stations do it by themselves.')
+    await say(s, 'THE HALFWAY GAUGE, after layer 6. When it is ON, a keeper reads\fthe stream and turns it back to 4, whatever arrives.')
+    const on = gauge2(s)
+    if (!(await s.yesNo(on ? 'The gauge is ON. Switch it off?' : 'The gauge is OFF. Switch it on?'))) return
+    if (on) s.clearFlag(F.gauge2)
+    else s.setFlag(F.gauge2)
+    s.sfx(on ? 'switch_off' : 'switch_on')
+    await drawF2(s)
+    return
   }
+  if (x === 13 || x === 29) return say(s, x === 13 ? 'The shutter’s track. Lamp 5 is just before it.' : 'The far end of the corridor. The stairs up.')
   if (i < 0) return say(s, 'The stream runs along its channel.')
   if (i >= depth2(s)) return say(s, `LAYER ${i + 1}, behind the shutter.`)
-  const r = floor2(dial2(s), depth2(s))
-  const v = r.s[i]
-  await say(s, `LAYER ${i + 1}: multiplies the stream by ${F2.labels[dial2(s)]}.`, Number.isNaN(v) ? 'Its breaker has tripped. Dark.' : `The stream here: ${fmt(v)}.`)
+  const run = lastRun(s)
+  const r = run && sameAsDial(s, run) ? floor2(run.dial, run.depth, run.gauge) : null
+  const v = r ? r.s[i] : NaN
+  const pipe = F2.pipes[i]
+  const more = pipe > 1 ? 'a touch more' : 'a touch less'
+  await say(s, `LAYER ${i + 1}: a hand-made pipe.`, `At x1.0 it passes on ${pipe.toFixed(2)}\ntimes what comes in: ${more}.`,
+    r ? (Number.isNaN(v) ? 'The stream never got this far.' : `Last run, the stream here: ${fmt(v)}.`) : 'The source is shut. Pick a lamp to open it.')
 })
 
-def('gym4.board_f2', (s) => say(s, 'The board: 0.8 × 0.8 × 0.8 × 0.8 × 0.8 = 0.33.\f1.2 × 1.2 × 1.2 × 1.2 × 1.2 = 2.5.',
-  'Underneath, larger: “NOW DO IT TWELVE TIMES.”'))
+def('gym4.board_f2', (s) => say(s, 'The board: 0.8 × 0.8 × 0.8 × 0.8 = 0.41.\f1.2 × 1.2 × 1.2 × 1.2 = 2.07.',
+  'Underneath: “1.0 × 1.0 × ... = 1.0. On paper.”',
+  'And smaller: “Real pipes: 1.06, 0.95, 1.09, 1.02...”',
+  'Larger: “NOW DO IT TWELVE TIMES.”'))
 
 def('gym4.bo', (s) => gymTrainer(s, 'gym4_b', 'Ace Bo',
-  ['Twelve layers deep and my LLMMON are still standing.', 'Want to see what the reset does to your boosts?'],
-  ['A boost that only lasts one turn. Huh. Still hurt.'],
-  ['Every layer multiplies. Little errors become big ones.', 'Same with my stats. I stopped boosting.']))
+  ['Twelve layers deep and my LLMMON are still standing.', 'Want to see what the arena does to your boosts?'],
+  ['Half my boost turned into your drop. Huh. Still hurt.'],
+  ['Every layer multiplies. Little errors become big ones.', 'Same with stats up here: only the gap between us lasts.']))
 
 // ============================================================================ 4F batch
 const F3Y = 7
@@ -629,6 +762,9 @@ async function checkF3(s: S, why: 'slot' | 'valve'): Promise<void> {
     'The door to the fifth floor slides open.')
   await opened(s, GYM4_FLAGS.f3)
   await drawF3(s)
+  await say(s, 'A card on the rack: “Each station also\nlearns two knobs: a scale and a shift.”',
+    '“So a layer can undo the centring\nwhen that helps it learn.”',
+    '“On test day a station sees one stream\nat a time.”', '“So it uses the averages it remembered\nfrom training.”')
 }
 
 def('gym4.valve', async (s) => {
@@ -686,8 +822,8 @@ def('gym4.board_f3', async (s) => {
 })
 
 def('gym4.cy', (s) => gymTrainer(s, 'gym4_c', 'Scholar Cy',
-  ['Sergey’s stations reset the stream between layers.', 'The arena resets the stats between turns. Same idea!'],
-  ['Re-centre, re-scale, carry on. You get it.'],
+  ['The stations re-centre the streams between layers.', 'The arena re-centres our stats between turns. Same idea!'],
+  ['Re-centred. And your lead stayed a lead. You get it.'],
   ['A station has to see the whole batch.\fOne stream on its own looks perfectly average. To itself.']))
 
 // ============================================================================ B1 hard mode
@@ -775,8 +911,13 @@ def('gym4.hard_reset', async (s) => {
   s.toast('DIALS RESET')
 })
 def('gym4.hard_plaque', (s) => say(s, s.flag(F.hardPrize) ? 'HARD MODE: CLEARED. The case is empty.' : 'HARD MODE PRIZE: a Heat Sink.\fFor whoever sets all three gates in three turns.'))
-def('gym4.board_hard', (s) => say(s, 'Kaiming’s board: “More inlets, smaller weights.”', '“Each gate should see about the same,\nwhatever feeds it.”',
-  'A footnote: “Real networks divide by the square root.”', '“Real inputs point every which way\nand half cancel out.”', '“Ours all flow the same way,\nso here we divide by the count.”'))
+def('gym4.board_hard', (s) => say(s, 'A note in Kaiming’s hand: “More inlets,\nsmaller weights.”',
+  '“Each gate should see about the same,\nwhatever feeds it.”',
+  '“Here every inlet flows the same way,\nso we divide by the count.”',
+  '“In a real network the weights are\nrandom, and half cancel out.”',
+  '“So the sum grows only like the SQUARE\nROOT of the number of inlets.”',
+  '“Start each weight’s spread at the\nsquare root of (2 divided by inlets).”',
+  '“The 2 is for ReLU, which switches\nabout half of them off.”'))
 
 // ============================================================================ trainers
 async function gymTrainer(s: S, id: string, name: string, pre: string[], post: string[], after: string[]): Promise<void> {
@@ -792,6 +933,12 @@ async function gymTrainer(s: S, id: string, name: string, pre: string[], post: s
 }
 
 // ============================================================================ the leader
+const rotate = (s: S, key: string, pages: string[][]): Promise<void> => {
+  const i = num(s, `gym4_rot_${key}`, 0)
+  s.setFlag(`gym4_rot_${key}`, i + 1)
+  return line(s, KAIMING, ...pages[i % pages.length])
+}
+
 def('gym4.leader_intro', async (s) => {
   s.setFlag('gym4_leader_intro')
   if (s.hasBadge('normal')) return
@@ -803,7 +950,7 @@ const POST: string[][] = [
   ['Every floor below is the same stream. Only the fixes change.'],
   ['When the stream behaves, everything upstairs can learn faster.\fThat was the whole point. Tidy streams, quicker training.'],
   ['Christian and I wrote it up in 2015. The stations had\fmany cousins later. Layers, groups, instances...'],
-  ['Kaiming is out by the footbridge. He has a raft for you.'],
+  ['Each season a visiting researcher builds the basement puzzle.\fThis season it is about starting weights. Fitting.'],
 ]
 
 def('gym4.ioffe', async (s) => {
@@ -813,16 +960,22 @@ def('gym4.ioffe', async (s) => {
     await line(s, IOFFE, ...POST[i % POST.length])
     return
   }
+  // stage the talk: the challenger steps back off the dais so Ioffe stays in view
+  const p = s.pos('player')
+  if (p && p.y <= 3) {
+    await s.move('player', 'down')
+    s.face('player', 'up')
+  }
   s.face('self', 'player')
   if (s.flag(GYM4_FLAGS.lost)) {
-    await line(s, IOFFE, 'Welcome back. The arena forgets every boost and every drop.\fIt forgot our last battle too. Shall we?')
+    await line(s, IOFFE, 'Welcome back. The arena keeps every gap and drops the drift.\fShall we?')
   } else {
     await line(s, IOFFE,
       'I’m Ioffe. I like a stream that behaves.',
       'You saw it downstairs: too big and the gates pin, too small and it fades,\fand no dial setting survives a deep enough tower.',
-      'So the stations measure the whole batch between layers,\fand put every stream back in a healthy range.',
-      'My arena does the same to us. At the end of every turn,\fevery stat change, yours and mine, goes back to zero.',
-      'Set-up moves won’t last. Hit, protect, inflict. Shall we?')
+      'So the stations measure the whole batch between layers,\fand re-centre it on its own average.',
+      'My arena does the same to the two of us. At the end of every turn,\feach stat is re-centred across the field.',
+      'Raise your Attack by two and you keep one, and mine drops one.\fThe gap stays. The drift goes. Shall we?')
   }
   const r = await s.trainerBattle('gym4_leader', { scriptWhiteOut: true })
   if (r.outcome !== 'win') {
@@ -832,8 +985,15 @@ def('gym4.ioffe', async (s) => {
     return
   }
   s.resumeMapMusic()
+  {
+    const q = s.pos('player')
+    if (q && q.y <= 3) {
+      await s.move('player', 'down')
+      s.face('player', 'up')
+    }
+  }
   await line(s, IOFFE,
-    'Well played. You didn’t chase boosts. You kept it simple.',
+    'Well played. The arena kept every gap you made, and none of the drift.',
     'That’s what the stations do for a deep network:\fevery layer gets a stream it can work with.',
     'Then the whole tower can learn at once, and faster.\fChristian Szegedy and I called it batch normalization.',
     'Good starting weights are the other half of it.\fGood start, steady stream. This is yours.')
@@ -841,7 +1001,7 @@ def('gym4.ioffe', async (s) => {
   if (await s.unlockPage('build_norm')) await s.wait(params.fast ? 100 : 1400)
   await line(s, IOFFE,
     'With the Normal Badge your team can NORMALIZE rough water:\fcalm it into a raft and ride across.',
-    'The footbridge east of town washed out in the creek.\fKaiming will meet you there. The mat is the quick way down.')
+    'The footbridge east of town washed out in the creek.\fThat’s your way to the bay. The mat is the quick way down.')
 })
 
 def('gym4.top_fountain', (s) => say(s, 'A NORMALIZE fountain. The stream comes in lumpy\fand leaves in a perfect, even arc.'))

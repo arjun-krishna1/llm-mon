@@ -84,12 +84,66 @@ export class Lighting {
     right.setPosition(x0 + s, y0).setSize(Math.max(0, W - x0 - s), s)
   }
 
+  // ---------------------------------------------------------------- light spots
+  // Fixed shafts of daylight (map property `lightSpots: "x,y x,y"`, tiles): drawn above the darkness
+  // so they read as landmarks from anywhere in a dark room (e.g. the culvert's street gratings).
+  private spots: Array<{ img: Phaser.GameObjects.Image; wx: number; wy: number }> = []
+  private spotT = 0
+
+  setSpots(cells: Array<{ x: number; y: number }>): void {
+    for (const sp of this.spots) sp.img.destroy()
+    this.spots = cells.map((c) => ({
+      img: this.scene.add.image(0, 0, this.spotTex()).setOrigin(0.5, 1).setScrollFactor(0).setDepth(DEPTH.over + 901)
+        .setBlendMode(Phaser.BlendModes.ADD).setVisible(false),
+      wx: c.x * TILE + TILE / 2, wy: c.y * TILE + TILE,
+    }))
+  }
+
+  /** Per frame, after update(): camera scroll in px. */
+  updateSpots(scrollX: number, scrollY: number): void {
+    this.spotT++
+    const a = 0.75 + 0.15 * Math.sin(this.spotT / 40)
+    for (const sp of this.spots) {
+      sp.img.setVisible(this.on).setPosition(Math.round(sp.wx - scrollX), Math.round(sp.wy - scrollY)).setAlpha(a)
+    }
+  }
+
+  /** A pale dithered shaft (16 x 40 px): a narrow column of light ending in a pool on the floor. */
+  private spotTex(): string {
+    const key = 'kit/light_shaft'
+    if (this.scene.textures.exists(key)) return key
+    const w = 16
+    const h = 40
+    makePlaceholder(this.scene.textures, key, w, h, (c) => {
+      const img = c.createImageData(w, h)
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const pool = Math.hypot((x + 0.5 - w / 2) / 8, (y + 0.5 - (h - 6)) / 5) < 1
+          const shaft = Math.abs(x + 0.5 - w / 2) < 3 + (y / h) * 3 && y < h - 4
+          const dith = ((x >> 0) + (y >> 0)) % 2 === 0
+          let a = 0
+          if (pool) a = dith ? 0.55 : 0.3
+          else if (shaft) a = dith ? 0.35 : 0.12
+          const i = (y * w + x) * 4
+          img.data[i] = 255
+          img.data[i + 1] = 240
+          img.data[i + 2] = 190
+          img.data[i + 3] = Math.round(a * 255)
+        }
+      }
+      c.putImageData(img, 0, 0)
+    })
+    return key
+  }
+
   /** Is the world pixel (relative to the light centre) inside the lit radius? */
   litTiles(): number {
     return this.on ? Math.max(0, (this.r - 8) / TILE) : 99
   }
 
   destroy(): void {
+    for (const sp of this.spots) sp.img.destroy()
+    this.spots = []
     this.hole.destroy()
     for (const r of this.rects) r.destroy()
   }

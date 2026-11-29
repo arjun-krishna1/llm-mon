@@ -112,7 +112,7 @@ def town_rows():
     for (x, y, ch) in ((5, 16, 'q'), (15, 13, 'y'), (16, 16, 'r'), (14, 16, 'w'), (4, 13, 'p'),
                        (23, 17, 'y'), (31, 15, 'q'), (11, 35, 'r'), (9, 36, 'y'), (25, 35, 'w'),
                        (30, 36, 'p'), (16, 35, 'q'), (5, 40, 'y'), (14, 40, 'r'), (26, 40, 'w'),
-                       (33, 41, 'q'), (24, 43, 'o'), (12, 43, 'o'), (35, 8, 'b')):
+                       (33, 41, 'q'), (24, 43, 'o'), (12, 43, 'o')):
         g[y][x] = ch
     return [''.join(r) for r in g]
 
@@ -127,7 +127,7 @@ def town():
     if conns:
         import json
         props['connections'] = json.dumps(conns)
-    m = MapDef('mountain_view', W, H, tilesets=['exterior'], props=props)
+    m = MapDef('mountain_view', W, H, tilesets=['exterior', 'exterior2'], props=props)
     rows = town_rows()
     if 'north' not in conns:
         for x in NORTH:   # until Route 237 lands: road works at the edge (debug spawn north_gate)
@@ -152,8 +152,10 @@ def town():
         m.set('ground', 14, y, first + bw['ns'])
     # ---------------------------------------------------------------- north: museum, expo, garden
     S('sign_town', 22, 8)                   # sign object on (22,9)
-    S('office_low_b', 6, 7)                 # the Museum of Computing: doors (9,11),(10,11)
-    S('office_low', 24, 7)                  # the Scorewell EVAL EXPO hall: doors (27,11),(28,11)
+    S('museum', 7, 7, tileset='exterior2')  # the Museum of Computing (its own facade): doors (9,11),(10,11)
+    S('office_low', 24, 7)                  # the town hall, rented today by Scorewell's roadshow: doors (27,11),(28,11)
+    S('eval_lamp_lit', 23, 10, tileset='exterior2')     # the roadshow's EVAL lamp by the hall door
+    S('scoreboard_blank', 32, 6, tileset='exterior2')   # the roadshow's trailer score board (text drawn by mv.early)
     S('kiosk_poster', 30, 13)               # PROXY v19 posters
     S('kiosk_poster', 17, 9)
     S('sculpture_a', 6, 14)                 # the statue garden
@@ -168,6 +170,7 @@ def town():
     S('streetlight_modern', 29, 16)
     # ---------------------------------------------------------------- main street
     S('shuttle_bus', 7, 19)
+    S('robotaxi_ns', 13, 17, tileset='exterior2')       # a robotaxi parked at the kerb, facing down
     for x in (19, 20):
         for y in (19, 20):
             m.tile('ground', x, y, 'crosswalk')
@@ -231,6 +234,13 @@ def town_objects(m):
     # ---------------------------------------------------------------- signs
     m.sign(22, 9, script='mv.town_sign')
     m.sign(23, 9, script='mv.town_sign')
+    m.sign(23, 11, script='mv.roadshow_lamp', anySide=True)
+    for x in (25, 30):
+        m.sign(x, 11, script='mv.hall_sign')       # the town hall's notice boards
+    for x in (33, 34):
+        m.sign(x, 8, script='mv.roadshow_board', anySide=True)
+    for x in (13, 14):
+        m.sign(x, 18, script='mv.robotaxi', anySide=True)
     for (x, y) in ((30, 14), (17, 10)):
         m.sign(x, y, script='mv.poster', anySide=True)
     for x, k in ((6, 'a'), (9, 'b'), (12, 'c')):
@@ -583,9 +593,11 @@ def gym4_f1():
 
 
 def gym4_f2():
-    """3F DEPTH (32x12). The channel runs along y = 6 from x 3 (source) to x 29 (lamp B). Layers at
-    x = 4..12 step 2 (1-5) and 16..28 step 2 (6-12); lamp A at x 13 (after layer 5). A shutter at
-    x = 15 (rows 2-5 and 7-10) opens when lamp A first lights (gym4_f2a). Gain dial at (1,8)."""
+    """3F DEPTH (32x12). The channel runs along y = 6 from x 3 (source) to x 29. Layers at
+    x = 4..12 step 2 (1-5) and 16..28 step 2 (6-12), each with a lamp pad below it on row 8
+    (triggers: the player's guess, then the run). A shutter at x = 15 (rows 2-5 and 7-10) opens
+    when all five lamps first light (gym4_f2a). The halfway gauge is the channel cell x = 17
+    (after layer 6). Gain dial at (1,8)."""
     m = tower('gym4_f2', 32, 12, 'STREAM TOWER 3F', 85, 3)
     m.props['onEnterEarly'] = 'gym4.early_f2'
     m.props['onEnter'] = 'gym4.enter_f2'
@@ -600,6 +612,10 @@ def gym4_f2():
         m.sign(x, y, script='gym4.dial_f2', anySide=True)
     for x in range(3, 30):
         m.obj('sign', x, 6, name='ch%d' % x, script='gym4.layer_f2', anySide=True, col=x)
+    # the lamp pads (row 8, one under each layer): stand on the lamp you think will be the last one
+    # lit, and the source opens (gym4.pad_f2). The halfway gauge is the channel sign at x = 17.
+    for x in (4, 6, 8, 10, 12, 16, 18, 20, 22, 24, 26, 28):
+        m.obj('trigger', x, 8, name='pad%d' % x, script='gym4.pad_f2', col=x)
     m.obj('door', 15, 2, 1, 4, name='shutter_n', id='shutter_n', when='flag:gym4_f2a', latch='gym4_f2a')
     m.obj('door', 15, 7, 1, 4, name='shutter_s', id='shutter_s', when='flag:gym4_f2a', latch='gym4_f2a')
     m.sign(11, 1, script='gym4.board_f2')

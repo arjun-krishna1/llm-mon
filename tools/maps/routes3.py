@@ -381,6 +381,9 @@ R_CRATES = [(23, 33), (24, 33)]      # Team Overfit's crates on the boardwalk (h
 R_KIN = (16, 33)                     # their kin at the end of the dock spur
 R_DOCK_Y = 33
 R_HUT = (29, 61)                     # flood-control hut stamp (shed 3x5): door (30,65)
+R_TIDE = (72, 73)                    # the tidal channel rows (flooded until the culvert pump runs)
+R_BRIDGE = (27, 28)                  # the footbridge columns over it
+R_OUTFALL = (23, 74)                 # the culvert's outfall shed on the shoreline side: door (24,78)
 
 
 def route_237_layout():
@@ -430,7 +433,10 @@ def route_237_layout():
     G.fill(19, 92, 20, R_H - 1, '=')
     G.fill(8, 74, 22, 81, '"')                      # kite field grass
     G.fill(12, 76, 15, 78, '.')
-    G.puts([(9, 83, 'q'), (24, 79, 'b'), (11, 94, 'y'), (27, 95, 'r'), (25, 74, 'k'), (8, 86, 'e')])
+    G.puts([(9, 83, 'q'), (21, 79, 'b'), (11, 94, 'y'), (27, 95, 'r'), (26, 75, 'k'), (8, 86, 'e')])
+    # the tidal channel south of the ponds (FIX-STORY3): flooded across the route while the culvert's
+    # pump is stopped; the footbridge (x 27..28) is under water until then (routes3.ts r237.flood)
+    G.fill(4, R_TIDE[0], 35, R_TIDE[1], 'B')
     return G.rows()
 
 
@@ -482,6 +488,9 @@ def route_237():
     S('eucalyptus', 9, 92)
     S('eucalyptus', 27, 92)
     S('bench', 24, 82)
+    deck(m, R_BRIDGE[0], R_TIDE[0], R_BRIDGE[1], R_TIDE[1], rails=False, side_rails=True)
+    S('shed', *R_OUTFALL)                          # the culvert's ladder comes up in here
+    m.tile('detail', 29, 69, 'sign_wood')          # FOOTBRIDGE CLOSED
     m.tile('detail', 18, 87, 'sign_wood')
     m.tile('detail', 33, 78, 'buoy')
     route_237_objects(m)
@@ -497,6 +506,10 @@ def route_237_objects(m):
     m.spawn('north', 19, 1, facing='down')
     m.spawn('south', 19, H - 2, facing='up')
     m.door(R_HUT[0] + 1, R_HUT[1] + 4, 'culvert_237', 'entrance', 'hut_door')
+    m.door(R_OUTFALL[0] + 1, R_OUTFALL[1] + 4, 'culvert_pump', 'ladder', 'outfall')
+    m.sign(29, 69, script='r237.flood_sign', anySide=True)
+    for x in (R_OUTFALL[0], R_OUTFALL[0] + 2):
+        m.sign(x, R_OUTFALL[1] + 4, script='r237.outfall', anySide=True)
     # ---------------------------------------------------------------- A
     for x in (9, 10):
         m.block(x, 8)
@@ -558,52 +571,164 @@ def route_237_objects(m):
     m.npc('r237_rumour', 22, 94, 'elder', script='r237.agi', facing='left', movement='look')
 
 
-# ============================================================================ the culvert
-CV_W, CV_H = 20, 13
-CV_CHANNEL_X = 10
-CV_SLUICE = (10, 6)
+# ============================================================================ the flood culvert
+# FIX-STORY3 (STAGE3_CRITIQUE L-1, A-10): a four-room flood-control dungeon under the salt-pond levee,
+# on the main path of Route 237 (the tidal channel south of the ponds is flooded until its pump runs).
+# Water moves, it never vanishes: the bay pours into channel A; a valve passes a channel's water on to
+# the next one (V1: A -> B, V2: B -> C, V3: C -> the sump). So exactly one channel is full: the first
+# one whose valve is shut; with V1-V3 open the water piles up in C, because the sump's pump is stopped
+# (Team Overfit are "borrowing compute" from its controller). Beat them, the pump runs, and with every
+# valve open the whole culvert drains. A full channel is deep water; a drained one is a wet bed you can
+# walk across (and pick things out of). Nothing is chalked on the walls: turn a wheel and watch.
+#   culvert_237      R1 intake: the hut door, the inlet pouring into channel A, valves 1 and 2
+#   culvert_gallery  R2 gallery: channel B, valve 3, an orange cable running west
+#   culvert_pump     R3 pump room: Team Overfit at the pump controller; channel C; the ladder up to the
+#                    shoreline (the way on) and the outfall door
+#   culvert_outfall  R4 outfall: ELIZA's terminal, the held item
+# Scripts: routes3.ts (cv.*). Channel cells are listed here and in CV_CHANNELS there (keep in step).
+CV = {
+    'culvert_237': {'A': [(11, y) for y in range(2, 13)]},
+    'culvert_gallery': {'B': [(10, y) for y in range(2, 13)]},
+    'culvert_pump': {'C': [(x, 7) for x in range(1, 21)]},
+}
+
+
+def cv_room(id, w, h, name, seed, grates):
+    m = room(id, w, h, 'culvert', 'culvert', 'route_237', name, seed=seed)
+    m.props['dark'] = True
+    m.props['lightRadius'] = 1
+    m.props['ambience'] = 'station'
+    m.props['onEnterEarly'] = 'cv.early'
+    m.props['onEnter'] = 'cv.enter'
+    # lit grates: daylight through the street grating; a pale shaft you can see from anywhere in the
+    # room (lightSpots) and a wider light while you stand under it
+    for (x, y) in grates:
+        m.stamp('grate_shaft', x, y - 1)
+        z = m.obj('zone', x - 1, y - 1, 3, 3, name=name, music='route_237')
+        z['props']['dark'] = True
+        z['props']['lightRadius'] = 2
+    m.props['lightSpots'] = ' '.join('%d,%d' % g for g in grates)
+    return m
+
+
+def cv_channels(m):
+    ts, first = m.ts('interior')
+    for k, cells in CV[m.id].items():
+        conn_fill(m, 'channel_flood', cells, 'ground', tileset='interior')   # as built: A full, B and C dry
+        if k != 'A':
+            for (x, y) in cells:
+                m.tile('ground', x, y, 'floor_culvert')
+            conn_fill(m, 'flood_floor', cells, 'detail', tileset='interior')
+
+
+def cv_valve(m, n, x):
+    """A wall valve wheel (north wall, row 1) with its numbered tread plate below it."""
+    m.tile('ground', x, 1, 'valve_shut')
+    m.tile('detail', x, 2, 'culvert_plate_%d' % n)
+    m.sign(x, 1, script='cv.valve%d' % n, anySide=True)
+
+
+def cv_north_door(m, x, to_map, to_spawn, spawn):
+    m.stamp('door_inner', x, 0)
+    m.warp(x, 2, to_map, to_spawn, facing='up', sfx='door')
+    m.spawn(spawn, x, 3, facing='down')
+
+
+def cv_south_mat(m, x, to_map, to_spawn, spawn='south'):
+    ts, first = m.ts('interior')
+    wl = ts.cat['walls'][m.theme]
+    m.tile('detail', x, m.h - 2, 'mat_exit_red')
+    m.set('ground', x, m.h - 1, first + wl['rim_door_gap'])
+    m.warp(x, m.h - 2, to_map, to_spawn, facing='down', sfx='exit')
+    m.spawn(spawn, x, m.h - 3, facing='up')
 
 
 def culvert_237():
-    m = room('culvert_237', CV_W, CV_H, 'station', 'station', 'route_237', 'FLOOD CULVERT', seed=71)
-    m.props['dark'] = True
-    m.props['lightRadius'] = 1
-    m.props['onEnterEarly'] = 'cv.enter_early'
-    m.props['onEnter'] = 'cv.enter'
-    ts, first = m.ts('interior')
-    # the channel (flooded) down the middle; the sluice cell is floor under a gate object
-    ch = {(CV_CHANNEL_X, y) for y in range(2, CV_H - 1)}
-    conn_fill(m, 'channel_flood', ch, 'ground', tileset='interior')
-    m.tile('ground', CV_SLUICE[0], CV_SLUICE[1], 'floor_station')
-    m.obj('door', CV_SLUICE[0], CV_SLUICE[1], 1, 1, name='sluice', id='sluice', when='v1 & !v2 & v3 & !v4',
-          latch='cv_drained', onOpen='cv.drained')
-    # pillars (boxes) making a small dark maze on the west side
-    for (x, y) in ((3, 4), (3, 5), (5, 3), (5, 4), (7, 6), (7, 7), (7, 8), (4, 8), (3, 8), (5, 10), (2, 6),
-                   (8, 3), (6, 10), (12, 4), (12, 5), (14, 8), (15, 8), (17, 5), (13, 10)):
+    """R1, the intake (22 x 14). West: the hut door, valves 1 and 2. Channel A (x 11). East: the door on."""
+    m = cv_room('culvert_237', 22, 14, 'FLOOD CULVERT', 71, [(5, 8), (16, 9)])
+    cv_channels(m)
+    m.stamp('pipe_mouth', 11, 0)                 # the inlet: the bay pours into channel A
+    m.sign(12, 1, script='cv.inlet')
+    cv_valve(m, 1, 3)
+    cv_valve(m, 2, 7)
+    m.stamp('poster', 9, 0)
+    m.sign(9, 1, script='cv.notice')
+    for (x, y) in ((2, 6), (2, 7), (9, 10), (14, 4), (19, 6), (19, 7), (13, 11)):
         m.stamp('boxes', x, y)
-    # valves: toggle switches (all start shut); the rule is chalked under the grate: open 1 and 3 only
-    for n, (x, y) in enumerate(((2, 3), (6, 5), (2, 10), (8, 9)), start=1):
-        m.obj('switch', x, y, name='v%d' % n, id='v%d' % n, mode='toggle')
-        m.stamp('boxes', x, y - 1)              # the pipe with the valve's number (read from the valve)
-        m.sign(x, y - 1, script='cv.valve%d' % n)
-    lit = m.obj('zone', 4, 2, 3, 3, name='FLOOD CULVERT', music='route_237')   # daylight through the grate
-    lit['props']['lightRadius'] = 3
-    lit['props']['dark'] = True
-    m.stamp('poster', 5, 0)
-    m.sign(5, 1, script='cv.grate_rule')
-    # the east side: ELIZA's terminal, an item, a hidden item for DILATE later
-    m.stamp('terminal_free', 16, 2)
-    m.sign(16, 3, script='cv.eliza', anySide=True)
-    m.item(17, 10, 'big_patch', 'item_cv_east_patch')
-    m.item(13, 2, 'great_orb', 'item_cv_dark_orb', hidden=True)
-    m.item(2, 4, 'debug_berry', 'item_cv_west_berry', hidden=True)
-    # way in/out: an exit mat bottom-left
-    m.tile('detail', 3, CV_H - 2, 'mat_exit_red')
+    cv_north_door(m, 17, 'culvert_gallery', 'south', 'r2')
+    m.spawn('stairs', 17, 3, facing='down')
+    # the hut door: an exit mat bottom-left
+    ts, first = m.ts('interior')
     wl = ts.cat['walls'][m.theme]
-    m.set('ground', 3, CV_H - 1, first + wl['rim_door_gap'])
-    m.warp(3, CV_H - 2, 'route_237', 'hut_door', facing='down', sfx='exit')
-    m.spawn('entrance', 3, CV_H - 2, facing='up')
-    signs(m, [], 'cv.none')
+    m.tile('detail', 4, m.h - 2, 'mat_exit_red')
+    m.set('ground', 4, m.h - 1, first + wl['rim_door_gap'])
+    m.warp(4, m.h - 2, 'route_237', 'hut_door', facing='down', sfx='exit')
+    m.spawn('entrance', 4, m.h - 2, facing='up')
+    m.item(12, 12, 'great_orb', 'item_cv_bank_orb', hidden=True)
+    m.item(20, 12, 'big_patch', 'item_cv_east_patch')
+    m.item(1, 12, 'debug_berry', 'item_cv_west_berry', hidden=True)
+    return m
+
+
+def culvert_gallery():
+    """R2, the gallery (22 x 14). East: the way in, valve 3. Channel B (x 10). West: the door to the pumps."""
+    m = cv_room('culvert_gallery', 22, 14, 'FLOOD CULVERT', 72, [(17, 7), (4, 9)])
+    cv_channels(m)
+    cv_south_mat(m, 17, 'culvert_237', 'r2')
+    cv_valve(m, 3, 14)
+    cv_north_door(m, 4, 'culvert_pump', 'south', 'r3')
+    m.stamp('pipe_mouth', 19, 0)
+    for (x, y) in ((12, 5), (13, 5), (19, 10), (2, 4), (7, 11), (6, 6)):
+        m.stamp('boxes', x, y)
+    # the Overfit cable: across the floor to the west door (a trail to follow in the dark)
+    m.sign(12, 5, script='cv.cable', anySide=True)        # the cable runs past these boxes
+    m.sign(6, 6, script='cv.cable', anySide=True)
+    m.item(10, 11, 'cache_berry', 'item_cv_bed_berry', hidden=True)   # in channel B's bed
+    m.item(20, 3, 'patch', 'item_cv_gallery_patch')
+    m.item(1, 12, 'great_orb', 'item_cv_dark_orb', hidden=True)
+    return m
+
+
+def culvert_pump():
+    """R3, the pump room (22 x 16). South: the way in, Team Overfit at the pump controller. Channel C
+    (row 7). North: the ladder up to the shoreline and the outfall door."""
+    m = cv_room('culvert_pump', 22, 16, 'PUMP ROOM', 73, [(17, 11), (10, 4)])
+    cv_channels(m)
+    cv_south_mat(m, 4, 'culvert_gallery', 'r3')
+    m.stamp('server_glass', 12, 9)               # the pump controller; Overfit's laptop beside it
+    m.stamp('terminal_free', 15, 9)
+    m.sign(15, 10, script='cv.laptop', anySide=True)
+    for x in (12, 13):
+        m.sign(x, 10, script='cv.controller', anySide=True)
+    m.npc('cv_crew_a', 11, 11, 'overfit_f', script='cv.crew', facing='right', sight=3, trainer='cv_crew', hideIfFlag='cv_crew_gone')
+    m.npc('cv_crew_b', 14, 12, 'overfit_m', script='cv.crew', facing='up', hideIfFlag='cv_crew_gone')
+    m.trigger(4, 10, 6, 1, 'cv.crew_spot', unlessFlag='trainer_cv_crew_defeated')
+    m.stamp('stairs_up', 16, 0)
+    m.warp(16, 1, 'route_237', 'outfall', facing='up', sfx='stairs')
+    m.warp(17, 1, 'route_237', 'outfall', facing='up', sfx='stairs')
+    m.spawn('ladder', 16, 2, facing='down')
+    cv_north_door(m, 4, 'culvert_outfall', 'south', 'r4')
+    for (x, y) in ((2, 3), (8, 2), (19, 4), (2, 12), (19, 13)):
+        m.stamp('boxes', x, y)
+    m.item(9, 7, 'big_patch', 'item_cv_bed_patch', hidden=True)     # in channel C's bed
+    m.item(20, 14, 'retry_berry', 'item_cv_pump_berry')
+    return m
+
+
+def culvert_outfall():
+    """R4, the outfall (18 x 12): the pipes out to the bay, ELIZA in an old terminal, a held item."""
+    m = cv_room('culvert_outfall', 18, 12, 'OUTFALL', 74, [(13, 7)])
+    cv_south_mat(m, 4, 'culvert_pump', 'r4')
+    m.stamp('pipe_mouth', 2, 0)
+    m.stamp('pipe_mouth', 7, 0)
+    ch = {(x, y) for x in (3, 8) for y in range(2, 5)}
+    conn_fill(m, 'channel_healthy', ch, 'ground', tileset='interior')
+    m.stamp('terminal_free', 13, 2)
+    m.sign(13, 3, script='cv.eliza', anySide=True)
+    for (x, y) in ((11, 6), (16, 4), (6, 8), (1, 6)):
+        m.stamp('boxes', x, y)
+    m.item(16, 9, 'checkpoint', 'item_cv_checkpoint')
+    m.item(1, 9, 'max_patch', 'item_cv_outfall_patch', hidden=True)
     return m
 
 
@@ -768,4 +893,4 @@ def bay_objects(m):
 
 
 def build_all():
-    return [el_camino(), route_237(), culvert_237(), bay_crossing()]
+    return [el_camino(), route_237(), culvert_237(), culvert_gallery(), culvert_pump(), culvert_outfall(), bay_crossing()]

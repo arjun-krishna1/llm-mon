@@ -33,6 +33,9 @@ export const FIGHTS: FightSpec[] = [
   { id: 'gym2_leader', ace: 19, level: 14, catches: ['llama_scout', 'sigmoid'], bag: BP(2, 2), minSmart: 0.7, maxCareless: 0.5 },
   { id: 'gym3_leader', ace: 25, level: 20, catches: ['claude_haiku', 'glove', 'llama_scout'], bag: BP(2, 3), minSmart: 0.7, maxCareless: 0.5 },
   { id: 'gym4_leader', ace: 32, level: 29, catches: ['llama_maverick', 'mistral_medium', 'relu', 'qwen', 'command_r'], bag: BP(4), minSmart: 0.7, maxCareless: 0.5 },
+  // FIX-GYM4: the party the Stage 3 critic and the autopilot actually brought (starter Lv28-29, a creek ReLU and a Gemma
+  // at 25-26, the Mountain View Big Patches): re-centred stages must not make Ioffe a wall for it.
+  { id: 'gym4_leader', ace: 29, level: 25, catches: ['relu', 'gemma_4'], bag: BP(3), minSmart: 0.85, maxCareless: 0.5 },
   { id: 'gym5_leader', ace: 38, level: 35, catches: ['llama_maverick', 'mistral_medium', 'relu', 'qwen_max', 'command_a'], bag: BP(4), minSmart: 0.7, maxCareless: 0.5 },
   { id: 'gym6_leader', ace: 43, level: 40, catches: ['llama_maverick', 'mistral_large', 'relu', 'qwen_max', 'command_a'], bag: BP(5), minSmart: 0.7, maxCareless: 0.5 },
   { id: 'gym7_leader', ace: 48, level: 45, catches: ['llama_maverick', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: BP(5), minSmart: 0.7, maxCareless: 0.5 },

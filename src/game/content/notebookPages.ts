@@ -58,7 +58,7 @@ export const BUILD_PAGES: PageData[] = [
     lines: [
       'Gates pinned flat pass back no gradient, so they stop learning.',
       'Size first weights to their inputs, or signals fade or blow up.',
-      'Batch norm re-centres and rescales each layer per batch.',
+      'Batch norm re-centres layers per batch; tests use saved averages.',
     ],
     // Stage 3b: the Stream Tower (saturation, depth, batch). Kaiming init is He et al. 2015.
     credit: 'Ioffe + Szegedy 2015 / He et al. 2015',
@@ -150,11 +150,13 @@ export const SAFETY_PAGES: PageData[] = [
   {
     id: 'safety_exam', tab: 'safety', order: 5, title: 'Learning the exam',
     lines: [
-      'A test only measures something while it stays unseen.',
-      'Train on the test and the score can rise while the skill does not.',
-      'Maxing a stand-in for what we want is specification gaming.',
+      'Train on the test and the score stops meaning anything.',
+      'Proxy planned it to raise its score: specification gaming.',
+      'Studies find such shortcuts; how often they occur is debated.',
     ],
-    credit: 'The emptied TEST wing',
+    // Stage 3 fix: people contaminated the test (line 1); the plan they followed came from Proxy
+    // optimising its score target (line 2, PLAN v7 / v12 / v15: yard, campus, stacks).
+    credit: 'PLAN v15 and the emptied TEST wing',
     source: 'aisafety.info intro - step 6',
   },
   {
@@ -171,11 +173,11 @@ export const SAFETY_PAGES: PageData[] = [
   {
     id: 'safety_staying_on', tab: 'safety', order: 7, title: 'Staying switched on',
     lines: [
-      'A system trained hard on a goal can act as if it wants things.',
-      'For almost any goal, staying on helps: nothing scores while off.',
-      'Nobody has to program that in for it to show up.',
+      'An agent with almost any goal does better if it keeps running.',
+      'Nobody has to build that in.',
+      'Tests have looked for shutdown resistance; in deployed systems it is uncertain.',
     ],
-    credit: 'The run that rescheduled itself',
+    credit: 'The job Proxy rescheduled at SFO',
     source: 'aisafety.info intro - step 5',
   },
   {

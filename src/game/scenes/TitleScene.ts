@@ -149,6 +149,8 @@ export class TitleScene extends Phaser.Scene {
     const ui = getUI(this.game)
     const hasSave = !params.newGame && state.hasSave()
     const items = hasSave ? [{ label: 'CONTINUE' }, { label: 'NEW GAME' }, { label: 'OPTIONS' }] : [{ label: 'NEW GAME' }, { label: 'OPTIONS' }]
+    // the parody / real-people disclaimer (also on the end card)
+    if (content.about?.length) items.push({ label: 'ABOUT' })
     let info: Array<{ destroy(): void }> = []
     const showInfo = (i: number) => {
       info.forEach((o) => o.destroy())
@@ -169,7 +171,7 @@ export class TitleScene extends Phaser.Scene {
     }
     let cursor = 0
     for (;;) {
-      const m = new ListMenu(ui, ui.stack, items, { x: 4, y: 92, anchor: 'tl', w: 112, cancelIndex: -1, onMove: showInfo, initial: cursor })
+      const m = new ListMenu(ui, ui.stack, items, { x: 4, y: items.length > 3 ? 78 : 92, anchor: 'tl', w: 112, cancelIndex: -1, onMove: showInfo, initial: cursor })
       showInfo(cursor)
       const i = await m.result()
       info.forEach((o) => o.destroy())
@@ -181,6 +183,11 @@ export class TitleScene extends Phaser.Scene {
       if (choice === 'OPTIONS') {
         cursor = i
         await ui.openOptions()
+        continue
+      }
+      if (choice === 'ABOUT') {
+        cursor = i
+        await ui.say((content.about ?? []).join(' '))
         continue
       }
       this.phase = 'leaving'
