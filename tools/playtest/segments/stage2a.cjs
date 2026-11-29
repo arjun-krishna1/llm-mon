@@ -433,6 +433,8 @@ module.exports = async function stage2a(ctx) {
       check(m.info.map === 'caltrain_line' && m.info.y === 111, 'and back north onto the Caltrain Line', `${m.info.map} ${m.info.x},${m.info.y}`)
       m = await seam('down', 'menlo_park')
       check(m.info.map === 'menlo_park', 'south again: stage 2b takes over in Menlo Park')
+      await sleep(FAST ? 300 : 1000)
+      g.endMusic = (await g.snap()).music // what save_reload expects after Continue
       return
     }
     await g.walkTo((a, b) => b === 105 && a >= 15 && a <= 16, { stopOnInterrupt: true })
