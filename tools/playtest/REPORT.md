@@ -537,3 +537,9 @@ optional). The starter comes at about 9:30 when reading everything.
    time; give the lowercase grid a ".".
 5. **SoMa finishing touches**: drop the crosswalks or add a road for them, move the techie off the
    lamp post, dress the north back lots; and lengthen the credits a little.
+
+---
+
+# Stage 2 QA
+
+Full report: `docs/reviews/STAGE2_QA.md` (QA-S2; ranked P1/P2/P3 with repros, pacing, test-plan status). Suite: `node tools/playtest/tests5.cjs [--only ...]`.
