@@ -455,7 +455,7 @@ def('mv.truck', (s) => rotate(s, 'truck', [
 
 // fountain keeper: the town intuition for the tower (a chain of fountains and one valve)
 def('mv.fountain_keeper', async (s) => {
-  const K = 'Fountain Keeper Ines'
+  const K = 'Fountain Keeper Imani'
   if (!s.flag('mv_keeper')) {
     await line(s, K, 'Every fountain in this town feeds the next one along.\fSix of them, in a chain, all from one valve.',
       'The valve sets how much each fountain passes on.\fWant to try it?')
@@ -562,7 +562,7 @@ async function routeTrainer(s: S, id: string, name: string, pre: string[], post:
   const r = await s.trainerBattle(id)
   if (r.outcome === 'win') await line(s, name, ...post)
 }
-def('mv.cyclist', (s) => routeTrainer(s, 'mv_cyclist', 'Cyclist Pia',
+def('mv.cyclist', (s) => routeTrainer(s, 'mv_cyclist', 'Cyclist Pablo',
   ['On your left! ...Oh, you’re a trainer. Race you in battle instead!'],
   ['I ride this trail every morning. Usually I win something.', 'The bike share keeps losing bikes down here. Nobody rides them back.']))
 def('mv.swimmer', (s) => routeTrainer(s, 'mv_swimmer', 'Swimmer Nils',
@@ -616,7 +616,7 @@ def('mv.jensen', async (s) => {
     await s.giveItem('great_orb', 1)
     return
   }
-  await line(s, J, 'Same jacket. Different town.', 'The jacket goes everywhere. Very good at travel. Very good at everything.')
+  await line(s, J, 'Same jacket. Different town.', 'A good jacket goes everywhere. So do good chips.')
 })
 
 // ============================================================================ the museum
@@ -701,7 +701,7 @@ def('mv.demis', async (s) => {
   } else {
     await rotate(s, 'demis', [
       ['Your move. Take your time. Long-term thinking is the whole game.'],
-      ['I started with chess as a kid. Every game since has been\fa slightly different way of asking “what happens next?”'],
+      ['Chess, Go, a good video game: each one is\fa slightly different way of asking “what happens next?”'],
     ])
   }
   // lab head: teaches Google's signature move to a Google-type LLMMON the player shows him

@@ -328,7 +328,7 @@ def('gym4.learn_lever', async (s) => {
   await opened(s, GYM4_FLAGS.f1)
   await drawF1(s)
   await s.emote('g4_ada', 'exclaim')
-  await line(s, 'Ace Ada', 'Hm? Whoa. I was dreaming the stream was stuck at 1.\fCome here, challenger. I’m awake now!')
+  await line(s, 'Ace Ayo', 'Hm? Whoa. I was dreaming the stream was stuck at 1.\fCome here, challenger. I’m awake now!')
 })
 
 def('gym4.board_f1', async (s) => {
@@ -339,10 +339,10 @@ def('gym4.board_f1', async (s) => {
 
 def('gym4.ada', async (s) => {
   if (!s.flag(GYM4_FLAGS.f1) && !s.flag('trainer_gym4_a_defeated')) {
-    await say(s, 'Ace Ada is asleep on the mat. Her LLMMON is asleep too.', 'Nothing from the stream is reaching them.')
+    await say(s, 'Ace Ayo is asleep on the mat. Her LLMMON is asleep too.', 'Nothing from the stream is reaching them.')
     return
   }
-  await gymTrainer(s, 'gym4_a', 'Ace Ada',
+  await gymTrainer(s, 'gym4_a', 'Ace Ayo',
     ['My team’s stats reset every turn up here.', 'Boost all you like. It washes out by the next one!'],
     ['A dead gate never learns, however loudly you ask.', 'Slope zero, G zero. I was a dead gate for an hour.'],
     ['Upstairs the corridor gets long. Bring a good dial hand.'])

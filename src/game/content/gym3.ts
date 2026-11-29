@@ -35,8 +35,8 @@
 //    gives the player's model the one honest TEST score left (MEDIUM: 91%), quietly worried. Outside,
 //    after the badge, the town's board shows Proxy at 100% on the test (paloalto.ts boardReveal).
 //  Leader Bengio - arena rule `context_window`: his team reads your last three moves by KIND
-//    (physical / special / status) and braces for a kind that fills two of them (x2/3; all three:
-//    x1/2; a braced status move fizzles). A context of three, read as embeddings: switching to a
+//    (physical / special / status) and braces for a kind that fills two of them (x3/4; all three:
+//    x2/3; a braced status move fizzles; an attack of another kind catches it off guard: x4/3). A context of three, read as embeddings: switching to a
 //    different move of the SAME kind does not fool it. The panel shows the window and what it braces
 //    for; the move menu marks braced moves. Every trainer in the gym uses the same rule.
 //  Notebook BUILD p.3 "Words as places" and the badge; EMBED is taught on the archive crates outside.

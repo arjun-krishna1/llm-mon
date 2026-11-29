@@ -174,13 +174,13 @@ the east road leaves the right edge at y = 19..20 (→ `bay_crossing`, offset 0)
 | `trainer_mv_cyclist/swimmer/coder_defeated` | engine | Creek trail trainers. |
 | `gym4_guide` | `gym4.guide` | Kaiming's intro and Big Patch. |
 | `gym4_f1_dial`, `gym4_f1_dead`, `gym4_f1_dim`, `gym4_f1_intro` | `gym4.ts` 2F | INIT DIAL notch (0 = x4 … 4 = x1/4; starts 0), LEARN pulls with dead gates / too dim (board hints). |
-| `gym4_f1` | `gym4.learn_lever` | 2F solved (x1: every G alive, TOP 0.5): stairs gate latched; Ace Ada wakes up. |
+| `gym4_f1` | `gym4.learn_lever` | 2F solved (x1: every G alive, TOP 0.5): stairs gate latched; Ace Ayo wakes up. |
 | `gym4_f2_dial`, `gym4_f2_intro`, `gym4_f2a`, `gym4_f2_fade12`, `gym4_f2_trip12` | `gym4.ts` 3F | GAIN dial notch (starts x2); lamp 5 lit once (the shutter rolls up); at twelve layers a 5-layer-good setting faded / tripped. |
 | `gym4_f2` | `depthFailed()` | 3F solved: both failures seen; Kaiming walks in and opens the stairs. |
 | `gym4_f3_valves`, `gym4_f3_slots`, `gym4_f3_erased`, `gym4_f3_small`, `gym4_f3_intro` | `gym4.ts` 4F | Valves B-D bitmask (bits 1-3), installed station slots ("2,4"), a lone stream erased by a station, a too-small batch at the top. |
 | `gym4_f3` | `checkF3()` | 4F solved: 3+ streams through seven layers with two well-placed stations. |
 | `gym4_hard_dials`, `gym4_hard_turns`, `gym4_hard`, `gym4_hard_prize`, `gym4_hard_intro` | `gym4.ts` B1 | Hard mode dials ("2,2,1" start), turns left (3); solved; Heat Sink given. The red pad (13,8) resets. |
-| `trainer_gym4_a/b/c_defeated` | engine | Ada (2F, asleep until the floor learns), Bo (3F past the shutter), Cy (4F). Arena `stage_reset`. |
+| `trainer_gym4_a/b/c_defeated` | engine | Ayo (2F, asleep until the floor learns), Bo (3F past the shutter), Cy (4F). Arena `stage_reset`. |
 | `gym4_leader_intro`, `gym4_ioffe_lost`, `gym4_ioffe_line` | `gym4.ioffe` | Greeting; lost once (rematch line; `scriptWhiteOut`); post-badge rotation. |
 | `badge_normal`, `nb_build_norm` | `gym4.ioffe` | Normal Badge (NORMALIZE) and BUILD page 4 "Keeping signals alive". Shows Kaiming at the footbridge. |
 | `mv_normalize_done`, `mv_skip_link` | `mv.normalize_lesson` (trigger (31, 19..20)) | Kaiming's NORMALIZE lesson on the creek (`useSkill('normalize')`), then the Skip Link. |

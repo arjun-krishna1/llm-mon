@@ -175,9 +175,9 @@ def('ec.rae', (s) => routeTrainer(s, 'ec_cyclist', 'Cyclist Rae',
 def('ec.kit', (s) => routeTrainer(s, 'ec_founder', 'Founder Kit',
   ['Ten seconds! It’s like a ride-share, but for LLMMON battles.', 'You need a battle; I have a battle. Disruption!'],
   { flawless: ['Zero damage. Can I put that on a slide?'], usedItem: ['You spent an item mid-fight. That’s burn rate. I respect burn rate.'], plain: ['Okay. Pivot. Battles as a service? No? Okay.'] },
-  [['Bo’s my investor. He’s backed every one of my pivots.', 'He says the next one is “the one”. He says that every time.'], ['My team is a Llama and a Phi. Open weights and a textbook.\fVery capital efficient.']]))
+  [['Bram’s my investor. He’s backed every one of my pivots.', 'He says the next one is “the one”. He says that every time.'], ['My team is a Llama and a Phi. Open weights and a textbook.\fVery capital efficient.']]))
 
-def('ec.bo', (s) => routeTrainer(s, 'ec_investor', 'Angel Investor Bo',
+def('ec.bo', (s) => routeTrainer(s, 'ec_investor', 'Angel Investor Bram',
   ['You look pre-revenue. Let’s see your traction.'],
   { flawless: ['I’m writing you a term sheet. Don’t read it.'], plain: ['Strong team. Weak moat. I’d still take a meeting.'] },
   [['I only back things that cite their sources.', 'Command R always does. Kit, sometimes.'], ['Everyone on this road is building something.\fHalf of it is the same thing. That’s the market.']]))
@@ -513,7 +513,7 @@ def('bay.barrier', async (s) => {
   await say(s, 'A barrier across the deck: SPAN UNDER REPAIR.', 'Beyond it the bridge simply stops. The water below churns white.')
   if (!s.skillUnlocked('normalize')) await say(s, 'Rough water. Nobody could cross that as it is.')
 })
-def('bay.cyclist', (s) => routeTrainer(s, 'bay_cyclist', 'Cyclist Ines',
+def('bay.cyclist', (s) => routeTrainer(s, 'bay_cyclist', 'Cyclist Iris',
   ['The broken span? I raft across with my bike on my head. Don’t ask.'],
   { plain: ['Headwind. Both ways. Every day.'] },
   [['The rough water only calms if you NORMALIZE it.', 'Ioffe’s badge does it. I just paddle.']]))

@@ -12,7 +12,7 @@
 //   mv_bikes     the bike-share side quest: three strays ridden back, the Overclock Chip
 //   mv_ren       Team Overfit's eval-tuned hound, fought with the light OFF (the real fight)
 //   mv_trail     the creek trail trainers
-//   gym4_f1      SATURATION: LEARN at x4 (dead), x1/4 (too dim), x1 (learns); Ada wakes and battles
+//   gym4_f1      SATURATION: LEARN at x4 (dead), x1/4 (too dim), x1 (learns); Ayo wakes and battles
 //   gym4_f2      DEPTH: x1.5 trips, x0.8 lights lamp 5, the shutter, twelve layers fade; x1.2 trips;
 //                Kaiming opens the stairs; Bo
 //   gym4_f3      BATCH: a station with one stream (erased), three streams, stations at 2+6 (trip),
@@ -280,7 +280,7 @@ module.exports = async function stage3b(ctx) {
     check(!!s.flags.gym4_f1, '2F solved: LEARN at x1 (every gate learns, TOP 0.5)')
     await g.talkTo('g4_ada')
     await idle()
-    check(!!(await flags()).trainer_gym4_a_defeated, 'Ace Ada (woke up when the floor learned) beaten')
+    check(!!(await flags()).trainer_gym4_a_defeated, 'Ace Ayo (woke up when the floor learned) beaten')
     await topUp()
     await g.takeWarp('gym4_f2')
   })

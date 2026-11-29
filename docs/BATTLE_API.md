@@ -515,7 +515,7 @@ combination; `TrainerDef.arena` is copied into the request). Each rule is announ
 | --- | --- | --- | --- |
 | `gradient_descent` | Gradient Descent | Their LOSS drops each turn they survive, and they hit harder. Super-effective hits and status moves add noise. | loss?: 3 (LOSS notches a fresh mon starts with), start?: -1 (stage at full LOSS; +1 per notch lost), cap?: start+loss (highest stage), stat?: StageStat (default: best attacking stat), side?: "enemy"\|"both" |
 | `bigram_table` | Bigram Table | They count which move you use after which, then guess your next one. Guessed right, it loses a third. Surprise them and it gains a third. | — |
-| `context_window` | Context Window | The leader reads your last three moves and braces for more of the same. | n?: number (default 3) |
+| `context_window` | Context Window | They read your last three moves by kind and brace for the kind you use most. Surprise them. | n?: number (default 3); x3/4 when 2 of 3 alike, x2/3 when all 3, braced status fizzles, off guard x4/3 |
 | `stage_reset` | Normalization | Every stat change resets at the end of each turn. Fundamentals win. | — |
 | `hidden_numbers` | No Autograd | No numbers, no hints. Read the fight from the HP bars. | — |
 | `history_damage` | Receptive Field | The longer the fight runs, the harder the leader's LLMMON hit. | perTurn?: number (0.06), max?: number (1.5) |
@@ -552,8 +552,13 @@ Details:
   `arena_table` = `{ prev, rows: [{ moveId, count }], last?: { guess, used, read } }`, re-emitted after
   every counted move and whenever either active mon changes. `BattleResult.bigram = { moves, guessed,
   repeats }` (Gym 2 scripts react to it). Repeating one move fills its row; so does a fixed cycle.
-- `context_window`: per enemy mon, +1 Def (Sp. Def) when 2 of your last 3 moves were physical (special),
-  +2 when all 3 were; applied on top of its own boosts.
+- `context_window` (Gym 3, built): before you choose, the foe reads the KIND (physical / special /
+  status) of your last `n` (3) moves. A kind that fills 2 of the 3 slots is braced for: your move of that
+  kind does x3/4 (all 3 alike: x2/3) and a braced status move fizzles ("read your last three moves and
+  braced for ..."); an attack of another kind while it braces catches it off guard: x4/3. Switching to a
+  different move of the same kind does not fool it. `view.arena.context` / `arena_context` =
+  `{ window: kinds[], brace, hard }`; the move menu marks braced moves. `BattleResult.context = { moves,
+  braced }` (Bengio's post-battle line reacts to it). Every Gym 3 trainer uses the rule.
 - `stage_reset`: both sides' stages → 0 at end of turn (`stages_reset`); the AI stops using set-up moves.
 - `hidden_numbers`: UI hint flag (`damage.hidden`, `view.arena.hideNumbers`); the engine drops
   effectiveness and critical-hit text.
@@ -621,7 +626,7 @@ NPCs without a `sprite` use `overworldSprite`.
 **Rival Yilong** (xAI; replaces Dana): ids are keyed by the **player's** starter —
 `rival_yilong_<yours>` (Route 101: a Route 101 catch your starter beats, the counter-starter, Grok),
 `rival_yilong_<yours>_rematch` (once, after losing to him; easier), `rival_yilong2_<yours>` (Palo Alto
-library, Lv22-24, smart). `RIVAL_STARTER_FOR[yours]` gives his starter. The stage-1 aliases
+library, Lv18-19, smart). `RIVAL_STARTER_FOR[yours]` gives his starter. The stage-1 aliases
 `rival_dana_*` are **removed**; `migrateSave` maps `trainer_rival_dana_<his>[_rematch]_defeated` flags to
 the Yilong ids.
 
@@ -631,13 +636,13 @@ the Yilong ids.
 | `route_101_b` | Benchmarker Tiana | Mistral Medium 3, GPT-5.4 mini 3 | basic |  | 120 |
 | `rival_yilong_claude_fable` | Rival Yilong | Gemma 4 3, GPT 5.5 5, Grok 4 | basic |  | 300 |
 | `rival_yilong_claude_fable_rematch` | Rival Yilong | Gemma 4 3, GPT 5.5 4, Grok 3 | basic |  | 300 |
-| `rival_yilong2_claude_fable` | Rival Yilong | Llama Scout 22, Mistral Small 22, Grok 24, GPT 5.5 Thinking 24 | smart |  | 1500 |
+| `rival_yilong2_claude_fable` | Rival Yilong | Llama Scout 18, Grok 19, GPT 5.5 Thinking 18 | smart |  | 1500 |
 | `rival_yilong_gpt_5_5` | Rival Yilong | Mistral Medium 3, GLM 5, Grok 4 | basic |  | 300 |
 | `rival_yilong_gpt_5_5_rematch` | Rival Yilong | Mistral Medium 3, GLM 4, Grok 3 | basic |  | 300 |
-| `rival_yilong2_gpt_5_5` | Rival Yilong | Llama Scout 22, Mistral Small 22, Grok 24, GLM Plus 24 | smart |  | 1500 |
+| `rival_yilong2_gpt_5_5` | Rival Yilong | Llama Scout 18, Grok 19, GLM Plus 18 | smart |  | 1500 |
 | `rival_yilong_glm` | Rival Yilong | GPT-5.4 mini 3, Claude Fable 4, Grok 4 | basic |  | 300 |
 | `rival_yilong_glm_rematch` | Rival Yilong | GPT-5.4 mini 3, Claude Fable 3, Grok 3 | basic |  | 300 |
-| `rival_yilong2_glm` | Rival Yilong | Llama Scout 22, Mistral Small 22, Grok 24, Claude Sonnet 24 | smart |  | 1500 |
+| `rival_yilong2_glm` | Rival Yilong | Llama Scout 18, Grok 19, Claude Sonnet 18 | smart |  | 1500 |
 | `gym1_a` | Grad Student Linnea | SGD 10, Perceptron 10 | smart | gradient_descent | 400 |
 | `gym1_b` | Grad Student Paul | Sigmoid 11, SGD 11 | smart | gradient_descent | 440 |
 | `gym1_c` | Researcher Ronald | Perceptron 11, MLP 12 | smart | gradient_descent | 480 |
@@ -646,11 +651,47 @@ the Yilong ids.
 | `gym2_b` | Gambler Ed | Markov Chain 16, N-gram 15 | smart | bigram_table | 640 |
 | `gym2_c` | Statistician Ada | Entropy 16, Markov Chain 16, Softmax 16 | smart | bigram_table | 680 |
 | `gym2_leader` | Leader Shannon | N-gram 17, Markov Chain 17, Entropy 19 | leader | bigram_table | 2000 |
-| `gym3_leader` | Leader Bengio | Tanh 22, MLP 23, Word2Vec 24, Embedding 24 | leader | context_window | 2600 |
+| `gym3_leader` | Leader Bengio | Tanh 21, MLP 21, Word2Vec 22 (IVs 10; Word2Vec: Embed, Analogy, Next Token, Bigram Bite) | leader | context_window | 2600 |
 | `gym4_leader` | Leader Ioffe | BatchNorm 28, Dropout 28, Inception 28, ReLU 28 (IVs 10; one Patch) | leader | stage_reset | 3200 |
-| `gym4_a` / `gym4_b` / `gym4_c` | Ace Ada / Ace Bo / Scholar Cy | ReLU 27 + BatchNorm 26 / Dropout 27 + Tanh 27 / Residual 26 + Inception 26 + BatchNorm 27 | smart | stage_reset | 1000-1080 |
+| `gym4_a` / `gym4_b` / `gym4_c` | Ace Ayo / Ace Bo / Scholar Cy | ReLU 27 + BatchNorm 26 / Dropout 27 + Tanh 27 / Residual 26 + Inception 26 + BatchNorm 27 | smart | stage_reset | 1000-1080 |
 | `mv_cyclist` / `mv_swimmer` / `mv_coder` | Mountain View creek trail | Tanh 25 + ReLU 24 / BatchNorm 26 + Dropout 26 / Residual 26 + Gemma 4 26 | basic/smart | | 860-880 |
 | `mv_ren` | Team Overfit Ren | "Hound v3.9" HalluciHound 26 | smart | eval_light (light = the overworld lamp; SELECT toggles) | 940 |
+| `gym3_a` | Student Kira | GloVe 20, Word2Vec 21 | smart | context_window | 700 |
+| `gym3_b` | Teaching Assistant Omar | Tanh 21, MLP 21 | smart | context_window | 740 |
+| `gym3_c` | Proctor Ines | ELIZA 20, GloVe 20 | smart | context_window | 720 |
+| `gym3_d` | Examiner Devi | Phi mini 21, Word2Vec 22 | smart | context_window | 760 |
+| `palo_alto_1` | Grad Student Sasha | GloVe 19, Phi mini 20 |  |  | 560 |
+| `palo_alto_2` | Cyclist Remy | Llama Scout 19, Command R 20 |  |  | 560 |
+| `overfit_test_1` | Team Overfit Pia | "Hound v2.9" HalluciHound 21 | smart | overfit | 720 |
+| `overfit_test_2` | Team Overfit Rex | Softmax 20, "Hound v2.9" HalluciHound 22 | smart | overfit | 760 |
+| `overfit_quota` | Overfit Admin Quota | HalluciHound 21, Entropy 21, "Hound v3.0" HalluciHound 23 | leader | overfit | 1900 |
+| `ec_cyclist` | Cyclist Rae | Gemini Flash 16, Mistral Small 17 |  |  | 600 |
+| `ec_founder` | Founder Kit | Llama Scout 16 |  |  | 620 |
+| `ec_investor` | Angel Investor Bram | Command R 17 |  |  | 800 |
+| `ec_jogger` | Jogger Dan | Momentum 17 |  |  | 600 |
+| `ec_scholar` | Grad Student Ama | Word2Vec 17 |  |  | 640 |
+| `ec_hiker` | Hiker Gus | Llama Scout 16, Entropy 17 |  |  | 660 |
+| `ec_student_a` | Student Noor | GloVe 16, Softmax 16 |  |  | 600 |
+| `ec_student_b` | Student Raj | MLP 17 |  |  | 620 |
+| `r237_pm` | Product Manager Jess | Gemma 4 21, Command R 21 |  |  | 820 |
+| `r237_engineer` | Engineer Ola | Residual 22 |  |  | 840 |
+| `r237_birder` | Birdwatcher Wren | Word2Vec 22 |  |  | 860 |
+| `r237_ranger` | Levee Ranger Mo | BatchNorm 22 |  |  | 900 |
+| `r237_kiteboarder` | Kiteboarder Tai | Gemini Flash 22 |  |  | 880 |
+| `r237_cyclist_a` | Cyclist Arlo | Mistral Medium 22 |  |  | 880 |
+| `r237_cyclist_b` | Cyclist Bex | Llama Scout 22, Softmax 22 |  |  | 880 |
+| `r237_patrol` | Team Overfit Dash | Softmax 21, "Hound v3.1" HalluciHound 22 | smart | overfit | 900 |
+| `bay_fisher_a` | Fisherman Pete | Residual 26, BatchNorm 26 |  |  | 1000 |
+| `bay_runner` | Runner Lee | ReLU 27 |  |  | 1040 |
+| `bay_fisher_b` | Fisherwoman Ruth | Dropout 25 |  |  | 1040 |
+| `bay_cyclist` | Cyclist Iris | Gemini Flash 26, Mistral Medium 27 |  |  | 1060 |
+| `bay_fisher_c` | Fisherman Ike | BatchNorm 27, Residual 27 |  |  | 1060 |
+| `bay_traveler` | Traveler Yan | Gemma 4 26 |  |  | 1100 |
+| `sfo_pilot` | Captain Osei | Gemma 4 27, Mistral Medium 27 |  |  | 1200 |
+| `sfo_attendant` | Flight Attendant Suki | Gemini Flash 27 |  |  | 1200 |
+| `sfo_business` | Frequent Flyer Grant | Command A 29 |  |  | 1300 |
+| `sfo_grunt_a` | Team Overfit Juno | Entropy 28, "Hound v4.0rc" HalluciHound 29 | smart | overfit | 1300 |
+| `sfo_admin` | Overfit Admin Margin | Entropy 28, Softmax 28, "Hound v4.0" HalluciHound 30 | leader | overfit | 2800 |
 | `gym5_leader` | Leader Hinton | RMSProp 35, Boltzmann Machine 35, Capsule 36, AlexNet 37 | leader | hidden_numbers | 3800 |
 | `gym6_leader` | Leader van den Oord | PixelCNN 40, VQ-VAE 41, LSTM 41, WaveNet 42 | leader | history_damage | 4300 |
 | `gym7_leader` | Leader Vaswani | Attention Head 45, BERT 46, T5 46, Adam 47, Transformer (base) 48 | leader | smart_targeting, copy_best_move | 4800 |
@@ -693,6 +734,15 @@ Encounter tables (call `rollEncounter(tableId, ...)` once per grass step):
 - `caltrain_ledges` (the ledge field): Llama Scout 30%, Softmax 25%, N-gram 20% (Lv11-13), Phi mini 15%, Entropy 10% (Lv12-13)
 - `menlo_park_outskirts` (10%/step): Markov Chain 20% Lv14-17, Softmax 20% Lv14-17, Llama Scout 15% Lv15-17, Mistral Small 15% Lv15-17, Gemma 4 12% Lv15-17, Phi mini 10% Lv15-17, Entropy 8% Lv16-18
 - `mountain_view_creek` (10%/step, CONTENT-S3B): ReLU 30%, BatchNorm 25%, Dropout 20% (Lv24-27), Residual 15% Lv25-27, Gemini Flash 10% Lv24-26
+- (Stage 3) `palo_alto_creek` (10%/step): GloVe 27% Lv18-20, Tanh 25% Lv18-20, Phi mini 18% Lv18-20, Word2Vec 15% Lv20-21, MLP 15% Lv18-20
+- (Stage 3) `palo_alto_arboretum` (10%/step): GloVe 35% Lv19-21, MLP 30% Lv19-21, Word2Vec 20% Lv20-21, Tanh 15% Lv20-21
+- (Stage 3) `el_camino` (10%/step): N-gram 20% Lv16-17, Markov Chain 20% Lv16-18, Softmax 15% Lv16-18, Llama Scout 15% Lv16-18, Gemma 4 12% Lv16-18, Mistral Small 10% Lv15-15, Entropy 8% Lv17-18
+- (Stage 3) `el_camino_oaks` (10%/step): Phi mini 30% Lv17-19, Tanh 25% Lv17-19, GloVe 20% Lv17-19, Word2Vec 15% Lv18-19, MLP 10% Lv17-19
+- (Stage 3) `el_camino_garden` (12%/step): GloVe 25% Lv18-20, Word2Vec 25% Lv18-20, Tanh 20% Lv18-20, Claude Haiku 15% Lv17-19, Phi mini 15% Lv18-20
+- (Stage 3) `route_237` (10%/step): Word2Vec 25% Lv21-23, GloVe 25% Lv21-23, Tanh 20% Lv21-24, Phi mini 15% Lv22-24, MLP 15% Lv22-24
+- (Stage 3) `route_237_marsh` (10%/step): Residual 30% Lv22-24, Dropout 25% Lv22-24, BatchNorm 25% Lv22-24, Gemini Flash 20% Lv23-24
+- (Stage 3) `bay_shore` (10%/step): ReLU 25% Lv27-29, BatchNorm 20% Lv27-29, Residual 20% Lv27-29, Dropout 15% Lv27-29, Inception 15% Lv28-30, Gemini Flash 5% Lv27-27
+- (Stage 3) `bay_water` (8%/step): Residual 30% Lv28-30, BatchNorm 30% Lv28-30, Dropout 25% Lv28-30, Inception 15% Lv29-30
 
 Move tutors (`TUTORS`, `canLearnTutorMove(tutorMove, speciesId)`; the engine runs the whole menu:
 `s.moveTutor(tutorId)` or npc `script: tutor.<tutorId>` — CONTENT only places the NPC):

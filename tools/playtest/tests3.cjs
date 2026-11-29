@@ -514,13 +514,18 @@ T.city = async () => {
 }
 
 T.endcard = async () => {
-  // Stage 2: the end card rolls at Menlo Park's closed south gate (trigger 24..25, 37) after the Likelihood Badge
-  const g = await setup('endcard', { map: 'menlo_park', x: 24, y: 35, flags: { ...POST('glm'), rival_beaten: true, rival_starter: 'claude_fable', badge_gradient: true, badge_likelihood: true, visited_menlo_park: true }, party: [['glm', 20]] })
+  // Stage 3: the Act 1 end card rolls at SFO Gate A1 when you board the Toronto flight (after the cargo plane
+  // has left); Menlo Park's south gate now walks on into El Camino Real (tests5 south_gate)
+  const ACT1 = { badge_gradient: true, badge_likelihood: true, badge_embedding: true, badge_normal: true, sfo_press_done: true, trainer_sfo_admin_defeated: true, sfo_cargo_gone: true, visited_menlo_park: true }
+  // set up indoors (the terminal greets first-time visitors; the gate's press event would fire on load), then warp in
+  const g = await setup('endcard', { map: 'mv_center', spawn: 'counter', flags: { ...POST('glm'), rival_beaten: true, rival_starter: 'claude_fable', ...ACT1 }, party: [['glm_plus', 32]] })
+  await g.page.evaluate(() => window.__llmmon.warp('sfo_gate', 15, 11))
+  await sleep(800)
+  await g.waitIdle()
   await audioLog(g)
   let saveOffer = null
   const texts = []
-  await g.walkTo({ x: 24, y: 37 }, { stopOnInterrupt: true }).catch(() => {})
-  await g.waitIdle({ onText: async (t) => texts.push(t), choice: async (p, l) => { saveOffer = { p, l }; await g.shot('end_save_offer', 'Save offer'); return 0 } }, 15000).catch(() => {})
+  await g.talkTo('gt_agent', { onText: async (t) => texts.push(t), choice: async (p, l) => { if (/Save/.test(p)) { saveOffer = { p, l }; await g.shot('end_save_offer', 'Save offer') } return 0 } }).catch(() => {})
   const frames = []
   const t0 = Date.now()
   for (let i = 0; i < 20; i++) {
@@ -537,6 +542,9 @@ T.endcard = async () => {
   // Continue after the end card
   let cont = 'n/a'
   if (atTitle === 'press') {
+    await g.goto('') // a fresh tab (the setup URL has ?new=1, which ignores the save)
+    await g.page.waitForFunction(() => window.__ptSnap && window.__ptSnap() && window.__ptSnap().title === 'press', null, { timeout: 20000 })
+    await sleep(500)
     await g.press('A'); await sleep(600)
     const labels = (await g.snap()).ui.top.labels
     await g.pick(0, 'UI')
@@ -544,11 +552,11 @@ T.endcard = async () => {
     await sleep(1500)
     const s = await g.snap()
     await g.shot('end_continue', 'Continue after the end card')
-    await g.walkTo({ x: 24, y: 34 }).catch(() => {}); await g.walkTo({ x: 24, y: 37 }).catch(() => {}); await sleep(800)
+    const again = await g.talkTo('gt_agent').catch((e) => [e.message])
     const s2 = await g.snap()
-    cont = `labels ${JSON.stringify(labels)} → ${s.info.map} ${s.info.x},${s.info.y}; after walking near the road again busy=${s2.info.busy} scenes=${s2.info.scenes.join('/')}`
+    cont = `labels ${JSON.stringify(labels)} → ${s.info.map} ${s.info.x},${s.info.y} act1=${!!s.flags.act1_complete}; the agent again: "${(again[0] || '').slice(0, 40)}" busy=${s2.info.busy} scenes=${s2.info.scenes.join('/')}`
   }
-  record('endcard', music.includes('ending') && atTitle === 'press' && !(await g.snap()).info.busy, `save offer ${JSON.stringify(saveOffer)}; scenes ${[...new Set(frames)].join(' > ')}; music ${music.join('>')}; back at title: ${atTitle}; continue: ${cont}`)
+  record('endcard', music.includes('ending') && atTitle === 'press' && !(await g.snap()).info.busy && (await g.snap()).info.map === 'sfo_gate', `save offer ${JSON.stringify(saveOffer)}; scenes ${[...new Set(frames)].join(' > ')}; music ${music.join('>')}; back at title: ${atTitle}; continue: ${cont}`)
   await g.close()
 }
 

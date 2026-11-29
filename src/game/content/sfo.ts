@@ -109,11 +109,11 @@ def('sfo.detector', async (s) => {
 })
 
 // ============================================================================ the concourse
-def('sfo.pilot', (s) => simpleTrainer(s, 'sfo_pilot', 'Captain Okafor',
+def('sfo.pilot', (s) => simpleTrainer(s, 'sfo_pilot', 'Captain Osei',
   ['Captain speaking. We’ll be battling at a cruising altitude of: here.'],
   ['This is your captain. We have lost. Please remain seated.'],
   [['The walkways are faster than walking.', 'Unless you walk on them backwards. Ask that gentleman.']]))
-def('sfo.attendant', (s) => simpleTrainer(s, 'sfo_attendant', 'Attendant Sol',
+def('sfo.attendant', (s) => simpleTrainer(s, 'sfo_attendant', 'Attendant Suki',
   ['In the event of a battle, LLMMON will drop from the panel above you.'],
   ['Please return your LLMMON to their upright position.'],
   [['The Scorewell people have all of Gate A1 today.', 'Balloons. A podium. A mascot. Very on-brand.']]))

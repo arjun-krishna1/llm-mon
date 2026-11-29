@@ -85,13 +85,35 @@ player shows them a LLMMON of their type.
 | --- | --- | --- |
 | Anthropic | Dario Amodei | SoMa Node café, finishing a very long essay |
 | OpenAI | Sam Altman | SoMa Node, passing through |
-| Google | Demis Hassabis | Mountain View, beside a Go board |
+| Google | Demis Hassabis | Mountain View's Go club, beside a Go board (built: two Great Orbs; teaches GROUNDING to a Gemma or Gemini) |
 | Meta | Mark Zuckerberg | A later town far from the villains (TBD, e.g. Seattle). **Not Menlo Park:** beside Scorewell Labs' campus the cameo reads as "the villains are Meta", so it was removed from Stage 2 (rework, 2026-11-29). Keep the brisket and Long Trail; the bench joke becomes a real bench he built. |
 | Mistral | Arthur Mensch | Toronto airport lounge, between flights |
 | Microsoft | Satya Nadella | Redmond |
-| Compute (shop supplier) | Jensen Huang | Outside Token Marts, in a leather jacket |
+| Compute (shop supplier) | Jensen Huang | Outside Token Marts, in a leather jacket (built: SoMa Node, Mountain View) |
 
 Heads for the remaining labs are added as those labs' creatures appear.
+
+### Who appears where (built, Act 1)
+
+Checked against the rules above (INTEG-S3, 2026-11-29). Lines are about the
+person's public work or a harmless, widely known trait; nobody comments on
+real events, rivals, business or politics.
+
+| Stop | Real people | Their part |
+| --- | --- | --- |
+| Hayes Valley | Prof. Karpathy | the lab; explains things from scratch; books the player's Toronto ticket (a note at SFO) |
+| SoMa Node | Dario Amodei, Sam Altman, Jensen Huang | the café essay; lowercase tip about Prompt Orbs; "the more you buy, the more you save" outside the Token Mart |
+| Gradient Gym | Rumelhart (tribute) | leader, backprop |
+| Bigram Gym | Shannon (tribute) | leader, bigrams and surprise |
+| Palo Alto | Bengio | returning library books; leader, embeddings and held-out tests; quietly worried that a memorised score looks like a learned one |
+| Mountain View | Ioffe; Kaiming (gym guide, named for Kaiming He's initialisation); Demis Hassabis; Jensen Huang | leader, batch normalization (credits Szegedy); the dials and the NORMALIZE lesson; the Go club; "same jacket, different town" |
+| Mountain View museum | Rosenblatt, Weizenbaum, the six ENIAC programmers, Ioffe and Szegedy, He and colleagues | factual exhibit labels only |
+| SFO | Hinton (mentioned) | "Toronto next: Hinton's dojo" |
+
+Lines rewritten in the INTEG-S3 pass: Demis no longer recounts his own
+childhood ("I started with chess as a kid" became a line about games in
+general); Jensen's "Very good at travel. Very good at everything." became
+"A good jacket goes everywhere. So do good chips."
 
 ## 4. World
 
@@ -112,10 +134,13 @@ Three regions, travelled in order, ending back home.
 | Route 101 | First route, rival ambush (built) |
 | SoMa Node | Gym 1, first Model Center and Token Mart (built) |
 | Caltrain Line | A winding route with ledges and pockets; first Team Overfit agents; the Scorewell rail yard (Team Overfit's first dungeon) blocks the line |
-| Menlo Park | Gym 2; the Scorewell Labs campus |
-| Palo Alto | Gym 3; the university library; rival battle 2 |
-| Mountain View | Gym 4; the first legendary rumour |
-| SFO Terminal | Act break; villain set piece on the tarmac |
+| Menlo Park | Gym 2; the Scorewell Labs campus (built) |
+| El Camino Real | Route south: the robotaxi in the bike lane, the Seed Library (SAMPLE), ledge terraces (Backprop) (built) |
+| Palo Alto | Gym 3; the university library; rival battle 2; the TEST-wing theft (built) |
+| Route 237 | Research park, salt-pond boardwalk (EMBED crates), the dark flood culvert with ELIZA, the launch countdown sign (built) |
+| Mountain View | Gym 4; the EVAL EXPO (the EVAL light); the museum's pencilled legendary rumour (built) |
+| Bay crossing | Fog causeway, Nurse Rosa's mobile Model Center, the broken span crossed with NORMALIZE (built) |
+| SFO Terminal | Act break: the launch press event at Gate A1, Admin Margin on the tarmac, the cargo plane that reschedules itself, the Toronto flight and the Act 1 end card (built) |
 | Toronto | Gym 5; the Dojo; rival battle 3 |
 | Highway 401 | Long snow route, ice puzzles |
 | Waterloo | Gym 6; the Tower on the engineering campus |
@@ -188,20 +213,40 @@ Three regions, travelled in order, ending back home.
   layer; hold data back to check the model learned and did not memorise.
 - **Why him:** the lecture rebuilds the 2003 neural language model paper by
   Yoshua Bengio and colleagues.
-- **Town:** the university library shelves books by meaning, not alphabet; a
-  student brags about a perfect score on a test he had already seen.
-- **Puzzle:** an embedding hall where statues of LLMMON stand in clusters.
-  Clues read "find the one nearest to X" and "X is to Y as Z is to ?". Wings
-  are marked TRAIN, DEV and TEST. TRAIN trainers can be refought; the TEST
-  door opens once, and peeking early through a tempting side door makes the
-  leader's team stronger.
-- **Battle:** his team gets a boost based on the last *three* moves used,
-  not one.
-- **Team:** Embedding, Word2Vec, MLP, Tanh.
-- **Badge:** Embedding Badge. **Field skill: Embed** — push and pull heavy
-  blocks toward others of their kind.
+- **Town (built):** the university library shelves books by meaning, not
+  alphabet (the overdue-books errand: three books found around town and
+  shelved by neighbourhood; a wrong shelf sticks out); a student brags about
+  100% on a test he had already seen and 41% on a new one; the PROXY board
+  on the quad reads 82% before the theft and 100% after it. Rival battle 2
+  (Yilong) is in the library.
+- **Puzzle (built):** Room 1, the embedding hall: seven letter blocks
+  (A O U I B H P) and a wall board of the word slots each letter has been
+  seen in. The player pushes the blocks into one cluster per kind; the hall
+  then predicts I's unseen words from its neighbours (among the vowels: HIT,
+  PIT; among the consonants: nonsense). Room 2, the hidden layer: two neuron
+  plinths, each a line on the token map turned and slid by the player; one
+  line tops out at 7 of 8, two facing lines reach 8 of 8. Room 3, the wings:
+  a CAPACITY dial (SMALL, MEDIUM, HUGE), a study desk in TRAIN and an exam
+  desk in DEV. HUGE scores 100 on TRAIN and fails DEV (memorised); SMALL
+  underfits both; MEDIUM passes DEV and the TEST doors unlock. The TEST wing
+  is opened once, at the end, for the honest score.
+- **The theft (built):** Team Overfit empty the TEST wing in front of the
+  player; the chase runs into the closed stacks (Pia, Rex, Admin Quota).
+  The original goes up a pneumatic tube; the player wins back a copy and
+  Bengio gives the one honest TEST score left.
+- **Battle (built):** arena rule `context_window`: his team reads your last
+  three moves by kind (physical, special, status) and braces for a kind that
+  fills two of them (three quarters damage; all three: two thirds; a braced
+  status move fizzles; an attack of another kind catches it off guard for a
+  third more). Switching to another move of the same kind does not fool
+  it. Every trainer in the gym uses the rule.
+- **Team (built):** Tanh, MLP, Word2Vec. (Gym trainers: GloVe, Word2Vec,
+  Tanh, MLP, ELIZA, Phi mini.)
+- **Badge:** Embedding Badge, BUILD page 3 "Words as places", SAFETY page 5.
+  **Field skill: Embed** — slide heavy crates toward others of their kind
+  (taught on the archive crates that block the road south).
 
-### Gym 4 — Mountain View · Norm Gym · Leader **Ioffe**
+### Gym 4 — Mountain View · Stream Tower · Leader **Ioffe**
 
 - **Idea (activations, init, BatchNorm):** deep networks fail quietly when
   signals shrink to nothing or blow up layer by layer; careful
@@ -209,18 +254,29 @@ Three regions, travelled in order, ending back home.
 - **Why him:** Sergey Ioffe, with Christian Szegedy, introduced batch
   normalisation. A gym guide named Kaiming hands out the "init" dial, after
   Kaiming He's initialisation.
-- **Town:** dry fountains ("the signal died three floors up") and one that
-  floods the street.
-- **Puzzle:** a five-floor tower with a stream running through it. Each
-  floor has an init dial. Too low and the stream is a trickle by floor 3,
-  where trainers are asleep (dead neurons). Too high and floors flood
-  (saturation). Upper floors add a Norm Fountain that re-centres the flow
-  whatever the dial says.
-- **Battle:** his arena resets every stat stage on both sides at the end of
-  each turn. Setup moves are useless; fundamentals win.
-- **Team:** BatchNorm, ReLU, Inception, Dropout.
-- **Badge:** Normal Badge. **Field skill: Normalize** — calm rough water so
-  it can be crossed.
+- **Town (built):** dry fountains and one that floods the plaza; the EVAL
+  EXPO (Tess pulls the player in on arrival: with the lamp off, Proxy
+  polishes its score to 101% and ignores the question; the lamp comes back
+  on and it snaps upright; SAFETY page 6 "Good when watched", and Tess's
+  spare EVAL lamp); the Museum of Computing; the bike-share errand; Team
+  Overfit's eval-tuned hound (Ren), fought with the lamp off.
+- **Puzzle (built):** a stream runs up the tower. 2F, saturation: three tanh
+  gates and an INIT dial; at x4 every gate is pinned and every gradient is
+  0.0 (LEARN does nothing), too low and the stream is a trickle, x1 learns;
+  the trainer on the mat sleeps until the floor can learn. 3F, depth: a
+  GAIN dial over five layers (x0.8 and x1.2 both reach the end), then the
+  shutter opens on twelve (x0.8 fades, x1.2 trips): close enough for five is
+  nowhere near close enough for twelve. 4F, batch: two NORMALIZE stations in
+  a seven-layer channel; one stream alone is erased by a station (its
+  average is itself), three streams and well-placed stations get the batch
+  through. B1 hard mode (optional): dial = 1 / inlets on every gate.
+- **Battle (built):** arena rule `stage_reset`: every stat stage on both
+  sides re-centres to 0 at the end of each turn. Setup moves are useless;
+  fundamentals win. His gym trainers use the same rule.
+- **Team (built):** BatchNorm, Dropout, Inception, ReLU (all Lv28).
+- **Badge:** Normal Badge, BUILD page 4 "Keeping signals alive". **Field
+  skill: Normalize** — calm rough water so a raft can cross it (taught by
+  Kaiming at the washed-out creek footbridge; needed on the Bay crossing).
 
 ### Gym 5 — Toronto · Backprop Dojo · Leader **Hinton**
 
@@ -374,8 +430,22 @@ on Route 101 was the first leak.
   fight goes off-script. A switch, an item or a status move confuses them.
 - **Beats:** Caltrain Line agents and the Scorewell rail yard (the first dungeon: answer-key
   sheds, Kai's retrained "Hound v1.4", Admin Tally) → Menlo Park campus tour (Norm is charming) →
-  theft of the Palo Alto TEST wing → SFO tarmac → sabotaged Wave Tower →
-  Cascade Data Centre.
+  theft of the Palo Alto TEST wing (Admin Quota, "one more point") → the Route 237 crate
+  patrol → the eval-tuned hound in Mountain View → SFO tarmac (Admin Margin, Head of
+  Launch) → sabotaged Wave Tower → Cascade Data Centre.
+- **Version numbers count up along the journey (built, Act 1).** Proxy's posters:
+  v3, v5, v8, v11 on the Caltrain Line, v11/v12 in Menlo Park, v14 and v16 on El
+  Camino, v17 pasted over with v19 in Mountain View, v19 on the Bay crossing and
+  at SFO (the end card's "Proxy v19"). The HalluciHounds: Kai's v1.1 and v1.4,
+  Bree's v1.3 (on purpose: "one version older than Kai's"), Tally's v2.0; Pia and Rex's v2.9, Quota's v3.0; Dash's v3.1 on
+  Route 237; Ren's eval-tuned v3.9 in Mountain View; Juno's v4.0rc and Margin's
+  v4.0 at SFO.
+- **Who knows what (Act 1).** The agents and admins are sincere: they think a
+  higher score is a better model and the safety review really is "after
+  launch". Quota knows only that the test set gets Proxy "one more point" by
+  Friday; Margin knows only the schedule (10:41). Neither knows that the run
+  reschedules itself; Tess (Scorewell's own tester) suspects, and Norm
+  believes in it.
 - **The plan:** train one model on every test set in the world. It tops
   every benchmark and understands nothing. What wakes is **Mode Collapse**.
 - **What it teaches:** memorising is not learning; a held-out set only means

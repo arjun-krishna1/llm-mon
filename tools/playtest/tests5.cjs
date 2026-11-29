@@ -780,31 +780,31 @@ T.yilong_tiles = async () => {
   }
 }
 
-// ============================================================ 15. south gate: NO, then YES (end card) and Continue
+// ============================================================ 15. Menlo Park's south road (Stage 3 opened it; the end card moved to SFO)
+// The old gate trigger is gone: walking south from the badge goes straight on into El Camino Real, with no
+// end card. An end-of-Stage-2 save (saw_end_card_menlo set, standing at the old gate) still loads and walks on.
 T.south_gate = async () => {
   const flags = { ...S2A, badge_likelihood: true, menlo_yilong: true, sample_demo: true }
-  const g = await setup('south_gate', { map: 'menlo_park', x: 24, y: 35, flags })
-  await step(g, 'down', 2, { choice: async () => 1 })
+  let g = await setup('south_gate', { map: 'menlo_park', x: 24, y: 35, flags })
+  await g.walkTo((x, y) => y === 45 && x >= 24 && x <= 25, { run: true }).catch(() => {})
+  await g.press('down', 400)
   let s = await idle(g)
-  rec('south_gate_no', s.info.y === 36 && !s.flags.saw_end_card_menlo, `NO → (${s.info.x},${s.info.y})`)
-  await g.press('down', 150)
-  const t0 = Date.now()
-  let cardShot = false
-  while (Date.now() - t0 < 150000) {
-    s = await snap(g)
-    if (s.title) break
-    if (!cardShot && s.info.scenes.includes('EndCard')) { cardShot = true; await sleep(1500); await g.shot('end_card', 'end card') }
-    if (s.ui && s.ui.top && s.ui.top.cls === 'ListMenu') { await g.pick(0, 'UI'); continue }
-    await mash(g, 500, ['A', 'B', 'A', 'START'])
-  }
-  await g.shot('after_card', 'after the end card')
-  rec('south_gate_card', !!s.title, `end card → title: ${s.title}; saved flag ${!!s.flags.saw_end_card_menlo}`)
+  rec('south_road_open', s.info.map === 'el_camino' && !s.flags.saw_end_card_menlo && !s.info.scenes.includes('EndCard'), `south road → ${s.info.map}(${s.info.x},${s.info.y}); end card flag ${!!s.flags.saw_end_card_menlo}`)
+  await step(g, 'up')
+  s = await snap(g)
+  rec('south_road_back', s.info.map === 'menlo_park' && s.info.y === 45, `and back north → ${s.info.map}(${s.info.x},${s.info.y})`)
+  await g.close()
+  // an end-of-Stage-2 save at the old gate
+  g = await setup('south_gate_old', { map: 'overworld', spawn: 'station_lane' })
+  const old = { version: 3, playerName: 'Arjun', map: 'menlo_park', x: 24, y: 36, facing: 'down', party: [mon('glm_plus', 20, ['graph_reason', 'expert_mix'], { bond: 70 })], bag: { prompt_orb: 4, patch: 2, notebook: 1, town_map: 1 }, money: 5000, flags: { ...BASE, ...flags, debug_no_encounters: false, saw_end_card_menlo: true }, seen: ['glm'], caught: ['glm'], healPoint: { map: 'menlo_center', spawn: 'counter' }, playTimeMs: 5000000, box: [] }
+  await ev(g, (d) => { localStorage.setItem('llmmon_mythos_save_v1', JSON.stringify(d)) }, old)
   s = await continueGame(g)
   const free = await settledAndFree(g)
-  rec('south_gate_continue', free && s.info.map === 'menlo_park' && !!s.flags.saw_end_card_menlo, `Continue → ${s.info.map}(${s.info.x},${s.info.y}) free=${free}`)
-  await step(g, 'down', 2)
-  s = await snap(g)
-  rec('south_gate_after', !s.info.busy, `walking onto the trigger again: (${s.info.x},${s.info.y}) busy=${s.info.busy}`)
+  await g.walkTo((x, y) => y === 45 && x >= 24 && x <= 25, { run: true }).catch(() => {})
+  await g.press('down', 400)
+  s = await idle(g)
+  await g.shot('after_old_gate', 'old end-of-Stage-2 save walks south')
+  rec('south_gate_old_save', free && s.info.map === 'el_camino', `end-of-Stage-2 save at the old gate: free=${free}, walked south → ${s.info.map}(${s.info.x},${s.info.y}); errors ${errs(g).length}`)
   await g.close()
 }
 

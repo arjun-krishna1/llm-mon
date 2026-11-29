@@ -13,7 +13,7 @@
 //   s3c_menlo_exit    Menlo Park's south road is open; seam into El Camino (save + Continue on the seam)
 //   s3c_ec_north      the mission bell, PROXY v14, Rae in the bike lane, the robotaxi pulls over when
 //                     asked, the lane shortcut to the junction; hidden Big Patch in grass A
-//   s3c_ec_mall       the strip-mall forecourt: founders Kit and Bo, signs, the dumpster Patch
+//   s3c_ec_mall       the strip-mall forecourt: founders Kit and Bram, signs, the dumpster Patch
 //   s3c_ec_park       Oak Grove Park pocket: Jogger Dan, the duck kid, the berry in the reeds
 //   s3c_ec_garden     the Seed Library: SAMPLE the seed bed, the gate opens, the rare patch, the seed gift
 //   s3c_ec_terraces   hop the three ledges south (shortcut); BACKPROP up them north and back; the
@@ -28,7 +28,7 @@
 //                     them), the seam into Mountain View
 //   s3c_bay_west      the shoreline park, Pete on the pier, Lee and Ruth on the causeway
 //   s3c_bay_rest      the mid-bay rest stop: Nurse Rosa (heal point), the view north, the broken span
-//   s3c_bay_raft      NORMALIZE: raft across the rough water; Ines, Ike; the SFO curb, Yan
+//   s3c_bay_raft      NORMALIZE: raft across the rough water; Iris, Ike; the SFO curb, Yan
 //   s3c_sfo_terminal  check-in, departures board, the security switchback and the beeping detector
 //   s3c_sfo_concourse the east walkway (conveyor) to the end, the lounge (Juno, heal), the flyers
 //   s3c_sfo_press     Gate A1: the press event (EVAL light = the cameras; PAUSE accepted, then
@@ -250,7 +250,7 @@ function phases(ctx) {
     await seg('s3c_ec_mall', async () => {
       await tidy()
       await fight('ec_kit', 'ec_founder', 'Founder Kit')
-      await fight('ec_bo', 'ec_investor', 'Angel Investor Bo')
+      await fight('ec_bo', 'ec_investor', 'Angel Investor Bram')
       await g.talkTo('ec_rider', { walk: { run: true } })
       await read(19, 29); await read(8, 22); await read(18, 22); await read(23, 35); await read(23, 36); await read(9, 30)
       await pick(7, 32, 'item_ec_dumpster_patch', 'hidden Patch behind the crates')
@@ -543,7 +543,7 @@ function phases(ctx) {
       s = await g.snap()
       check(s.info.x >= 63 && !s.info.rafting, 'across the broken span and ashore on the east deck', `${s.info.x},${s.info.y} rafting=${s.info.rafting}`)
       await tidy()
-      await fight('bay_cyclist', 'bay_cyclist', 'Cyclist Ines')
+      await fight('bay_cyclist', 'bay_cyclist', 'Cyclist Iris')
       await fight('bay_fisher_c', 'bay_fisher_c', 'Fisherman Ike')
       await pick(78, 21, 'item_bay_east_berry', 'berry on the east span')
       await read(82, 17); await read(82, 16); await read(92, 18)
@@ -604,8 +604,8 @@ function phases(ctx) {
       await g.talkTo('cc_host')
       g.handlers = {}
       await pick(13, 4, 'item_sfo_lounge_berry', 'hidden berry in the lounge')
-      await fight('cc_pilot', 'sfo_pilot', 'Captain Okafor')
-      await fight('cc_attendant', 'sfo_attendant', 'Attendant Sol')
+      await fight('cc_pilot', 'sfo_pilot', 'Captain Osei')
+      await fight('cc_attendant', 'sfo_attendant', 'Attendant Suki')
       await g.talkTo('cc_against')
       await pick(2, 11, 'item_sfo_walkway_patch', 'hidden Big Patch by the walkway')
       await go(31, 11, { run: true, avoid: belt })
