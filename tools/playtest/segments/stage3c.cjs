@@ -137,11 +137,11 @@ function phases(ctx) {
     sfo_terminal: [{ sign: [8, 13] }],
     sfo_concourse: [{ npc: 'cc_host', flag: 'trainer_sfo_grunt_a_defeated' }],
   }
-  /** progression.ts's careful player: nobody fainted, the team above `min`, the strongest above 40%. */
+  /** progression.ts's careful player: nobody fainted, the team above `min`, the strongest above half (so it can be switched in). */
   const okHp = (s, min) => {
     if (hp(s) < min || s.party.some((m) => m.hp <= 0)) return false
     const top = s.party.reduce((a, m) => (m.lv > a.lv ? m : a))
-    return !top.max || top.hp >= top.max * 0.4
+    return !top.max || top.hp >= top.max * 0.5
   }
   /** After a white-out the heal point can be a town back: walk back to where this segment plays. */
   async function ensure() {

@@ -95,7 +95,9 @@ module.exports = async function stage3b(ctx) {
     const s = await g.snap()
     const room = s.info.map
     const hp = s.party.reduce((a, m) => a + Math.max(0, m.hp), 0) / s.party.reduce((a, m) => a + (m.max || 1), 0)
-    if (hp >= min && !s.party.some((m) => m.hp <= 0)) return
+    // a careful player also heals when the strongest LLMMON is low (progression.ts: below 40-50%)
+    const top = s.party.reduce((a, m) => (m.lv > a.lv ? m : a))
+    if (hp >= min && !s.party.some((m) => m.hp <= 0) && (!top.max || top.hp >= top.max * 0.5)) return
     await heal()
     if (FLOORS.includes(room)) await toFloor(room)
   }
@@ -251,9 +253,10 @@ module.exports = async function stage3b(ctx) {
     await topUp(0.7)
     for (const id of ['mv_coder', 'mv_cyclist', 'mv_swimmer']) {
       for (let k = 0; k < 3 && !(await g.snap()).flags[`trainer_${id}_defeated`]; k++) {
-        if (k) check(false, `${id} beaten on the first try`)
+        if (k === 1) check(false, `${id} beaten on the first try`)
         await topUp(0.8)
-        await g.talkTo(id, { walk: { run: true } }).catch(() => {})
+        await toTown() // a white-out leaves you in the Model Center
+        await g.talkTo(id, { walk: { run: true } }).catch((e) => g.note('P2', `talkTo ${id}: ${e.message.slice(0, 80)}`))
         await idle()
       }
     }
