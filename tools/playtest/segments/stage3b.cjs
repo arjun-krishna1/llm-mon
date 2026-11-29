@@ -405,6 +405,14 @@ module.exports = async function stage3b(ctx) {
   // ======================================================== NORMALIZE and the way east
   await seg('mv_after', async () => {
     await toTown()
+    // the last Token Mart before the Bay and SFO (no shop until Toronto): restock Big Patches
+    const have = (await g.snap()).bag.big_patch || 0
+    if (have < 6) {
+      await g.takeWarp('mv_mart', { run: true })
+      const n = await require('./menu.cjs').buy(g, 'mvm_clerk', 'Big Patch', 6 - have)
+      g.note('INFO', `restocked ${n} Big Patches before the Bay crossing`)
+      await g.takeWarp('mountain_view')
+    }
     g.handlers = { onText: shotOnce([[/Face the water/, 'normalize_lesson']]) }
     // one walk (not go(): its retry loop would walk the player back off the raft)
     await g.walkTo((x, y) => x === 31 && (y === 19 || y === 20), { stopOnInterrupt: true, run: true })
