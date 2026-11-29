@@ -193,6 +193,13 @@ run / lose. SFX: `orb_throw`, `hit`, `hit_super`, `hit_weak`, `faint`, `stat_up`
 | `item_used.side === 'enemy'` | item icon arcs in from the right onto the foe (its heal follows) |
 | `dex_register` | seen + caught (also `result.dexRegister` in `finish`) |
 
+Trainer presentation (stage 2): `request.background` (class defaults from data: gym trainers and
+leaders `bg_gym`, League `bg_league`, Caltrain `bg_station`, Overfit `bg_campus`), the trainer's portrait,
+`request.music` resolved through `musicId()` (aliases), and **`request.lastMonMusic`**: when a trainer
+with ≥2 LLMMON sends out its last one, the music switches (`leader_last`, 250 ms fade) once.
+`battleInfo()` adds `background`, `portrait`, `music`, `lastMonMusic` (bool). `result.evolved[].to` is
+registered in the dex together with `dexRegister`. The bag in battle shows the item icon slot.
+
 Backgrounds and portraits: `battle/bg_<request.background>` and `battle/<trainer.sprite>` load from
 the files that exist in `public/assets/game/sprites/battle` (known at build time via
 `import.meta.glob`, so a missing one never 404s): grass background, a Proxy trainer falls back to its

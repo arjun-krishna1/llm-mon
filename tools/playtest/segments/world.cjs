@@ -379,7 +379,7 @@ module.exports = async function world(ctx) {
     await g.readAt(23, 10, { onText: shootOn(g, [[/ROAD NORTH/, 'end_sign']]) })
     const s = await g.snap()
     check(!!s.flags.saw_end_sign, 'read the north road sign')
-    // Stage 2: the end card moved to the end of the Caltrain Line (segments/stage2a.cjs)
+    // Stage 2: the end card moved south (Caltrain Line gate / Menlo Park); stage2a.cjs plays the gym and the line
   })
 
   // ======================================================== Stage 2a: Gradient Gym, Caltrain Line (ends with the end card)

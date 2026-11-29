@@ -472,6 +472,9 @@ Overconfident...) do not pop up.
 
 - **Medicine** is used from the bag (in battle or with `applyItemOutsideBattle`). `max_patch` is new
   in stage 1 (late game).
+- **Berries from the bag** (stage 2): `ItemDef.fieldEffect` is the out-of-battle effect when it differs
+  from `effect`; `applyItemOutsideBattle` uses it first. `context_berry` heals 10, `cache_berry` heals
+  1/4 max HP (`heal.fraction`), `debug_berry` cures (all `usableOnMon: true`, still not usable in battle).
 - **Held items**: `mon.heldItem` (saved). Give with `giveHeldItem(mon, itemId)` → returns the previous
   item for the bag. Consumables are removed from the mon when they fire (`held_item.consumed`).
 - **Evolution items** are used on a mon from the bag: `applyItemOutsideBattle('skip_link', mon)` →
@@ -587,14 +590,28 @@ Details:
 Trainer defs: `party[{ speciesId, level, moves?, ivs?, pp? }]`, `preBattle[]`, `loseText`, `postBattle[]`,
 `prize`, `sprite` (battle front; new keys listed in `trainers.ts`), `overworldSprite`, `trainerClass`,
 `aiTier?`, `aiRandomness?`, `items?`, `arena?`, `introText?`, `background?`, `music?`, `badge?`.
-The request's `trainer.name` is `"<class> <name>"`.
+`lastMonMusic?` (stage 2). The request's `trainer.name` is `"<class> <name>"`.
+
+**Class defaults** (`trainerDefaults(t)` in data/trainers.ts, used by `trainerBattleRequest` when the def
+leaves a field out): Leader → `gym` + `battle_leader` + lastMonMusic `leader_last`; Frontier Four → `league`
++ `battle_league` (+ `leader_last`); Champion → `league` + `battle_champion` (+ `leader_last`); Team Overfit /
+Overfit Admin → `campus` + `battle_overfit`; Rival → `battle_rival`; any def with an arena rule → `gym`;
+else `grass` + `battle_trainer`. `BattleRequest.lastMonMusic` makes the battle switch music when the
+trainer sends out its last LLMMON. Ids with no track (`battle_league`, `battle_champion`, `battle_proxy`)
+resolve through the engine's `MUSIC_ALIASES` (→ `battle_leader` / `battle_overfit`).
+
+**Art** (stage 2): every trainer points at existing files (locked by `data.test.ts`): gym 1 Linnea
+`ace_f`, Paul `ace_m`, Ronald `scholar`; leaders `leader_<name>` overworld + `<name>_front`; League
+`league_<name>`; Champion `karpathy_front`; Caltrain Priya/Rosa `commuter_f`, Dev `commuter`, Wen
+`ninja_student`, Max `techie`, Theo `founder`; grunts `overfit_m/f`, admin `overfit_admin`. Map trainer
+NPCs without a `sprite` use `overworldSprite`.
 
 **Rival Yilong** (xAI; replaces Dana): ids are keyed by the **player's** starter —
 `rival_yilong_<yours>` (Route 101: a Route 101 catch your starter beats, the counter-starter, Grok),
 `rival_yilong_<yours>_rematch` (once, after losing to him; easier), `rival_yilong2_<yours>` (Palo Alto
-library, Lv22-24, smart). `RIVAL_STARTER_FOR[yours]` gives his starter. The old ids
-`rival_dana_<his starter>` and `rival_dana_<his starter>_rematch` remain as aliases with identical
-teams until CONTENT switches.
+library, Lv22-24, smart). `RIVAL_STARTER_FOR[yours]` gives his starter. The stage-1 aliases
+`rival_dana_*` are **removed**; `migrateSave` maps `trainer_rival_dana_<his>[_rematch]_defeated` flags to
+the Yilong ids.
 
 | id | name | party | tier | arena | prize |
 | --- | --- | --- | --- | --- | --- |
@@ -603,18 +620,12 @@ teams until CONTENT switches.
 | `rival_yilong_claude_fable` | Rival Yilong | Gemma 4 3, GPT 5.5 5, Grok 4 | basic |  | 300 |
 | `rival_yilong_claude_fable_rematch` | Rival Yilong | Gemma 4 3, GPT 5.5 4, Grok 3 | basic |  | 300 |
 | `rival_yilong2_claude_fable` | Rival Yilong | Llama Scout 22, Mistral Small 22, Grok 24, GPT 5.5 Thinking 24 | smart |  | 1500 |
-| `rival_dana_gpt_5_5` | Rival Yilong | Gemma 4 3, GPT 5.5 5, Grok 4 | basic |  | 300 |
-| `rival_dana_gpt_5_5_rematch` | Rival Yilong | Gemma 4 3, GPT 5.5 4, Grok 3 | basic |  | 300 |
 | `rival_yilong_gpt_5_5` | Rival Yilong | Mistral Medium 3, GLM 5, Grok 4 | basic |  | 300 |
 | `rival_yilong_gpt_5_5_rematch` | Rival Yilong | Mistral Medium 3, GLM 4, Grok 3 | basic |  | 300 |
 | `rival_yilong2_gpt_5_5` | Rival Yilong | Llama Scout 22, Mistral Small 22, Grok 24, GLM Plus 24 | smart |  | 1500 |
-| `rival_dana_glm` | Rival Yilong | Mistral Medium 3, GLM 5, Grok 4 | basic |  | 300 |
-| `rival_dana_glm_rematch` | Rival Yilong | Mistral Medium 3, GLM 4, Grok 3 | basic |  | 300 |
 | `rival_yilong_glm` | Rival Yilong | GPT-5.4 mini 3, Claude Fable 4, Grok 4 | basic |  | 300 |
 | `rival_yilong_glm_rematch` | Rival Yilong | GPT-5.4 mini 3, Claude Fable 3, Grok 3 | basic |  | 300 |
 | `rival_yilong2_glm` | Rival Yilong | Llama Scout 22, Mistral Small 22, Grok 24, Claude Sonnet 24 | smart |  | 1500 |
-| `rival_dana_claude_fable` | Rival Yilong | GPT-5.4 mini 3, Claude Fable 4, Grok 4 | basic |  | 300 |
-| `rival_dana_claude_fable_rematch` | Rival Yilong | GPT-5.4 mini 3, Claude Fable 3, Grok 3 | basic |  | 300 |
 | `gym1_a` | Grad Student Linnea | SGD 10, Perceptron 10 | smart | gradient_descent | 400 |
 | `gym1_b` | Grad Student Paul | Sigmoid 11, SGD 11 | smart | gradient_descent | 440 |
 | `gym1_c` | Researcher Ronald | Perceptron 11, MLP 12 | smart | gradient_descent | 480 |
@@ -657,11 +668,13 @@ Gyms 3-8, the Frontier Four (`league_radford`, `league_howard`, `league_li`, `le
 Encounter tables (call `rollEncounter(tableId, ...)` once per grass step):
 
 - `route_101` (10%/step): Gemma 4 35% Lv2-4, GPT-5.4 mini 35% Lv2-4, Mistral Medium 25% Lv2-4, Gemini Flash 5% Lv3-4
+  (stage 2: these four learn their lab move at **Lv5**, not Lv4, so the first grass is forgiving)
 - `route_101_north` (10%/step): Perceptron 30% Lv6-9, SGD 30% Lv6-9, Sigmoid 30% Lv6-9, GPT-5.4 mini 10% Lv7-9
 - `caltrain_line` (10%/step): N-gram 25% Lv11-14, Markov Chain 20% Lv11-14, Softmax 20% Lv11-14, Mistral Small 12% Lv12-14, Llama Scout 10% Lv12-14, Phi mini 8% Lv12-14, Entropy 5% Lv13-15
 - `menlo_park_outskirts` (10%/step): Markov Chain 20% Lv14-17, Softmax 20% Lv14-17, Llama Scout 15% Lv15-17, Mistral Small 15% Lv15-17, Gemma 4 12% Lv15-17, Phi mini 10% Lv15-17, Entropy 8% Lv16-18
 
-Move tutors (`TUTORS`, `canLearnTutorMove(tutorMove, speciesId)`; placement and the menu are CONTENT's):
+Move tutors (`TUTORS`, `canLearnTutorMove(tutorMove, speciesId)`; the engine runs the whole menu:
+`s.moveTutor(tutorId)` or npc `script: tutor.<tutorId>` — CONTENT only places the NPC):
 
 - `tutor_soma` Backprop Tutor (soma_node): Backprop 800, Fact Check 600
 - `tutor_menlo` Sampling Tutor (menlo_park): Sample 1000, Add Noise 500, Early Stopping 1500
@@ -689,12 +702,13 @@ lower, starter + one catch, no items, random moves. 60 runs per starter:
 | Gym 7 Vaswani (Lv45-48) | 90 / 93 / 92 | ≤7 |
 | Gym 8 Sennrich (Lv50-53) | 100 / 100 / 100 | ≤18 |
 | Radford / Howard / Li / Russell | 90-100 | ≤47 |
-| Champion Karpathy (Lv59-62) | 95 / 62 / 63 | ≤5 |
+| Champion Karpathy (Lv59-62; IVs 11) | 97 / 87 / 83 (was 95 / 62 / 63) | ≤7 |
 | Overfit Admin (Lv18-20) | 100 | ≤17 |
-| Proxy finale (team bond 230 / fresh catches bond 30) | 95 / 97 / 90 (GLM bond 30: 13) | 0 |
+| Proxy finale (team bond 230 / fresh catches bond 30) | 95 / 95 / 88 | 0 |
 
-Every gym trainer, Caltrain trainer and grunt is beaten ≥75% by the expected team. Route 101 and the
-first rival fight keep their bands (`balance.test.ts`, `rival.test.ts`: 62-85%).
+Stage-2 rebalance: GPT 5.5 xhigh base HP 82→86, SpD 76→84; GLM Max HP 82→88, SpA 102→106, SpD 84→92
+(Opus out-classed both in long fights); champion IVs 12/13 → 11. Every gym trainer, Caltrain trainer and grunt is beaten ≥75% by the expected team. Route 101: a Lv5 starter
+attacking sensibly wins ≥99% of every wild (locked ≥97% in `balance.test.ts`); rival band holds (73 / 67 / 77%, locked 62-85%).
 
 ## 14. Helpers
 
@@ -750,9 +764,9 @@ BATTLE-UI (`BattleScene.ts`, `battle/ui/**`) currently renders none of the stage
    (never selectable), `key_turn` keyholes, `obedience_check` icons.
 6. `item_used.side === 'enemy'`.
 
-ENGINE / CONTENT: pass `context.badges` (and `context.evalLight` for the finale) to `new Battle`;
-apply `result.evolved` / `result.dexRegister` to the PromptDex; add a held-item give/take action to
-the party/bag menus (`giveHeldItem`) and a use-on-mon path for evolution items (`applyItemOutsideBattle`
-→ evolution scene + `learnMove` for `newMoves`); switch rival battles to `rival_yilong_<player starter>`
-(the `rival_dana_*` aliases still work); place tutors (`TUTORS`) and use `canLearnTutorMove`; stock
-`max_patch` and held items in later marts.
+ENGINE (done, stage 2): `context.badges` / `context.evalLight` are passed to every `new Battle`;
+`result.dexRegister` and `result.evolved[].to` are marked seen+caught; held-item GIVE/TAKE in the party and
+bag menus (`setHeldItem` adapter → `giveHeldItem`); evolution items from the bag through `launchEvolution`;
+berries eaten from the bag; tutors via `s.moveTutor` / `tutor.<id>`; rival ids are `rival_yilong_*` only;
+trainer art/background/music from data with class defaults; `lastMonMusic`.
+CONTENT: place tutors, stock `max_patch` and held items in later marts.

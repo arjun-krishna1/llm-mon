@@ -141,6 +141,12 @@ State, items, mons
 | `giveItem(id, n = 1, { silent?, verb = 'received' })` | "{player} received a Patch!" / "an …" / "5 Prompt Orbs" / "the PromptDex" (key items and plural-looking names like "Fast Tokens" take *the*). Jingle: `item_get`, or `key_item_get` for key items. Ground items use the verb *found*. |
 | `takeItem(id, n)` / `hasItem(id, n)` (sync) / `itemName(id)` | |
 | `giveMon(speciesId, level, { nickname?, silent? })` → MonInstance | party, or box when full |
+| `itemToast(itemId, text?)` (sync) | HUD toast with the item's icon (no dialog) |
+| `partyMon(indexOrUid)` (sync) → MonInstance? | |
+| `giveHeldItem(indexOrUid, itemId, { fromBag?, silent? })` → boolean | make a party mon hold a `held`-pocket item. Default: a gift (bag not charged); `fromBag: true` takes one from the bag. A previously held item goes to the bag. "X was given the Y to hold." unless `silent` |
+| `takeHeldItem(indexOrUid, { silent? })` → itemId? / `heldItem(indexOrUid)` (sync) | held item back into the bag / read it |
+| `moveTutor(tutorId, { speaker?, greeting?, free? })` → `{ move, partyIndex, paid }` | the whole tutor flow from data (`TUTORS`, data/tutors.ts): greeting, move list with prices + MONEY window, party picker with ABLE / NOT ABLE / LEARNED, forget-a-move flow, payment. `move` null = nothing taught. Ready-made script ids: **`tutor.<tutorId>`** (e.g. npc `script: tutor.tutor_soma`) |
+| `evolveMon(indexOrUid, toSpeciesId?)` → boolean | scripted evolution through the evolution scene (B cancels); default target = its level/badge evolution |
 | `healParty({ silent? })` | `heal` jingle + short wait |
 | `money` / `addMoney(n)` (sync) | |
 | `setHealPoint(map, spawn)` (sync) | white-out respawn point |
@@ -208,7 +214,9 @@ Layers: tile layers draw in file order. Layers whose name starts with `over`
 (case-insensitive) draw above characters; all others below. Group layers are
 flattened. Any `objectgroup` is read (convention: one called `objects`).
 
-Map properties: `name` (banner / save window), `music`, `indoor` (bool: no
+Map properties: `name` (banner / save window), `music` (ids without a track resolve through
+`MUSIC_ALIASES` in `systems/music.ts`, e.g. `battle_league` → `battle_leader`; `registerMusicAlias(id, [fallbacks])`),
+`ambience` (also a zone property: loops sfx `amb_<ambience>`, e.g. `station`, independent of weather), `indoor` (bool: no
 banner, no running, door auto-step off, exits play `exit`), `encounters`
 (fallback table when no zone has one), `onEnter` (script id run every time the
 map is entered — boot/continue, warps, white-out — after the fade-in and the
@@ -237,7 +245,7 @@ Objects (`type`, or `class` in Tiled ≥1.9; tile coords = rect top-left, size �
 | --- | --- |
 | `spawn` | `name` (object name), optional `facing` |
 | `warp` | `toMap`, `toSpawn`, optional `facing`, `sfx` (`door`/`stairs`/`exit`; default by context). Fires when the player *steps onto* it (not on arrival). Placed on a solid tile it still lets the player in. |
-| `npc` | `id`, `sprite` (chars id), `facing`, `movement` (`static`/`look`/`wander`), `radius` (wander, default 2), `script` or `text`, `hideIfFlag`, `showIfFlag`, `showWhen` / `hideWhen` (condition, §11.5), `evalOnly` (bool: shown only while the EVAL light is on/off), `evalText` / `evalScript` / `evalSprite` / `evalFacing` / `evalMovement` (used while the EVAL light is on, §11.9), `noFace` (don't turn to the player). Trainers: `trainer` (BATTLE-CORE trainer id), `sight` (tiles), optional `seeText`, `afterText`, `defeatedFlag` (default `trainer_<trainer>_defeated`), `sightScript` (replaces the default walk-up flow's dialogue + battle) |
+| `npc` | `id`, `sprite` (chars id; a trainer NPC without one uses the trainer's `overworldSprite`), `facing`, `movement` (`static`/`look`/`wander`), `radius` (wander, default 2), `script` or `text`, `hideIfFlag`, `showIfFlag`, `showWhen` / `hideWhen` (condition, §11.5), `evalOnly` (bool: shown only while the EVAL light is on/off), `evalText` / `evalScript` / `evalSprite` / `evalFacing` / `evalMovement` (used while the EVAL light is on, §11.9), `noFace` (don't turn to the player). Trainers: `trainer` (BATTLE-CORE trainer id), `sight` (tiles), optional `seeText`, `afterText`, `defeatedFlag` (default `trainer_<trainer>_defeated`), `sightScript` (replaces the default walk-up flow's dialogue + battle) |
 | `sign` | `text` (`\n`, `\f` allowed literally) or `script`. Read with A while facing it **from below (facing up)**; set `anySide: true` to allow every side. |
 | `trigger` | rect; `script`; `once` (flag name, set when it fires), `ifFlag`, `unlessFlag` |
 | `item` | `itemId`, `count`, `flag` (default `item_<map>_<objId>`), `hidden: true` (invisible, walkable, A while facing) |
@@ -337,6 +345,9 @@ Read-only: uses `state.seen` / `state.caught` and BATTLE-CORE data via `monInfo`
   species, "Route 101"; "Unknown" otherwise), base-stat bars. ←/→ (or ↑/↓) page through caught
   entries; A/B back. Unseen/seen entries answer A with `bump`.
 
+Both Model Centers (`center`, `menlo_center`, shared interior builder) place a sign with
+`storage.open` on the PC (read from below, tile (11,8) facing up) — verified by `tests4.cjs pc`.
+
 **Model Storage** (`src/game/ui/screens/StorageScreen.ts`) — from a script: `await s.storage()`
 (plays `pc_on`, fades in, … `pc_off` on close), or point any map npc/sign/prop `script` at the
 built-in script id **`storage.open`**. Outside scripts: `openStorage(getUI(game))`.
@@ -355,6 +366,27 @@ built-in script id **`storage.open`**. Outside scripts: `openStorage(getUI(game)
   deposit always appends (to the last box). Only `state.party` / `state.box` change; the normal
   save persists both. Helpers exported for tools/tests: `boxCount`, `boxPage`, `depositMon`,
   `withdrawMon`, `depositRefusal`, `withdrawRefusal`.
+
+## 5d. Held items, item icons, party notes
+
+- **Party screen** (view mode): A on a mon → SUMMARY / SWITCH / **ITEM** / CANCEL; ITEM → GIVE (bag in
+  choose mode filtered to the `held` pocket; swap confirm when it already holds one) / TAKE. Rows show
+  an 8px yellow tag on the icon when the mon holds something. `PartyOptions.note(mon, i)` replaces a
+  row's HP bar with a caps note (the tutor uses ABLE / NOT ABLE / LEARNED).
+- **Summary**: `ITEM <NAME>` (or `ITEM NONE`) under the level + the item icon in the portrait corner.
+- **Bag** (view mode): held items → USE (when the data allows: berries with `fieldEffect`) / GIVE / CANCEL;
+  evolution items → USE → party → `evolutionTarget(mon, { item, badges })` → `launchEvolution` (the
+  item is spent only if the evolution finishes; B cancels and keeps it; new moves via the learn flow).
+  BagOptions add `title` and `empty`. Shared logic: `systems/heldItems.ts` (`giveHeld`, `takeHeld`, `canHold`).
+- **Item icons** (`ui/itemIcons.ts`): `itemIconKey(scene, itemId)` → `ui/item_<itemId>` when ART ships
+  `public/assets/game/ui/item_<itemId>.png` (16×16, or up to 24×24; found at build time by
+  `assets.ts ITEM_ICON_IDS` and loaded at boot), else a procedural 16×16 category icon `icon/item_<id>`
+  (orb, medicine, berry, chip, doc, evolution, field, key; `ItemView.category`), tinted per item.
+  Shown in the bag's icon slot (bottom-left well), the item-get popup (`ui.itemGet` / `s.giveItem`
+  draw it in a small window above the dialog), `ui.itemToast` / `s.itemToast`, and the summary.
+  `heldMarkerKey(scene)` = the 8×8 party tag.
+- Adapter additions (`monInfo.ts`): `ItemView.isHeld / isEvolution / category`, `setHeldItem`,
+  `evolutionTarget`, `tutorIds`, `tutorInfo`, `canLearnTutorMove`, `knowsMove`, `teachMove`.
 
 ## 5. UI kit (for BATTLE-UI and screens)
 
@@ -652,6 +684,9 @@ await s.puzzle.reset({ all: false })
 const off = s.puzzle.on((e) => { if (e.type === 'letter') … })   // this map's events; call off() to stop
 ```
 
+A warp to the **same** map (teleport-style warps, `s.warp(sameMap, …)`) keeps running timers
+(`puzzle.exportTimers()` / `importTimers()`); a fresh map entry still starts clean.
+
 Events (`onPuzzleEvent(fn)` from `world/Puzzle.ts` for all maps): `switch {id,on}`,
 `door {id,open}`, `block {id,x,y}`, `block_fill`, `key`, `statue {id,key,match}`,
 `letter {id,group,glyph,prev,word}`, `teleport`, `timer {id,ms,rank}`, `graph_solved {id,value}`,
@@ -679,7 +714,10 @@ is solved (`<graph>.solved`, `graph_solved` event, `onSolve`, `solveFlag`).
 
 ### 11.7 World: connections, town map, travel
 
-**Connections.** Map property `connections` (JSON) or flat properties:
+**Connections.** Map property `connections` (JSON) or flat properties (neighbours also show their
+NPCs — standing frame, facing, flag/EVAL visibility — props, ground items and puzzle objects
+(blocks/boulders at saved positions, statues, anchors, keys, closed gates) as static, non-interactive
+stand-ins until you cross; `info().neighbourObjects`):
 
 ```json
 { "north": { "map": "route_102", "offset": 0 }, "east": "soma_node" }
@@ -764,4 +802,12 @@ size themselves to the relabelled text.
 `SaveData.mapState?: Record<mapId, Record<string, unknown>>` (optional; old saves load with
 none). Flags: `badge_<id>`, `skill_<id>`, `quick_skill`, `nb_<id>`, `nb_read_<id>`,
 `visited_<loc>`, `last_location`, `eval_light`, `eval_lamp`. Debug `info()` adds `weather`,
-`dark`, `lightTiles`, `rafting`, `neighbours`, `evalLight`.
+`dark`, `lightTiles`, `rafting`, `neighbours`, `neighbourObjects`, `ambience`, `evalLight`.
+
+### 11.12 Stage-2 systems regression
+
+`node tools/playtest/tests4.cjs [--no-build] [--only held,tutor]` (17 checks): held items (party
+GIVE/TAKE, bag GIVE, berry eaten), item icons, evolution item (accept + cancel), level-up evolution
+in a real battle (accept + cancel), badge case + badge-get art, move tutor (free slot + forget),
+gym battle (bg_gym, battle_leader → leader_last), trainer class defaults, both Center PCs,
+neighbour stand-ins, timer across a same-map warp, ambience + skill sfx, menu layout fixes.

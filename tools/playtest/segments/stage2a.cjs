@@ -410,6 +410,15 @@ module.exports = async function stage2a(ctx) {
     await g.readAt(13, 104, { walk: { avoid: new Set(['15,105', '16,105']) } })
     g.endSave = null
     g.endMusic = s.music
+    const gateCard = g.map('caltrain_line').objectsOfType('trigger').some((t) => t.props.script === 'cal.south_gate')
+    if (!gateCard) {
+      // Menlo Park (CONTENT-S2B) owns the end card now: stop at the open gate; save_reload saves from the menu
+      await go((a, b) => b === 105 && a >= 15 && a <= 16)
+      const e = await g.snap()
+      check(e.info.map === 'caltrain_line' && !e.info.npcs.some((n) => /gatekeeper/.test(n.id) && !n.hidden), 'Menlo Park gate open at the south end of the line')
+      await g.shot('cal_menlo_gate', 'Menlo Park gate (open)')
+      return
+    }
     await g.walkTo((a, b) => b === 105 && a >= 15 && a <= 16, { stopOnInterrupt: true })
     await g.waitIdle({ choice: async () => { g.endSave = await g.snap(); return 0 }, onText: shotOnce([[/opens in the next build/, 'cal_end_line']]) }, 30000).catch(() => {})
     await sleep(FAST ? 300 : 1500)
