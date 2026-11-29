@@ -232,7 +232,7 @@ TRAINER_LIST.push(
   t({ id: 'caltrain_1', trainerClass: 'Commuter', name: 'Priya', sprite: 'commuter_f_front', overworldSprite: 'commuter_f', party: [p('softmax', 11)], loseText: 'Missed my stop for this. Worth it.', background: 'station', prize: 360, preBattle: ['The 8:15 is late. Battle me while we wait!'] }),
   t({ id: 'caltrain_2', trainerClass: 'Commuter', name: 'Dev', sprite: 'trainer_m_front', overworldSprite: 'commuter', party: [p('mistral_small', 11)], loseText: 'Even the wind could not get me there on time.', background: 'station', prize: 390 }),
   t({ id: 'caltrain_3', trainerClass: 'Bike Car Rider', name: 'Jo', sprite: 'trainer_f_front', overworldSprite: 'girl', party: [p('llama_scout', 12)], loseText: 'My llama needs a bigger car.', background: 'station', prize: 390 }),
-  t({ id: 'caltrain_4', trainerClass: 'Conductor', name: 'Hal', sprite: 'trainer_m_front', overworldSprite: 'trainer_m', party: [p('markov_chain', 12), p('n_gram', 12)], loseText: 'Next stop: defeat. All change.', background: 'station', prize: 560, aiTier: 'smart' }),
+  t({ id: 'caltrain_4', trainerClass: 'Conductor', name: 'Hal', sprite: 'trainer_m_front', overworldSprite: 'trainer_m', party: [p('markov_chain', 12)], loseText: 'Next stop: defeat. All change.', background: 'station', prize: 560, aiTier: 'smart' }),
   t({ id: 'caltrain_5', trainerClass: 'Student', name: 'Wen', sprite: 'ninja_student_front', overworldSprite: 'ninja_student', party: [p('sigmoid', 12), p('phi_mini', 12)], loseText: 'I studied for the wrong test.', background: 'station', prize: 420 }),
   t({ id: 'caltrain_6', trainerClass: 'Hacker', name: 'Max', sprite: 'trainer_m_front', overworldSprite: 'techie', party: [p('gpt_5_4_mini', 13)], loseText: 'Ship it anyway.', background: 'station', prize: 420 }),
   t({ id: 'caltrain_7', trainerClass: 'Commuter', name: 'Rosa', sprite: 'commuter_f_front', overworldSprite: 'commuter_f', party: [p('mistral_small', 12), p('entropy', 13)], loseText: 'Statistically, I should have won one of these by now.', background: 'station', prize: 450, aiTier: 'smart' }),
@@ -245,7 +245,7 @@ const grunt = (n: number, name: string, f: boolean, party: P[]): TrainerDef =>
   t({ id: `overfit_grunt_${n}`, trainerClass: 'Team Overfit', name, sprite: f ? 'overfit_grunt_f_front' : 'overfit_grunt_m_front', overworldSprite: f ? 'overfit_f' : 'overfit_m', party, music: 'battle_overfit', background: n <= 2 ? 'station' : 'campus', loseText: ['That was not in the test set!', 'We scored 100% in practice...', 'Off-script! Totally off-script!', 'Our numbers were perfect five minutes ago.', 'Benchmark Corp will hear about this.', 'You were supposed to use the obvious move.'][n - 1], prize: 500 + n * 40, aiTier: 'smart', arena: OVERFIT, preBattle: ['Team Overfit! We aced the exam because we had the answers.'] })
 TRAINER_LIST.push(
   grunt(1, 'Grunt', false, [p('hallucihound', 15)]),
-  grunt(2, 'Grunt', true, [p('n_gram', 15), p('hallucihound', 17)]),
+  grunt(2, 'Grunt', true, [p('n_gram', 14), p('hallucihound', 16)]),
   grunt(3, 'Grunt', false, [p('hallucihound', 15), p('softmax', 15)]),
   grunt(4, 'Grunt', true, [p('hallucihound', 16)]),
   grunt(5, 'Grunt', false, [p('hallucihound', 17)]),
