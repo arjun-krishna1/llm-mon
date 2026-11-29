@@ -182,13 +182,14 @@ export const STORY: Step[] = [
   { kind: 'trainer', id: 'bay_fisher_c' },
   { kind: 'trainer', id: 'bay_traveler' },
   { kind: 'arrive', at: 'SFO', band: [30, 34] },
-  { kind: 'heal' },
-  { kind: 'healpoint', near: true }, // the Scorewell lounge
+  { kind: 'heal' }, // the bench under the departures board (INTEG-S3: the last rest before security)
+  { kind: 'healpoint', near: true }, // then the Scorewell lounge, once Juno is beaten
   { kind: 'items', bag: { big_patch: 2 } }, // the hidden Big Patches by the airport and the walkway
-  { kind: 'trainer', id: 'sfo_grunt_a' },
-  { kind: 'trainer', id: 'sfo_business' },
+  { kind: 'trainer', id: 'sfo_grunt_a' }, // the west walkway back to the lounge rope first
+  { kind: 'heal' }, // the lounge
   { kind: 'trainer', id: 'sfo_pilot' },
   { kind: 'trainer', id: 'sfo_attendant' },
+  { kind: 'trainer', id: 'sfo_business' },
   { kind: 'heal' },
   { kind: 'arrive', at: 'Admin Margin', band: [31, 35] },
   { kind: 'trainer', id: 'sfo_admin' },

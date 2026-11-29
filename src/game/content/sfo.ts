@@ -78,7 +78,16 @@ def('sfo.carousel_man', (s) => rot(s, 'carousel', [
   ['My bag went round eleven times. I just like watching it.', 'Sometimes it comes back. That’s all you can ask of anything.'],
   ['A Team Overfit lady took a crate off here labelled PRACTICE QUESTIONS.\fShe hugged it.'],
 ]))
-def('sfo.hall_bench', (s) => say(s, 'A bench under the departures board.\fSomeone left a paperback:\n“Attention Is All You Need (Abridged)”.'))
+def('sfo.hall_bench', async (s) => {
+  await say(s, 'A bench under the departures board.\fSomeone left a paperback:\n“Attention Is All You Need (Abridged)”.')
+  // the last rest before security (the lounge upstairs is Scorewell's, and guarded)
+  if (!(await s.yesNo('Rest your team here a while?'))) return
+  await s.fadeOut(300)
+  await s.healParty()
+  await s.fadeIn(300)
+  s.setHealPoint('sfo_terminal', 'entrance')
+  await say(s, 'Boarding calls, rolling suitcases, a long exhale.\fYour team is fully rested!')
+})
 def('sfo.officer', (s) => rot(s, 'officer', [
   ['Security! Shoes off, belt off, Prompt Orbs in the tray.', 'The line goes back and forth. It’s faster than it looks. It isn’t.'],
   ['We have a new scanner. It reads intent.\fIt flagged a toddler for “wanting snacks”. Accurate.'],

@@ -179,7 +179,9 @@ T.options = async () => {
   await g.pick(labels.indexOf('OPTIONS'), 'UI'); await sleep(800)
   await g.shot('options_screen', 'Options screen')
   const cls = await topCls(g)
-  await g.press('down'); await sleep(100); for (let i = 0; i < 5; i++) { await g.press('left'); await sleep(90) }
+  // rows: TEXT SPEED, AUTO TEXT, RUN, MUSIC, SFX, CONTROLS: down to MUSIC (row 3), then SFX
+  for (let i = 0; i < 3; i++) { await g.press('down'); await sleep(100) }
+  for (let i = 0; i < 5; i++) { await g.press('left'); await sleep(90) }
   await g.press('down'); await sleep(100); for (let i = 0; i < 2; i++) { await g.press('left'); await sleep(90) }
   await g.shot('options_changed', 'Options after changes')
   await g.press('B'); await sleep(600) // the options screen saves when it closes

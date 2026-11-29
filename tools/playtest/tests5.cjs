@@ -773,7 +773,7 @@ T.south_gate = async () => {
   await g.press('down', 400)
   let s = await idle(g)
   rec('south_road_open', s.info.map === 'el_camino' && !s.flags.saw_end_card_menlo && !s.info.scenes.includes('EndCard'), `south road → ${s.info.map}(${s.info.x},${s.info.y}); end card flag ${!!s.flags.saw_end_card_menlo}`)
-  await step(g, 'up')
+  for (let k = 0; k < 3 && (await g.info()).map === 'el_camino'; k++) await step(g, 'up')
   s = await snap(g)
   rec('south_road_back', s.info.map === 'menlo_park' && s.info.y === 45, `and back north → ${s.info.map}(${s.info.x},${s.info.y})`)
   await g.close()

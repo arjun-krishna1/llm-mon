@@ -445,6 +445,7 @@ def('story.after_whiteout', async (s) => {
     caltrain_line: [null, ['You come to on the Bayshore Halt bench. Distant bells.', 'The barista has propped your team back up. Halt rules.']],
     el_camino: [null, ['You wake on the Oak Grove Park bench, under the oak.', 'Your team is rested. A duck is watching you, unimpressed.']],
     route_237: [null, ['You wake on a sun-warmed bench by the water.', 'The tide went out and came back. So did your team.']],
+    sfo_terminal: [null, ['You wake on the bench under the departures board.', 'Your team is rested. Your flight is still on time. Somehow.']],
     bay_crossing: ['Nurse Rosa', ['There you are! The fog brought you back to the van.', 'Your team is patched up. Mind the water out there.']],
     sfo_concourse: ['Lounge Host', ['Welcome back to the Scorewell lounge. You looked a little... unscheduled.', 'Your team is refreshed. Gate A1 is still at the end of the concourse.']],
   }

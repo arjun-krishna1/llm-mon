@@ -111,6 +111,7 @@ function phases(ctx) {
       if (!n) break
     }
     check(!!s.flags[`trainer_${trainer}_defeated`], `${label} beaten`, JSON.stringify(s.party.map((m) => [m.id, m.lv])))
+    console.log('   party after', label, JSON.stringify(s.party.map((m) => [m.id, m.lv, m.hp, m.max])))
     return s
   }
   /** Pick up a (hidden) item: stand next to it, face it, A. */
@@ -133,6 +134,7 @@ function phases(ctx) {
     el_camino: [{ sign: [28, 56] }],
     route_237: [{ sign: [25, 47] }, { sign: [24, 82] }],
     bay_crossing: [{ npc: 'bay_nurse', maxX: 62 }],
+    sfo_terminal: [{ sign: [8, 13] }],
     sfo_concourse: [{ npc: 'cc_host', flag: 'trainer_sfo_grunt_a_defeated' }],
   }
   /** progression.ts's careful player: nobody fainted, the team above `min`, the strongest above 40%. */
@@ -173,7 +175,11 @@ function phases(ctx) {
     if (okHp(s, min)) return
     if (!s.party.some((m) => m.hp <= 0)) {
       g.resting = true
-      const n = await menu.useMedicine(g, { sleep, FAST, min: 0.75 }).catch((e) => { g.note('P3', `useMedicine: ${e.message.slice(0, 80)}`); return 0 })
+      const n = await menu.useMedicine(g, { sleep, FAST, min: 0.75 }).catch(async (e) => {
+        g.note('P3', `useMedicine: ${e.message.slice(0, 80)}`)
+        for (let k = 0; k < 8 && (await g.snap()).ui.top; k++) { await g.press('B'); await sleep(200) }
+        return 0
+      })
       g.resting = false
       s = await g.snap()
       if (n) g.note('INFO', `used ${n} medicine on ${s.info.map}: party HP ${Math.round(100 * hp(s))}%`)
@@ -403,15 +409,28 @@ function phases(ctx) {
       await read(21, 20)
       g.countdown0 = d0
       // EMBED the two crates down the dock spur
-      await go(23, 32)
-      await g.face('down')
-      await g.interact({ choice: async () => 0 })
-      await idle()
-      await go(24, 32)
-      await g.face('down')
-      await g.interact({ choice: async () => 0 })
-      await idle()
-      const crates = await g.page.evaluate(() => { const p = window.__llmmon.game.scene.getScene('Overworld').puzzle; return ['crate1', 'crate2'].map((id) => { const b = p.ents.find((e) => e.id === id); return b && [b.x, b.y] }) })
+      const cratePos = () => g.page.evaluate(() => { const p = window.__llmmon.game.scene.getScene('Overworld').puzzle; return ['crate1', 'crate2'].map((id) => { const b = p.ents.find((e) => e.id === id); return b && [b.x, b.y] }) })
+      let crates = await cratePos()
+      for (let attempt = 0; attempt < 2 && !crates.every((c) => c && c[1] === 33 && c[0] < 23); attempt++) {
+        if (attempt) {
+          g.note('P2', `crates ended at ${JSON.stringify(crates)}: the reset pad, then again`)
+          await go(6, 21, { run: true })
+          await idle()
+        }
+        await tidy()
+        g.resting = true // no detours between the two pushes
+        try {
+          for (const x of [23, 24]) {
+            await go(x, 32)
+            await g.face('down')
+            await g.interact({ choice: async () => 0 })
+            await idle()
+            // let the crate finish its slide before the next one looks for its kin
+            for (let k = 0; k < 40; k++) { const c = await cratePos(); if (c[x - 23] && c[x - 23][0] < 23) break; await sleep(100) }
+          }
+        } finally { g.resting = false }
+        crates = await cratePos()
+      }
       check(crates.every((c) => c && c[1] === 33 && c[0] < 23), 'EMBED slid both crates down the dock to their kind', JSON.stringify(crates))
       await g.shot('r237_crates', 'The crates slid to the dock')
       s = await go(23, 40)
@@ -609,6 +628,10 @@ function phases(ctx) {
       check(s.info.map === 'sfo_terminal', 'into the SFO terminal')
       await read(4, 1)
       await g.shot('sfo_departures', 'The departures board')
+      // the bench under the board: the last rest before security
+      await read(8, 13, { choice: async () => 0 })
+      s = await g.snap()
+      check(s.party.every((m) => m.hp === m.max || !m.max) && (await g.page.evaluate(() => window.__llmmon.state.healPoint.map)) === 'sfo_terminal', 'rested on the terminal bench (heal point)')
       await g.talkTo('st_agent_a')
       await g.talkTo('st_claim')
       await g.talkTo('st_overfit').catch(() => {})
@@ -631,27 +654,33 @@ function phases(ctx) {
       let s = await g.snap()
       check(s.info.x >= 29, 'the moving walkway carries you the length of the concourse', `${s.info.x},${s.info.y}`)
       await g.shot('sfo_walkway', 'Off the walkway at the east end')
-      await fight('cc_traveler', 'sfo_business', 'Frequent Flyer Grant')
-      // on foot round the walkways: down the east end, west along the south walk (the pilot and the
-      // attendant watch it), up the west end to the lounge rope
+      // the careful way: ride the west walkway back (rows 9-10, out of the pilot's and the attendant's sight),
+      // win the lounge from Juno and rest there before taking on the rest of the concourse
       const belt = new Set()
       for (let x = 4; x < 30; x++) for (const y of [6, 7, 9, 10]) belt.add(`${x},${y}`)
+      await go(30, 9, { avoid: belt })
+      await step('left')
+      await g.page.waitForFunction(() => !window.__llmmon.info().moving && !window.__llmmon.info().busy, null, { timeout: 15000 }).catch(() => {})
+      await sleep(800)
+      s = await g.snap()
+      check(s.info.x <= 4, 'the west walkway carries you back to the stairs end', `${s.info.x},${s.info.y}`)
       g.avoidCells = belt
-      await go(31, 11, { run: true, avoid: belt })
-      await go(2, 11, { run: true, avoid: belt })
-      await go(11, 3, { run: true, avoid: belt })
+      await go(13, 3, { run: true, avoid: belt })
       await fight('cc_ov_f', 'sfo_grunt_a', 'Overfit Agent Juno (lounge rope)')
       g.handlers = { choice: async () => 0 }
-      await g.talkTo('cc_host')
+      await g.talkTo('cc_host', { walk: { avoid: belt } })
       g.handlers = {}
+      check((await g.page.evaluate(() => window.__llmmon.state.healPoint.map)) === 'sfo_concourse', 'rested in the Scorewell lounge (heal point)')
       await pick(13, 4, 'item_sfo_lounge_berry', 'hidden berry in the lounge')
+      // on foot along the south walk (the pilot and the attendant watch it) to the east end
       await fight('cc_pilot', 'sfo_pilot', 'Captain Osei')
       await fight('cc_attendant', 'sfo_attendant', 'Attendant Suki')
-      await g.talkTo('cc_against')
+      await g.talkTo('cc_against', { walk: { avoid: belt } })
       await pick(2, 11, 'item_sfo_walkway_patch', 'hidden Big Patch by the walkway')
       await go(31, 11, { run: true, avoid: belt })
       await pick(32, 11, 'item_sfo_concourse_orb', 'Great Orb at the end of the concourse')
       await go(31, 3, { run: true, avoid: belt })
+      await fight('cc_traveler', 'sfo_business', 'Frequent Flyer Grant')
       // a careful player rests in the lounge before the gate
       await go(13, 3, { run: true, avoid: belt })
       g.handlers = { choice: async () => 0 }

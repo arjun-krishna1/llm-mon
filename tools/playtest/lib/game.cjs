@@ -74,9 +74,67 @@ const PROBE = () => {
         foe: b.view && b.view.enemy && { name: b.view.enemy.name, hp: b.view.enemy.hp, maxHp: b.view.enemy.maxHp, lv: b.view.enemy.level, id: b.view.enemy.speciesId },
         canRun: b.view && b.view.canRun, canCatch: b.view && b.view.canCatch, kind: b.view && b.view.kind }
     }
+    if (out.battle && window.__ptAdvice) { try { out.battle.advice = window.__ptAdvice() } catch (e) { out.battle.advice = { err: String(e) } } }
     if (active('StarterSelect') && L.starterInfo) out.starter = L.starterInfo()
     if (active('Evolution') && L.evolutionInfo) out.evolution = { ...L.evolutionInfo(), top: topOf(g.scene.getScene('Evolution').stack) }
     return out
+  }
+  /**
+   * What a player who has read the type chart would do (INTEG-S3, used with o.evenLead): the same scoring as
+   * the progression sim's 'smart' policy (gauntlet.ts): move power x STAB x type effectiveness x accuracy x
+   * stages; the best matchup to send after a faint or to switch to; a Patch worth a turn when low; and
+   * which move to forget for a new one. Read-only (the battle view and the type chart).
+   */
+  window.__ptAdvice = () => {
+    const L = window.__llmmon
+    const kit = window.__llmmonBattleKit
+    if (!L.battleInfo || !kit) return null
+    const info = L.battleInfo()
+    const v = info.view
+    const core = kit.core
+    const eff = (t, ts) => core.effectiveness(t, ts)
+    const stg = (n) => (n >= 0 ? 1 + n / 2 : 2 / (2 - n))
+    const score = (m) => {
+      if (!m || m.pp <= 0) return -1
+      if (!(m.power > 0)) return 0.5
+      const stab = v.player.types.includes(m.type) && m.type !== 'classic' ? 1.5 : 1
+      let sc = m.power * stab * eff(m.type, v.enemy.types) * ((m.accuracy ?? 100) / 100)
+      sc *= stg(v.player.stages[m.category === 'physical' ? 'atk' : 'spa'] || 0)
+      sc /= stg(v.enemy.stages[m.category === 'physical' ? 'def' : 'spd'] || 0)
+      const ctx = v.arena && v.arena.context
+      if (ctx && ctx.brace) { if (m.category === ctx.brace) sc *= m.category === 'status' ? 0 : ctx.hard ? 2 / 3 : 3 / 4; else if (m.category !== 'status') sc *= 4 / 3 }
+      return sc
+    }
+    const scores = v.player.moves.map(score)
+    const best = scores.reduce((bi, x, i) => (x > scores[bi] ? i : bi), 0)
+    const matchup = (i, withHp = true) => {
+      const mon = v.playerParty[i]
+      return (eff(mon.types[0], v.enemy.types) / eff(v.enemy.types[0], mon.types)) * (withHp ? mon.hp / mon.maxHp : 1) * mon.level
+    }
+    const alive = v.playerParty.map((m, i) => ({ m, i })).filter(({ m, i }) => m.hp > 0 && i !== v.player.partyIndex && !String(m.uid).startsWith('proxy-copy'))
+    const sendOut = alive.length ? alive.reduce((a, c) => (matchup(c.i) > matchup(a.i) ? c : a)).i : null
+    let switchTo = null
+    const healthy = alive.filter(({ m }) => m.hp / m.maxHp > 0.6)
+    if (healthy.length) {
+      const bb = healthy.reduce((a, c) => (matchup(c.i, false) > matchup(a.i, false) ? c : a))
+      if (matchup(bb.i, false) >= matchup(v.player.partyIndex, false) * 2) switchTo = bb.i
+    }
+    let med = null
+    if (v.player.hp / v.player.maxHp < 0.3) {
+      const bag = L.state.bag
+      for (const id of ['max_patch', 'big_patch', 'patch']) {
+        const it = core.getItem(id)
+        if ((bag[id] || 0) > 0 && it && it.effect && it.effect.amount >= v.player.maxHp / 3) { med = it.name; break }
+      }
+    }
+    let learn = null
+    const p = v.prompt
+    if (p && p.kind === 'learn_move') {
+      const powers = p.currentMoves.map((id) => core.getMove(id).power || 0)
+      const low = Math.min(...powers)
+      learn = core.getMove(p.moveId).power > low ? { forget: true, slot: powers.indexOf(low) } : { forget: false }
+    }
+    return { best, scores, sendOut, switchTo, med, learn, turn: v.turn }
   }
   /** Capture n native-resolution frames, one every `everyMs`, via the renderer. */
   window.__ptFrames = (n, everyMs) => new Promise((resolve) => {
@@ -343,6 +401,14 @@ class Game {
       dmg.sort((a, b2) => a.power - b2.power)
       return { action: 'fight', move: dmg.length ? dmg[0].i : 0 }
     }
+    const adv = b.advice
+    if (this.o.evenLead && adv && !adv.err && c.plan === 'win') {
+      // the progression sim's 'smart' player (gauntlet.ts): Patch when low (not twice running), switch out of a
+      // bad matchup, else the best-scoring move
+      if (adv.med && c.lastHealTurn !== adv.turn) { c.lastHealTurn = adv.turn + 1; return { action: 'bag', item: adv.med } }
+      if (adv.switchTo != null && !(b.disabled || []).includes('switch')) return { action: 'party', index: adv.switchTo }
+      return { action: 'fight', move: adv.best }
+    }
     if (this.o.smart) {
       const eff = c.eff || {}
       let bi = 0; let bv = -1
@@ -362,7 +428,7 @@ class Game {
 
   /** Move a list/grid cursor in scene `where` ('UI' | 'Battle') to `idx` and press A. */
   async pick(idx, where = 'UI', grid = false) {
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < Math.max(20, idx + 12); i++) {
       const s = await this.snap()
       const top = where === 'Battle' ? s.battle && s.battle.top : where === 'Evolution' ? s.evolution && s.evolution.top : s.ui && s.ui.top
       if (!top || typeof top.index !== 'number') { await sleep(40); continue }
@@ -468,7 +534,9 @@ class Game {
     }
     if ((b.phase === 'party') && top.cls === 'PartyScreen') {
       const plan = this.pendingParty || {}
-      const want = plan.index ?? firstAlive(s, top.index)
+      // after a faint, a careful player sends the strongest one left ('even' lead), not the next in line
+      const adv = b.advice
+      const want = plan.index ?? (this.o.evenLead ? (adv && adv.sendOut != null ? adv.sendOut : strongestAlive(s, top.index)) : firstAlive(s, top.index))
       if (top.index !== want) { await this.press(want > top.index ? 'down' : 'up'); return }
       await sleep(this.fast ? 40 : 400)
       await this.press('A')
@@ -482,15 +550,16 @@ class Game {
       this.pendingParty = null
       return
     }
+    const advLearn = this.o.evenLead && b.advice && b.advice.learn
     if (top.cls === 'ListMenu' && /^learn/.test(b.phase)) {
-      const ans = H.learn ? await H.learn(s) : { forget: true }
+      const ans = H.learn ? await H.learn(s) : advLearn || { forget: true }
       if (b.phase === 'learn-yesno') await this.pick(ans.forget ? 0 : 1, 'Battle')
       else if (b.phase === 'learn-stop') await this.pick(0, 'Battle')
       else await this.pick(0, 'Battle')
       return
     }
     if (top.cls === 'ForgetMoveScreen') {
-      const ans = H.learn ? await H.learn(s) : { slot: 0 }
+      const ans = H.learn ? await H.learn(s) : advLearn || { slot: 0 }
       const slot = ans.slot ?? 0
       if ((top.index ?? 0) !== slot) { await this.press(slot > top.index ? 'down' : 'up'); await sleep(80); return }
       await sleep(this.fast ? 40 : 600)
@@ -878,6 +947,12 @@ function bestMove(b) {
   let bp = -1
   moves.forEach((m, i) => { const p = (m.pp > 0 ? (m.power || 0) : -1); if (p > bp) { bp = p; bi = i } })
   return bi
+}
+function strongestAlive(s, cur) {
+  const act = s.battle && s.battle.me && s.battle.me.partyIndex
+  let bi = -1
+  s.party.forEach((m, i) => { if (m.hp > 0 && i !== act && (bi < 0 || m.lv > s.party[bi].lv)) bi = i })
+  return bi < 0 ? cur : bi
 }
 function firstAlive(s, cur) { const i = s.party.findIndex((m, k) => k !== 0 && m.hp > 0); return i < 0 ? cur : i }
 function summ(s) { return { info: { ...s.info, npcs: undefined }, ui: s.ui, battle: s.battle && { ...s.battle, me: undefined, foe: undefined }, starter: s.starter, title: s.title } }
