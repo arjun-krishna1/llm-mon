@@ -102,6 +102,68 @@ SFX (one-shots unless marked loop; loops go through `sfxLoop(id)` / `stopSfx(id)
 Ticks (`counter_tick`, `temperature_tick`, `node_up/down`) have a 30-40 ms re-trigger gap,
 `block_push` / `ice_slide` 80 ms, so they can be called per step.
 
+## Stage 3 ids
+
+Area themes for Act 1b. Each id is the one the maps and content ask for, so a
+`registerMusicAlias(id, [...])` stand-in in content is simply bypassed: `musicId()` plays
+the id itself whenever AUDIO has it (`systems/music.ts`), and the alias stays only as a
+harmless fallback.
+
+| id | use | key, tempo | intro + loop |
+| --- | --- | --- | --- |
+| `palo_alto` | Palo Alto town + its houses/shops | Bb major, 100 | 2 + 32 bars (82 s) |
+| `mountain_view` | Mountain View town | D major, 132 | 2 + 32 bars (62 s) |
+| `el_camino` | El Camino Real route | A major, 144 | 2 + 32 bars (57 s) |
+| `route_237` | Route 237 + culvert | F major 6/8, 96 | 2 + 32 bars (64 s) |
+| `bay_crossing` | Bay Crossing causeway | Eb major 3/4, 138 | 4 + 48 bars (68 s) |
+| `sfo` | SFO terminal / concourse | F# minor, 108 | 2 + 32 bars (76 s) |
+| `sfo_event` | the Proxy launch press event (tension cue) | F# minor, 132 | 1 + 16 bars (31 s) |
+| `gym_tower` | optional: Gym 4 tower floors (or any later gym) instead of `gym` | D minor, 112 | 2 + 32 bars (73 s) |
+
+Plans (chord charts per section; every section is 8 bars unless noted):
+
+- **palo_alto** (warm, bright, studious). Intro: a four-note clock-tower chime on `bell`
+  (D Bb C F / F C D Bb over `Bb F | F Bb`). A `Bb Gm Eb F | Bb Dm-Gm Cm-F Bb`: the tune climbs
+  the Bb triad in question/answer phrases over Alberti 8ths, root-5th bass. B `Eb F Dm Gm |
+  Eb F Cm F7` (half cadence, F7 -> Bb): the brighter refrain, up8 accompaniment, dotted
+  bass. A' = A on `flute` with a hand-written held counter-line. C `Gm Dm Eb Bb | Cm Gm Eb-F
+  Bb`: "the library", a walking bass and a calmer line over soft 16th broken chords.
+- **mountain_view** (breezy, optimistic, syncopated). Intro `G A` lift. A `D Bm G A | D
+  F#m-Bm G-A D`: the hook skips up a triad and lands on the "and" of 2, tied over beat 3
+  (always a chord tone); off-beat arpeggio stabs, octave bass. B `G A F#m Bm | G A Em A`:
+  longer notes, half cadence. A' = A over arpeggio 8ths. C `Bm G D A | Bm G Em-A D` on
+  `flute` over 16th broken chords and root-5th bass.
+- **el_camino** (driving, adventurous). Intro: bass 8ths and drums roll in, a dotted pickup.
+  A `A E F#m D | A E D-E A`: dotted "horse-step" pickups, straight 8th bass. B `D E C#m F#m |
+  D E Bm E7` (E7 -> A): the refrain over galloping bass. A' with a held counter-line. C `F#m D
+  A E | F#m D Bm-E A` on `brass`: the long open stretch, octave bass.
+- **route_237** (wistful, open; 6/8). Intro: a lone flute call `F C`. A `F Am Bb F | Dm Bb
+  Gm-C F`, B `Dm Am Bb F | Gm Dm Bb C` (half cadence): long-breathed phrases leaning on vi and
+  IV, `roll68` accompaniment, `lilt` bass, a near-silent "tide" kit. A' = A on `flute` with a
+  held counter-line; B' = B with a higher answer, still ending on C.
+- **bay_crossing** (sweeping, windy; 3/4, felt one-in-a-bar). Intro `Eb Ab Eb Bb` with
+  cymbal-wash gusts. A (16) `Eb Eb Cm Cm Ab Ab Bb Bb | Eb Eb Gm Gm Ab Ab Bb Eb`: long arcs
+  over flowing 8th arpeggios and held bass. B (16) `Ab Ab Eb Eb Fm Fm Bb Bb | Ab Ab Gm Cm Fm
+  Bb Eb Bb`: the open-water refrain, waltz chords and bass. A' (16) on `flute` with a held
+  counter-line. A gust (`c`) opens each 8-bar phrase.
+- **sfo** (polished, slightly tense). Intro: a two-tone PA chime on `musicbox` (`F#m C#`).
+  A `F#m D Bm C# | F#m D Bm-C#7 F#m`: smooth lead over `tine` arpeggios and a bass that pulses
+  in 8ths without a break. B `D E A F#m | D E Bm C#`: relative-major gloss, half cadence. A' on
+  `musicbox` with a held counter-line. C `D C# Bm C# | D E Bm-C#7 F#m`: repeated-note pulses
+  over bVI -> V, arpeggio 8ths, octave bass, a ticking-clock kit. C# / C#7 always carry E#
+  (written F) in every voice, and always resolve to F#m.
+- **sfo_event** (press-event tension). 1 bar count-in on C#, then 16 bars `F#m D Bm C# | F#m
+  D Bm C# | D E F#m F#m | D E Bm-C#7 F#m` at 132: the chime figure turned into a nervous
+  ostinato, arpeggio 8ths, octave bass, a busier kit.
+- **gym_tower** (focused, flowing, climbing). Intro `Dm A7`. A `Dm Bb Gm A | Dm F Gm-A7 Dm`
+  over 16th "stream" arpeggios; B `F C Dm Am | Bb F Gm A` (half cadence); A' on `flute` with a
+  held counter-line; C `Bb C Dm Dm | Bb C A A7`: the climb, a rising sequence over driving
+  8th bass, A7 -> Dm at the loop seam. A / A7 carry C# in every voice.
+
+All eight pass `auditSong()` with 0 errors and 0 warnings and keep the bass on roots/5ths on
+100 % of strong beats (`src/game/audio/__tests__/songs.test.ts` enforces this for every
+Stage 2 and Stage 3 track).
+
 ## Pattern format
 
 Each channel of a section is one string of whitespace-separated tokens:
