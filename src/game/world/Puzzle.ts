@@ -194,6 +194,64 @@ export function drawStaticFloors(g: Phaser.GameObjects.Graphics, objects: MapObj
   }
 }
 
+/**
+ * Static stand-ins for a connected neighbour map's puzzle objects (blocks and boulders at their
+ * saved positions, statues, anchors, untaken keys, closed doors/gates), drawn at tile offset
+ * (ox, oy) so nothing pops in when the player crosses. Not interactive; destroyed with the
+ * neighbour. Live state takes over once the map becomes current.
+ */
+export function drawStaticObjects(sc: Phaser.Scene, objects: MapObject[], mapId: string, ox: number, oy: number): Phaser.GameObjects.GameObject[] {
+  const S = (state.mapState[mapId] ?? {}) as PState
+  const out: Phaser.GameObjects.GameObject[] = []
+  const X = (tx: number) => (tx + ox) * TILE
+  const Y = (ty: number) => (ty + oy) * TILE
+  for (const o of objects) {
+    const t = o.type === 'gate' ? 'door' : o.type
+    const p = o.props
+    const id = String(p.id ?? (o.name || `${t}${o.id}`))
+    if (t === 'block' || t === 'boulder') {
+      const saved = S.blocks?.[id]
+      if (saved?.gone) continue
+      const kind = String(saved?.kind ?? p.kind ?? (t === 'boulder' ? 'stone' : 'a'))
+      const tex = p.sprite ? String(p.sprite) : t === 'boulder' ? boulderTexture(sc, kind) : blockTexture(sc, kind)
+      const x = saved?.x ?? o.tx
+      const y = saved?.y ?? o.ty
+      out.push(sc.add.image(X(x), Y(y) + TILE, tex).setOrigin(0, 1).setDepth(DEPTH.charBase + Y(y) + TILE - 1))
+    } else if (t === 'statue') {
+      out.push(sc.add.image(X(o.tx), Y(o.ty) + TILE, p.sprite ? String(p.sprite) : statueTexture(sc)).setOrigin(0, 1).setDepth(DEPTH.charBase + Y(o.ty) + TILE - 1))
+    } else if (t === 'anchor') {
+      out.push(sc.add.image(X(o.tx), Y(o.ty), p.sprite ? String(p.sprite) : anchorTexture(sc)).setOrigin(0, 0).setDepth(DEPTH.shadow - 8))
+    } else if (t === 'key') {
+      if (S.keys?.[id]) continue
+      out.push(sc.add.image(X(o.tx) + 2, Y(o.ty) + 5, keyTexture(sc)).setOrigin(0, 0).setDepth(DEPTH.shadow - 7))
+    } else if (t === 'door') {
+      if (S.latched?.[id]) continue
+      const bottom = Y(o.ty + o.th)
+      if (p.sprite) {
+        out.push(sc.add.image(X(o.tx), bottom, String(p.sprite)).setOrigin(0, 1).setDepth(DEPTH.charBase + bottom - 1))
+        continue
+      }
+      const g = sc.add.graphics().setDepth(DEPTH.charBase + bottom - 1)
+      const px = X(o.tx)
+      const w = o.tw * TILE
+      const h = o.th * TILE
+      const top = bottom - h - 8
+      g.fillStyle(COLORS.outline)
+      g.fillRect(px, top - 1, w, h + 7)
+      for (let x = px + 1; x < px + w - 1; x += 4) {
+        g.fillStyle(0x7c8296)
+        g.fillRect(x, top, 3, h + 6)
+        g.fillStyle(0xced2dc)
+        g.fillRect(x, top, 1, h + 6)
+      }
+      g.fillStyle(0xa84818)
+      g.fillRect(px, top, w, 3)
+      out.push(g)
+    }
+  }
+  return out
+}
+
 export class PuzzleManager {
   readonly ow: OverworldScene
   readonly mapId: string
@@ -1191,6 +1249,17 @@ export class PuzzleManager {
 
   hideCounter(id: string): void {
     this.dynCounters.delete(id)
+  }
+
+  /** Running timers (for carrying them across a same-map warp / rebuild). */
+  exportTimers(): Timer[] {
+    return [...this.timers.values()].filter((t) => t.running).map((t) => ({ ...t, ranks: [...t.ranks] }))
+  }
+
+  /** Restore timers from `exportTimers()` (keeps counting from where they were). */
+  importTimers(list: Timer[]): void {
+    for (const t of list) this.timers.set(t.id, { ...t })
+    if (list.length) this.refresh()
   }
 
   startTimer(id: string, o: { label?: string; ranks?: string | number[] } = {}): void {

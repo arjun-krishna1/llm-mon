@@ -34,6 +34,8 @@ export function installDebug(game: Phaser.Game): void {
         lightTiles: o.lightTiles ?? 0,
         rafting: o.rafting ?? false,
         neighbours: o.neighbours ?? [],
+        neighbourObjects: o.neighbourObjects ?? 0,
+        ambience: o.ambience ?? '',
         evalLight: state.evalLight,
       }
     },

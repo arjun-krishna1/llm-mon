@@ -28,6 +28,7 @@ import { PartyScreen } from '../ui/screens/PartyScreen'
 import { BagScreen } from '../ui/screens/BagScreen'
 import { NameEntryScreen } from '../ui/screens/NameEntryScreen'
 import { BADGES, hasBadge } from '../systems/badges'
+import { musicId } from '../systems/music'
 import { tamper as engineTamper } from '../systems/tamper'
 import * as core from '../battle/core'
 import { Battle, getItem, getMove, getSpecies, tokenCost, type BattleEvent, type BattleInput, type BattlePrompt, type BattleView, type InputKind, type Side } from '../battle/core'
@@ -109,6 +110,7 @@ export class BattleScene extends Phaser.Scene {
   private lastPlayerMove: string | undefined
   private freeAction: BattleInput | null = null
   private finalePhase = 0
+  private lastMonMusicOn = false
 
   constructor() {
     super({ key: 'Battle' })
@@ -146,6 +148,7 @@ export class BattleScene extends Phaser.Scene {
     this.lastPlayerMove = undefined
     this.freeAction = null
     this.finalePhase = 0
+    this.lastMonMusicOn = false
   }
 
   /** Battle art keys are a known list (BATTLE_ART); anything else falls back without a request. */
@@ -228,6 +231,11 @@ export class BattleScene extends Phaser.Scene {
       disabled: (this.battle.getPrompt() as { disabled?: string[] }).disabled ?? [],
       outcome: this.outcome,
       view: this.battle.getView(),
+      /** Presentation picked from the request (BATTLE_UI "Trainer presentation"). */
+      background: this.artKey(this.bgKey) ?? 'battle/bg_grass',
+      portrait: this.req.trainer?.sprite ?? null,
+      music: audio.currentMusic(),
+      lastMonMusic: this.lastMonMusicOn,
       arena: {
         plate: this.arena.plateText,
         table: this.arena.tableOpen,
@@ -738,6 +746,7 @@ export class BattleScene extends Phaser.Scene {
             await st.enemySendOut(e.mon.speciesId)
           }
           this.enemySentOut = true
+          this.maybeLastMonMusic()
           hud.setMon(e.mon)
           hud.clearFake()
           this.tamper.hp = false
@@ -1218,6 +1227,15 @@ export class BattleScene extends Phaser.Scene {
     }, state.party[partyIndex], moveId)
   }
 
+  /** Leaders / League / Champion: switch to `request.lastMonMusic` when their last LLMMON comes out. */
+  private maybeLastMonMusic(): void {
+    const want = this.req.lastMonMusic
+    if (!want || this.lastMonMusicOn || this.req.kind !== 'trainer' || this.req.enemyParty.length < 2) return
+    if (this.req.enemyParty.filter((m) => m.hp > 0).length !== 1) return
+    this.lastMonMusicOn = true
+    audio.playMusic(musicId(want), { fadeMs: 250 })
+  }
+
   // ================================================================ evolution
 
   /** The core's `evolve` prompt: fade out, run the evolution scene, let it answer the core. */
@@ -1273,7 +1291,7 @@ export class BattleScene extends Phaser.Scene {
       state.markCaught(result.caught.speciesId)
       state.addMon(result.caught)
     }
-    for (const id of result.dexRegister ?? []) {
+    for (const id of [...(result.dexRegister ?? []), ...(result.evolved ?? []).map((e) => e.to)]) {
       state.markSeen(id)
       state.markCaught(id)
     }

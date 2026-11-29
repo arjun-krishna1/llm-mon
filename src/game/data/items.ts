@@ -4,7 +4,7 @@ export type ItemPocket = 'orbs' | 'medicine' | 'held' | 'evolution' | 'field' | 
 
 export type ItemEffect =
   | { kind: 'catch'; /** Catch-rate multiplier ("ball bonus"). */ multiplier: number }
-  | { kind: 'heal'; amount: number }
+  | { kind: 'heal'; amount: number; /** Optional: heal this fraction of max HP instead (berries). */ fraction?: number }
   | { kind: 'cure' } // cures every status, including hallucinating
   | { kind: 'repel'; steps: number }
   | { kind: 'key' }
@@ -24,6 +24,11 @@ export interface ItemDef {
   usableInBattle: boolean
   /** Usable on a party mon from the bag menu. */
   usableOnMon: boolean
+  /**
+   * Out-of-battle effect when it differs from `effect` (held berries eaten from the bag:
+   * heal / cure). `applyItemOutsideBattle` uses this first; needs `usableOnMon`.
+   */
+  fieldEffect?: ItemEffect
 }
 
 const ITEM_LIST: ItemDef[] = [
@@ -35,9 +40,9 @@ const ITEM_LIST: ItemDef[] = [
   { id: 'debugger', name: 'Debugger', pocket: 'medicine', price: 250, description: 'Steps through the bug. Cures any status condition.', effect: { kind: 'cure' }, usableInBattle: true, usableOnMon: true },
   { id: 'firewall', name: 'Firewall', pocket: 'field', price: 350, description: 'Blocks weak wild LLMMON for 100 steps.', effect: { kind: 'repel', steps: 100 }, usableInBattle: false, usableOnMon: false },
   // ── held items (give from the bag; consumables are used up in battle) ─
-  { id: 'context_berry', name: 'Context Berry', pocket: 'held', price: 150, description: 'Held: restores 10 HP once when HP falls to half.', effect: { kind: 'held', consumable: true }, usableInBattle: false, usableOnMon: false },
-  { id: 'cache_berry', name: 'Cache Berry', pocket: 'held', price: 400, description: 'Held: restores 1/4 of max HP once when HP falls to half.', effect: { kind: 'held', consumable: true }, usableInBattle: false, usableOnMon: false },
-  { id: 'debug_berry', name: 'Debug Berry', pocket: 'held', price: 300, description: 'Held: cures any status condition once, as soon as it appears.', effect: { kind: 'held', consumable: true }, usableInBattle: false, usableOnMon: false },
+  { id: 'context_berry', name: 'Context Berry', pocket: 'held', price: 150, description: 'Held: restores 10 HP once when HP falls to half. Can also be eaten from the bag.', effect: { kind: 'held', consumable: true }, usableInBattle: false, usableOnMon: true, fieldEffect: { kind: 'heal', amount: 10 } },
+  { id: 'cache_berry', name: 'Cache Berry', pocket: 'held', price: 400, description: 'Held: restores 1/4 of max HP once when HP falls to half. Can also be eaten from the bag.', effect: { kind: 'held', consumable: true }, usableInBattle: false, usableOnMon: true, fieldEffect: { kind: 'heal', amount: 0, fraction: 0.25 } },
+  { id: 'debug_berry', name: 'Debug Berry', pocket: 'held', price: 300, description: 'Held: cures any status condition once, as soon as it appears. Can also be eaten from the bag.', effect: { kind: 'held', consumable: true }, usableInBattle: false, usableOnMon: true, fieldEffect: { kind: 'cure' } },
   { id: 'clarity_berry', name: 'Clarity Berry', pocket: 'held', price: 200, description: 'Held: snaps it out of hallucinating once.', effect: { kind: 'held', consumable: true }, usableInBattle: false, usableOnMon: false },
   { id: 'retry_berry', name: 'Retry Berry', pocket: 'held', price: 300, description: 'Held: restores 5 PP to a move that runs out, once.', effect: { kind: 'held', consumable: true }, usableInBattle: false, usableOnMon: false },
   { id: 'checkpoint', name: 'Checkpoint', pocket: 'held', price: 1200, description: 'Held: at full HP, survives one knockout hit with 1 HP. Used up.', effect: { kind: 'held', consumable: true }, usableInBattle: false, usableOnMon: false },

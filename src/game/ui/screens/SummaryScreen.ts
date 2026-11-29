@@ -5,7 +5,9 @@ import { COLORS, FONT } from '../../config'
 import { controls } from '../../controls'
 import { audio } from '../../audio'
 import { state } from '../../state'
-import { expProgress, monMaxHp, monName, monStats, moveInfo, speciesInfo, typeName } from '../../adapters/monInfo'
+import { expProgress, itemInfo, monMaxHp, monName, monStats, moveInfo, speciesInfo, typeName } from '../../adapters/monInfo'
+import { itemIconKey } from '../itemIcons'
+import { measure } from '../text'
 import { ensureTexture, isPlaceholder } from '../../assets'
 import { drawExpBar, drawHpBar, drawPanel, drawStripes } from '../draw'
 import { Screen } from './Screen'
@@ -67,6 +69,17 @@ export class SummaryScreen extends Screen<number> {
     txt(8, 112, `Lv${mon.level}`, true)
     const sp = info.name !== monName(mon) ? info.name : ''
     if (sp) txt(8, 122, sp, true)
+    // held item: icon + name (mini caps), or NONE
+    {
+      const held = mon.heldItem
+      const y = sp ? 130 : 122
+      if (held) {
+        add(this.scene.add.image(64, 75, itemIconKey(this.scene, held)).setOrigin(0, 0))
+        let label = itemInfo(held).name.toUpperCase()
+        while (label.length > 4 && measure(this.scene, FONT.mini, `ITEM ${label}`) > 74) label = label.slice(0, -1)
+        txt(8, y, `ITEM ${label}`, true)
+      } else txt(8, y, 'ITEM NONE', true, COLORS.frame[2])
+    }
     info.types.forEach((t, i) => {
       const tk = `ui/type_${t}`
       if (this.scene.textures.exists(tk) && !isPlaceholder(tk)) add(this.scene.add.image(8 + i * 36, 140, tk).setOrigin(0, 0))

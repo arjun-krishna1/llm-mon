@@ -28,7 +28,7 @@ MENLO = os.path.exists(os.path.join(MAP_DIR, 'menlo_park.tmj'))
 GATE_Y = 106                 # the Menlo Park gate row (fence with an opening at PATH_X)
 # The end card rolls at the gate (and two gatekeepers close it) until Menlo Park is playable.
 # CONTENT-S2B: set this to False when Menlo Park takes over the end card.
-END_CARD_AT_GATE = True
+END_CARD_AT_GATE = False
 
 LEGEND = {
     'T': 'forest', '.': 'grass', ',': 'calm', '=': ('area', 'path'), '_': ('area', 'pavement'),
@@ -118,7 +118,7 @@ def layout():
     G.fill(13, 63, 22, 63, 'P')
     G.fill(13, 64, 22, 64, 'F')
     G.fill(10, 66, 21, 72, ',')
-    for (x, y, ch) in ((10, 66, 'y'), (11, 72, 'r'), (20, 72, 'p'), (21, 66, 'w'), (13, 70, 'r'), (29, 70, 'q'),
+    for (x, y, ch) in ((10, 66, 'y'), (11, 72, 'r'), (18, 74, 'p'), (21, 66, 'w'), (13, 70, 'r'), (29, 70, 'q'),
                        (29, 66, 'b'), (8, 69, 'q'), (8, 74, 'b'), (18, 69, 'g')):
         G.put(x, y, ch)
     # ---------------------------------------------------------------- south trackside
@@ -258,7 +258,18 @@ def stamps(m):
     # Bayshore Halt
     S('bench', 11, 68)
     S('coffee_cart', 24, 65)
-    S('tree', 26, 69)
+    S('tree', 27, 68)
+    S('house_ranch', 19, 71)
+    # dressing so no screen is bare grass
+    S('tree', 26, 23)
+    S('tree', 27, 57)
+    S('tree', 23, 84)
+    S('tree', 25, 101)
+    S('tree', 9, 102)
+    S('power_pole', 29, 84)
+    S('power_pole', 29, 93)
+    S('power_pole', 29, 47)
+
     S('lamp', 13, 65)
     S('lamp', 19, 65)
     S('power_pole', 29, 75)
@@ -318,7 +329,9 @@ def objects(m):
     m.npc('cal_elder', 14, 69, 'elder', script='cal.halt_elder', facing='right', movement='look')
     m.npc('cal_vc', 20, 68, 'vc', script='cal.halt_vc', facing='left', movement='look')
     m.npc('cal_barista', 24, 68, 'barista', script='cal.halt_barista', facing='down')
-    m.npc('cal_kid', 18, 71, 'boy', script='cal.halt_kid', facing='up', movement='wander', radius=2)
+    m.npc('cal_kid', 12, 72, 'boy', script='cal.halt_kid', facing='up', movement='wander', radius=2)
+    m.block(21, 74)
+    m.sign(21, 74, script='cal.halt_house')
     m.item(27, 72, 'debugger', 'item_cal_hidden_debugger', hidden=True)
     # ---------------------------------------------------------------- south trackside
     m.npc('cal_max', 13, 78, 'techie', script='cal.max', facing='right', sight=3, trainer='caltrain_6')

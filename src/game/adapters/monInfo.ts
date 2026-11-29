@@ -238,9 +238,17 @@ export function typeColor(id: string): number {
 
 // ---------------------------------------------------------------- items
 
+/** Icon family for procedural item icons (ui/itemIcons.ts) until ART draws `ui/item_<id>`. */
+export type ItemCategory = 'orb' | 'medicine' | 'berry' | 'chip' | 'doc' | 'evolution' | 'field' | 'key'
+
 export interface ItemView {
   id: string; name: string; desc: string; price: number; pocket: string
   usableOnMon: boolean; isBall: boolean; isKey: boolean
+  /** Can be given to a mon to hold (pocket `held`). */
+  isHeld: boolean
+  /** Evolution item (use on a mon from the bag → evolution scene). */
+  isEvolution: boolean
+  category: ItemCategory
   /** Firewall-style repel: steps of protection (0 if not a repel). */
   repelSteps: number
 }
@@ -258,8 +266,87 @@ export function itemInfo(id: string): ItemView {
     usableOnMon: Boolean(it.usableOnMon ?? effect.kind === 'heal'),
     isBall: pocket === 'orbs' || effect.kind === 'catch',
     isKey: pocket === 'key',
+    isHeld: pocket === 'held' || effect.kind === 'held',
+    isEvolution: pocket === 'evolution' || effect.kind === 'evolution',
+    category: itemCategory(id, pocket, String(effect.kind ?? '')),
     repelSteps: effect.kind === 'repel' ? Number(effect.steps ?? 100) : 0,
   }
+}
+
+function itemCategory(id: string, pocket: string, kind: string): ItemCategory {
+  if (pocket === 'orbs' || kind === 'catch') return 'orb'
+  if (pocket === 'key' || kind === 'key') return 'key'
+  if (pocket === 'evolution' || kind === 'evolution') return 'evolution'
+  if (pocket === 'field' || kind === 'repel') return 'field'
+  if (pocket === 'held' || kind === 'held') return id.endsWith('_berry') ? 'berry' : /report|checkpoint|paper|doc/.test(id) ? 'doc' : 'chip'
+  return 'medicine'
+}
+
+/**
+ * Give `itemId` to a mon to hold (BATTLE-CORE `giveHeldItem`), or take it with `undefined`.
+ * Returns the item it held before (the caller puts it back in the bag). Bag counts are not touched.
+ */
+export function setHeldItem(mon: MonInstance, itemId: string | undefined): string | undefined {
+  const f = fn<(m: MonInstance, id: string | undefined) => string | undefined>('giveHeldItem')
+  if (f) return f(mon, itemId)
+  const prev = mon.heldItem
+  if (itemId) mon.heldItem = itemId
+  else delete mon.heldItem
+  return prev
+}
+
+/** Species `mon` would evolve into with this context (item / badges), or null (BATTLE-CORE `evolutionTarget`). */
+export function evolutionTarget(mon: MonInstance, ctx: { item?: string; badges?: string[] } = {}): string | null {
+  const f = fn<(m: MonInstance, c: object) => string | null>('evolutionTarget')
+  return f ? safe(() => f(mon, ctx), null) : null
+}
+
+// ---------------------------------------------------------------- move tutors
+
+export interface TutorMoveView { move: string; name: string; type: string; price: number; desc: string }
+export interface TutorView { id: string; name: string; greeting: string; moves: TutorMoveView[] }
+
+/** Every tutor id in BATTLE-CORE data. */
+export function tutorIds(): string[] {
+  return Object.keys(table('TUTORS'))
+}
+
+/** A move tutor from BATTLE-CORE `TUTORS` (data/tutors.ts), or null if unknown. */
+export function tutorInfo(tutorId: string): TutorView | null {
+  const t = table('TUTORS')[tutorId]
+  if (!t) return null
+  const moves = (Array.isArray(t.moves) ? (t.moves as AnyRec[]) : []).map((m) => {
+    const mi = moveInfo(String(m.move))
+    return { move: String(m.move), name: mi.name, type: mi.type, price: Number(m.price ?? 0), desc: mi.desc }
+  })
+  return { id: tutorId, name: String(t.name ?? titleCase(tutorId)), greeting: String(t.greeting ?? ''), moves }
+}
+
+/** Whether a species may learn a tutor's move (BATTLE-CORE `canLearnTutorMove`). */
+export function canLearnTutorMove(tutorId: string, moveId: string, speciesId: string): boolean {
+  const t = table('TUTORS')[tutorId]
+  const tm = (Array.isArray(t?.moves) ? (t.moves as AnyRec[]) : []).find((m) => m.move === moveId)
+  const f = fn<(tm: AnyRec, id: string) => boolean>('canLearnTutorMove')
+  return !!tm && (f ? safe(() => f(tm, speciesId), false) : true)
+}
+
+export function knowsMove(mon: MonInstance, moveId: string): boolean {
+  return mon.moves.some((m) => m.id === moveId)
+}
+
+/** Teach a move (BATTLE-CORE `learnMove`): appends, or replaces `slot` when the moveset is full. */
+export function teachMove(mon: MonInstance, moveId: string, slot?: number): { learned: boolean; forgot?: string } {
+  const f = fn<(m: MonInstance, id: string, slot?: number) => { learned: boolean; forgot?: string }>('learnMove')
+  if (f) return safe(() => f(mon, moveId, slot), { learned: false })
+  if (knowsMove(mon, moveId)) return { learned: false }
+  if (mon.moves.length < 4) {
+    mon.moves.push({ id: moveId, pp: moveInfo(moveId).pp })
+    return { learned: true }
+  }
+  if (slot === undefined || slot < 0 || slot > 3) return { learned: false }
+  const forgot = mon.moves[slot].id
+  mon.moves[slot] = { id: moveId, pp: moveInfo(moveId).pp }
+  return { learned: true, forgot }
 }
 
 /** Use an item on a party mon outside battle. Returns { ok, message }; the caller decrements the bag when ok. */

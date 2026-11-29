@@ -19,6 +19,7 @@ import { tamper } from '../systems/tamper'
 import { badgeGetScene, travelCard, type TravelKind } from '../ui/Cutscenes'
 import { badgeDef } from '../systems/badges'
 import { Window } from '../ui/Window'
+import { itemIconKey } from '../ui/itemIcons'
 import { PartyScreen, type PartyOptions } from '../ui/screens/PartyScreen'
 import { BagScreen, type BagOptions } from '../ui/screens/BagScreen'
 import { SummaryScreen } from '../ui/screens/SummaryScreen'
@@ -111,6 +112,11 @@ export class UIScene extends Phaser.Scene {
   /** Small non-blocking notice above the dialog area ("New Notebook page!"). */
   toast(text: string, icon?: string): void {
     this.hud.toast(text, icon)
+  }
+
+  /** Toast with the item's icon ("GOT 2 PATCHES"); text defaults to the item name. */
+  itemToast(itemId: string, text?: string): void {
+    this.hud.toast(text ?? itemInfo(itemId).name, itemIconKey(this, itemId))
   }
 
   /** Badge-get scene (dims, spins the badge in, fanfare, two lines). Flag handling is the caller's. */
@@ -364,7 +370,8 @@ export class UIScene extends Phaser.Scene {
     await this.say('Please come again!')
   }
 
-  private moneyWindow(): Array<{ destroy(): void }> & { refresh?: () => void } {
+  /** MONEY window (top left); `.refresh()` after spending. Destroy every element when done. */
+  moneyWindow(): Array<{ destroy(): void }> & { refresh?: () => void } {
     const w = new Window(this, 2, 2, 84, 34, 'ui/frame_menu').setDepth(1050)
     const t1 = new PxText(this, 10, 6, 'MONEY', { font: FONT.mini, shadow: 'drop' }).setDepth(1051).setScrollFactor(0)
     const t2 = new PxText(this, 10, 16, '').setDepth(1051).setScrollFactor(0)
@@ -488,8 +495,31 @@ export class UIScene extends Phaser.Scene {
   async itemGet(itemId: string, count = 1, verb = 'received'): Promise<void> {
     const info = itemInfo(itemId)
     audio.sfx(info.isKey ? 'key_item_get' : 'item_get')
-    await this.say(expand(`{player} ${verb} ${itemPhrase(info.name, count, info.isKey)}!`))
+    const pop = this.itemPopup(itemId)
+    try {
+      await this.say(expand(`{player} ${verb} ${itemPhrase(info.name, count, info.isKey)}!`))
+    } finally {
+      pop()
+    }
   }
+
+  /** Item icon in a small window above the dialog box's right end (item-get). Returns a remover. */
+  itemPopup(itemId: string): () => void {
+    const x = W - 2 - 28
+    const y = H - 46 - 30
+    const win = new Window(this, x, y, 28, 28, 'ui/frame_menu').setDepth(1500)
+    const key = itemIconKey(this, itemId)
+    const img = this.add.image(x + 14, y + 14, key).setOrigin(0.5).setDepth(1501).setScrollFactor(0)
+    this.lastItemPopup = key
+    return () => {
+      win.destroy()
+      img.destroy()
+      this.lastItemPopup = ''
+    }
+  }
+
+  /** Debug: texture key of the item-get popup while it is shown. */
+  lastItemPopup = ''
 }
 
 /** "a Patch", "an Orb", "5 Prompt Orbs", "the Fast Tokens" (key items / plural-looking names take "the"). */

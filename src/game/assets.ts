@@ -41,6 +41,13 @@ export const CHAR_IDS = ['player', 'mom', 'prof', 'aide', 'boy', 'girl', 'man', 
 export const BADGE_IDS = ['gradient', 'likelihood', 'embedding', 'normal', 'chain', 'wave', 'attention', 'merge']
 const BADGE_FALLBACK = ['#c04444', '#3f6cc0', '#2c9458', '#2a9490', '#788494', '#7050c0', '#e07028', '#e06c98']
 
+/**
+ * Item icons drawn by ART: public/assets/game/ui/item_<id>.png (16x16 or 24x24). Found at build
+ * time so only existing files are requested; ui/itemIcons.ts draws procedural ones otherwise.
+ */
+export const ITEM_ICON_IDS: string[] = Object.keys(import.meta.glob('../../public/assets/game/ui/item_*.png', { query: '?url', import: 'default', eager: true }))
+  .map((p) => p.split('/').pop()!.replace(/^item_/, '').replace(/\.png$/, ''))
+
 export const TYPE_IDS = ['anthropic', 'openai', 'google', 'zhipu', 'deepseek', 'mistral', 'moonshot', 'cohere', 'xai', 'meta', 'microsoft', 'alibaba', 'classic', 'glitch']
 
 const P = COLORS
@@ -222,6 +229,7 @@ export function imageManifest(): ImageAsset[] {
   // a missing file is simply skipped there, so no placeholder is registered for these).
   for (const e of ['question', 'heart', 'dots', 'music']) list.push({ key: `fx/emote_${e}`, w: 16, h: 16, optional: true })
   for (const t of TYPE_IDS) list.push({ key: `ui/type_${t}`, w: 32, h: 12 })
+  for (const id of ITEM_ICON_IDS) list.push({ key: `ui/item_${id}`, w: 16, h: 16, optional: true })
   // Gym badges (tools/ui/badges.py); procedural disc fallback keyed by colour
   BADGE_IDS.forEach((id, i) => {
     for (const n of [16, 32]) {

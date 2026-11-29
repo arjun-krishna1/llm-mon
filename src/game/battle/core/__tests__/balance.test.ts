@@ -55,16 +55,18 @@ describe('balance', () => {
     }
   })
 
-  // Wilds learn a lab move by Lv4, so a wild whose lab beats your starter's is a real
-  // threat at Lv5 (that is the point of the chart) but fine one level later.
+  // Route 101 wilds learn their lab move at Lv5 (stage-2 rebalance: one autopilot loss with
+  // GPT 5.5 in the first grass when it came at Lv4), so the first route is forgiving: a Lv5
+  // starter choosing sensible moves wins 97%+ of every wild battle. Threat matchups (the
+  // wild's lab beats yours) are still measured one level later as a sanity check.
   const threat = (starter: string, foe: string) => typeMultiplier(getSpecies(foe.split(' ')[0]).types[0], getSpecies(starter.split(' ')[0]).types[0]) > 1
   for (const starter of STARTER_IDS)
     for (const slot of ENCOUNTER_TABLES.route_101.slots) if (threat(starter, slot.speciesId)) rows.push(measure(starter, slot.speciesId, slot.maxLevel, 'attack', 6))
 
-  it('a Lv5 starter attacking sensibly beats every Route 101 wild (threats: 70%+, and 90%+ at Lv6)', () => {
+  it('a Lv5 starter attacking sensibly beats every Route 101 wild 97%+ (and 90%+ at Lv6 vs threats)', () => {
     for (const r of rows.filter((r) => r.policy === 'attack' && !r.foe.startsWith('hallucihound'))) {
       const lv6 = r.starter.endsWith('L6')
-      const min = lv6 ? 90 : threat(r.starter, r.foe) && r.foe.endsWith('L4') ? 70 : 95
+      const min = lv6 ? 90 : 97
       expect(r.winRate, `${r.starter} vs ${r.foe}`).toBeGreaterThanOrEqual(min)
     }
   })

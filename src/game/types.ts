@@ -70,6 +70,11 @@ export interface BattleRequest {
   trainerItems?: Record<string, number>
   /** (BATTLE-CORE) Arena rules: gym/League/finale mechanics as data. See battle/core/arena.ts. */
   arena?: { id: string; params?: Record<string, unknown> }[]
+  /**
+   * (BATTLE-UI) Music to switch to when the trainer sends out their last LLMMON (leaders,
+   * League, Champion: 'leader_last'). From TrainerDef.lastMonMusic / trainerDefaults.
+   */
+  lastMonMusic?: string
 }
 
 export interface BattleResult {

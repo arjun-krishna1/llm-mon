@@ -12,7 +12,7 @@
 //    one letter per ride. Every name goes up on the wall of names.
 //  Room 3 "zero counts": pairs nobody has ever seen open as pits under the tiles next
 //    to you. No route exists until the SMOOTHING lever adds one imaginary sighting to
-//    every pair. Then ELQUA costs 23 of the 26 budget.
+//    every pair (common pairs get dearer). Then ELQUA costs 23 of the 26 budget.
 
 import type Phaser from 'phaser'
 import { PxText } from '../ui/text'
@@ -257,7 +257,7 @@ def('gym2.smoothing_toggled', async (s) => {
   if (s.puzzle.value('smoothing')) {
     s.sfx('switch_on')
     await say(s, 'SMOOTHING ON. Every pair gets one imaginary sighting.',
-      'Nothing is impossible any more, and everything costs a little more. Even “QU”.')
+      'Nothing is impossible any more. But the common pairs\fcost a little more. Even “QU”.')
   } else {
     s.sfx('switch_off')
     await say(s, 'SMOOTHING OFF. Pairs nobody has seen are pits again.')

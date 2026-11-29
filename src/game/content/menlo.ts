@@ -715,10 +715,14 @@ def('menlo.yilong', async (s) => {
 // The south gate: the end of this build (takes over the end card from the slice / Caltrain Line).
 def('menlo.south_gate', async (s) => {
   if (s.flag(MENLO_FLAGS.endCard) || !badge(s)) return
-  s.setFlag(MENLO_FLAGS.endCard)
   s.face('player', 'down')
   await line(s, 'Road Worker', 'Sorry, champ. The road to Palo Alto opens with the next stretch of the build.',
     'The library down there is still re-shelving. Every book. In order.')
+  if (!(await s.yesNo('This is as far as the road goes for now.\nEnd here and roll the credits?'))) {
+    await s.move('player', 'up')
+    return
+  }
+  s.setFlag(MENLO_FLAGS.endCard)
   await say(s, 'The road south will open one day.', `Until then, ${starterName(s)} looks ready\nfor whatever comes next.`)
   if (await s.yesNo('Save your progress before the credits roll?')) {
     if (s.state.save()) {

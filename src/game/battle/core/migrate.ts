@@ -12,6 +12,7 @@ import { ITEMS, MOVES, SPECIES } from '../../data/index.ts'
 import { defaultBond } from './arena.ts'
 import { LEGACY_MOVE_IDS, STRUGGLE_ID } from '../../data/moves.ts'
 import { isMajorStatus } from '../../data/statuses.ts'
+import { RIVAL_STARTER_FOR } from '../../data/trainers.ts'
 import { calcStats, defaultMovesAt, moveSlot } from './mon.ts'
 import { MAX_LEVEL, STAT_KEYS, expForLevel } from './stats.ts'
 
@@ -109,6 +110,20 @@ export function migrateSave<T extends Partial<SaveData> & { box?: unknown }>(sav
     list.forEach((mon, i) => {
       if (mon && typeof mon === 'object') report.changes.push(...migrateMon(mon as MonInstance, fromVersion, `${name}[${i}] ${(mon as MonInstance).speciesId}`))
     })
+  }
+  // Stage 2: the `rival_dana_<his starter>` trainer aliases were removed. Keep their defeated
+  // flags meaningful under the Yilong ids (keyed by the player's starter).
+  const flags = save.flags as Record<string, unknown> | undefined
+  if (flags && typeof flags === 'object') {
+    for (const [mine, his] of Object.entries(RIVAL_STARTER_FOR)) {
+      for (const sfx of ['', '_rematch']) {
+        const old = `trainer_rival_dana_${his}${sfx}_defeated`
+        if (flags[old] && !flags[`trainer_rival_yilong_${mine}${sfx}_defeated`]) {
+          flags[`trainer_rival_yilong_${mine}${sfx}_defeated`] = flags[old]
+          report.changes.push(`flag ${old} -> trainer_rival_yilong_${mine}${sfx}_defeated`)
+        }
+      }
+    }
   }
   save.version = report.toVersion
   return report

@@ -2,6 +2,7 @@
 
 import type { BattleRequest, MonInstance } from '../../types.ts'
 import { getEncounterTable, getTrainer } from '../../data/index.ts'
+import { trainerDefaults } from '../../data/trainers.ts'
 import { createMon } from './mon.ts'
 import { pickWeighted, randRange, type Rng } from './rng.ts'
 
@@ -34,6 +35,7 @@ export function wildBattleRequest(mon: MonInstance, opts: Partial<BattleRequest>
 /** Builds the trainer's party fresh each time (trainers do not keep damage between battles). */
 export function trainerBattleRequest(trainerId: string, rng: Rng, opts: Partial<BattleRequest> = {}): BattleRequest {
   const t = getTrainer(trainerId)
+  const d = trainerDefaults(t)
   const enemyParty = t.party.map((p) => {
     const m = createMon(p.speciesId, p.level, rng, { moves: p.moves, ivs: p.ivs })
     if (p.pp) for (const slot of m.moves) if (p.pp[slot.id] !== undefined) slot.pp = p.pp[slot.id]
@@ -45,8 +47,9 @@ export function trainerBattleRequest(trainerId: string, rng: Rng, opts: Partial<
     trainer: { id: t.id, name: t.trainerClass ? `${t.trainerClass} ${t.name}` : t.name, sprite: t.sprite, loseText: t.loseText, prize: t.prize },
     canRun: false,
     canCatch: false,
-    background: t.background ?? 'grass',
-    music: t.music ?? 'battle_trainer',
+    background: d.background,
+    music: d.music,
+    ...(d.lastMonMusic ? { lastMonMusic: d.lastMonMusic } : {}),
     ...(t.aiRandomness !== undefined ? { aiRandomness: t.aiRandomness } : {}),
     ...(t.aiTier ? { aiTier: t.aiTier } : {}),
     ...(t.items ? { trainerItems: { ...t.items } } : {}),

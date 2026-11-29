@@ -7,7 +7,10 @@ import { DIRS, type Dir } from '../config'
 import { audio } from '../audio'
 import { state, type FlagValue } from '../state'
 import { ms } from '../params'
-import { createMon, itemInfo, monName, speciesName, trainerRequest, tutorialRequest, wildRequest } from '../adapters/monInfo'
+import { createMon, evolutionTarget, itemInfo, monName, speciesName, trainerRequest, tutorialRequest, wildRequest } from '../adapters/monInfo'
+import { giveHeld, takeHeld } from '../systems/heldItems'
+import { runMoveTutor, type MoveTutorOptions, type MoveTutorResult } from '../ui/moveTutor'
+import { launchEvolution } from '../battle/ui/evolution'
 import { getUI, type UIScene } from '../scenes/UIScene'
 import type { SayOptions } from '../ui/DialogBox'
 import type { ListOptions } from '../ui/ListMenu'
@@ -16,9 +19,10 @@ import { openStorage } from '../ui/screens/StorageScreen'
 import { getScript } from './registry'
 import type { OverworldScene } from '../scenes/OverworldScene'
 import { notebookPage, markPageFound, pageFound, type NotebookPage } from '../systems/notebook'
-import { badgeCount, badgeDef, badgeFlag, hasBadge } from '../systems/badges'
+import { BADGES, badgeCount, badgeDef, badgeFlag, hasBadge } from '../systems/badges'
 import { skillUnlocked, type SkillId } from '../systems/skills'
 import { tamper } from '../systems/tamper'
+import { musicId } from '../systems/music'
 import { location } from '../systems/locations'
 import { iconTexture } from '../world/kitTextures'
 import { onPuzzleEvent, type PuzzleEvent } from '../world/Puzzle'
@@ -296,6 +300,64 @@ export class ScriptApi {
   itemName(itemId: string): string {
     return itemInfo(itemId).name
   }
+  /** HUD toast with the item's icon (no dialog), e.g. `s.itemToast('patch', 'GOT A PATCH')`. */
+  itemToast(itemId: string, text?: string): void {
+    this.ui.itemToast(itemId, text)
+  }
+
+  /** Party index or uid → the party mon (undefined if not found). */
+  partyMon(monIndexOrUid: number | string): MonInstance | undefined {
+    return typeof monIndexOrUid === 'number' ? state.party[monIndexOrUid] : state.party.find((m) => m.uid === monIndexOrUid)
+  }
+  /**
+   * Make a party mon hold `itemId` (pocket `held`). By default the item is a gift (the bag is not
+   * charged); `{ fromBag: true }` takes it from the bag. A previously held item goes to the bag.
+   * Shows "X was given the Y to hold." unless `silent`. Returns false if the mon or item is invalid.
+   */
+  async giveHeldItem(monIndexOrUid: number | string, itemId: string, opts: { fromBag?: boolean; silent?: boolean } = {}): Promise<boolean> {
+    const mon = this.partyMon(monIndexOrUid)
+    if (!mon) return false
+    const r = giveHeld(mon, itemId, !!opts.fromBag)
+    if (!opts.silent) {
+      if (r.ok) audio.sfx('item_get')
+      await this.say(r.message)
+    }
+    return r.ok
+  }
+  /** Take a party mon's held item into the bag → its id (undefined if it held nothing). */
+  async takeHeldItem(monIndexOrUid: number | string, opts: { silent?: boolean } = {}): Promise<string | undefined> {
+    const mon = this.partyMon(monIndexOrUid)
+    if (!mon) return undefined
+    const r = takeHeld(mon)
+    if (!opts.silent) await this.say(r.message)
+    return r.item
+  }
+  /** Held item id of a party mon (index or uid), or undefined. */
+  heldItem(monIndexOrUid: number | string): string | undefined {
+    return this.partyMon(monIndexOrUid)?.heldItem
+  }
+
+  /**
+   * Move tutor from data (`TUTORS[tutorId]`, data/tutors.ts): greeting, move list with prices and
+   * a MONEY window, party picker with ABLE / NOT ABLE / LEARNED, the forget-a-move flow, payment.
+   * `opts`: `{ speaker?, greeting?, free? }`. → `{ move, partyIndex, paid }` (`move` null = nothing taught).
+   */
+  moveTutor(tutorId: string, opts: MoveTutorOptions = {}): Promise<MoveTutorResult> {
+    return runMoveTutor(this.ui, tutorId, opts)
+  }
+
+  /**
+   * Play the evolution scene for a party mon (scripted / story evolutions): B cancels unless the
+   * scene is answered; on success the mon is evolved, registered in the PromptDex and taught its
+   * new moves. `toSpeciesId` defaults to its level/badge evolution target. → true if it evolved.
+   */
+  async evolveMon(monIndexOrUid: number | string, toSpeciesId?: string): Promise<boolean> {
+    const mon = this.partyMon(monIndexOrUid)
+    if (!mon) return false
+    const to = toSpeciesId ?? evolutionTarget(mon, { badges: BADGES.map((b) => b.id).filter((b) => hasBadge(b)) })
+    if (!to) return false
+    return launchEvolution(this.game, { mon, toSpeciesId: to })
+  }
   async giveMon(speciesId: string, level: number, opts: { nickname?: string; silent?: boolean } = {}): Promise<MonInstance> {
     const mon = createMon(speciesId, level, { nickname: opts.nickname })
     const where = state.addMon(mon)
@@ -456,7 +518,7 @@ export class ScriptApi {
 
   // ------------------------------------------------------------ audio
   playMusic(id: string, fadeMs?: number): void {
-    audio.playMusic(id, { fadeMs })
+    audio.playMusic(musicId(id), { fadeMs })
   }
   stopMusic(fadeMs?: number): void {
     audio.stopMusic(fadeMs)

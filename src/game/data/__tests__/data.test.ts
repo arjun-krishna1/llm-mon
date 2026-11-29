@@ -1,3 +1,5 @@
+/// <reference types="node" />
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   ENCOUNTER_TABLES,
@@ -82,10 +84,13 @@ describe('species data', () => {
     }
   })
 
-  it('every Route 101 wild knows a move of its own lab by Lv4', () => {
+  // Stage-2 rebalance: Route 101 wilds (Lv2-4) learn their lab move at Lv5, so the first
+  // grass is forgiving; any Lv5+ catch (or later wild) of these species has it.
+  it('every Route 101 wild learns a move of its own lab at Lv5 (not before)', () => {
     for (const slot of ENCOUNTER_TABLES.route_101.slots) {
       const sp = getSpecies(slot.speciesId)
-      expect(defaultMovesAt(sp, 4).some((id) => getMove(id).type === sp.types[0]), sp.id).toBe(true)
+      expect(defaultMovesAt(sp, 5).some((id) => getMove(id).type === sp.types[0]), sp.id).toBe(true)
+      expect(defaultMovesAt(sp, slot.maxLevel).some((id) => getMove(id).type === sp.types[0]), `${sp.id} Lv${slot.maxLevel}`).toBe(false)
     }
   })
 
@@ -160,7 +165,7 @@ describe('items, encounters, trainers', () => {
   })
 
   it('trainers reference valid species and sprites', () => {
-    for (const id of ['route_101_a', 'route_101_b', 'rival_dana_gpt_5_5', 'rival_dana_glm', 'rival_dana_claude_fable', 'rival_yilong_glm']) {
+    for (const id of ['route_101_a', 'route_101_b', 'rival_yilong_gpt_5_5', 'rival_yilong_glm', 'rival_yilong_claude_fable']) {
       const t = TRAINERS[id]
       expect(t).toBeDefined()
       expect(t.preBattle.length).toBeGreaterThan(0)
@@ -173,6 +178,16 @@ describe('items, encounters, trainers', () => {
         expect(SPECIES[p.speciesId]).toBeDefined()
         for (const mv of p.moves ?? []) expect(MOVES[mv]).toBeDefined()
       }
+    }
+  })
+
+  it('every trainer points at art that exists (battle portrait + overworld sheet)', () => {
+    const root = new URL('../../../../public/assets/game/sprites/', import.meta.url)
+    for (const t of Object.values(TRAINERS)) {
+      const portrait = t.sprite === 'proxy' ? 'mons/proxy_student_front' : `battle/${t.sprite}`
+      expect(existsSync(new URL(`${portrait}.png`, root)), `${t.id}: ${portrait}`).toBe(true)
+      expect(existsSync(new URL(`chars/${t.overworldSprite}.png`, root)), `${t.id}: chars/${t.overworldSprite}`).toBe(true)
+      if (t.background) expect(existsSync(new URL(`battle/bg_${t.background}.png`, root)), `${t.id}: bg_${t.background}`).toBe(true)
     }
   })
 })
@@ -238,7 +253,7 @@ describe('stage 2-3 data', () => {
         expect(t.party.some((p) => p.speciesId === 'grok'), `${id} has Grok`).toBe(true)
         expect(t.party.some((p) => getSpecies(p.speciesId).types[0] === getSpecies(counter[mine]).types[0]), `${id} has the counter lab`).toBe(true)
       }
-      expect(TRAINERS[`rival_dana_${counter[mine]}`].party).toEqual(TRAINERS[`rival_yilong_${mine}`].party)
+      expect(TRAINERS[`rival_dana_${counter[mine]}`], 'stage-1 aliases removed').toBeUndefined()
     }
   })
 })

@@ -3,7 +3,7 @@
 
 import Phaser from 'phaser'
 import {
-  DEFAULT_ENCOUNTER_RATE, DEPTH, DIR_VEC, FADE_MS, H, OPPOSITE, PLAYER_SCREEN_X, PLAYER_SCREEN_Y,
+  DEFAULT_ENCOUNTER_RATE, DEPTH, DIR_ROW, DIR_VEC, FADE_MS, H, OPPOSITE, PLAYER_SCREEN_X, PLAYER_SCREEN_Y,
   RUN_FRAMES, TILE, TURN_FRAMES, W, WALK_FRAMES, type Dir,
 } from '../config'
 import { controls } from '../controls'
@@ -13,6 +13,7 @@ import { ms } from '../params'
 import { rng, randInt, pick } from '../rng'
 import type { BattleRequest, BattleResult } from '../types'
 import { encounterRate, rollEncounter, trainerInfo, wildRequest } from '../adapters/monInfo'
+import { musicId } from '../systems/music'
 import { GameMap, ensureMapLoaded, mapConnections, type MapObject } from '../world/TiledMap'
 import { Actor } from '../world/Actor'
 import { content, runScript, scriptsRunning } from '../script'
@@ -20,7 +21,7 @@ import type { EmoteKind, NpcDef, WorldApi } from '../script'
 import { getUI, setAreaNameProvider, type UIScene } from './UIScene'
 import { ensureTexture, isPlaceholder } from '../assets'
 import { options } from '../options'
-import { PuzzleManager, drawStaticFloors } from '../world/Puzzle'
+import { PuzzleManager, drawStaticFloors, drawStaticObjects } from '../world/Puzzle'
 import { Lighting, Weather, type WeatherKind } from '../world/Atmosphere'
 import { FieldSkills } from '../world/FieldSkills'
 import { evalCond } from '../world/cond'
@@ -109,7 +110,7 @@ export class OverworldScene extends Phaser.Scene implements WorldApi {
   light!: Lighting
   weather!: Weather
   /** Neighbour maps drawn at the edges (map property `connections`). */
-  neighbours: Array<{ dir: 'north' | 'south' | 'east' | 'west'; map: GameMap; ox: number; oy: number; floors: Phaser.GameObjects.Graphics }> = []
+  neighbours: Array<{ dir: 'north' | 'south' | 'east' | 'west'; map: GameMap; ox: number; oy: number; floors: Phaser.GameObjects.Graphics; ghosts: Phaser.GameObjects.GameObject[] }> = []
   /** Script overrides: weather / darkness (null = follow the map/zone). */
   weatherOverride: WeatherKind | null = null
   darkOverride: boolean | null = null
@@ -180,6 +181,8 @@ export class OverworldScene extends Phaser.Scene implements WorldApi {
     })
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       offFlags()
+      if (this.ambLoop) audio.stopSfx(this.ambLoop)
+      this.ambLoop = ''
       this.puzzle?.destroy()
       this.puzzle = undefined
       this.weather.destroy()
@@ -188,6 +191,7 @@ export class OverworldScene extends Phaser.Scene implements WorldApi {
       for (const n of this.neighbours) {
         n.map.destroy()
         n.floors.destroy()
+        for (const o of n.ghosts) o.destroy()
       }
       this.neighbours = []
       this.map?.destroy()
@@ -230,12 +234,15 @@ export class OverworldScene extends Phaser.Scene implements WorldApi {
     const nraw: Array<Awaited<ReturnType<typeof ensureMapLoaded>>> = []
     for (const c of conns) nraw.push(await ensureMapLoaded(this, c.map)) // one loader run at a time
     const fresh = id !== this.map?.id
+    // a same-map warp keeps running puzzle timers (Timer Run, gym time trials)
+    const carriedTimers = fresh ? [] : this.puzzle?.exportTimers() ?? []
     // teardown
     this.puzzle?.destroy()
     this.puzzle = undefined
     for (const n of this.neighbours) {
       n.map.destroy()
       n.floors.destroy()
+      for (const o of n.ghosts) o.destroy()
     }
     this.neighbours = []
     for (const f of this.footprints) f.img.destroy()
@@ -269,7 +276,9 @@ export class OverworldScene extends Phaser.Scene implements WorldApi {
       // its puzzle floors (ice, snow, gaps…) as a static frame, so nothing pops in on crossing
       const floors = this.add.graphics().setDepth(DEPTH.ground + 0.5).setPosition(ox * TILE, oy * TILE)
       drawStaticFloors(floors, nm.objects)
-      this.neighbours.push({ dir: c.dir, map: nm, ox, oy, floors })
+      // ...and its NPCs, props, ground items and puzzle objects as static stand-ins (not interactive)
+      const ghosts = [...this.neighbourGhosts(nm, ox, oy), ...drawStaticObjects(this, nm.objects, c.map, ox, oy)]
+      this.neighbours.push({ dir: c.dir, map: nm, ox, oy, floors, ghosts })
     })
     // player position
     let pos: { x: number; y: number } | null = null
@@ -319,10 +328,57 @@ export class OverworldScene extends Phaser.Scene implements WorldApi {
       }
     }
     this.puzzle = new PuzzleManager(this, id, map.objects, fresh)
+    if (carriedTimers.length) this.puzzle.importTimers(carriedTimers)
     this.applyEvalVariants()
     this.refreshNpcVisibility()
     this.updateCamera()
     this.updateZone(true, o.seamless ?? false)
+  }
+
+  /**
+   * Static images for a neighbour map's NPCs (standing frame, facing), props and visible ground
+   * items, honouring flag / EVAL visibility. They only fill the seam: the real objects spawn
+   * when the player crosses into that map.
+   */
+  private neighbourGhosts(nm: GameMap, ox: number, oy: number): Phaser.GameObjects.GameObject[] {
+    const out: Phaser.GameObjects.GameObject[] = []
+    const visible = (d: Record<string, unknown>) => {
+      const cond = (c: unknown) => evalCond(String(c), (n) => (n.startsWith('flag:') ? state.flag(n.slice(5)) : n === 'eval' ? state.evalLight : undefined))
+      if (d.showIfFlag && !state.flag(String(d.showIfFlag))) return false
+      if (d.hideIfFlag && state.flag(String(d.hideIfFlag))) return false
+      if (d.showWhen && !cond(d.showWhen)) return false
+      if (d.hideWhen && cond(d.hideWhen)) return false
+      return d.evalOnly === undefined || !!d.evalOnly === state.evalLight
+    }
+    for (const o of nm.objects) {
+      const p = o.props
+      const wx = (o.tx + ox) * TILE
+      const wy = (o.ty + oy) * TILE
+      if (o.type === 'npc') {
+        if (!visible(p)) continue
+        const sprite = String((state.evalLight && p.evalSprite) || p.sprite || (p.trainer ? trainerInfo(String(p.trainer)).sprite : 'boy'))
+        const key = sprite.includes('/') ? sprite : `chars/${sprite}`
+        if (!this.textures.exists(key)) continue
+        const facing = String((state.evalLight && p.evalFacing) || p.facing || 'down') as Dir
+        const img = this.add.image(wx + TILE / 2, wy + TILE, key, DIR_ROW[facing] * 3).setOrigin(0.5, 1).setDepth(DEPTH.charBase + wy + TILE)
+        out.push(img)
+      } else if (o.type === 'prop') {
+        if (!visible(p)) continue
+        const key = String(p.sprite ?? p.texture ?? 'fx/satchel')
+        if (!this.textures.exists(key)) continue
+        const img = this.add.image(0, 0, key, p.frame as number | undefined).setOrigin(0, 1)
+        const sized = o.tw > 1 || o.th > 1 || p.h !== undefined
+        const th = Math.max(1, sized ? Number(p.h ?? o.th) : img.height >= 32 ? 2 : 1)
+        const bottom = wy + th * TILE
+        const depth = p.depth === 'ground' ? DEPTH.shadow - 1 : p.depth === 'over' ? DEPTH.over + 50 : DEPTH.charBase + bottom - 1
+        img.setPosition(wx + Number(p.offsetX ?? 0), bottom + Number(p.offsetY ?? 0)).setDepth(depth)
+        out.push(img)
+      } else if (o.type === 'item' && !p.hidden) {
+        if (state.flag(String(p.flag ?? `item_${nm.id}_${o.id}`))) continue
+        out.push(this.add.image(wx, wy, 'fx/item_ball').setOrigin(0, 0).setDepth(DEPTH.charBase + wy + TILE - 1))
+      }
+    }
+    return out
   }
 
   /** Destroy and rebuild the puzzle kit from the (already reset) saved state. */
@@ -335,7 +391,8 @@ export class OverworldScene extends Phaser.Scene implements WorldApi {
   private spawnFromObject(o: MapObject): void {
     const p = o.props
     const id = String(p.id ?? (o.name || `npc${o.id}`))
-    const a = new Actor(this, { id, sprite: String(p.sprite ?? 'boy'), x: o.tx, y: o.ty, facing: (p.facing as Dir) ?? 'down' })
+    const sprite = String(p.sprite ?? (p.trainer ? trainerInfo(String(p.trainer)).sprite : 'boy'))
+    const a = new Actor(this, { id, sprite, x: o.tx, y: o.ty, facing: (p.facing as Dir) ?? 'down' })
     a.movement = (String(p.movement ?? 'static') as Actor['movement'])
     a.data = { ...p, obj: o }
     a.grassAt = (x, y) => this.map?.grassFrameAt(x, y) ?? null
@@ -738,8 +795,23 @@ export class OverworldScene extends Phaser.Scene implements WorldApi {
   /** Re-apply weather + light after a zone / map / skill change. */
   updateAtmosphere(instant = false): void {
     this.weather.set(this.currentWeather(), Number(this.zoneObj?.props.weatherIntensity ?? this.map?.props.weatherIntensity ?? 1))
+    this.updateAmbience()
     const base = Number(this.zoneObj?.props.lightRadius ?? this.map?.props.lightRadius ?? 1)
     this.light.set(this.isDark(), this.skills.dilating ? Math.max(base, 4) : base, instant)
+  }
+
+  /** Ambience loop from zone/map property `ambience` (e.g. `station` → sfx loop `amb_station`), independent of weather. */
+  private ambLoop = ''
+  private updateAmbience(): void {
+    const kind = String(this.zoneObj?.props.ambience ?? this.map?.props.ambience ?? '')
+    const id = kind ? `amb_${kind}` : ''
+    if (id === this.ambLoop) return
+    if (this.ambLoop) audio.stopSfx(this.ambLoop)
+    this.ambLoop = ''
+    if (id && audio.sfxIds.includes(id)) {
+      audio.sfxLoop(id)
+      this.ambLoop = id
+    }
   }
 
   /** Dust puff at the heels (running, outdoors, not in tall grass): a 3-4px soft cluster that spreads and fades over ~10 frames. */
@@ -1054,10 +1126,10 @@ export class OverworldScene extends Phaser.Scene implements WorldApi {
   playMapMusic(): void {
     const m = String(this.zoneObj?.props.music ?? this.map?.props.music ?? '')
     if (m && m !== this.currentMusic) {
-      audio.playMusic(m, { fadeMs: 600 })
+      audio.playMusic(musicId(m), { fadeMs: 600 })
       this.currentMusic = m
     } else if (m) {
-      audio.playMusic(m, { fadeMs: 300 })
+      audio.playMusic(musicId(m), { fadeMs: 300 })
     }
   }
 
@@ -1503,7 +1575,7 @@ export class OverworldScene extends Phaser.Scene implements WorldApi {
     this.lockCount++
     try {
       for (const m of req.enemyParty) state.markSeen(m.speciesId)
-      audio.playMusic(req.music ?? (req.kind === 'trainer' ? 'battle_trainer' : 'battle_wild'))
+      audio.playMusic(musicId(req.music ?? (req.kind === 'trainer' ? 'battle_trainer' : 'battle_wild')))
       audio.sfx('battle_start')
       await this.ui.battleTransition()
       this.scene.pause()
@@ -1589,6 +1661,8 @@ export class OverworldScene extends Phaser.Scene implements WorldApi {
       lightTiles: this.light?.on ? this.light.litTiles() : 0,
       rafting: this.skills?.rafting ?? false,
       neighbours: this.neighbours.map((n) => n.map.id),
+      neighbourObjects: this.neighbours.reduce((a, n) => a + n.ghosts.length, 0),
+      ambience: this.ambLoop,
       busy: this.ready ? this.busy : true,
       moving: this.player?.moving,
       npcs: [...this.npcs.values()].map((n) => ({ id: n.id, x: n.tx, y: n.ty, facing: n.facing, hidden: n.hidden })),

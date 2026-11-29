@@ -85,3 +85,43 @@ warp('overworld','route_mouth')`.
 | `egg_cal_<key>` | caltrain.ts `rotate()` | Line rotation counters (guard, train, ticket, platform, signal, elder, vc, barista, kid). |
 
 The old SoMa end-card trigger (row 12, `soma.end`) is gone; `heard_road_closed` / `saw_end_sign` are still set by the north guard and sign, and `saw_end_card` is no longer set by new games.
+
+## Stage 2b: Menlo Park, Benchmark Corp campus, Bigram Gym (`menlo.ts`, `gym2.ts`, `bigrams.ts`; maps `tools/maps/menlo.py`)
+
+Menlo Park joins the Caltrain Line seamlessly: menlo_park's north road leaves the top edge at
+x = 15..16 (caltrain_line's path, offset 0 both ways). Debug entry: spawn `north_gate` (15, 3).
+`END_CARD_AT_GATE` in `tools/maps/caltrain.py` is now False: the end card of this build rolls at
+Menlo Park's south gate.
+
+| flag | set by | meaning / used by |
+| --- | --- | --- |
+| `visited_menlo_park` | engine (zone entry) / `menlo.enter` | Town Map. Zones BENCHMARK CORP and MENLO OUTSKIRTS and all Menlo interiors count as Menlo Park. |
+| `menlo_coffee` | `menlo.barista` | The coffee-cart barista's one free pour-over (heals the team). |
+| `menlo_stall` | `menlo.name_stall` | Heard the Name-O-Matic intro (every talk samples a fresh almost-name from the bigram table). |
+| `vc_term_sheet` | `menlo.vc_partner` / `menlo.founder` | Term-sheet errand: 1 = carrying it, 2 = the founder signed, 3 = paid out (500 tokens + Low-Latency Band). |
+| `cameo_zuck`, `zuck_trail` | `menlo.zuck` | Met the Mark Zuckerberg cameo (the bench nobody else can see); he taught Long Trail to a Meta-type LLMMON (once, free). |
+| `menlo_tutor_met` | `menlo.tutor` | Met Mrs. Okafor, the Sampling Tutor (`tutor_menlo`: Sample, Add Noise, Early Stopping), ranch house A. |
+| `menlo_nurse_talk` | `menlo.nurse` | The Menlo nurse's one-time Benchmark Corp line. The nurse sets the heal point `menlo_center` / `counter`. |
+| `campus_greeted` | `campus.lobby_enter` (lobby `onEnter`) | The receptionist called out to sign the log. |
+| `campus_signed` | `campus.visitor_log` | Visitor log signed: the lobby turnstiles (puzzle door `when: flag:campus_signed`) open. First signing starts the tour. |
+| `campus_tour_done`, `nb_safety_passing` | `tour()` in `menlo.ts` | Director Norm's tour (leaderboard wall, glass racks, Proxy on its pedestal; "It passes every test we have.") is done; Proxy (npc `cl_proxy`) now sits on the pedestal; SAFETY page 4 "Passing is not safe". Changes the guard, Marisol, Tess and receptionist lines. |
+| `proxy_line` | `campus.proxy` | Rotates Proxy's helpful-mascot moments. |
+| `trainer_overfit_grunt_3..6_defeated` | engine | Team Overfit sparring partners: Kenji + Bea on the plaza, Dez + Mo on the Overfit floor (talk, then YES to spar). |
+| `trainer_overfit_admin_defeated` | engine | Admin Goodhart beaten ("It never does that in testing."): he steps aside (npc swap) and the Eval Report (`item_campus_eval_report`) can be picked up. |
+| `gym2_guide`, `gym2_guide_gift` | `gym2.guide` | Gym guide's intro / one Big Patch. |
+| `gym2_table` | `gym2.step` | Room 1 spelled under budget (22 bits); latches its gate open. |
+| `gym2_dice`, `gym2_names`, `gym2_dice_fails` | `gym2.dice` | Room 2: a sampled name of 3-8 letters opened the gate. `gym2_names` = the wall of names (last 8). After 3 failed rides the re-roll lever stays on. |
+| `gym2_smooth` | `gym2.step` | Room 3 spelled under budget (26 bits) - only possible with the SMOOTHING lever on. |
+| `trainer_gym2_a/b/c_defeated` | engine | Juggler Edith (room 1), Gambler Ed (room 2, guards the gate, steps aside), Statistician Ada (room 3, waits past the gate, steps aside). |
+| `gym2_leader_intro` | trigger in `gym2_leader` | Shannon's greeting from the dais. |
+| `gym2_shannon_lost` | `gym2.shannon` | Lost to Shannon once (rematch opening line). |
+| `badge_likelihood`, `nb_build_bigrams` | `gym2.shannon` (giveBadge / unlockPage) | Likelihood Badge (SAMPLE) and BUILD page 2. Changes town lines (commuter, worker, VC, guide). Shows Edith at the outskirts. |
+| `gym2_shannon_gift`, `gym2_shannon_line` | `gym2.shannon` | His Edge Case; post-badge line rotation. |
+| `sample_demo` | `menlo.sample_demo` (trigger on the outskirts grass, after the badge) | Edith demonstrated SAMPLE (`s.useSkill('sample')`). |
+| `menlo_yilong` | `menlo.yilong` (trigger on the gym forecourt, after the badge) | Yilong's one visit ("a one-off. Sampled once, never repeated."). No battle; battle 2 is in Palo Alto. |
+| `saw_end_card_menlo` | `menlo.south_gate` (trigger at the closed south gate, after the badge; asks first) | The end card of this build has rolled (save offered first). |
+| `item_menlo_lawn_orb`, `item_menlo_hedge_patch`, `item_menlo_outskirts_orb`, `item_menlo_park_berry` | engine (items) | Hidden Great Orb under the old oak (8,10), hidden Big Patch behind ranch house B (43,28), Great Orb in the outskirts grass, Retry Berry by the park oak. |
+| `egg_menlo_<key>` | `rotate()` in `menlo.ts` | Line rotation counters. |
+
+Room puzzle state (words, surprise counter, pit vars, levers) lives in `mapState` and resets on
+every entry (`puzzleReset: enter`); only the flags above persist.

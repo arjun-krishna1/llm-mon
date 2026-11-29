@@ -23,6 +23,7 @@ let browser
 
 const PRE_RESCUE = { arrived: true, visited_2f: true, read_notebook: true, mom_lab_call: true, met_rival: true, met_aide: true, has_satchel: true }
 const POST = (starter) => ({ ...PRE_RESCUE, has_satchel: false, starter, rescue_done: true, got_dex: true, has_run: true })
+// Yilong carries RIVAL_STARTER_FOR[yours] (data/trainers.ts); trainer ids rival_yilong_<yours>[_rematch]
 const COUNTER = { glm: 'claude_fable', claude_fable: 'gpt_5_5', gpt_5_5: 'glm' }
 const TYPE = { glm: 'zhipu', claude_fable: 'anthropic', gpt_5_5: 'openai' }
 const BEATS = { anthropic: 'zhipu', zhipu: 'openai', openai: 'anthropic' } // a beats BEATS[a]
@@ -460,11 +461,11 @@ T.rival = async () => {
     // typical arrival party: starter Lv7 + a Lv4 catch, HP as after Tiana (~70%) — mirrors the normal run
     const party = [[starter, 7, { hp: 18 }], ['gemma_4', 4]]
     const { g, s, e, texts, all, se, ne, log } = await rivalFight(starter, party, 'rival_' + starter)
-    const her = COUNTER[starter]
-    const counterOk = BEATS[TYPE[her]] === TYPE[starter]
+    const his = COUNTER[starter]
+    const counterOk = BEATS[TYPE[his]] === TYPE[starter]
     const cries = log.filter((a) => a.k === 'cry').map((a) => a.id)
     const music = [...new Set(log.filter((a) => a.k === 'playMusic').map((a) => a.id))]
-    record('rival_' + starter, s.flags.rival_beaten ? true : 'lost', `her starter ${her} (${TYPE[her]} beats ${TYPE[starter]}: ${counterOk}); outcome ${e ? e.outcome : 'no battle'} in ${e ? Math.round(e.ms / 1000) : '-'} s, turns≈${e ? e.turns : '-'}; "super effective" ×${se}, "not very effective" ×${ne}; music ${music.join('>')}; cries ${cries.join(',')}; end map ${s.info.map}; party after ${JSON.stringify(s.party)}; lines: ${texts.filter((t) => !t.startsWith('[b]')).slice(0, 3).map((t) => t.slice(0, 50)).join(' | ')}`)
+    record('rival_' + starter, s.flags.rival_beaten ? true : 'lost', `Yilong's starter ${his} (rival_yilong_${starter}; ${TYPE[his]} beats ${TYPE[starter]}: ${counterOk}); outcome ${e ? e.outcome : 'no battle'} in ${e ? Math.round(e.ms / 1000) : '-'} s, turns≈${e ? e.turns : '-'}; "super effective" ×${se}, "not very effective" ×${ne}; music ${music.join('>')}; cries ${cries.join(',')}; end map ${s.info.map}; party after ${JSON.stringify(s.party)}; lines: ${texts.filter((t) => !t.startsWith('[b]')).slice(0, 3).map((t) => t.slice(0, 50)).join(' | ')}`)
     await g.close()
   }
 }
@@ -483,10 +484,11 @@ T.rival_loss = async () => {
   const s2 = await g.snap()
   await g.walkTo({ x: 19, y: 28 }, { run: true }).catch(() => {})
   await sleep(500)
-  const dana = (await g.snap()).info.npcs.find((n) => n.id === 'dana' && !n.hidden)
+  const yilong = (await g.snap()).info.npcs.find((n) => n.id === 'yilong' && !n.hidden)
   let ftxt = []
-  if (dana) { ftxt = await g.talkTo('dana').catch(() => []); await g.shot('fountain_dana', 'Dana at the fountain') }
-  record('rival_loss_rematch', lost && !!s2.flags.rival_beaten && !!dana, `lost first: ${lost} (white-out to ${where}, rival_lost_once=${s.flags.rival_lost_once}); rematch lines: ${texts.slice(0, 2).map((t) => t.slice(0, 70)).join(' | ')}; won rematch ${!!s2.flags.rival_beaten}; dana at fountain ${dana ? dana.x + ',' + dana.y : 'MISSING'}: ${ftxt.join(' | ').slice(0, 140)}`)
+  if (yilong) { ftxt = await g.talkTo('yilong').catch(() => []); await g.shot('fountain_yilong', 'Yilong at the fountain') }
+  const rematchId = await g.page.evaluate((s) => `rival_yilong_${s}_rematch`, 'glm')
+  record('rival_loss_rematch', lost && !!s2.flags.rival_beaten && !!yilong, `lost first: ${lost} (white-out to ${where}, rival_lost_once=${s.flags.rival_lost_once}); rematch (${rematchId}) lines: ${texts.slice(0, 2).map((t) => t.slice(0, 70)).join(' | ')}; won rematch ${!!s2.flags.rival_beaten}; Yilong at fountain ${yilong ? yilong.x + ',' + yilong.y : 'MISSING'}: ${ftxt.join(' | ').slice(0, 140)}`)
   await g.close()
 }
 

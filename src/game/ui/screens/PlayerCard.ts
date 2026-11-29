@@ -71,7 +71,7 @@ export class PlayerCard extends Screen<void> {
       g.fillRect(22, y + 15, 196, 1)
     })
     // badge strip along the bottom: 8 small sockets
-    const by = 124
+    const by = 120
     this.tx(c, 24, by + 2, 'BADGES', { font: FONT.mini, shadow: 'drop' })
     BADGES.slice(0, 8).forEach((b, i) => {
       const x = 62 + i * 18
@@ -81,7 +81,9 @@ export class PlayerCard extends Screen<void> {
       g.fillRect(x + 1, by - 2, 14, 14)
       if (hasBadge(b.id)) c.add(this.scene.add.image(x, by - 3, `ui/badge_${b.id}`).setOrigin(0, 0))
     })
-    this.tx(c, 166, 140, 'A: BADGE CASE', { font: FONT.mini, color: COLORS.frame[1], shadow: 'none' })
+    // footer: right-aligned, clear of the frame's bottom edge (art audit: was clipped at y 140)
+    const foot = this.tx(c, 0, 136, 'A: BADGE CASE', { font: FONT.mini, color: COLORS.frame[1], shadow: 'none' })
+    foot.setPosition(220 - foot.width, 136)
     // player portrait: the overworld sprite at 1x in a small photo frame (no mixed pixel scales)
     drawPanel(g, 180, 54, 36, 44, 0xd8eef8, COLORS.frame[2], 0xa8d8f8)
     c.add(this.scene.add.image(190, 64, 'chars/player', 0).setOrigin(0, 0))

@@ -209,7 +209,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Type:** OpenAI · **stage:** 1 · **ability:** Warm Start
 - **Evolution:** to GPT 5.5 at Lv14
 - **Base stats:** HP 34 / Atk 40 / Def 30 / SpA 36 / SpD 30 / Spe 68 (BST 238) · catch 200 · fast
-- **Learnset:** Autocomplete (1), Small Talk (1), Function Call (4), Quick Reply (7), Custom Instruction (11), Reasoning Effort (16)
+- **Learnset:** Autocomplete (1), Small Talk (1), Function Call (5), Quick Reply (7), Custom Instruction (11), Reasoning Effort (16)
 - **Found:** route_101, route_101_north, caltrain_line
 - **Concept:** The pocket GPT. Grows into GPT 5.5.
 - **Dex:** Pocket Tool — "Answers in a blink and bills you pennies. Travels in big swarms."
@@ -241,7 +241,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 
 - **Type:** OpenAI · **stage:** 3 · **ability:** Tool Use
 - **Evolution:** from GPT 5.5 Thinking Lv36
-- **Base stats:** HP 82 / Atk 110 / Def 76 / SpA 106 / SpD 76 / Spe 45 (BST 495) · catch 25 · slow
+- **Base stats:** HP 86 / Atk 110 / Def 76 / SpA 106 / SpD 84 / Spe 45 (BST 507) · catch 25 · slow
 - **Learnset:** Function Call (1), Focus Token (1), Custom Instruction (1), Reasoning Effort (32), Brute Force (38), Quick Reply (40), Loss Spike (46)
 - **Found:** evolve
 - **Concept:** Reasoning effort turned all the way up.
@@ -253,7 +253,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Type:** Google · **stage:** 1 · **ability:** Warm Start
 - **Evolution:** to Gemini Pro at Lv30
 - **Base stats:** HP 38 / Atk 34 / Def 34 / SpA 54 / SpD 40 / Spe 78 (BST 278) · catch 75 · medium_fast
-- **Learnset:** Prompt Pulse (1), Small Talk (1), Multimodal Beam (4), Quick Reply (7), Grounding (11), Long Context (15), Next Token (22)
+- **Learnset:** Prompt Pulse (1), Small Talk (1), Multimodal Beam (5), Quick Reply (7), Grounding (11), Long Context (15), Next Token (22)
 - **Found:** route_101, mountain_view
 - **Concept:** The fast Gemini, built for speed and a huge context.
 - **Dex:** Twin Spark — "Reads a whole library in one glance and still beats you to the door."
@@ -275,7 +275,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Type:** Google · **stage:** 1 · **ability:** Open Weights
 - **Evolution:** —
 - **Base stats:** HP 52 / Atk 36 / Def 50 / SpA 40 / SpD 50 / Spe 28 (BST 256) · catch 190 · medium_fast
-- **Learnset:** Autocomplete (1), Small Talk (1), Multimodal Beam (4), Long Context (8), Grounding (12), TPU Slam (17), Augment (22)
+- **Learnset:** Autocomplete (1), Small Talk (1), Multimodal Beam (5), Long Context (8), Grounding (12), TPU Slam (17), Augment (22)
 - **Found:** route_101, menlo_park
 - **Concept:** Google's small open model: runs on a laptop, grows anywhere.
 - **Dex:** Garden Bud — "Small enough to run on a laptop, stubborn enough to bloom anywhere."
@@ -307,7 +307,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 
 - **Type:** Zhipu · **stage:** 3 · **ability:** Graph Mind
 - **Evolution:** from GLM Plus Lv36
-- **Base stats:** HP 82 / Atk 70 / Def 82 / SpA 102 / SpD 84 / Spe 66 (BST 486) · catch 45 · medium_slow
+- **Base stats:** HP 88 / Atk 70 / Def 82 / SpA 106 / SpD 92 / Spe 66 (BST 504) · catch 45 · medium_slow
 - **Learnset:** Graph Paw (1), Graph Reason (1), Thinking Mode (1), Blank Infill (30), Summarize (36), Multi-Head (42)
 - **Found:** evolve
 - **Concept:** The full knowledge graph.
@@ -330,7 +330,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Type:** Mistral · **stage:** 2 · **ability:** Low Latency
 - **Evolution:** from Mistral Small Lv18; to Mistral Large at Lv38
 - **Base stats:** HP 42 / Atk 40 / Def 40 / SpA 42 / SpD 38 / Spe 56 (BST 258) · catch 170 · medium_fast
-- **Learnset:** Autocomplete (1), Jailbreak (1), Tailwind (4), Le Chat (8), Cool Breeze (12), Graph Paw (18), Look Ahead (24), Big Batch (30)
+- **Learnset:** Autocomplete (1), Jailbreak (1), Tailwind (5), Le Chat (8), Cool Breeze (12), Graph Paw (18), Look Ahead (24), Big Batch (30)
 - **Found:** route_101
 - **Concept:** The middle Mistral.
 - **Dex:** Tailwind — "Blows in from Paris on a cool breeze, does the job, and is home for lunch."

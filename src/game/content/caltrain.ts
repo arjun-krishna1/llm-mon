@@ -226,6 +226,10 @@ def('cal.bench', async (s) => {
   s.setFlag('cal_rested')
   await s.say('Your team naps to the sound of distant bells.\fEveryone is fully rested!')
 })
+def('cal.halt_house', (s) => rotate(s, 'house', [
+  ['A note on the door: “At standup. Back never.”'],
+  ['Through the letterbox you hear a laptop fan\fworking very, very hard.'],
+]))
 def('cal.coffee_cart', (s) => say(s, 'A coffee cart. The menu: espresso, oat espresso,\fand “the 9:41”. It’s just espresso, but late.'))
 def('cal.halt_elder', (s) => rotate(s, 'elder', [
   ['Forty years I’ve caught the 7:02.\fIn 1998 it came on time. People still talk about it.'],

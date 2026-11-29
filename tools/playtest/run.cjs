@@ -26,6 +26,7 @@ const DIST = path.resolve(arg('--dist', path.join(__dirname, 'out/dist')))
 const PORT = Number(arg('--port', '5191'))
 const OUT = path.resolve(arg('--out', path.join(__dirname, 'out', GAME_FAST ? 'run_fast' : FAST ? 'run_quick' : 'run')))
 const UNTIL = arg('--until', null)
+const FROM = arg('--from', null) // 'stage2b': skip the slice, a fresh tab straight into Menlo Park (debug warp)
 
 function build() {
   if (args.includes('--no-build') && fs.existsSync(path.join(DIST, 'index.html'))) return
@@ -69,6 +70,12 @@ async function main() {
     }
     await g.end()
     if (UNTIL && name === UNTIL) stop = true
+  }
+
+  // Stage 2b on its own (CONTENT-S2B): Menlo Park → tour → Bigram Gym → badge → end card
+  if (FROM === 'stage2b') {
+    await require('./segments/stage2b.cjs')({ g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop })
+    return finish()
   }
 
   // ======================================================== title
@@ -167,6 +174,7 @@ async function main() {
 
   if (stop) return finish()
   require('./segments/world.cjs')({ g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop })
+    .then(() => (stop ? null : require('./segments/stage2b.cjs')({ g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop })))
     .then(finish)
 
   async function finish() {

@@ -234,12 +234,13 @@ export function applyItemOutsideBattle(itemId: string, mon: MonInstance): ItemUs
   const name = displayName(mon)
   const noEffect: ItemUseResult = { ok: false, message: "It won't have any effect." }
   if (!item.usableOnMon) return { ok: false, message: "That can't be used on an LLMMON." }
-  switch (item.effect.kind) {
+  const effect = item.fieldEffect ?? item.effect
+  switch (effect.kind) {
     case 'heal': {
       const max = maxHp(mon)
       if (mon.hp <= 0 || mon.hp >= max) return noEffect
       const hpBefore = mon.hp
-      mon.hp = Math.min(max, mon.hp + item.effect.amount)
+      mon.hp = Math.min(max, mon.hp + (effect.fraction ? Math.max(1, Math.floor(max * effect.fraction)) : effect.amount))
       return { ok: true, message: `${name}'s HP was restored by ${mon.hp - hpBefore}.`, hpBefore, hpAfter: mon.hp }
     }
     case 'cure': {

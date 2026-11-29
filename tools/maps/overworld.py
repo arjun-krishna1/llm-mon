@@ -174,6 +174,7 @@ S2A_LEGEND = {'&': ('stamp', 'gym_gradient')}
 S2A_EDITS = [(9, 10, '#'), (9, 12, '&')]                                   # gym_gradient 7x6, door (12,17)
 S2A_EDITS += [(x, y, '_') for x in range(29, 44) for y in (30, 31, 32)]   # station lane (pavement)
 S2A_EDITS += [(x, 29, 'h') for x in range(30, 36)]                      # hedge along the lane
+S2A_EDITS += [(28, 30, '_'), (28, 31, '_'), (28, 32, '_'), (31, 29, 's')]  # wide lane mouth; Caltrain post on the hedge
 S2A_EDITS += [(36, 30, 'h'), (36, 32, 'h'), (35, 30, 's')]                 # gate hedge + sign
 S2A_EDITS += [(38, 28, '.'), (39, 28, '.'), (38, 29, 'v'), (39, 29, 'v')]  # SoMa Backprop pocket
 S2A_EDITS += [(14, 40, '.'), (15, 40, '.'), (14, 41, '.'), (15, 41, '.'), (14, 42, 'v'), (15, 42, 'v')]  # Route 101 W
@@ -294,7 +295,7 @@ def objects(m):
     m.npc('sn_woman', 26, 21, 'woman', script='soma.woman', facing='left', movement='look')
     m.npc('sn_elder', 16, 24, 'elder', script='soma.elder', facing='right', movement='look')
     m.npc('sn_man', 14, 27, 'man', script='soma.man', facing='right', movement='wander', radius=2)
-    m.npc('sn_boy', 25, 32, 'boy', script='soma.boy', facing='down', movement='wander', radius=2)
+    m.npc('sn_boy', 21, 31, 'boy', script='soma.boy', facing='down', movement='wander', radius=2)  # Stage 2a: was 25,32 (wandered into the station lane mouth)
     for x in (20, 21, 22):
         m.sign(x, 25, script='soma.fountain')
     eggs(m)
@@ -329,7 +330,7 @@ def eggs(m):
     m.npc('egg_vc2', 16, 17, 'woman', script='egg.vc_circle', facing='right')
     m.npc('egg_stealth', 24, 26, 'techie', script='egg.stealth', facing='up')
     m.npc('egg_busker', 23, 21, 'boy', script='egg.busker', facing='down', movement='look')
-    post(28, 31, 'egg.caltrain')
+    post(31, 29, 'egg.caltrain')   # Stage 2a: on the station lane's hedge (was 28,31, in the lane mouth)
     post(8, 18, 'egg.parking')
     # friendly cameos (STORY_BIBLE lab heads), generic sprites
     m.npc('cameo_dario', 20, 17, 'man', script='egg.dario', facing='down')

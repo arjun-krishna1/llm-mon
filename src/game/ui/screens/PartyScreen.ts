@@ -5,8 +5,13 @@ import { COLORS, FONT } from '../../config'
 import { controls } from '../../controls'
 import { audio } from '../../audio'
 import { state } from '../../state'
-import { monMaxHp, monName } from '../../adapters/monInfo'
+import { itemInfo, monMaxHp, monName } from '../../adapters/monInfo'
 import { ensureTexture } from '../../assets'
+import { DialogBox } from '../DialogBox'
+import { choice } from '../ListMenu'
+import { heldMarkerKey } from '../itemIcons'
+import { giveHeld, takeHeld, theItem } from '../../systems/heldItems'
+import { BagScreen } from './BagScreen'
 import { drawHpBar, drawPanel, drawStripes } from '../draw'
 import { ListMenu } from '../ListMenu'
 import { Window } from '../Window'
@@ -14,10 +19,13 @@ import { PxText } from '../text'
 import { Screen } from './Screen'
 import { SummaryScreen } from './SummaryScreen'
 import type { WidgetStack } from '../WidgetStack'
+import type { MonInstance } from '../../types'
 
 export interface PartyOptions {
   mode: 'view' | 'choose'
   prompt?: string
+  /** Replaces a row's HP bar with a short caps note (move tutor: ABLE / NOT ABLE / LEARNED); null keeps the bar. */
+  note?: (mon: MonInstance, index: number) => string | null
 }
 
 export class PartyScreen extends Screen<number> {
@@ -26,6 +34,8 @@ export class PartyScreen extends Screen<number> {
   private switchFrom = -1
   private g: Phaser.GameObjects.Graphics
   private icons: Phaser.GameObjects.Image[] = []
+  /** Held-item tags on the icons (GBA marker). */
+  private held: Phaser.GameObjects.Image[] = []
   private names: PxText[] = []
   private levels: PxText[] = []
   private hps: PxText[] = []
@@ -45,6 +55,7 @@ export class PartyScreen extends Screen<number> {
       icon.setVisible(!!mon)
       if (mon && icon.width > 16) icon.setDisplaySize(16, 16)
       this.icons.push(icon)
+      this.held.push(this.image(16, y + 12, heldMarkerKey(scene)).setVisible(false))
       this.names.push(this.text(26, y + 4, ''))
       this.levels.push(this.text(112, y + 8, '', { font: FONT.mini, shadow: 'drop' }))
       this.hps.push(this.text(200, y + 12, '', { font: FONT.mini, shadow: 'drop' }))
@@ -68,6 +79,7 @@ export class PartyScreen extends Screen<number> {
       const mon = state.party[i]
       const sel = i === this.index
       const sw = i === this.switchFrom
+      this.held[i]?.setVisible(!!mon?.heldItem)
       if (!mon) {
         drawPanel(g, 2, y, 236, 21, 0x7c94a8, 0x56627c, 0x6c84a0)
         this.names[i].setText('')
@@ -82,12 +94,18 @@ export class PartyScreen extends Screen<number> {
       const max = monMaxHp(mon)
       this.names[i].setText(monName(mon))
       this.levels[i].setText(`Lv${mon.level}`)
-      g.fillStyle(COLORS.text)
-      this.drawHpLabel(g, 140, y + 7)
-      drawHpBar(g, 154, y + 7, 48, mon.hp / max, 3)
-      const hpText = `${mon.hp}/${max}`
-      this.hps[i].setText(hpText)
-      this.hps[i].setPosition(203 - hpText.length * 4 + 4, y + 12)
+      const note = this.o.note?.(mon, i) ?? null
+      if (note !== null) {
+        this.hps[i].setText(note)
+        this.hps[i].setPosition(232 - this.hps[i].width, y + 8)
+      } else {
+        g.fillStyle(COLORS.text)
+        this.drawHpLabel(g, 140, y + 7)
+        drawHpBar(g, 154, y + 7, 48, mon.hp / max, 3)
+        const hpText = `${mon.hp}/${max}`
+        this.hps[i].setText(hpText)
+        this.hps[i].setPosition(203 - hpText.length * 4 + 4, y + 12)
+      }
       if (mon.status && mon.status !== 'none') this.levels[i].setText(`Lv${mon.level} ${mon.status.toUpperCase().slice(0, 3)}`)
     }
   }
@@ -112,6 +130,7 @@ export class PartyScreen extends Screen<number> {
       icon.setFrame(Math.floor(this.frame / rate) % 2)
       if (icon.width > 16) icon.setDisplaySize(16, 16)
       icon.setY(4 + i * 22 + (i === this.index && Math.floor(this.frame / 8) % 2 ? -1 : 0))
+      this.held[i]?.setDepth(1)
     }
   }
 
@@ -146,6 +165,46 @@ export class PartyScreen extends Screen<number> {
     }
   }
 
+  /** ITEM submenu: GIVE (from the bag's held pocket) / TAKE / CANCEL. */
+  private async itemMenu(mon: MonInstance): Promise<void> {
+    this.setMsg(mon.heldItem ? `${monName(mon)} holds ${theItem(mon.heldItem)}.` : `Do what with an item?`)
+    const m = new ListMenu(this.scene, this.stack, [{ label: 'GIVE' }, { label: 'TAKE' }, { label: 'CANCEL' }], { x: 238, y: 132, anchor: 'br', depth: 2100, cancelIndex: 2 })
+    const c = await m.result()
+    if (c === 0) {
+      this.setVisible(false)
+      const id = await new BagScreen(this.scene, this.stack, { mode: 'choose', filter: (i) => itemInfo(i).isHeld, title: 'GIVE', empty: 'No items to hold.' }).run()
+      this.setVisible(true)
+      if (!id) return
+      if (mon.heldItem) {
+        const box = this.dialog()
+        await box.say(`${monName(mon)} is already holding ${theItem(mon.heldItem)}. Switch the items?`, { keepOpen: true })
+        const yes = (await choice(this.scene, this.stack, ['YES', 'NO'], { x: 238, y: 112, anchor: 'br', depth: 2300, cancelIndex: 1 })) === 0
+        box.destroy()
+        if (!yes) return
+      }
+      const r = giveHeld(mon, id)
+      this.redraw()
+      audio.sfx(r.ok ? 'item_get' : 'bump')
+      await this.tell(r.message)
+    } else if (c === 1) {
+      const r = takeHeld(mon)
+      this.redraw()
+      if (r.item) audio.sfx('item_get')
+      await this.tell(r.message)
+    }
+  }
+
+  private dialog(): DialogBox {
+    return new DialogBox(this.scene, this.stack, { depth: 2200 })
+  }
+
+  /** A dialog page over the party screen (A/B to continue). */
+  private async tell(text: string): Promise<void> {
+    const box = this.dialog()
+    await box.say(text)
+    box.destroy()
+  }
+
   private doSwitch(): void {
     const a = this.switchFrom
     const b = this.index
@@ -167,11 +226,19 @@ export class PartyScreen extends Screen<number> {
     this.busy = true
     const mon = state.party[this.index]
     this.setMsg(`Do what with ${monName(mon)}?`)
-    const items = [{ label: 'SUMMARY' }, { label: 'SWITCH' }, { label: 'CANCEL' }]
-    const m = new ListMenu(this.scene, this.stack, items, { x: 238, y: 132, anchor: 'br', depth: 2100, cancelIndex: 2 })
+    const items = [{ label: 'SUMMARY' }, { label: 'SWITCH' }, { label: 'ITEM' }, { label: 'CANCEL' }]
+    const m = new ListMenu(this.scene, this.stack, items, { x: 238, y: 132, anchor: 'br', depth: 2100, cancelIndex: 3 })
     const c = await m.result()
     this.busy = false
     this.setMsg(this.o.prompt ?? 'Choose a LLMMON.')
+    if (c === 2) {
+      this.busy = true
+      await this.itemMenu(mon)
+      this.busy = false
+      this.setMsg(this.o.prompt ?? 'Choose a LLMMON.')
+      this.redraw()
+      return
+    }
     if (c === 0) {
       this.busy = true
       this.setVisible(false)

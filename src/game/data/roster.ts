@@ -140,7 +140,7 @@ export const ROSTER: RosterEntry[] = [
   {
     id: 'gpt_5_5_xhigh', name: 'GPT 5.5 xhigh', family: 'model', type: 'openai', stage: 3,
     areas: ['evolve'], ability: 'tool_use',
-    baseStats: S(82, 110, 76, 106, 76, 45), catchRate: 25, expYield: 230, growth: 'slow',
+    baseStats: S(86, 110, 76, 106, 84, 45), catchRate: 25, expYield: 230, growth: 'slow',
     concept: 'Reasoning effort turned all the way up.',
     brief: 'Existing sprite (keep): a teal-and-gold winged dragon in a wide-wing pose. The halo of glyph wheels from GPT 5.5 Thinking is now a crown of gold runes.',
     dex: { category: 'Deep Think', lines: ['Thinks so hard you can hear the fans.', 'Slow to start, scary once it does.'], stats: lab('400K tokens', 'OpenAI') },
@@ -192,7 +192,7 @@ export const ROSTER: RosterEntry[] = [
   {
     id: 'glm_max', name: 'GLM Max', family: 'model', type: 'zhipu', stage: 3,
     areas: ['evolve'], ability: 'graph_mind',
-    baseStats: S(82, 70, 82, 102, 84, 66), catchRate: 45, expYield: 205, growth: 'medium_slow',
+    baseStats: S(88, 70, 82, 106, 92, 66), catchRate: 45, expYield: 205, growth: 'medium_slow',
     concept: 'The full knowledge graph.',
     brief: 'Existing sprite (keep): an ice-blue three-headed dragon. Its graph markings from GLM Plus now cover the scales.',
     dex: { category: 'Graph Kirin', lines: ['Its constellation markings are a', 'full knowledge graph. It is proud.'], stats: lab('200K tokens', 'Z.ai') },

@@ -39,8 +39,9 @@ const GRID_Y = 36
 const PITCH = 20
 const PARTY_X = 152
 const PARTY_Y = 34
-const PARTY_NAME_X = 176
-const PARTY_NAME_MAX = 229 - PARTY_NAME_X
+// names start right after the icon well and may run to the panel's inner edge (art audit: squeezed)
+const PARTY_NAME_X = 173
+const PARTY_NAME_MAX = 232 - PARTY_NAME_X
 const HEADER_TEAL = 0x2a9490
 
 const WHITE: TextStyle = { color: 0xfcfaf0, shadowColor: 0x101a22, shadow: 'drop' }
@@ -240,7 +241,8 @@ export class StorageScreen extends Screen<void> {
       this.carried.setPosition(x + 2, y - 5 + bob)
       this.hand.setFrame(1).setPosition(x + 6, y - 13 + bob)
     } else if (onSlot) {
-      this.hand.setFrame(0).setPosition(x + 6, y - 9 + bob)
+      // party column: the fingertip rests on the slot so the hand stays clear of the PARTY header
+      this.hand.setFrame(0).setPosition(x + 6, y - (this.area === 'party' ? 5 : 9) + bob)
     } else {
       // above the box name (fingertip just over the caps)
       this.hand.setFrame(0).setPosition(24 + Math.floor(this.boxTitle.width / 2) - 6, -3 + bob)

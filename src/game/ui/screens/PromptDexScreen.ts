@@ -186,21 +186,22 @@ export class PromptDexScreen extends Screen<void> {
     }
     // data panel: inner (130,114,100,36) → name / types / two mini lines
     if (st === 'unseen') {
-      this.sideText(132, 114, '-----', { color: 0xa8a29a, shadowColor: 0xe0dccc })
-      this.sideText(132, 139, 'NO DATA', { font: FONT.mini, color: 0xa8a29a, shadow: 'none' })
+      this.sideText(132, 113, '-----', { color: 0xa8a29a, shadowColor: 0xe0dccc })
+      this.sideText(132, 137, 'NO DATA', { font: FONT.mini, color: 0xa8a29a, shadow: 'none' })
       return
     }
-    this.sideText(132, 114, speciesName(id))
-    speciesTypes(id).slice(0, 2).forEach((t, i) => typeChip(g, add, this.scene, 132 + i * 34, 126, t))
+    // rows sit 2px clear of the panel's bottom border (art audit: LAB line touched it)
+    this.sideText(132, 113, speciesName(id))
+    speciesTypes(id).slice(0, 2).forEach((t, i) => typeChip(g, add, this.scene, 132 + i * 34, 124, t))
     if (st === 'seen') {
-      ['CATCH IT TO RECORD', 'MORE DATA.'].forEach((l, i) => this.sideText(132, 139 + i * 6, l, { font: FONT.mini, color: 0x989890, shadow: 'none' }))
+      ['CATCH IT TO RECORD', 'MORE DATA.'].forEach((l, i) => this.sideText(132, 137 + i * 6, l, { font: FONT.mini, color: 0x989890, shadow: 'none' }))
       return
     }
     const rows = speciesDex(id).flavour.slice(0, 2)
     const labelW = Math.max(0, ...rows.map((r) => measure(this.scene, FONT.mini, r.label.toUpperCase())))
     rows.forEach((r, i) => {
-      this.sideText(132, 139 + i * 6, r.label.toUpperCase(), { font: FONT.mini, color: MUTED, shadow: 'none' })
-      this.sideText(132 + labelW + 4, 139 + i * 6, r.value.toUpperCase(), MINI_DARK)
+      this.sideText(132, 137 + i * 6, r.label.toUpperCase(), { font: FONT.mini, color: MUTED, shadow: 'none' })
+      this.sideText(132 + labelW + 4, 137 + i * 6, r.value.toUpperCase(), MINI_DARK)
     })
   }
 
