@@ -175,8 +175,9 @@ run / lose. SFX: `orb_throw`, `hit`, `hit_super`, `hit_weak`, `faint`, `stat_up`
 | `damage.bench` / bench `faint` | player pips slide in above the plate and the slot flashes red / greys |
 | `damage.hidden` (`hideNumbers`) | no HP numbers on the player plate, no super-effective flash/shake/sfx (bars only) |
 | `arena_rule` | persistent plate top centre (rule names; "C: TABLE" hint). First time ever (flag `arena_seen_<id>`) an ARENA RULE card drops in while the explanation waits for A; afterwards the explanation is skipped (terse) |
-| `arena_table` | two-column "YOU USED → IT ANSWERS" panel (top left), open for the first command, SELECT toggles; your last move's row is lit gold ("now"), the move under the cursor in the move menu is lit blue ("next") |
+| `arena_table` | the bigram row panel (bottom left, above the text box, over your own LLMMON: never over an HP box): "AFTER <your last move> YOU USED:" then each of your moves with its count, a bar and its odds; the likeliest guess is red; the move under the cursor is lit blue; a footer "LAST TURN IT GUESSED X: RIGHT/WRONG". Open for the first command, SELECT toggles |
 | `arena_budget` | vertical token meter (top right), spent cells flash and go dark; cut-off flashes red + shakes. Move menu shows `COST n TOK` per move. The core's duplicate "X used Y!" after a cut-off line is not shown |
+| `arena_loss` | Gym 1 LOSS meter (top right, x 186): `LOSS` + one cell per notch (red full, amber, yellow, empty when converged) + the number. `step`: the drained cell flashes white with `stat_up`; `noise`: the refilled cell flashes violet, the meter jitters, `tamper_glitch`. Plate hint: `SUPER-EFFECTIVE: NOISE` |
 | `arena_temperature` / `move_hallucinated` | needle swings; the chosen move's name scrambles glyph by glyph into the sampled one over the attacker |
 | `copy_move` | star ring + "COPIED <MOVE>" caption |
 | `warmup` | enemy idle breathes slowly during warm-up, then leans in faster every turn (`Stage.setIdle`) |

@@ -49,7 +49,7 @@ PROMPTS = {
 }
 
 
-# ===== Stage 2 (gyms, Benchmark campus, station, carriage, clubhouse). Appended.
+# ===== Stage 2 (gyms, Scorewell campus, station, carriage, clubhouse). Appended.
 PROMPTS.update({
     'int_gym_dais': "A gym leader's raised stage platform for a monster-battle gym interior, " + V + " Overall proportions exactly 3 wide by 2 tall (3x2 tiles): a low wide polished stone dais with two shallow front steps, a deep slate-blue carpet runner up the middle of the steps, brass corner posts with small round lamps, a brass trim edge along the top.",
     'int_props_gym': SHEET + "a grey stone statue of a cute original round creature standing on a square stone plinth (twice as tall as wide); a large ivory dice on a short square dark wood plinth (twice as tall as wide); a gold trophy cup on a small wooden stand; a brass rope-barrier post with a red velvet rope hanging from it.",

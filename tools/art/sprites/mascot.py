@@ -1,7 +1,7 @@
 """Overworld sheet for Proxy's mascot form: chars/proxy.png (48x96, the people layout:
 3 cols x 4 rows of 16x24; rows down, up, left, right; cols stand, hop, hop).
 
-Proxy appears in towns as Benchmark Corp's mascot (docs/SAFETY_ARC.md): a small,
+Proxy appears in towns as Scorewell Labs's mascot (docs/SAFETY_ARC.md): a small,
 round, adorable white-and-gold puffball with gold-tipped ears, a gold forehead star,
 big hopeful blue eyes, pink cheeks and a gold chart-arrow tail (the design of
 mons/proxy_mascot_front). It hops instead of walking: col 0 = sitting (squashed 1px

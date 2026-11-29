@@ -701,10 +701,13 @@ Events (`onPuzzleEvent(fn)` from `world/Puzzle.ts` for all maps): `switch {id,on
 
 ```
 gnode  id=a op=input value=2 label=a step=1 min=-9 max=9 graph=g   (input: stand on it, A, ↑/↓ nudges)
-gnode  id=m op=mul graph=g          ops: input const add mul neg tanh relu pow2 out
+gnode  id=m op=mul graph=g          ops: input const add mul neg tanh relu pow2 out loss
+gnode  id=m op=mul k=2 graph=g      (mul by a constant: the plate reads ×2, no const plate needed)
 gnode  id=o op=out graph=g          (out sums its inputs)
+gnode  id=L op=loss graph=g         (LOSS = (sum of inputs)²; the backward pass starts here)
 wire   from=a to=m [points="20,4;20,6"]   (route via tile points; default an L: horizontal then vertical)
-graph  id=g target=0 onSolve=script solveFlag=flag showGrad=false gradMode=shown|hidden|quiz latch=true
+graph  id=g target=0 onSolve=script solveFlag=flag showGrad=false gradMode=shown|hidden|quiz|walk latch=true
+       budget=N onFail=script meter="x,y"     (walk mode, Gym 1)
 ```
 
 Values are drawn on chips above each node (yellow > 0, blue < 0, OUT green when solved),
@@ -718,6 +721,22 @@ gradient from four choices; right answers reveal it. When the output hits `targe
 is solved (`<graph>.solved`, `graph_solved` event, `onSolve`, `solveFlag`): an open nudge bar
 closes first, so `onSolve` may `say`. Sounds: `node_up` / `node_down` per nudge, `graph_solved`.
 The plate shows `IN`, `OUT`, `+`, `×`, … and a `const` node shows its own `label` (e.g. `W`, `K1`).
+Inputs show their `label` too (`X`, `A`).
+
+**`gradMode: walk` (Gym 1).** With a `loss` node the graph is solved when LOSS ≤ `target` (default 0)
+and the backward pass starts at LOSS. Every gradient starts hidden (`G?`). Walking onto LOSS reveals
+its gradient (+1); walking onto any other non-const node collects, from each consumer whose gradient
+is already known, that gradient × the local slope of the wire between them (`CompGraph.slope(from,
+to)`), and a chip flies back along the wire (`+8×2`). A node fed by several consumers shows the
+partial sum (`-24+?`) until every one has paid in, then the shares (`-24+48`) settle into the total.
+Wires whose head is revealed show their slope (`×2`). A on an input opens a one-step bar only while
+its gradient is known (else a "locked" line): UP/DOWN takes one step and closes; the forward pass
+updates every value and hides every gradient again (stale). `budget` counts steps (HUD `STEPS LEFT`;
+the reset pad refills it); when it runs out with LOSS > 0, `graph_failed` fires and `onFail` runs.
+`meter` draws a 4-tile LOSS display on the floor; the HUD also shows `LOSS n`. Events:
+`grad_reveal {id, graph, done, grad, from}`, `grad_blocked`, `grad_locked`,
+`grad_step {id, graph, dir, grad, with, lossBefore, loss}`, `graph_failed {id}`. Saved state:
+`revealed`, `collected`, `counters.<graph>_steps` / `<graph>_loss` in `state.mapState[map]`.
 
 ### 11.7 World: connections, town map, travel
 

@@ -138,7 +138,7 @@ Tile ids are append-only: new art is added after the last row, so existing
 ids and catalog names never move (round 3 added bed_wide*, sofa, the wall
 emblems and pc_storage from row 20 on).
 
-## Stage 2: gyms, Benchmark campus, ticket hall, carriage, clubhouse
+## Stage 2: gyms, Scorewell campus, ticket hall, carriage, clubhouse
 
 Appended after everything above (`tools/art/tiles_interior/stage2.py`, called at
 the end of `build.py`); no older id moved. Generated sources: `int_gym_dais`,

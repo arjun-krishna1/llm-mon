@@ -294,7 +294,8 @@ export class BattleScene extends Phaser.Scene {
       guard = 0
       this.stage.setBob(false)
       this.phase = 'playback'
-      this.arena.showTable(false)
+      // Gym 2: the bigram table stays up through the turn (it re-counts and shows its last guess)
+      if (this.arena.tableOpen) this.arena.showTable(true, {})
       if (this.isOffScript(input)) this.offScript++
       if (input.type === 'fight') this.lastPlayerMove = this.battle.getView().player.moves[input.moveIndex]?.id
       await this.play(this.battle.submit(input))
@@ -692,6 +693,7 @@ export class BattleScene extends Phaser.Scene {
     if (id && name && !this.plateRules.some((r) => r.id === id)) this.plateRules.push({ id, name })
     let hint = ''
     if (this.hasRule('bigram_table')) hint = 'C: TABLE'
+    if (this.hasRule('gradient_descent')) hint = 'SUPER-EFFECTIVE: NOISE'
     // only rules this battle really has (the core's list), whatever was announced before
     const live = this.plateRules.filter((r) => this.hasRule(r.id))
     const text = this.finalePhase ? `PHASE ${this.finalePhase} - ${PHASE_TITLES[this.finalePhase - 1] ?? ''}` : live.map((r) => r.name).join(' + ').toUpperCase()
@@ -704,6 +706,7 @@ export class BattleScene extends Phaser.Scene {
     if (id === 'hidden_numbers' || a?.hideNumbers) this.stage.hud.player.hideNumbers = true
     if (id === 'token_budget' && a?.tokenBudget) this.arena.setBudget(a.tokenBudget.remaining, a.tokenBudget.max)
     if (id === 'warmup') this.stage.setIdle('breathe', 0.35)
+    if (id === 'gradient_descent' && a?.loss) this.arena.setLoss(a.loss.value, a.loss.max)
     if (id === 'keys' && a?.keys) this.arena.setKeys({ turned: a.keys.turned, needed: a.keys.needed, available: a.keys.available })
     if (id === 'bigram_table' && a?.bigramTable) {
       this.arena.setTable(a.bigramTable, (mid) => safeMove(mid)?.name ?? mid)
@@ -997,6 +1000,9 @@ export class BattleScene extends Phaser.Scene {
         return
       case 'arena_budget':
         await this.arena.drainBudget(e.remaining, e.max, e.cost, e.cutOff)
+        return
+      case 'arena_loss':
+        if (e.side === 'enemy') await this.arena.moveLoss(e.value, e.max, e.reason)
         return
       case 'arena_temperature':
         if (this.arena.temperature !== e.value || !this.arenaDialShown) {

@@ -1,7 +1,7 @@
 import { bassLine, comp } from '../compose.ts'
 import type { SongDef } from '../song.ts'
 
-// Proxy, the Benchmark Corp mascot: an irresistibly cute music-box waltz. G major, 3/4,
+// Proxy, the Scorewell Labs mascot: an irresistibly cute music-box waltz. G major, 3/4,
 // 104 bpm. The hook (PROXY_MOTIF) is built to be transformed later: in G minor it becomes
 // G Bb A G | D Bb | C Eb D C | A, and it survives slowing down, reharmonising and
 // fragmenting (the first bar alone is recognisable).

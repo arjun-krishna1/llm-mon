@@ -78,7 +78,7 @@ Music (all loop; battle themes have an intro sting, use `{ fadeMs: 0 }`):
 | `leader_last` | the leader's last LLMMON (switch with `{ fadeMs: 0 }` or a short fade) | A minor, 180 | 1 + 24 bars (32 s) |
 | `caltrain_line` | Caltrain Line route | E major, 120 | 2 + 32 bars (64 s) |
 | `menlo_park` | Menlo Park town | Ab major, 96 | 32 bars (80 s) |
-| `benchmark_corp` | Benchmark Corp campus | F major, 126 | 32 bars (61 s) |
+| `benchmark_corp` | Scorewell Labs campus | F major, 126 | 32 bars (61 s) |
 | `overfit_encounter` | a Team Overfit agent spots you | D major, 150 | 1 + 16 bars (26 s) |
 | `battle_overfit` | Team Overfit battle | C major, 158 | 2 + 32 bars (49 s) |
 | `proxy_theme` | Proxy the mascot (campus tour, cutscenes) | G major 3/4, 104 | 1 + 32 bars (55 s) |

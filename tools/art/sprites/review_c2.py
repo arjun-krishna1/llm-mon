@@ -64,7 +64,7 @@ NEW_PORTRAITS = ['yilong_front', 'rumelhart_front', 'shannon_front', 'overfit_gr
 PINNED = ['rival_front', 'trainer_m_front', 'trainer_f_front']
 NAMES = {'yilong_front': 'Rival Yilong', 'rumelhart_front': 'Leader Rumelhart',
          'shannon_front': 'Leader Shannon', 'overfit_grunt_m_front': 'Team Overfit Grunt',
-         'overfit_grunt_f_front': 'Team Overfit Grunt', 'overfit_admin_front': 'Admin Goodhart',
+         'overfit_grunt_f_front': 'Team Overfit Grunt', 'overfit_admin_front': 'Admin Tally',
          'director_norm_front': 'Director Norm', 'rival_front': 'Rival Dana - pinned',
          'trainer_m_front': 'Youngster - pinned', 'trainer_f_front': 'Lass - pinned'}
 BGS = {'yilong_front': 'bg_grass', 'rumelhart_front': 'bg_gym', 'shannon_front': 'bg_gym',

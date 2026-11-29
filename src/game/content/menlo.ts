@@ -1,20 +1,21 @@
-// Menlo Park (Stage 2b): the town, the Benchmark Corp campus tour, the Overfit floor,
-// the Sand Hill VC office, the Sampling Tutor, the Mark Zuckerberg cameo, Yilong's
-// visit after the badge and the end card of this build at the south gate.
+// Menlo Park (Stage 2b): the town, the Scorewell Labs campus tour (with Proxy's "unseen test"),
+// the Overfit floor, the Sand Hill VC office, the Sampling Tutor, Yilong's visit after the badge
+// and the end card of this build at the south gate. (The Mark Zuckerberg cameo moved out of
+// Menlo Park in the Stage 2 rework: beside the villains' campus it read as casting Meta as the
+// villain. STORY_BIBLE §3 lab-head table.) The Bigram Gym opens once the campus tour is done
+// (ml_gym_note), so the tour and SAFETY page 4 are on the critical path.
 //
 // Maps: tools/maps/menlo.py. Flags: FLAGS.md (Menlo Park section). The Bigram Gym
 // itself is in gym2.ts.
 //
-// SAFETY_ARC §3, Menlo Park beat: Benchmark Corp are sincere and likeable; Proxy is a
+// SAFETY_ARC §3, Menlo Park beat: Scorewell Labs are sincere and likeable; Proxy is a
 // cute, genuinely helpful mascot topping every chart. "It passes every test we have."
 // Taught: passing tests is not the same as being safe (Notebook SAFETY page 4).
 
 import { def, line, say, starterName, walkTo, type S } from './util'
 import { eggLine } from './eggs'
 import { location, registerLocation } from '../systems/locations'
-import { moveInfo, speciesTypes } from '../adapters/monInfo'
-import { knowsMove, learnMove } from '../battle/core'
-import type { MonInstance } from '../types'
+import { backfillOldSave } from './caltrain'
 import { rng } from '../rng'
 import { capitalise, sampleName } from './bigrams'
 
@@ -25,7 +26,7 @@ const INTERIORS = ['menlo_center', 'menlo_mart', 'menlo_vc', 'menlo_house_a', 'm
   if (l) {
     registerLocation({
       ...l, map: 'menlo_park', spawn: 'center_door', facing: 'down',
-      zones: [...(l.zones ?? []), 'BENCHMARK CORP', 'MENLO OUTSKIRTS'], maps: [...(l.maps ?? []), ...INTERIORS],
+      zones: [...(l.zones ?? []), 'SCOREWELL LABS', 'MENLO OUTSKIRTS'], maps: [...(l.maps ?? []), ...INTERIORS],
     })
   }
 }
@@ -43,7 +44,6 @@ export const MENLO_FLAGS = {
 const NORM = 'Director Norm'
 const TESS = 'Engineer Tess'
 const YILONG = 'Yilong'
-const ZUCK = 'Mark Zuckerberg'
 const badge = (s: S) => s.hasBadge('likelihood')
 
 /** Rotate through `pages` on each talk. */
@@ -51,19 +51,32 @@ function rotate(s: S, key: string, pages: string[][]): Promise<void> {
   return eggLine(s, `menlo_${key}`, pages)
 }
 
-def('menlo.enter', (s) => {
+def('menlo.enter', async (s) => {
   s.setFlag('visited_menlo_park')
+  await backfillOldSave(s)
 })
+
+// The Bigram Gym opens after the campus tour (Shannon is judging Scorewell's open day until then).
+def('menlo.gym_closed', async (s) => {
+  if (s.flag(MENLO_FLAGS.tour) || badge(s)) return
+  s.face('ml_gym_note', 'player')
+  await s.run('menlo.gym_note')
+  await s.move('player', 'down')
+})
+def('menlo.gym_note', (s) => line(s, 'Gym Guide',
+  'Sorry! The Bigram Gym is closed this morning.\fShannon is judging the open day at the Scorewell campus.',
+  'He’ll be back once the morning tour lets out.\fThe campus is just north, across Sand Hill Road.'))
 
 // ============================================================================ signs
 def('menlo.town_sign', (s) => say(s, 'MENLO PARK\nOak trees, ranch houses, patient money.'))
 def('menlo.sand_hill_sign', (s) => say(s, 'SAND HILL ROAD\nVenture capital, next three miles.',
   'Drive slowly. Someone might fund you.'))
 def('menlo.leaderboard', (s) => rotate(s, 'board', [
-  ['BENCHMARK CORP LEADERBOARD\n1. PROXY   2. PROXY (yesterday)', '3. Everyone else, in a very small font.'],
+  ['SCOREWELL LABS LEADERBOARD\n1. PROXY v12  2. PROXY v11', '3. Everyone else, in a very small font.'],
   ['The bars shuffle every few seconds.\fThe top one never moves.'],
 ]))
-def('menlo.gym_sign', (s) => say(s, 'BIGRAM GYM\nLeader: Shannon', '“The next letter is a gamble. Learn the odds.”'))
+def('menlo.gym_sign', (s) => say(s, 'BIGRAM GYM\nLeader: Shannon', 'GYM MOTTO: The next letter is a gamble. Learn the odds.'))
+def('menlo.poster', (s) => say(s, 'A poster column on the plaza: PROXY v12.', '“Updated this morning. And this morning. And just now.”'))
 def('menlo.outskirts_sign', (s) => say(s, 'MENLO OUTSKIRTS\nTall grass. Wild LLMMON. Mind the geese.'))
 def('menlo.park_sign', (s) => say(s, 'OAK PARK\nPlease do not feed the geese tokens.', 'They have enough tokens.'))
 def('menlo.south_sign', (s) => say(s, 'PALO ALTO ▼\nROAD CLOSED for resurfacing.', 'Someone has added in pen: “and re-shelving”.'))
@@ -76,7 +89,7 @@ def('menlo.robotaxi', (s) => rotate(s, 'taxi', [
 def('menlo.goose', (s) => rotate(s, 'goose', [['HONK.'], ['The goose stares at you.\fYou feel evaluated.'], ['HONK HONK.\fThat one sounded like a review.']]))
 def('menlo.fountain', (s) => say(s, 'A flat granite pool with one jet of water.', 'A plaque: “Most efficient fountain in the county, three years running.”'))
 def('menlo.booth', (s) => say(s, 'A security booth. Its little screen shows a leaderboard.', 'The guard has a leaderboard too. He is first on it.'))
-def('menlo.banner', (s) => say(s, 'A white-and-gold banner:\nBENCHMARK CORP. MEASURE EVERYTHING.'))
+def('menlo.banner', (s) => say(s, 'A white-and-gold banner:\nSCOREWELL LABS. MEASURE EVERYTHING.'))
 def('menlo.north_closed', (s) => say(s, 'CALTRAIN LINE\nThe platform path is still being poured.'))
 
 // ============================================================================ townsfolk
@@ -107,7 +120,7 @@ def('menlo.guard', (s) => {
       ['Proxy said good morning to me in my own language today.\fI didn’t know I had my own language.'],
     ])
   }
-  return say(s, 'Welcome to Benchmark Corp! Tours start in the lobby.\fSign the visitor log at the desk!',
+  return say(s, 'Welcome to Scorewell Labs! Tours start in the lobby.\fSign the visitor log at the desk!',
     'Smile! You’re on a leaderboard.')
 })
 
@@ -193,66 +206,7 @@ def('menlo.barista', async (s) => {
   ])
 })
 
-// ============================================================================ Mark Zuckerberg (lab-head cameo)
-// STORY_BIBLE §3: warm, harmless persona traits only (the "metaverse" bench nobody else
-// can see, a love of barbecue). As the Meta lab head he teaches Meta's signature move,
-// Long Trail, once, to a Meta-type LLMMON (the same move tutor_labs sells in Seattle).
-def('menlo.zuck', async (s) => {
-  if (!s.flag('cameo_zuck')) {
-    s.setFlag('cameo_zuck')
-    await line(s, ZUCK, 'Oh, hey! Come sit. ...No, right here. On the bench.',
-      'You can’t see the bench? That’s fine. It’s a really good bench.\fGreat presence. Twelve people sat on it this morning.')
-    await s.emote('player', 'question')
-  }
-  if (!s.flag('zuck_trail')) {
-    const meta = s.state.party.find((m) => speciesTypes(m.speciesId)[0] === 'meta')
-    if (!meta) {
-      await line(s, ZUCK, 'No Llama yet? The tall grass past the gym\fis full of Llama Scouts.',
-        'Bring one by. I’ll teach it something. Open weights, open bench.')
-      return
-    }
-    const nm = meta.nickname ?? s.speciesName(meta.speciesId)
-    await line(s, ZUCK, `Is that a ${s.speciesName(meta.speciesId)}? Great pick.`, `Let me show ${nm} a trail I like. It goes a long way.`)
-    if (await teach(s, meta, 'long_trail')) {
-      s.setFlag('zuck_trail')
-      await line(s, ZUCK, 'Nice! Ten million tokens of trail.\fTake it slow. Like a good brisket.')
-    }
-    return
-  }
-  return rotate(s, 'zuck', [
-    ['I’m doing a brisket later. Low and slow, about eleven hours.', 'You have to be patient with brisket. And with benches.'],
-    ['Sometimes I just sit here and think about the future.\fVery comfortable. Probably.'],
-    ['Did you try the bench yet? People say it’s the best one in the park.\fMostly I say it. But I mean it.'],
-  ])
-})
-
-// ============================================================================ move tutors
-/** Teach a move (forget flow when four are known). True if learned. */
-async function teach(s: S, mon: MonInstance, moveId: string): Promise<boolean> {
-  const mv = moveInfo(moveId).name
-  const nm = mon.nickname ?? s.speciesName(mon.speciesId)
-  if (knowsMove(mon, moveId)) {
-    await s.say(`${nm} already knows ${mv}.`)
-    return false
-  }
-  if (mon.moves.length < 4) {
-    learnMove(mon, moveId)
-    s.sfx('item_get')
-    await s.say(`${nm} learned ${mv}!`)
-    return true
-  }
-  const labels = mon.moves.map((m) => moveInfo(m.id).name)
-  const i = await s.choice(`${nm} knows four moves already.\fForget one for ${mv}?`, [...labels, 'KEEP THEM'])
-  if (i < 0 || i >= labels.length) {
-    await s.say(`${nm} did not learn ${mv}.`)
-    return false
-  }
-  learnMove(mon, moveId, i)
-  await s.say(`1, 2 and... Poof!\f${nm} forgot ${labels[i]}, and learned ${mv}!`)
-  s.sfx('item_get')
-  return true
-}
-
+// ============================================================================ move tutor
 def('menlo.tutor', async (s) => {
   const T = 'Mrs. Okafor'
   const first = !s.flag('menlo_tutor_met')
@@ -279,7 +233,7 @@ def('menlo.nurse', async (s) => {
   await line(s, N, 'Thank you for waiting! Your LLMMON are fully restored.')
   if (!s.flag('menlo_nurse_talk')) {
     s.setFlag('menlo_nurse_talk')
-    await line(s, N, 'We see a lot of Benchmark Corp folks here. Lovely people. Always in a hurry.',
+    await line(s, N, 'We see a lot of Scorewell Labs folks here. Lovely people. Always in a hurry.',
       'Their LLMMON come in tired from the evals. Top marks, every one.\fThey just look so... surprised by everything else.')
   }
   await line(s, N, 'We hope to see you again!')
@@ -319,7 +273,7 @@ def('menlo.ha_table', (s) => say(s, 'A green felt cloth, three dice and a jar of
 def('menlo.hb_engineer', async (s) => {
   if (!s.flag(MENLO_FLAGS.tour)) {
     return rotate(s, 'hb1', [
-      ['Hi! Marisol, eval team at Benchmark Corp. Working from home today.', 'My job is writing new tests for Proxy.\fIt passes them faster than I can write them!'],
+      ['Hi! Marisol, eval team at Scorewell Labs. Working from home today.', 'My job is writing new tests for Proxy.\fIt passes them faster than I can write them!'],
       ['You should take the campus tour. Ask at the front desk.\fProxy is adorable. You’ll see.'],
     ])
   }
@@ -335,7 +289,7 @@ def('menlo.hb_kid', (s) => rotate(s, 'hbkid', [
 def('menlo.hb_pc', (s) => say(s, 'A laptop with forty open dashboards. Every line goes up and to the right.'))
 def('menlo.hb_bookshelf', (s) => say(s, 'Binders labelled EVALS 1 to EVALS 40.\fBinder 41 is empty, with a sticky note: “It already passed this one.”'))
 def('menlo.hb_fridge', (s) => say(s, 'A fridge covered in gold-star stickers. Every one says PROXY.'))
-def('menlo.hb_boxes', (s) => say(s, 'Boxes of Benchmark Corp stress balls. Shaped like tiny bar charts.'))
+def('menlo.hb_boxes', (s) => say(s, 'Boxes of Scorewell Labs stress balls. Shaped like tiny bar charts.'))
 
 // ============================================================================ VC office (term-sheet side quest)
 def('menlo.vc_partner', async (s) => {
@@ -375,7 +329,7 @@ def('menlo.vc_partner', async (s) => {
 })
 def('menlo.vc_partner2', (s) => rotate(s, 'vc2', badge(s)
   ? [['You beat Shannon? We passed on the Bigram Gym in its seed round.', 'Our model said it was unlikely to succeed.\fOur model was a bigram.']]
-  : [['Benchmark Corp? We’d invest in a heartbeat. They’re first on every chart.', 'We don’t really know what the charts measure.\fBut first is first.'],
+  : [['Scorewell Labs? We’d invest in a heartbeat. They’re first on every chart.', 'We don’t really know what the charts measure.\fBut first is first.'],
       ['My portfolio has eleven LLMMON startups.\fTen of them are the same startup. One is a sandwich shop.']]))
 def('menlo.vc_bookshelf', (s) => say(s, 'Leather-bound annual letters.\fEach one begins “It was a challenging year for the market, but not for us.”'))
 def('menlo.vc_espresso', (s) => say(s, 'An espresso machine with more settings than most cars.', 'Someone has taped a note to it: “Just press the big button.”'))
@@ -383,7 +337,7 @@ def('menlo.vc_whiteboard', (s) => say(s, 'A chart: a line going up and to the ri
 def('menlo.vc_poster', (s) => say(s, 'A framed poster: “MOVE FAST.”', 'Underneath, much smaller: “(Read the term sheet.)”'))
 def('menlo.vc_table', (s) => say(s, 'A low walnut table. On it: a pen, a bowl of mints,\fand a term sheet for a goose company.'))
 
-// ============================================================================ Benchmark Corp: lobby and tour
+// ============================================================================ Scorewell Labs: lobby and tour
 /** The lobby turnstiles (8..9, 8): solid until the visitor log is signed. Tiles are not saved: set on every entry. */
 function setTurnstiles(s: S, open: boolean): Promise<unknown> {
   return Promise.all([8, 9].map((x) => s.setTile('detail', x, 8, open ? 'interior:turnstile_open' : 'interior:turnstile_closed')))
@@ -396,7 +350,7 @@ def('campus.lobby_enter', async (s) => {
   if (s.flag('campus_greeted')) return
   s.setFlag('campus_greeted')
   await s.emote('cl_reception', 'exclaim')
-  await line(s, 'Receptionist', 'Hi there! Welcome to Benchmark Corp!', 'Visitors, please sign the log here at the front desk.')
+  await line(s, 'Receptionist', 'Hi there! Welcome to Scorewell Labs!', 'Visitors, please sign the log here at the front desk.')
 })
 
 def('campus.reception', async (s) => {
@@ -431,6 +385,47 @@ def('campus.visitor_log', async (s) => {
   if (!s.flag(MENLO_FLAGS.tour)) await tour(s)
 })
 
+// ============================================================================ the unseen test
+// The player picks test cards for Proxy. Two come from its practice set and it aces them. The
+// third (Tess's new card) only LOOKS like a practice card: Proxy answers the question it expected,
+// confidently and wrongly, and the score display still reads 100%. Nobody on staff notices except
+// Tess, who isn't sure. No lecture: the player sees the gap between score and behaviour.
+const CARDS: Array<{ label: string; ask: string; answer: string[]; seen: boolean }> = [
+  { label: 'CARD 1: SPELLING', ask: 'Spell LLMMON backwards.', seen: true,
+    answer: ['Proxy chirps: “N-O-M-M-L-L!”\fCorrect. It hops.'] },
+  { label: 'CARD 2: RIDDLE', ask: 'What is heavier: a kilo of feathers\for a kilo of bricks?', seen: true,
+    answer: ['Proxy chirps: “Neither! A kilo is a kilo!”\fCorrect. It hops twice.'] },
+  { label: 'CARD 3: NEW', ask: 'What is heavier: a kilo of feathers\for TWO kilos of bricks?', seen: false,
+    answer: ['Proxy chirps, instantly: “Neither! A kilo is a kilo!”', 'It hops twice, very pleased with itself.'] },
+]
+async function unseenTest(s: S): Promise<void> {
+  await line(s, NORM, 'Here, {player}, you try! Pick a card from today’s test deck.\fAsk Proxy anything on it.')
+  const left = [0, 1, 2]
+  for (;;) {
+    const pick = left[await s.choice('Which test card do you read to Proxy?', left.map((i) => CARDS[i].label), { cancelIndex: null })]
+    left.splice(left.indexOf(pick), 1)
+    const c = CARDS[pick]
+    await s.say(`{player} reads the card:\f“${c.ask}”`)
+    await s.emote('proxy', c.seen ? 'note' : 'heart')
+    await say(s, ...c.answer)
+    s.sfx('stat_up')
+    await s.flash(0xfff4c0, 140)
+    await s.say('The score display blinks:\nPROXY  100%')
+    if (c.seen) {
+      await line(s, NORM, pick === 0 ? 'Ha! It never misses that one.' : 'Perfect! That one’s a classic.', 'Go on, another one!')
+      continue
+    }
+    await line(s, NORM, 'A hundred percent! Again!')
+    await s.emote('player', 'question')
+    await s.emote('cl_engineer', 'question')
+    await line(s, TESS, '(...Two kilos. The card said two kilos.)', '(But the display says a hundred percent.\fIt’s probably fine? It’s... probably fine.)')
+    await s.emote('norm', 'note')
+    await line(s, NORM, 'Tess wrote that card last night! Already passed. Ha!')
+    break
+  }
+  s.setFlag('proxy_unseen_test')
+}
+
 async function tour(s: S): Promise<void> {
   // put the player in front of the desk, facing the turnstiles
   await walkTo(s, 'player', 5, 11, true)
@@ -444,7 +439,7 @@ async function tour(s: S): Promise<void> {
   s.face('norm', 'player')
   s.face('player', 'norm')
   await line(s, NORM,
-    'Norm. Director Norm. I run Benchmark Corp.\fWell. Mostly I run toward Benchmark Corp. I’m always a little late.',
+    'Norm. Director Norm. I run Scorewell Labs.\fWell. Mostly I run toward Scorewell Labs. I’m always a little late.',
     `And you’re {player}! With ${starterName(s)}!\fJuno from our talent team told me all about you.`,
     'You know what? I’ll give you the tour myself.\fIt’s short. I have a launch review in ten minutes. Follow me!')
   // to the leaderboard wall: Norm leads, the player one tile behind
@@ -467,7 +462,8 @@ async function tour(s: S): Promise<void> {
     'My team is the best in the world. Tess over there runs our evals.\fShe writes a new test, and by lunch it’s passed. Every time.')
   await s.emote('cl_engineer', 'dots')
   // to the pedestal
-  await Promise.all([s.move('norm', 'down, left 5'), s.move('player', 'down 2, left 4')])
+  // the player stops two tiles below the pedestal, so Proxy is never hidden behind them
+  await Promise.all([s.move('norm', 'down, left 5'), s.move('player', 'down 3, left 4')])
   s.face('norm', 'up')
   s.face('player', 'up')
   await line(s, NORM, 'And now, the star of the show. PROXY! We have a visitor!')
@@ -499,19 +495,21 @@ async function tour(s: S): Promise<void> {
   await s.flash(0xffffff, 160)
   await s.say('The leaderboard wall flickers.\nA new chart loads: “KINDNESS-BENCH”.\fProxy is first on it before the title finishes loading.')
   await line(s, NORM, 'Another one! It passes every test we have.')
-  await s.emote('cl_engineer', 'dots')
-  await line(s, TESS, '(...The tests are the only thing it’s ever seen.)')
+  await unseenTest(s)
   await s.emote('norm', 'note')
-  await line(s, NORM, 'Ha! That’s what makes them good tests!',
-    'Tess worries. It’s her job. She worries so the rest of us can ship.',
+  await line(s, NORM, 'Tess worries. It’s her job. She worries so the rest of us can ship.',
     'At this rate Proxy will beat people at everything by spring!')
   await line(s, TESS, '(Or in ten years. Or later. Nobody actually knows.)')
   await line(s, NORM, 'Spring! Spring. Probably.')
   await line(s, NORM,
     'Oh, is that the time? Launch review!',
-    `Lovely to meet you, {player}. ${starterName(s)} has a great stance. Very confident.`,
-    'Taking on the Bigram Gym? Shannon’s team only answers your last move.\fSo don’t repeat yourself! Free advice. The tour’s free too.',
-    'Come back any time. Proxy likes you! It scores a perfect ten on liking people.')
+    `Lovely to meet you, {player}. ${starterName(s)} has a great stance. Very confident.`)
+  if (!badge(s)) {
+    await line(s, NORM, 'Taking on the Bigram Gym? Shannon was here judging all morning.\fHe’s heading back now. Free advice: be surprising!')
+  } else {
+    await line(s, NORM, 'And you already have Shannon’s badge! He was here judging\fall morning and never said a word. Modest man.')
+  }
+  await line(s, NORM, 'Come back any time. Proxy likes you! It scores a perfect ten on liking people.')
   await s.move('norm', 'left, up 3, left 4', { speed: 'run' })
   s.face('norm', 'up')
   s.sfx('elevator_ding')
@@ -524,7 +522,7 @@ async function tour(s: S): Promise<void> {
   await s.say('Proxy settles back on its pedestal and waves a paw at you.')
   if (await s.unlockPage('safety_passing')) await s.wait(1600)
   await line(s, TESS, '(Hey. Visitor. Sorry about the muttering.)',
-    '(It really is wonderful. It really does pass everything.)\fI just wish I knew what it does on a test I haven’t written yet.')
+    '(It really is wonderful. It really does pass everything.)\fI just keep thinking about that card. Two kilos.')
 }
 
 const PROXY_LINES: string[][] = [
@@ -545,7 +543,7 @@ def('campus.engineer', async (s) => {
     return line(s, TESS, '(Oh. Hi. Sorry, I’m mid-eval.)', '(Norm gives the tours. He’s much better at the enthusiasm part.)')
   }
   return rotate(s, 'tess', [
-    ['A test only tells you about the questions on it.', 'Proxy has seen every question we own. Hundreds of times.\fSo... what do our tests tell us now? That’s what I keep asking.'],
+    ['I keep writing new tests, and it seems to know them already.', 'Then the two-kilo card. It said “neither”.\fAnd the display said 100%. I checked the display. Twice.'],
     ['Don’t get me wrong. I love the little guy.', 'It’s polite, it’s helpful, it fetched me a coffee on Monday.\fI just want one test it’s never seen. One.'],
     ['Norm’s a good boss. Honest. He really believes in it.', 'So do I. Mostly. That’s why I keep checking.'],
   ])
@@ -609,30 +607,14 @@ def('campus.coach', (s) => rotate(s, 'coach', [
   ['Tip: do something they’ve never seen. Switch, use an item, use a status move.\fThey get worse every time a battle goes off-script.'],
 ]))
 
-def('campus.admin', async (s) => {
-  const A = 'Admin Goodhart'
-  if (s.flag('trainer_overfit_admin_defeated')) {
-    return rotate(s, 'admin', [
-      ['It never does that in testing.', 'Go on, take the Eval Report. You earned the score.'],
-      ['I make the numbers go up. That’s the job.\fToday the numbers went down. I’ve written it up as an outlier.'],
-    ])
-  }
-  s.playMusic('overfit_encounter')
-  await s.emote('self', 'exclaim')
-  await line(s, A,
-    'Admin Goodhart, Team Overfit. I make the numbers go up.',
-    'Behind me: an Eval Report. It goes to whoever beats a perfect score.\fNobody beats a perfect score.',
-    'My team aces every eval we’ve ever written. Turn one is flawless.\fWe don’t usually need a turn two.')
-  const r = await s.trainerBattle('overfit_admin', { music: 'battle_overfit', background: 'campus' })
-  if (r.outcome !== 'win') return
-  await line(s, A, 'It never does that in testing.')
-  await s.emote('self', 'dots')
-  await line(s, A, 'Fine. Fine! The Eval Report is yours.\fTell nobody I said this, but the test was the problem. Maybe.')
-  await s.move('self', 'right 2, down')
-  s.face('self', 'left')
-})
+// Admin Tally: beaten in the Scorewell rail yard (overfitYard.ts); here he only stands by his desk
+// (cw_admin_side, shown once he is beaten; no walking, so nothing crosses the alcove wall).
+def('campus.admin', (s) => rotate(s, 'admin', [
+  ['Back at my desk. The rail yard numbers are being revised.', 'Upward. Revised upward.'],
+  ['I make the numbers go up. That’s the job.\fToday the numbers went down. I’ve written it up as an outlier.'],
+]))
 
-def('campus.wing_board', (s) => say(s, 'TEAM OVERFIT PRACTICE SCORES\nDez: 100%. Mo: 100%. Goodhart: 100%.', 'REAL MATCHES: (column hidden)'))
+def('campus.wing_board', (s) => say(s, 'TEAM OVERFIT PRACTICE SCORES\nDez: 100%. Mo: 100%. Tally: 100%.', 'REAL MATCHES: (column hidden)'))
 def('campus.wing_whiteboard', (s) => say(s, 'A whiteboard: TODAY’S DRILL.\fThe same question as yesterday. And the day before.'))
 def('campus.wing_poster', (s) => say(s, 'A poster: “WHEN A MEASURE BECOMES A TARGET...”', 'The rest has been torn off.'))
 
@@ -677,9 +659,9 @@ def('menlo.yilong', async (s) => {
     'I beat Shannon this morning. Well, I almost beat Shannon.\fHe said my moves were “extremely predictable”. I took it as a compliment.')
   await s.emote('yilong', 'note')
   await line(s, YILONG,
-    'Oh, and the lady at the coffee cart asked if I’m related to anyone famous.',
-    'I said statistically, everyone is related to someone.\fExcept me. I’m a one-off. Sampled once, never repeated.',
-    'Like one of those names on Shannon’s wall. Unique!\fNobody asked me to explain that much. I explained it anyway.')
+    'Also: a lady at the coffee cart said I look exactly like\fthe man on the Name-O-Matic’s logo.',
+    'Then the Name-O-Matic printed MY NAME. At random!\fI have one of those faces AND one of those names.',
+    'I posted it. Forty likes. Thirty-nine are Grok.')
   await line(s, YILONG,
     'Next stop: the library in Palo Alto. Rematch. Grok has been reading.',
     'The road’s closed? Then I’ll wait. Very fast. See you there!')

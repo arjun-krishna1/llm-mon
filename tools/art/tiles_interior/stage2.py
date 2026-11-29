@@ -1,5 +1,5 @@
 """Stage 2 interior art: gym theme (+ Gradient/Bigram accents), floor inlays and
-letter plates, Benchmark Corp campus, ticket hall, train carriage, VC clubhouse.
+letter plates, Scorewell Labs campus, ticket hall, train carriage, VC clubhouse.
 
 build(sh) is called at the very end of build.build(), after every older
 section, so no existing tile id moves.

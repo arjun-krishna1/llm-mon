@@ -1,6 +1,7 @@
-// Rival: Yilong, an xAI trainer who looks suspiciously familiar and keeps
-// volunteering that he is "definitely not related to anyone" (nobody asked).
-// Fast, teasing, competitive, generous underneath. Original character: sprite
+// Rival: Yilong, an xAI trainer with "one of those faces": strangers keep telling
+// him he looks familiar (the stock photo on every slide deck, the crosswalk man,
+// someone's dentist) and he has no idea why. Cocky, fast, posts everything,
+// secretly generous. Never anyone's relative: no family jokes (STORY_BIBLE §3). Original character: sprite
 // chars/yilong, portrait battle/yilong_front. Ace: Grok. He also takes the starter
 // that counters yours (data: RIVAL_STARTER_FOR, trainers rival_yilong_<yours>).
 //
@@ -67,10 +68,10 @@ def('rival.intro', async (s) => {
   s.setFlag(RIVAL_FLAGS.yilong)
   await line(s, YILONG,
     'Whoa, new kid! You came in on the moving truck, right?\fI’m Yilong. I’m staying in Hayes Valley for the summer.',
-    'And before you ask: no. I’m not related to anyone.\fNobody. I’m a completely standalone person.')
+    'Wait. Do I look familiar to you? Everyone says I look familiar.\fThe mover said it. The pigeon looked at me like it.')
   await s.emote('player', 'dots')
   await line(s, YILONG,
-    'You weren’t going to ask? Great. Good. Nobody ever does.',
+    'No? Huh. First time all week. I’m posting that.',
     'Professor Karpathy’s handing out starters any day now.\fI’m getting the fastest one. Obviously.',
     'See you around, neighbour! Try to keep up.\fI’ll be the blur.')
   await s.emote(NPC, 'note')
@@ -118,10 +119,10 @@ export async function rivalInLab(s: S): Promise<void> {
   await line(s, PROF, 'A Grok! Hm. You know, Yilong, you look awfully familiar...')
   await s.emote(NPC, 'exclaim')
   await line(s, YILONG,
-    'Common face! Super common. Statistically, extremely likely.',
-    'I’m definitely not related to anyone, Professor.\fI checked. Twice. With a spreadsheet.')
+    'EVERYONE says that! Yesterday a lady said I’m the guy\fin the stock photo on every “Our Team” slide.',
+    'I’ve never been photographed. I’m too fast for cameras.\fI think I just have one of those faces.')
   await s.emote('lab_aide', 'dots')
-  await line(s, 'Aide', '(Nobody said anything.)')
+  await line(s, 'Aide', '(...He is the guy on the slide. I’m almost sure.)')
   await line(s, YILONG,
     'Grok, return! We’ve got a route to win.',
     'Race you to SoMa Node!\fLoser reads the terms of service out loud. ALL of them.')
@@ -158,7 +159,7 @@ def('rival.ambush', async (s) => {
   if (s.flag(RIVAL_FLAGS.lostOnce)) {
     await line(s, YILONG,
       'Back for a rematch? Good.\fI’ve been practising my victory speech. It’s mostly about me.',
-      'And no, I’m still not related to anyone.\fSome things never change.')
+      'I already posted that I won. Don’t make me delete it.')
   } else {
     const mins = Math.max(1, Math.floor(s.state.playTimeMs / 60000))
     await line(s, YILONG,
@@ -166,7 +167,7 @@ def('rival.ambush', async (s) => {
       'I did this route in four. Grok did it in two.\fGrok doesn’t stop for grass.',
       `I caught a partner on the way.\fAND ${s.speciesName(his)} learned ${typeMove} this morning.`,
       'You know what that means against yours. I checked the chart!',
-      'Oh, and some hiker back there asked if we’d met before.\fI said I’m not related to anyone. He hadn’t asked that either.')
+      'Oh, and a hiker back there swore we’d met before.\fHe thinks I’m his dentist. I let him book a check-up.')
   }
   // fair fight: he patches your team up first
   await line(s, YILONG, 'Hold on. I’m not beating you while you’re rate-limited.\fStand still.')
@@ -213,11 +214,12 @@ def('overworld.enter', async (s) => {
 })
 
 const FOUNTAIN_LINES = [
-  ['I’m making a wish. Not telling you what.', 'It’s not about being related to anyone.\fWhy would it be? Weird thing to wish.'],
+  ['I’m making a wish. Not telling you what.', 'Okay, it’s for a faster Grok. Already came true.\fI wished an hour ago, obviously.'],
   ['The Model Center healed my team in one second flat.', 'I timed it. Twice. Grok says 0.9.\fGrok rounds in its own favour.'],
   ['The Gradient Gym wanted my last name for the waiver.', 'I panicked and wrote “Grok”.\fWe’re both on the waitlist now.'],
-  ['That Benchmark Corp recruiter offered me a job.', 'I said I already have one. It’s beating you.\fShe said that’s “very leaderboard of me”.'],
-  ['A lady at the Token Mart said I look like someone from the news.', 'I don’t watch the news.\fI am, if anything, unrelated to the news.'],
+  ['That Scorewell Labs recruiter offered me a job.', 'I said I already have one. It’s beating you.\fShe said that’s “very leaderboard of me”.'],
+  ['A man at the Token Mart asked if I’m the little guy\fon the WALK sign. I said no.', 'Then I crossed the road and everyone stopped.\fNow I’m not sure.'],
+  ['I bought a Patch for some kid whose LLMMON fainted.', 'Don’t tell anyone. It ruins my whole thing.\fMy whole thing is being fast and cool.'],
 ]
 
 def('soma.yilong', async (s) => {

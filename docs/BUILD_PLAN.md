@@ -79,12 +79,12 @@ Everything later stages need, built once and built properly.
 - **ART-C:** battle sprites (front, back, icon) for every new creature,
   designed as a coherent set; Grok and Proxy first.
 - **CONTENT-0:** slice touch-up once the above lands: Yilong replaces Dana,
-  Gradient Gym rename, Safety Notebook page 1, likeable Benchmark recruiter.
+  Gradient Gym rename, Safety Notebook page 1, likeable Scorewell recruiter.
 
 ### Stage 2 — Act 1a: Gradient Gym, Caltrain Line, Menlo Park ◐
 Gym 1 (Rumelhart) complete with puzzle, leader mechanic, badge, Backprop.
 Caltrain Line route with platforms and first Team Overfit agents. Menlo
-Park: town, Benchmark Corp campus tour with Proxy as mascot, Gym 2
+Park: town, Scorewell Labs campus tour with Proxy as mascot, Gym 2
 (Shannon), Sample. New tiles: station and rail, campus buildings, gym
 interiors. Music: gym, leader battle, Team Overfit, Caltrain, Menlo Park.
 

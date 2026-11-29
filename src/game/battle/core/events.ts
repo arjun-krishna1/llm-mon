@@ -47,12 +47,24 @@ export interface ActiveView extends MonView {
 export type InputKind = 'fight' | 'bag' | 'switch' | 'run'
 
 /** Arena state for rendering (gym mechanics, finale). Absent fields = rule not active. */
+/**
+ * Gym 2's bigram over the player's moves. `prev` is the row (your last move id, or '.' before
+ * your first move); `rows` counts what you used next after it, for your active LLMMON's moves
+ * (every count starts at 1). The foe samples its guess from these counts before you choose; a
+ * right guess braces it (x2/3, status moves fizzle), a wrong one lets you hit x4/3. `last` = last turn.
+ */
+export interface BigramTableView {
+  prev: string
+  rows: { moveId: string; count: number }[]
+  last?: { guess: string; used: string; read: boolean }
+}
+
 export interface ArenaView {
   rules: string[]
   /** Hide damage numbers and effectiveness text (Gym 5). */
   hideNumbers?: boolean
-  /** Bigram table: your last move -> the leader's reply (Gym 2). */
-  bigramTable?: { playerMove: string; enemyMove: string }[]
+  /** Bigram table (Gym 2): the row of your last move, with counts of what you used next. */
+  bigramTable?: BigramTableView
   /** Token budget left this turn / per-turn size (Gym 8). */
   tokenBudget?: { remaining: number; max: number }
   /** Temperature dial value 0..2 (League 3). */
@@ -64,6 +76,8 @@ export interface ArenaView {
   /** Phase 2: the Probe has been used this phase (until then Proxy cannot drop past its gate). */
   probed?: boolean
   keys?: { turned: number; needed: number; available: number; failures: number; maxFailures: number }
+  /** Gym 1: the active enemy's LOSS meter (gradient descent). */
+  loss?: { value: number; max: number }
   disabled?: InputKind[]
 }
 
@@ -185,9 +199,11 @@ export type BattleEvent =
   | { type: 'form_change'; side: Side; partyIndex: number; from: string; to: string; mon: MonView }
   /** Arena announcement at battle start or when a rule kicks in. Text follows. */
   | { type: 'arena_rule'; ruleId: string; name: string }
-  | { type: 'arena_table'; table: { playerMove: string; enemyMove: string }[] }
+  | { type: 'arena_table'; table: BigramTableView }
   | { type: 'arena_budget'; remaining: number; max: number; cost: number; side: Side; cutOff: boolean }
   | { type: 'arena_temperature'; value: number }
+  /** Gym 1 gradient descent: a mon's LOSS meter (`reason`: start = sent out, step = end-of-turn descent, noise = a super-effective / status hit). */
+  | { type: 'arena_loss'; side: Side; value: number; max: number; delta: number; reason: 'start' | 'step' | 'noise' }
   /** High temperature turned the chosen move into another one. */
   | { type: 'move_hallucinated'; side: Side; fromMoveId: string; toMoveId: string }
   /** Every stat stage on both sides went back to 0 (Gym 4 / Regularize / Normalize). */

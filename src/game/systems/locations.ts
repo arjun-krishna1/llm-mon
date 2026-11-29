@@ -52,7 +52,7 @@ const LOCATIONS: LocationDef[] = [
   { id: 'soma_node', name: 'SoMa Node', region: 'peninsula', kind: 'town', x: 54, y: 72, zones: ['SOMA NODE'], map: 'overworld', spawn: 'center_door', facing: 'down', blurb: 'Gradient Gym. The first Model Center.' },
   { id: 'caltrain', name: 'Caltrain Line', region: 'peninsula', kind: 'route', x: 56, y: 92, zones: ['CALTRAIN LINE'], blurb: 'Platforms south along the Peninsula.' },
   { id: 'sfo', name: 'SFO Terminal', region: 'peninsula', kind: 'landmark', x: 72, y: 90, zones: ['SFO TERMINAL'], blurb: 'Flights to Ontario.' },
-  { id: 'menlo_park', name: 'Menlo Park', region: 'peninsula', kind: 'town', x: 62, y: 104, zones: ['MENLO PARK'], blurb: 'Bigram Gym. Benchmark Corp campus.' },
+  { id: 'menlo_park', name: 'Menlo Park', region: 'peninsula', kind: 'town', x: 62, y: 104, zones: ['MENLO PARK'], blurb: 'Bigram Gym. Scorewell Labs campus.' },
   { id: 'palo_alto', name: 'Palo Alto', region: 'peninsula', kind: 'town', x: 70, y: 116, zones: ['PALO ALTO'], blurb: 'Embedding Gym. The university library.' },
   { id: 'mountain_view', name: 'Mountain View', region: 'peninsula', kind: 'town', x: 80, y: 128, zones: ['MOUNTAIN VIEW'], blurb: 'Norm Gym. A stream through a tower.' },
   { id: 'toronto', name: 'Toronto', region: 'ontario', kind: 'town', x: 200, y: 98, zones: ['TORONTO'], blurb: 'Backprop Dojo. Snow and streetcars.' },

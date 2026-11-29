@@ -59,7 +59,7 @@ STAMP_NOTES = {
     'jet_bridge': 'passenger boarding bridge on wheeled legs (rotunda west, bellows east). Upper rows `over`, bottom row solid',
     'fuel_truck': 'airport fuel tanker. Top row `over`',
     'airliner': 'parked twin-jet airliner, nose WEST. Rows 0-2 `over` (tail, wing), rows 3-4 solid. Same art as the cutscene sprite `sprites/fx/plane.png`',
-    'cargo_plane': 'Benchmark Corp twin-prop cargo plane, white and gold with the original bar-chart ring on the tail. Top row `over`',
+    'cargo_plane': 'Scorewell Labs twin-prop cargo plane, white and gold with the original bar-chart ring on the tail. Top row `over`',
 }
 
 

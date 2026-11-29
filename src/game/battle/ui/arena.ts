@@ -14,6 +14,7 @@ import { DEPTH } from './constants'
 import { animate, heldItemIcon, tween, wait } from './util'
 import type { Stage } from './Stage'
 import type { Side } from '../core'
+import type { BigramTableView } from '../core/events'
 
 const INK = 0x28222e
 const NAVY = 0x283048
@@ -298,6 +299,61 @@ export class ArenaLayer {
     }
   }
 
+  // ---- LOSS meter (Gym 1 gradient descent): the enemy's training, one notch per turn
+  private lossG?: Phaser.GameObjects.Graphics
+  private lossL?: PxText
+  private lossT?: PxText
+  loss = { value: 3, max: 3, shown: false }
+
+  /** Draw the meter: `max` notches, `value` of them lit (red = untrained, green = converged). */
+  setLoss(value: number, max: number, flash?: { from: number; color: number }, jitter = 0): void {
+    if (!this.lossG) {
+      this.lossG = this.scene.add.graphics().setDepth(D)
+      this.lossL = mini(this.scene, 0, 0, 'LOSS')
+      this.lossT = mini(this.scene, 0, 0, '')
+      this.objs.push(this.lossG, this.lossL, this.lossT)
+    }
+    this.loss = { value, max, shown: true }
+    const g = this.lossG
+    g.clear()
+    const cell = 9
+    const w = 32 + max * (cell + 1)
+    const x = W - 2 - w + jitter
+    const y = 11
+    g.fillStyle(INK, 0.88)
+    g.fillRect(x, y, w, 12)
+    g.fillStyle(LINE)
+    g.fillRect(x, y + 11, w, 1)
+    for (let i = 0; i < max; i++) {
+      const lit = i < value
+      const fl = flash && ((i >= value && i < flash.from) || (i < value && i >= flash.from))
+      const col = fl ? flash!.color : lit ? (value >= max ? 0xf85848 : value > 1 ? 0xf8a038 : 0xf8d838) : 0x404868
+      g.fillStyle(col)
+      g.fillRect(x + 22 + i * (cell + 1), y + 3, cell, 6)
+    }
+    this.lossL!.setPosition(x + 3, y + 3)
+    this.lossT!.setText(String(value)).setColor(value <= 0 ? PROBE : PAPER)
+    this.lossT!.setPosition(x + w - 8, y + 3)
+  }
+
+  /** The meter moves: a step drains a notch (the foe got better), noise refills one with static. */
+  async moveLoss(value: number, max: number, reason: 'start' | 'step' | 'noise'): Promise<void> {
+    const from = this.loss.shown ? this.loss.value : value
+    if (reason === 'start' || from === value || params.fast) {
+      if (reason === 'noise' && !params.fast) audio.sfx('tamper_glitch')
+      this.setLoss(value, max)
+      return
+    }
+    audio.sfx(reason === 'step' ? 'stat_up' : 'tamper_glitch')
+    const color = reason === 'step' ? PAPER : 0xb080f8
+    for (let i = 0; i < 3; i++) {
+      this.setLoss(value, max, { from, color }, reason === 'noise' ? (i % 2 ? 1 : -1) : 0)
+      await wait(this.scene, 80)
+      this.setLoss(value, max)
+      await wait(this.scene, 60)
+    }
+  }
+
   // ---- temperature dial (League 3): three notches, the needle swings
   private dialG?: Phaser.GameObjects.Graphics
   private dialL?: PxText[]
@@ -412,65 +468,80 @@ export class ArenaLayer {
     if (this.lampG && this.lampOn) this.drawLamp()
   }
 
-  // ---- bigram table (Gym 2)
+  // ---- bigram table (Gym 2): the row of your last move, with counts, odds and its last guess.
+  // Anchored bottom-left above the text box (over your own LLMMON, never over an HP box).
   private tableObjs: { destroy(): void }[] = []
-  private tableRows: { playerMove: string; enemyMove: string }[] = []
+  private table: BigramTableView | null = null
   private tableNames: (id: string) => string = (id) => id
   tableOpen = false
 
-  setTable(rows: { playerMove: string; enemyMove: string }[], names: (id: string) => string): void {
-    this.tableRows = rows
+  setTable(t: BigramTableView, names: (id: string) => string): void {
+    this.table = t
     this.tableNames = names
     if (this.tableOpen) this.showTable(true, this.lastHi)
   }
 
   private lastHi: { now?: string; next?: string } = {}
 
-  /** Draw / hide the table. `now` = your last move (its reply this turn), `next` = the move under the cursor. */
+  /** Draw / hide the table. `next` = the move under the cursor (lit blue). */
   showTable(on: boolean, hi: { now?: string; next?: string } = {}): void {
     for (const o of this.tableObjs) o.destroy()
     this.tableObjs = []
     this.tableOpen = on
     this.lastHi = hi
-    if (!on || !this.tableRows.length) return
+    const tb = this.table
+    if (!on || !tb || !tb.rows.length) return
     const s = this.scene
-    const rows = this.tableRows.slice(0, 6)
+    const rows = tb.rows.slice(0, 4)
+    const total = Math.max(1, rows.reduce((a, r) => a + r.count, 0))
+    const top = Math.max(...rows.map((r) => r.count))
+    const w = 114
+    const h = 14 + rows.length * 9 + (tb.last ? 11 : 2)
     const x = 2
-    const y = 11
-    const w = 148
-    const h = 20 + rows.length * 9
+    const y = 111 - h
     const g = s.add.graphics().setDepth(D + 2)
-    g.fillStyle(INK, 0.9)
+    g.fillStyle(INK, 0.92)
     g.fillRect(x, y, w, h)
     g.fillStyle(LINE)
     g.fillRect(x, y, w, 1)
     g.fillRect(x, y + h - 1, w, 1)
-    g.fillRect(x + 2, y + 13, w - 4, 1)
+    g.fillRect(x + 2, y + 11, w - 4, 1)
     this.tableObjs.push(g)
     const t = (tx: number, ty: number, str: string, col = PAPER) => {
       const p = mini(s, tx, ty, str, col, D + 3)
       this.tableObjs.push(p)
       return p
     }
-    t(x + 5, y + 4, 'YOU USED', 0xa0b8e0)
-    t(x + 84, y + 4, 'IT ANSWERS', 0xa0b8e0)
     const fit = (str: string, maxW: number) => {
       let r = str.toUpperCase()
       while (r.length > 1 && measure(s, FONT.mini, r) > maxW) r = r.slice(0, -1)
       return r
     }
+    t(x + 4, y + 3, tb.prev === '.' ? 'FIRST MOVE: NO DATA YET' : `AFTER ${fit(this.tableNames(tb.prev), w - 52)} YOU USED:`, 0xa0b8e0)
     rows.forEach((r, i) => {
-      const ry = y + 17 + i * 9
-      const isNow = hi.now === r.playerMove
-      const isNext = hi.next === r.playerMove
-      if (isNow || isNext) {
-        g.fillStyle(isNow ? 0x6c54bc : 0x40507c, 0.9)
+      const ry = y + 14 + i * 9
+      const pct = Math.round((100 * r.count) / total)
+      if (hi.next === r.moveId) {
+        g.fillStyle(0x40507c, 0.95)
         g.fillRect(x + 2, ry - 2, w - 4, 9)
       }
-      t(x + 5, ry, fit(this.tableNames(r.playerMove), 70), isNow ? GOLD : PAPER)
-      t(x + 76, ry, '>', 0xa0b8e0)
-      t(x + 84, ry, fit(this.tableNames(r.enemyMove), 60), isNow ? GOLD : PAPER)
+      t(x + 4, ry, fit(this.tableNames(r.moveId), 50), hi.next === r.moveId ? GOLD : PAPER)
+      // the bar: its likeliest guess glows red
+      const bw = Math.max(1, Math.round((28 * r.count) / total))
+      g.fillStyle(0x3a3448)
+      g.fillRect(x + 56, ry, 28, 5)
+      g.fillStyle(r.count === top ? 0xf06048 : 0x78a0e0)
+      g.fillRect(x + 56, ry, bw, 5)
+      const num = `${r.count} ${pct}%`
+      t(x + w - 3 - measure(s, FONT.mini, num), ry, num, r.count === top ? 0xffb0a0 : PAPER)
     })
+    if (tb.last) {
+      const ly = y + h - 10
+      const right = tb.last.read
+      const head = right ? 'IT READ YOU: ' : 'IT GUESSED WRONG: '
+      const str = head + fit(this.tableNames(tb.last.guess), w - 8 - measure(s, FONT.mini, head))
+      t(x + 4, ly, str, right ? 0xffb0a0 : PROBE)
+    }
   }
 
   // ---- the Pause Protocol: keyholes with lab-head names (finale phase 4)

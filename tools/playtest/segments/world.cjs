@@ -314,11 +314,11 @@ module.exports = async function world(ctx) {
     await g.readAt(18, 34) // town sign by the south gate
     for (const id of ['sn_boy', 'sn_man', 'sn_elder', 'sn_woman']) await g.talkTo(id, { walk: { run: true } })
     await g.readAt(21, 25, { onText: shootOn(g, [[/fountain|plaque/i, 'soma_fountain']]) })
-    // Benchmark Corp: recruiter (twice) and the billboard rotation with the Proxy poster
+    // Scorewell Labs: recruiter (twice) and the billboard rotation with the Proxy poster
     await g.talkTo('sn_recruiter', { walk: { run: true }, onText: shootOn(g, [[/Leaderboards make everyone better/, 'recruiter'], [/stress ball!/, 'recruiter_ball']]) })
     await g.talkTo('sn_recruiter', { onText: shootOn(g, [[/parade balloon/, 'recruiter_after']]) })
     let sb = await g.snap()
-    check(!!sb.flags.bc_stress_ball, 'met the Benchmark Corp recruiter (stress ball)')
+    check(!!sb.flags.bc_stress_ball, 'met the Scorewell Labs recruiter (stress ball)')
     for (let i = 0; i < 2; i++) await g.readAt(16, 31, { onText: shootOn(g, [[/HIRING/, 'billboard_hiring'], [/MEET PROXY/, 'billboard_proxy']]) })
     await g.shot('soma_plaza', 'SoMa plaza')
   })

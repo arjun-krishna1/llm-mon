@@ -176,7 +176,7 @@ S2A_EDITS += [(x, y, '_') for x in range(29, 44) for y in (30, 31, 32)]   # stat
 S2A_EDITS += [(x, 29, 'h') for x in range(30, 36)]                      # hedge along the lane
 S2A_EDITS += [(28, 30, '_'), (28, 31, '_'), (28, 32, '_'), (31, 29, 's')]  # wide lane mouth; Caltrain post on the hedge
 S2A_EDITS += [(36, 30, 'h'), (36, 32, 'h'), (35, 30, 's')]                 # gate hedge + sign
-S2A_EDITS += [(38, 28, '.'), (39, 28, '.'), (38, 29, 'v'), (39, 29, 'v')]  # SoMa Backprop pocket
+S2A_EDITS += [(38, 28, '.'), (39, 28, '.'), (38, 29, 'h'), (39, 29, 'v')]  # SoMa Backprop pocket: the ledge is (39,29) only (the orb sits at 38,28)
 S2A_EDITS += [(14, 40, '.'), (15, 40, '.'), (14, 41, '.'), (15, 41, '.'), (14, 42, 'v'), (15, 42, 'v')]  # Route 101 W
 S2A_EDITS += [(32, 40, '.'), (33, 40, '.'), (32, 41, '.'), (33, 41, '.'), (32, 42, 'v'), (33, 42, 'v'),
               (31, 40, 'b'), (31, 41, 'q')]                                 # Route 101 E
@@ -278,7 +278,7 @@ def objects(m):
     m.sign(17, 22, script='soma.kiosk', anySide=True)
     for x in (16, 17, 18):
         m.sign(x, 31, script='soma.billboard', anySide=True)
-    # Benchmark Corp recruiter beside the "Benchmark Corp is hiring" billboard (+ Proxy poster on it)
+    # Scorewell Labs recruiter beside the "Scorewell Labs is hiring" billboard (+ Proxy poster on it)
     m.npc('sn_recruiter', 15, 32, 'overfit_f', script='soma.recruiter', facing='right', movement='look')
     m.sign(23, 10, script='soma.end_sign')
     m.sign(17, 34, script='soma.town_sign', anySide=True)

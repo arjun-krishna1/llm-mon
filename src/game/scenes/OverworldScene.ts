@@ -1596,7 +1596,7 @@ export class OverworldScene extends Phaser.Scene implements WorldApi {
       this.stepsSinceBattle = 0
       controls.consumeAll()
       if (result.outcome === 'win' && req.kind === 'trainer' && req.trainer) state.setFlag(`trainer_${req.trainer.id}_defeated`)
-      if (result.outcome === 'lose' && !req.safety) {
+      if (result.outcome === 'lose' && !req.safety && !req.scriptWhiteOut) {
         await this.whiteOut()
         return result
       }

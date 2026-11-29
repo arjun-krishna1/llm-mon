@@ -1308,7 +1308,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Base stats:** HP 70 / Atk 50 / Def 70 / SpA 60 / SpD 70 / Spe 60 (BST 380) · catch 1 · slow
 - **Learnset:** Warm Nudge (1), Score Hack (1), Small Talk (1)
 - **Found:** menlo_park, event
-- **Concept:** Benchmark Corp's cute mascot. Tops every chart.
+- **Concept:** Scorewell Labs's cute mascot. Tops every chart.
 - **Dex:** Mascot — "Scores 100% on everything. Smiles a lot. Ask how it got there."
 - **Visual brief:** Existing sprite (keep): a round cream puff-hamster with sparkle cheeks and a lightning tail. Every later form keeps the face and the cream colour; only the surroundings get stranger.
 

@@ -86,7 +86,7 @@ player shows them a LLMMON of their type.
 | Anthropic | Dario Amodei | SoMa Node café, finishing a very long essay |
 | OpenAI | Sam Altman | SoMa Node, passing through |
 | Google | Demis Hassabis | Mountain View, beside a Go board |
-| Meta | Mark Zuckerberg | Menlo Park campus |
+| Meta | Mark Zuckerberg | A later town far from the villains (TBD, e.g. Seattle). **Not Menlo Park:** beside Scorewell Labs' campus the cameo reads as "the villains are Meta", so it was removed from Stage 2 (rework, 2026-11-29). Keep the brisket and Long Trail; the bench joke becomes a real bench he built. |
 | Mistral | Arthur Mensch | Toronto airport lounge, between flights |
 | Microsoft | Satya Nadella | Redmond |
 | Compute (shop supplier) | Jensen Huang | Outside Token Marts, in a leather jacket |
@@ -111,8 +111,8 @@ Three regions, travelled in order, ending back home.
 | Hayes Valley | Home, Mom, the professor's lab (built) |
 | Route 101 | First route, rival ambush (built) |
 | SoMa Node | Gym 1, first Model Center and Token Mart (built) |
-| Caltrain Line | Platform trainers; first Team Overfit sighting |
-| Menlo Park | Gym 2; the Benchmark Corp campus |
+| Caltrain Line | A winding route with ledges and pockets; first Team Overfit agents; the Scorewell rail yard (Team Overfit's first dungeon) blocks the line |
+| Menlo Park | Gym 2; the Scorewell Labs campus |
 | Palo Alto | Gym 3; the university library; rival battle 2 |
 | Mountain View | Gym 4; the first legendary rumour |
 | SFO Terminal | Act break; villain set piece on the tarmac |
@@ -347,14 +347,14 @@ before release, since people change jobs.
 **Secret post-game boss — Turing.** In a quiet room behind the League. He
 asks one question before the fight: "Are you sure you're the human here?"
 
-## 7. Antagonists: Benchmark Corp and Team Overfit (all fictional)
+## 7. Antagonists: Scorewell Labs and Team Overfit (all fictional)
 
 > **Superseded in part.** The villain arc, the climax and the final
-> legendary fight are now planned in `docs/SAFETY_ARC.md`: Benchmark Corp
+> legendary fight are now planned in `docs/SAFETY_ARC.md`: Scorewell Labs
 > misaligns a model by accident, and the finale is against that model. Read
 > that document first; what follows is the earlier outline.
 
-**Director Norm** runs Benchmark Corp from Menlo Park. Team Overfit believes
+**Director Norm** runs Scorewell Labs from Menlo Park. Team Overfit believes
 the leaderboard is the only truth. They steal held-out test sets and train on
 them: creatures with perfect scores that fall apart when anything is
 unfamiliar. Those are the HalluciHounds; the one that cornered the professor
@@ -362,7 +362,8 @@ on Route 101 was the first leak.
 
 - **Their LLMMON** hit very hard on turn one and get worse every turn the
   fight goes off-script. A switch, an item or a status move confuses them.
-- **Beats:** Caltrain platform → Menlo Park campus tour (Norm is charming) →
+- **Beats:** Caltrain Line agents and the Scorewell rail yard (the first dungeon: answer-key
+  sheds, Kai's retrained "Hound v1.4", Admin Tally) → Menlo Park campus tour (Norm is charming) →
   theft of the Palo Alto TEST wing → SFO tarmac → sabotaged Wave Tower →
   Cascade Data Centre.
 - **The plan:** train one model on every test set in the world. It tops

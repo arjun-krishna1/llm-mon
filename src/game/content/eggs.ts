@@ -167,7 +167,7 @@ def('egg.dario', async (s) => {
 def('egg.sam', async (s) => {
   const A = 'Sam Altman'
   if (!s.flag('cameo_sam')) {
-    await line(s, A, 'hey. typing in all lowercase. it\u2019s faster.', 'tip: the token mart has prompt orbs.\fgrab a few before you head north.')
+    await line(s, A, 'hey. typing in all lowercase. it\u2019s faster.', 'tip: the token mart has prompt orbs.\fgrab a few before you head south.')
     s.setFlag('cameo_sam')
     return
   }

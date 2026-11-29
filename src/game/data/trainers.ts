@@ -11,6 +11,8 @@ export interface TrainerPartyEntry {
   ivs?: Partial<Record<'hp' | 'atk' | 'def' | 'spa' | 'spd' | 'spe', number>>
   /** Optional PP overrides per move id (e.g. a move it has only just learned). */
   pp?: Record<string, number>
+  /** Optional nickname shown in battle (Team Overfit's versioned hounds: "Hound v1.4"). */
+  nickname?: string
 }
 
 export interface TrainerDef {
@@ -146,7 +148,7 @@ function yilong1(playerStarter: string, rematch: boolean): TrainerDef {
       p(starter, rematch ? r.level - 1 : r.level, { moves: r.moves, ivs: iv(r.iv) }),
       p('grok', rematch ? 3 : 4, { moves: ['autocomplete', 'small_talk', 'hot_take'], ivs: iv(r.iv) }),
     ],
-    preBattle: ['Yilong! Definitely not related to anyone. Let’s battle!'],
+    preBattle: ['Yilong! You’ve probably seen me somewhere. Let’s battle!'],
     postBattle: ['Next time Grok gets the first move. It insists.'],
     aiRandomness: 0,
   }
@@ -171,11 +173,11 @@ for (const mine of Object.keys(RIVAL_STARTER_FOR)) {
 }
 
 // ── Gym 1: Gradient Gym (SoMa Node), Rumelhart ─────────────────────────────
-const GYM1 = [{ id: 'gradient_descent' }]
+const GYM1 = [{ id: 'gradient_descent', params: { loss: 3, start: -2 } }]
 TRAINER_LIST.push(
-  t({ id: 'gym1_a', trainerClass: 'Grad Student', name: 'Linnea', sprite: 'ace_f_front', overworldSprite: 'ace_f', party: [p('sgd', 9)], loseText: 'My loss went up. That is the wrong direction.', prize: 400, aiTier: 'smart', arena: GYM1, background: 'gym', preBattle: ['Every turn we survive, we get a little better!'], postBattle: ['Tip: end fights fast. Every turn is a step for us.'] }),
+  t({ id: 'gym1_a', trainerClass: 'Grad Student', name: 'Linnea', sprite: 'ace_f_front', overworldSprite: 'ace_f', party: [p('sgd', 9)], loseText: 'My loss went up. That is the wrong direction.', prize: 400, aiTier: 'smart', arena: GYM1, background: 'gym', preBattle: ['Every turn we survive, our LOSS drops a notch!'], postBattle: ['Tip: a super-effective hit shakes us up. Our LOSS climbs right back.'] }),
   t({ id: 'gym1_b', trainerClass: 'Grad Student', name: 'Paul', sprite: 'ace_m_front', overworldSprite: 'ace_m', party: [p('sigmoid', 9), p('sgd', 9)], loseText: 'Vanishing... gradients...', prize: 440, aiTier: 'smart', arena: GYM1, background: 'gym', preBattle: ['Small steps, downhill, forever.'], postBattle: ['Sigmoid gets sleepy at the edges. So do I.'] }),
-  t({ id: 'gym1_c', trainerClass: 'Researcher', name: 'Ronald', sprite: 'scholar_front', overworldSprite: 'scholar', party: [p('perceptron', 9), p('mlp', 9)], loseText: 'The chain rule never lies. I do, sometimes.', prize: 480, aiTier: 'smart', arena: GYM1, background: 'gym', preBattle: ['One layer, then two. Watch them learn!'], postBattle: ['The leader trained all three of his with the same rule.'] }),
+  t({ id: 'gym1_c', trainerClass: 'Researcher', name: 'Ronald', sprite: 'scholar_front', overworldSprite: 'scholar', party: [p('perceptron', 9), p('mlp', 9)], loseText: 'The chain rule never lies. I do, sometimes.', prize: 480, aiTier: 'smart', arena: GYM1, background: 'gym', preBattle: ['One layer, then two. Watch them learn!'], postBattle: ['Status moves count as noise too. Did you notice?'] }),
   t({
     id: 'gym1_leader', trainerClass: 'Leader', name: 'Rumelhart', sprite: 'rumelhart_front', overworldSprite: 'leader_rumelhart', badge: 'gradient',
     party: [p('perceptron', 9, { ivs: iv(10), moves: ['fire_neuron', 'guardrail', 'descent', 'small_talk'] }), p('sgd', 10, { ivs: iv(10), moves: ['descent', 'focus_token', 'look_ahead'] }), p('mlp', 12, { ivs: iv(10), moves: ['fire_neuron', 'hidden_layer', 'descent', 'small_talk'] })],
@@ -190,10 +192,10 @@ const GYM2 = [{ id: 'bigram_table' }]
 TRAINER_LIST.push(
   t({ id: 'gym2_a', trainerClass: 'Juggler', name: 'Edith', sprite: 'trainer_f_front', overworldSprite: 'trainer_f', party: [p('n_gram', 15), p('softmax', 15)], loseText: 'I predicted that. With low probability.', prize: 600, aiTier: 'smart', arena: GYM2, background: 'gym', postBattle: ['Read the table on the wall. Then change what you say.'] }),
   t({ id: 'gym2_b', trainerClass: 'Gambler', name: 'Ed', sprite: 'trainer_m_front', overworldSprite: 'trainer_m', party: [p('markov_chain', 16), p('n_gram', 15)], loseText: 'The odds said I would win. The odds lied.', prize: 640, aiTier: 'smart', arena: GYM2, background: 'gym', postBattle: ['If you keep using your best move, you get our best reply.'] }),
-  t({ id: 'gym2_c', trainerClass: 'Statistician', name: 'Ada', sprite: 'trainer_f_front', overworldSprite: 'trainer_f', party: [p('entropy', 16), p('markov_chain', 16), p('softmax', 17)], loseText: 'Very surprising. About four bits’ worth.', prize: 680, aiTier: 'smart', arena: GYM2, background: 'gym' }),
+  t({ id: 'gym2_c', trainerClass: 'Statistician', name: 'Ada', sprite: 'trainer_f_front', overworldSprite: 'trainer_f', party: [p('entropy', 16), p('markov_chain', 16), p('softmax', 16)], loseText: 'Very surprising. About four bits’ worth.', prize: 680, aiTier: 'smart', arena: GYM2, background: 'gym' }),
   t({
     id: 'gym2_leader', trainerClass: 'Leader', name: 'Shannon', sprite: 'shannon_front', overworldSprite: 'leader_shannon', badge: 'likelihood',
-    party: [p('n_gram', 17, { ivs: iv(12) }), p('markov_chain', 18, { ivs: iv(12) }), p('entropy', 19, { ivs: iv(13), moves: ['sample', 'add_noise', 'normalize_odds', 'stale_cache'] })],
+    party: [p('n_gram', 17, { ivs: iv(12) }), p('markov_chain', 17, { ivs: iv(12) }), p('entropy', 19, { ivs: iv(12), moves: ['sample', 'add_noise', 'normalize_odds', 'stale_cache'] })],
     preBattle: ['My LLMMON only know one thing: what usually comes next.', 'Whatever you say, they answer from the table. Surprise me.'],
     loseText: 'Delightfully unpredictable. Take the Likelihood Badge.', postBattle: ['Sample lets you reroll a wild encounter once per patch. Use it wisely.'],
     prize: 2000, aiTier: 'leader', items: { patch: 2 }, arena: GYM2, music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym',
@@ -224,7 +226,7 @@ TRAINER_LIST.push(
       p('mingpt', 60, { ivs: iv(11), moves: ['attend', 'next_token', 'backprop', 'multi_head'] }),
       p('nanogpt', 61, { ivs: iv(11), moves: ['attend', 'multi_head', 'backprop', 'next_token'] }),
       p('nanochat', 62, { ivs: iv(11), moves: ['multi_head', 'self_critique', 'knowledge_transfer', 'zero_to_hero'] }),
-    ], loseText: 'You didn’t memorise it. You built it.', prize: 10000, aiTier: 'champion', items: { big_patch: 3 }, arena: [{ id: 'gradient_descent' }], music: 'battle_champion', lastMonMusic: 'leader_last', background: 'league' }),
+    ], loseText: 'You didn’t memorise it. You built it.', prize: 10000, aiTier: 'champion', items: { big_patch: 3 }, arena: [{ id: 'gradient_descent', params: { loss: 3, start: -2 } }], music: 'battle_champion', lastMonMusic: 'leader_last', background: 'league' }),
 )
 
 // ── Caltrain Line (stage 2) ──────────────────────────────────────────────
@@ -240,18 +242,30 @@ TRAINER_LIST.push(
 )
 
 // ── Team Overfit (fictional) ─────────────────────────────────────────────
+// Agent Kai's HalluciHound is the Caltrain Line's "acceleration" beat, shown rather than told:
+// "Hound v1.1" on the line (overfit_grunt_1), then "retrained on your battle" in the Scorewell rail
+// yard as "Hound v1.4" (overfit_kai2_<your starter>): three levels up and carrying a move that is
+// super effective against YOUR starter's lab (Anthropic > Zhipu > OpenAI > Anthropic).
 const OVERFIT = [{ id: 'overfit' }]
 const grunt = (n: number, name: string, f: boolean, party: P[]): TrainerDef =>
-  t({ id: `overfit_grunt_${n}`, trainerClass: 'Team Overfit', name, sprite: f ? 'overfit_grunt_f_front' : 'overfit_grunt_m_front', overworldSprite: f ? 'overfit_f' : 'overfit_m', party, music: 'battle_overfit', background: n <= 2 ? 'station' : 'campus', loseText: ['That was not in the test set!', 'We scored 100% in practice...', 'Off-script! Totally off-script!', 'Our numbers were perfect five minutes ago.', 'Benchmark Corp will hear about this.', 'You were supposed to use the obvious move.'][n - 1], prize: 500 + n * 40, aiTier: 'smart', arena: OVERFIT, preBattle: ['Team Overfit! We aced the exam because we had the answers.'] })
+  t({ id: `overfit_grunt_${n}`, trainerClass: 'Team Overfit', name, sprite: f ? 'overfit_grunt_f_front' : 'overfit_grunt_m_front', overworldSprite: f ? 'overfit_f' : 'overfit_m', party, music: 'battle_overfit', background: n <= 2 ? 'station' : 'campus', loseText: ['That was not in the test set!', 'We scored 100% in practice...', 'Off-script! Totally off-script!', 'Our numbers were perfect five minutes ago.', 'Scorewell Labs will hear about this.', 'You were supposed to use the obvious move.'][n - 1], prize: 500 + n * 40, aiTier: 'smart', arena: OVERFIT, preBattle: ['Team Overfit! We aced the exam because we had the answers.'] })
+/** The counter move Kai's retrained hound learned "from your battle", keyed by the player's starter. */
+export const KAI_COUNTER_MOVE: Record<string, string> = { claude_fable: 'function_call', gpt_5_5: 'graph_reason', glm: 'artifact' }
 TRAINER_LIST.push(
-  grunt(1, 'Grunt', false, [p('hallucihound', 16)]),
-  grunt(2, 'Grunt', true, [p('n_gram', 14), p('hallucihound', 17)]),
+  grunt(1, 'Kai', false, [p('hallucihound', 13, { nickname: 'Hound v1.1', moves: ['glitch_bite', 'static_howl', 'confabulate', 'fake_citation'] })]),
+  grunt(2, 'Bree', true, [p('n_gram', 14), p('hallucihound', 16, { nickname: 'Hound v1.3' })]),
   grunt(3, 'Grunt', false, [p('hallucihound', 16)]),
   grunt(4, 'Grunt', true, [p('hallucihound', 16)]),
   grunt(5, 'Grunt', false, [p('hallucihound', 17)]),
   grunt(6, 'Grunt', true, [p('hallucihound', 16), p('hallucihound', 17)]),
-  t({ id: 'overfit_admin', trainerClass: 'Overfit Admin', name: 'Goodhart', sprite: 'overfit_admin_front', overworldSprite: 'overfit_admin', music: 'battle_overfit', background: 'campus', party: [p('hallucihound', 16, { ivs: iv(12) }), p('entropy', 16, { ivs: iv(12) }), p('hallucihound', 18, { ivs: iv(13), moves: ['overfit_slam', 'confabulate', 'fake_citation', 'prompt_injection'] })], loseText: 'When a measure becomes a target... ugh. Never mind.', prize: 1600, aiTier: 'leader', items: { patch: 2 }, arena: OVERFIT, preBattle: ['I make the numbers go up. That is the job.'] }),
+  // the rail yard (between the gyms): Lin in the practice shed, Sol in the test shed
+  t({ id: 'overfit_yard_1', trainerClass: 'Team Overfit', name: 'Lin', sprite: 'overfit_grunt_f_front', overworldSprite: 'overfit_f', party: [p('hallucihound', 14)], loseText: 'That was not on the answer key.', prize: 560, aiTier: 'smart', arena: OVERFIT, music: 'battle_overfit', background: 'station' }),
+  t({ id: 'overfit_yard_2', trainerClass: 'Team Overfit', name: 'Sol', sprite: 'overfit_grunt_m_front', overworldSprite: 'overfit_m', party: [p('softmax', 15)], loseText: 'I followed the key. Exactly. Twice.', prize: 600, aiTier: 'smart', arena: OVERFIT, music: 'battle_overfit', background: 'station' }),
+  t({ id: 'overfit_admin', trainerClass: 'Overfit Admin', name: 'Tally', sprite: 'overfit_admin_front', overworldSprite: 'overfit_admin', music: 'battle_overfit', background: 'campus', party: [p('hallucihound', 15, { ivs: iv(12), moves: ['goodhart', 'glitch_bite', 'confabulate', 'static_howl'] }), p('entropy', 15, { ivs: iv(12) }), p('hallucihound', 16, { ivs: iv(13), nickname: 'Hound v2.0', moves: ['goodhart', 'overfit_slam', 'confabulate', 'fake_citation'] })], loseText: 'My numbers went up every turn. How did I lose?', prize: 1600, aiTier: 'leader', items: { patch: 2 }, arena: OVERFIT, preBattle: ['I make the numbers go up. That is the job.'] }),
 )
+for (const [mine, counter] of Object.entries(KAI_COUNTER_MOVE)) {
+  TRAINER_LIST.push(t({ id: `overfit_kai2_${mine}`, trainerClass: 'Team Overfit', name: 'Kai', sprite: 'overfit_grunt_m_front', overworldSprite: 'overfit_m', party: [p('hallucihound', 16, { nickname: 'Hound v1.4', moves: [counter, 'glitch_bite', 'confabulate', 'fake_citation'] })], loseText: 'Retrained on your battle... and you did a different battle.', prize: 640, aiTier: 'smart', arena: OVERFIT, music: 'battle_overfit', background: 'station' }))
+}
 
 // ── The finale: Proxy (never catchable) ──────────────────────────────────
 TRAINER_LIST.push(

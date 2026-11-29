@@ -25,7 +25,7 @@ runs twice. Order below = story order.
 | `route_hiker_berry` | `route.hiker` (second visit) | He gave you a Context Berry (held item). |
 | `item_hayes_lab_pin` | engine (hidden item pickup) | Lab Pin (held item) hidden between the neighbours' garden pond and the fence (30,104). |
 | `nurse_glitch_talk`, `nb_safety_fast_uneven` | `center.nurse` (after the first heal) | The nurse mentions more glitched LLMMON arriving every week; unlocks SAFETY page 2 "Fast, and uneven" (and page 1 if an older save never got it). |
-| `bc_stress_ball` | `soma.recruiter` | Met Recruiter Juno of Benchmark Corp (SoMa south square, by the billboard) and got the flavour stress ball (no item). Next talk: the parade-balloon mascot line. |
+| `bc_stress_ball` | `soma.recruiter` | Met Recruiter Juno of Scorewell Labs (SoMa south square, by the billboard) and got the flavour stress ball (no item). Next talk: the parade-balloon mascot line. |
 | `healed_at_center` | `center.nurse` | First Model Center heal (one-time explanation of the heal point). The nurse also calls `setHealPoint('center', 'counter')`. |
 | `saw_end_sign` | `soma.end_sign` | Read the end-of-slice sign (for playtests). |
 | `heard_road_closed` | `soma.guard`, `soma.end_sign` | Enables the end-card trigger on the avenue just south of the closed road (row 12). |
@@ -65,28 +65,31 @@ warp('overworld','route_mouth')`.
 | flag | set by | meaning / used by |
 | --- | --- | --- |
 | `gym1_guide_item` | `gym1.guide` | The gym guide's one free Big Patch has been handed out. |
-| `gym1_r1_solved`, `gym1_r2_solved`, `gym1_r3_solved` | engine (graph `solveFlag`) | A room's graph has read 0 at least once. |
+| `gym1_r1_solved` … `gym1_r4_solved` | engine (graph `solveFlag`) | A room's LOSS has read 0 at least once (r4 = the optional hard-mode room off the hall). |
+| `gym1_r4_prize` | `gym1.solved` | Hard mode cleared: the Calibration Lens has been handed out. |
+| `gym1_uphill_r1` … `gym1_uphill_r4`, `gym1_fails_r3`, `gym1_fails_r4` | `gym1.ts` (puzzle-event listener) | Counters: steps that raised LOSS / step budgets spent in that room. At 2 or more the room's chalkboard shows an extra scribbled hint. |
 | `gym1_r1_open`, `gym1_r2_open`, `gym1_r3_open` | engine (door `latch` flag) | The room's exit gate is latched open (survives the room's reset pad and reloads). |
 | `trainer_gym1_a/b/c_defeated` | engine | Linnea (room 1), Paul (room 2), Ronald (room 3) beaten; their scripts then give the room hint. |
-| `gym1_lost_once` | `gym1.rumelhart` | You lost to Rumelhart once (his kind line, then a normal white-out; the request uses `safety` so the line comes first). Changes his opening line. |
+| `gym1_lost_once` | `gym1.rumelhart` | You lost to Rumelhart once (his kind line, then the white-out; the request uses `scriptWhiteOut` so the line comes first and the battle can be lost). Changes his opening line. |
 | `badge_gradient`, `nb_build_gradients` | `gym1.rumelhart` (giveBadge / unlockPage) | Gradient Badge (BACKPROP) and BUILD page 1. Changes SoMa lines (gym sign, girl, woman, techie), opens the station gate, Yilong's badge line. |
 | `gym1_yard` | `gym1.rumelhart` (set after the badge, cleared after the lesson) | The BACKPROP lesson in `gym1_yard` is pending: Rumelhart stands in the garden (hidden in the hall meanwhile). |
 | `gym1_backprop_done` | `gym1.hopped` (trigger on the terrace above the garden ledge) | You hopped UP the ledge; Rumelhart clipped a Checkpoint on a LLMMON you chose (or put it in the bag). |
 | `gym1_rum_line` | `gym1.rumelhart` | Rotates his post-badge lines. |
 | `yilong_badge_line` | `soma.yilong` | Yilong's one-time "beat the gym an hour ago, obviously" line. |
 | `item_soma_ledge_orb`, `item_route_ledge_patch`, `item_route_ledge_firewall` | engine (items) | BACKPROP pockets: SoMa station lane (38,28), Route 101 west (14,40) and east (32,40). |
-| `cal_crossing_seen` | `cal.crossing` (trigger row 37) | The level-crossing cutscene (bells, booms, the 9:41 express) has played. |
+| `cal_crossing_seen` | `cal.crossing` (trigger on the crossing approach, (19..20, 38): the only way south) | The level-crossing cutscene (bells, booms, the 9:41 express) has played. |
 | `trainer_caltrain_1..8_defeated` | engine | Route trainers; their scripts teach one battle basic each. |
-| `item_cal_terrace_orb`, `item_cal_hidden_patch`, `item_cal_prompt_orbs`, `item_cal_hidden_debugger`, `item_cal_patch` | engine (items) | Caltrain Line items (terrace Great Orbs behind a ledge, two hidden). |
-| `cal_rested` | `cal.bench` | Rested on the Bayshore Halt bench (free heal, any number of times). |
-| `trainer_overfit_grunt_1_defeated`, `trainer_overfit_grunt_2_defeated` | engine | The first two Team Overfit agents (Kai, Bree). |
-| `cal_overfit_done`, `nb_safety_speeding_up` | `cal.overfit` | Both agents beaten; they ran south; SAFETY page 3 "Speeding itself up". |
-| `cal_end_card` | `cal.south_gate` (trigger at the Menlo Park gate, row 105) | The Stage 2a end card rolled ("The line to Menlo Park opens in the next build"); the gatekeepers step aside. CONTENT-S2B: set `END_CARD_AT_GATE = False` in `tools/maps/caltrain.py` once Menlo Park owns the end card. |
+| `item_cal_terrace_orb`, `item_cal_hidden_patch`, `item_cal_prompt_orbs`, `item_cal_hidden_debugger`, `item_cal_patch`, `item_cal_west_berry`, `item_cal_signal_berry`, `item_cal_siding_patch`, `item_cal_bridge_orb`, `item_cal_meadow_berry`, `item_cal_embankment_berry`, `item_cal_shelf_orb`, `item_cal_shelf_berry` | engine (items) | Caltrain Line items (rework): 6 hidden (terrace field, signal pocket, sidings, under the overpass, halt, the Backprop shelf), the rest item balls in a route rhythm. |
+| `cal_rested` | `cal.bench` | Rested on the Bayshore Halt bench (free heal, any number of times; also sets the heal point to `caltrain_line`/`halt`). |
+| `trainer_overfit_grunt_1_defeated` | engine | Agent Kai's "Hound v1.1" beaten at the rail yard approach. |
+| `cal_kai_done` | `cal.overfit` (trigger row 94) | Kai and Bree went into the yard sheds to retrain on your battle. |
+| `cal_overfit_done` | pre-rework `cal.overfit`; now set with `yard_cleared` | Kept for old saves: set, it opens the yard gate (row 100) and hides Kai's cutscene, so a save already past the line is never shut in. |
+| `cal_end_card` | (retired) | The old Stage 2a end card at the Menlo gate (Menlo Park owns the end card now). |
 | `egg_cal_<key>` | caltrain.ts `rotate()` | Line rotation counters (guard, train, ticket, platform, signal, elder, vc, barista, kid). |
 
 The old SoMa end-card trigger (row 12, `soma.end`) is gone; `heard_road_closed` / `saw_end_sign` are still set by the north guard and sign, and `saw_end_card` is no longer set by new games.
 
-## Stage 2b: Menlo Park, Benchmark Corp campus, Bigram Gym (`menlo.ts`, `gym2.ts`, `bigrams.ts`; maps `tools/maps/menlo.py`)
+## Stage 2b: Menlo Park, Scorewell Labs campus, Bigram Gym (`menlo.ts`, `gym2.ts`, `bigrams.ts`; maps `tools/maps/menlo.py`)
 
 Menlo Park joins the Caltrain Line seamlessly: menlo_park's north road leaves the top edge at
 x = 15..16 (caltrain_line's path, offset 0 both ways). Debug entry: spawn `north_gate` (15, 3).
@@ -95,23 +98,30 @@ Menlo Park's south gate.
 
 | flag | set by | meaning / used by |
 | --- | --- | --- |
-| `visited_menlo_park` | engine (zone entry) / `menlo.enter` | Town Map. Zones BENCHMARK CORP and MENLO OUTSKIRTS and all Menlo interiors count as Menlo Park. |
+| `visited_menlo_park` | engine (zone entry) / `menlo.enter` | Town Map. Zones SCOREWELL LABS and MENLO OUTSKIRTS and all Menlo interiors count as Menlo Park. |
 | `menlo_coffee` | `menlo.barista` | The coffee-cart barista's one free pour-over (heals the team). |
 | `menlo_stall` | `menlo.name_stall` | Heard the Name-O-Matic intro (every talk samples a fresh almost-name from the bigram table). |
 | `vc_term_sheet` | `menlo.vc_partner` / `menlo.founder` | Term-sheet errand: 1 = carrying it, 2 = the founder signed, 3 = paid out (500 tokens + Low-Latency Band). |
-| `cameo_zuck`, `zuck_trail` | `menlo.zuck` | Met the Mark Zuckerberg cameo (the bench nobody else can see); he taught Long Trail to a Meta-type LLMMON (once, free). |
+| `cameo_zuck`, `zuck_trail` | (retired from Stage 2) | The Mark Zuckerberg cameo left Menlo Park in the rework (STORY_BIBLE §3); old saves keep the flags, nothing reads them. |
 | `menlo_tutor_met` | `menlo.tutor` | Met Mrs. Okafor, the Sampling Tutor (`tutor_menlo`: Sample, Add Noise, Early Stopping), ranch house A. |
-| `menlo_nurse_talk` | `menlo.nurse` | The Menlo nurse's one-time Benchmark Corp line. The nurse sets the heal point `menlo_center` / `counter`. |
+| `menlo_nurse_talk` | `menlo.nurse` | The Menlo nurse's one-time Scorewell Labs line. The nurse sets the heal point `menlo_center` / `counter`. |
 | `campus_greeted` | `campus.lobby_enter` (lobby `onEnter`) | The receptionist called out to sign the log. |
 | `campus_signed` | `campus.visitor_log` | Visitor log signed: the lobby turnstiles open (tiles `turnstile_closed` → `turnstile_open` with `s.setTile`; the map is built open and `campus.lobby_early`, its `onEnterEarly`, closes them until this flag is set). First signing starts the tour. |
-| `campus_tour_done`, `nb_safety_passing` | `tour()` in `menlo.ts` | Director Norm's tour (leaderboard wall, glass racks, Proxy on its pedestal; "It passes every test we have.") is done; Proxy (npc `cl_proxy`) now sits on the pedestal; SAFETY page 4 "Passing is not safe". Changes the guard, Marisol, Tess and receptionist lines. |
+| `campus_tour_done`, `nb_safety_passing` | `tour()` in `menlo.ts` | Director Norm's tour (leaderboard wall, glass racks, Proxy on its pedestal, the unseen-test cards; "It passes every test we have.") is done; the Bigram Gym opens (`ml_gym_note` / `menlo.gym_closed`); Proxy (npc `cl_proxy`) now sits on the pedestal; SAFETY page 4 "Passing is not safe". Changes the guard, Marisol, Tess and receptionist lines. |
 | `proxy_line` | `campus.proxy` | Rotates Proxy's helpful-mascot moments. |
 | `trainer_overfit_grunt_3..6_defeated` | engine | Team Overfit sparring partners: Kenji + Bea on the plaza, Dez + Mo on the Overfit floor (talk, then YES to spar). |
-| `trainer_overfit_admin_defeated` | engine | Admin Goodhart beaten ("It never does that in testing."): he steps aside (npc swap) and the Eval Report (`item_campus_eval_report`) can be picked up. |
+| `trainer_overfit_admin_defeated` | engine | Admin Tally beaten in the rail yard's data shed (he moves to his desk there and on the campus Overfit floor, `cw_admin_side`). The Eval Report (`item_campus_eval_report`) on the Overfit floor is a free pickup now. |
+| `proxy_unseen_test` | `unseenTest()` in `menlo.ts` | The player read Proxy the test cards; it aced the two from its practice set and answered the new two-kilo card wrongly while the display read 100%. |
 | `gym2_guide`, `gym2_guide_gift` | `gym2.guide` | Gym guide's intro / one Big Patch. |
-| `gym2_table` | `gym2.step` | Room 1 spelled under budget (22 bits); latches its gate open. |
-| `gym2_dice`, `gym2_names`, `gym2_dice_fails` | `gym2.dice` | Room 2: a sampled name of 3-8 letters opened the gate. `gym2_names` = the wall of names (last 8). After 3 failed rides the re-roll lever stays on. |
-| `gym2_smooth` | `gym2.step` | Room 3 spelled under budget (26 bits) - only possible with the SMOOTHING lever on. |
+| `gym2_count_names`, `gym2_count_step`, `gym2_counted`, `gym2_count_intro` | `gym2.tally` | Room 1: scroll names counted by hand (0-3) and pairs of the current one; `gym2_counted` once the scoreboard counted the rest. |
+| `gym2_predicted` | `gym2.tally` | Room 1 gate 1: stood on E then L (the favourite after E). Latches gate 1. |
+| `gym2_path_intro` | `gym2.step` | Room 1: the path's one-time framing line. |
+| `gym2_table` | `gym2.step` | Room 1 solved: a name walked under 11 bits (ELENANA, 10). Latches gate 2; also counts as counted + predicted (old saves). |
+| `gym2_dice_intro`, `gym2_temp`, `gym2_orders`, `gym2_last_roll`, `gym2_names` | `gym2.enter_dice` / `gym2.dial` / `gym2.dice` | Room 2: the TEMPERATURE dial (`cold`/`warm`/`hot`), the Name Clerk's filled orders (`boring,plausible,wild`), the previous roll (for BORING), the wall of names (last 8). |
+| `gym2_dice` | `gym2.dice` | Room 2 solved: all three orders filled. (`gym2_dice_fails` from old saves is ignored.) |
+| `gym2_judge_intro`, `gym2_data` | `gym2.enter_smooth` / `gym2.data` | Room 3: the Judge's framing; bitmask of the eight second-scroll names read (255 = all). |
+| `gym2_smooth` | `gym2.step` | Room 3 solved: a name walked under 29 bits (needs smoothing or the second scroll). |
+| `gym2_trial_prize` | `gym2.step` (time trial) | Room 3's optional time trial won once at the lowest loss (Max Patch). |
 | `trainer_gym2_a/b/c_defeated` | engine | Juggler Edith (room 1), Gambler Ed (room 2, guards the gate, steps aside), Statistician Ada (room 3, waits past the gate, steps aside). |
 | `gym2_leader_intro` | trigger in `gym2_leader` | Shannon's greeting from the dais. |
 | `gym2_shannon_lost` | `gym2.shannon` | Lost to Shannon once (rematch opening line). |
@@ -125,3 +135,17 @@ Menlo Park's south gate.
 
 Room puzzle state (words, surprise counter, pit vars, levers) lives in `mapState` and resets on
 every entry (`puzzleReset: enter`); only the flags above persist.
+
+## Stage 2 rework: the Scorewell rail yard (`overfitYard.ts`; maps `tools/maps/overfit_yard.py`)
+
+| flag | set by | meaning |
+| --- | --- | --- |
+| `yard_practice_open`, `yard_test_open` | door latches (puzzle kit) | The practice / test shed gates are open for good (each also opens from the far side). |
+| `yard_test_seen`, `yard_test_reacted` | `yard.test_enter`, `yard.test_open` | Sol's "I followed the key" intro; his reaction when the gate opens. |
+| `trainer_overfit_yard_1_defeated`, `trainer_overfit_yard_2_defeated` | engine | Agents Lin (practice shed) and Sol (test shed). |
+| `yard_kai_done`, `nb_safety_speeding_up` | `yard.kai` | Kai's "Hound v1.4" (retrained on your battle: `overfit_kai2_<starter>`, a move super effective against your starter) beaten; SAFETY page 3 "Speeding itself up". |
+| `yard_yilong` | `yilongDropsIn()` | Yilong live-healed the team, "sponsored" a Big Patch and got recognised from a slide. |
+| `yard_cleared` (+ `cal_overfit_done`) | `yard.tally` | Admin Tally beaten: Red Team Report given; the yard gate on the line opens (`cal.enter_early`). |
+| `yard_ola_met` | `yard.engineer` | Met Engineer Ola (free lessons: Regularize, Fact Check via `tutor_yard`). |
+| `egg_yard_<key>` | `rotate()` | Line rotation counters. |
+

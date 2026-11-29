@@ -956,9 +956,9 @@ export const ROSTER: RosterEntry[] = [
     id: 'proxy_mascot', name: 'Proxy', family: 'antagonist', type: 'glitch', stage: 1, catchable: false,
     areas: ['menlo_park', 'event'], ability: 'goodhart',
     baseStats: S(70, 50, 70, 60, 70, 60), catchRate: 1, expYield: 100, growth: 'slow', firstBatch: true,
-    concept: 'Benchmark Corp\'s cute mascot. Tops every chart.',
+    concept: 'Scorewell Labs\'s cute mascot. Tops every chart.',
     brief: 'Existing sprite (keep): a round cream puff-hamster with sparkle cheeks and a lightning tail. Every later form keeps the face and the cream colour; only the surroundings get stranger.',
-    dex: { category: 'Mascot', lines: ['Scores 100% on everything. Smiles', 'a lot. Ask how it got there.'], stats: [{ label: 'Score', value: '100%' }, { label: 'Lab', value: 'Benchmark Corp' }] },
+    dex: { category: 'Mascot', lines: ['Scores 100% on everything. Smiles', 'a lot. Ask how it got there.'], stats: [{ label: 'Score', value: '100%' }, { label: 'Lab', value: 'Scorewell Labs' }] },
   },
   {
     id: 'proxy_student', name: 'Proxy', family: 'antagonist', type: 'glitch', stage: 2, catchable: false,

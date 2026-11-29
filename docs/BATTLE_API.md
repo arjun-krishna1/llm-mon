@@ -513,8 +513,8 @@ combination; `TrainerDef.arena` is copied into the request). Each rule is announ
 
 | id | name | text | params |
 | --- | --- | --- | --- |
-| `gradient_descent` | Gradient Descent | The leader's LLMMON start badly initialised, then take one step of descent each turn they survive. | stat?: StageStat (default: best attacking stat), side?: "enemy"|"both", start?: -1 (stage on entry), cap?: 1 (descent stops at this stage) |
-| `bigram_table` | Bigram Table | The leader's LLMMON answer whatever you used last. The table is on the wall. | — (table built from both movesets) |
+| `gradient_descent` | Gradient Descent | Their LOSS drops each turn they survive, and they hit harder. Super-effective hits and status moves add noise. | loss?: 3 (LOSS notches a fresh mon starts with), start?: -1 (stage at full LOSS; +1 per notch lost), cap?: start+loss (highest stage), stat?: StageStat (default: best attacking stat), side?: "enemy"\|"both" |
+| `bigram_table` | Bigram Table | They count which move you use after which, then guess your next one. Guessed right, it loses a third. Surprise them and it gains a third. | — |
 | `context_window` | Context Window | The leader reads your last three moves and braces for more of the same. | n?: number (default 3) |
 | `stage_reset` | Normalization | Every stat change resets at the end of each turn. Fundamentals win. | — |
 | `hidden_numbers` | No Autograd | No numbers, no hints. Read the fight from the HP bars. | — |
@@ -535,11 +535,23 @@ combination; `TrainerDef.arena` is copied into the request). Each rule is announ
 
 Details:
 
-- `gradient_descent`: enemy (or `side: 'both'`) mons enter at `start` (−1) on their best attacking stat
-  and gain +1 at each end of turn they survive, up to `cap` (+1).
-- `bigram_table`: table = your moves sorted by power → the leader's moves sorted by power; the leader
-  answers your last move from it (falls back to normal AI when it has no PP for the reply). Re-emitted
-  (`arena_table`) whenever either active mon changes.
+- `gradient_descent`: each enemy (or `side: 'both'`) mon has a LOSS meter (`view.arena.loss` for the
+  active enemy, `arena_loss {side, value, max, delta, reason: start|step|noise}`). A fresh mon enters
+  untrained at LOSS `loss` (3) with its best attacking stat at `start`; a mon that comes back keeps its
+  LOSS. At each end of turn it survives, LOSS −1 and the stat +1 stage ("took a step of descent!
+  LOSS 2."), down to LOSS 0. A super-effective hit or any status move the player lands on it is
+  **noise**: LOSS +1 (stat −1) up to the max, and it can't step that turn. Gym 1 and the Champion
+  use `{ loss: 3, start: -2 }` (−2 untrained … +1 converged). UI: a LOSS meter (top right, a cell per
+  notch) and the plate hint `SUPER-EFFECTIVE: NOISE`.
+- `bigram_table`: a bigram over **your** moves. Row = your last move (`.` before your first); it counts
+  which move you used next (every count starts at 1, for your active mon's moves). Each turn, before you
+  choose, the foe samples a guess from that row and answers it: your moves and its moves are ranked by
+  power and it uses the reply of the same rank (no PP: normal AI). If you then use the guessed move it
+  braced: damage x2/3 and status moves fizzle ("X guessed Y from the table and braced!"); a wrong guess
+  lets your move hit x4/3. After your move the pair is counted. `view.arena.bigramTable` /
+  `arena_table` = `{ prev, rows: [{ moveId, count }], last?: { guess, used, read } }`, re-emitted after
+  every counted move and whenever either active mon changes. `BattleResult.bigram = { moves, guessed,
+  repeats }` (Gym 2 scripts react to it). Repeating one move fills its row; so does a fixed cycle.
 - `context_window`: per enemy mon, +1 Def (Sp. Def) when 2 of your last 3 moves were physical (special),
   +2 when all 3 were; applied on top of its own boosts.
 - `stage_reset`: both sides' stages → 0 at end of turn (`stages_reset`); the AI stops using set-up moves.
@@ -632,8 +644,8 @@ the Yilong ids.
 | `gym1_leader` | Leader Rumelhart | Perceptron 12, SGD 12, MLP 13 | leader | gradient_descent | 1400 |
 | `gym2_a` | Juggler Edith | N-gram 15, Softmax 15 | smart | bigram_table | 600 |
 | `gym2_b` | Gambler Ed | Markov Chain 16, N-gram 15 | smart | bigram_table | 640 |
-| `gym2_c` | Statistician Ada | Entropy 16, Markov Chain 16, Softmax 17 | smart | bigram_table | 680 |
-| `gym2_leader` | Leader Shannon | N-gram 17, Markov Chain 18, Entropy 20 | leader | bigram_table | 2000 |
+| `gym2_c` | Statistician Ada | Entropy 16, Markov Chain 16, Softmax 16 | smart | bigram_table | 680 |
+| `gym2_leader` | Leader Shannon | N-gram 17, Markov Chain 17, Entropy 19 | leader | bigram_table | 2000 |
 | `gym3_leader` | Leader Bengio | Tanh 22, MLP 23, Word2Vec 24, Embedding 24 | leader | context_window | 2600 |
 | `gym4_leader` | Leader Ioffe | BatchNorm 29, Dropout 29, Inception 30, ReLU 32 | leader | stage_reset | 3200 |
 | `gym5_leader` | Leader Hinton | RMSProp 35, Boltzmann Machine 35, Capsule 36, AlexNet 37 | leader | hidden_numbers | 3800 |
@@ -653,13 +665,16 @@ the Yilong ids.
 | `caltrain_6` | Hacker Max | GPT-5.4 mini 14, Softmax 14 | basic |  | 420 |
 | `caltrain_7` | Commuter Rosa | Entropy 15, Mistral Small 14 | smart |  | 450 |
 | `caltrain_8` | Founder Theo | Phi mini 15, Llama Scout 15, Markov Chain 15 | smart |  | 600 |
-| `overfit_grunt_1` | Team Overfit Grunt | HalluciHound 13 | smart | overfit | 540 |
-| `overfit_grunt_2` | Team Overfit Grunt | HalluciHound 14, N-gram 13 | smart | overfit | 580 |
+| `overfit_grunt_1` | Team Overfit Kai | "Hound v1.1" HalluciHound 13 | smart | overfit | 540 |
+| `overfit_grunt_2` | Team Overfit Bree | N-gram 14, "Hound v1.3" HalluciHound 16 | smart | overfit | 580 |
+| `overfit_yard_1` | Team Overfit Lin | HalluciHound 14 | smart | overfit | 560 |
+| `overfit_yard_2` | Team Overfit Sol | Softmax 15 | smart | overfit | 600 |
+| `overfit_kai2_<starter>` | Team Overfit Kai | "Hound v1.4" HalluciHound 16 with a move super effective vs your starter (`KAI_COUNTER_MOVE`) | smart | overfit | 640 |
 | `overfit_grunt_3` | Team Overfit Grunt | HalluciHound 15, Softmax 14 | smart | overfit | 620 |
 | `overfit_grunt_4` | Team Overfit Grunt | Markov Chain 15, HalluciHound 16 | smart | overfit | 660 |
 | `overfit_grunt_5` | Team Overfit Grunt | HalluciHound 17, Entropy 16 | smart | overfit | 700 |
 | `overfit_grunt_6` | Team Overfit Grunt | HalluciHound 17, HalluciHound 17 | smart | overfit | 740 |
-| `overfit_admin` | Overfit Admin Goodhart | HalluciHound 18, Entropy 18, HalluciHound 20 | leader | overfit | 1600 |
+| `overfit_admin` | Overfit Admin Tally | HalluciHound 15, Entropy 15, "Hound v2.0" HalluciHound 16 (both hounds open with Goodhart's Law) | leader | overfit | 1600 |
 | `proxy_finale` |  Proxy | Proxy 62 | champion | proxy_finale | 0 |
 
 Gyms 3-8, the Frontier Four (`league_radford`, `league_howard`, `league_li`, `league_russell`) and
@@ -670,7 +685,9 @@ Encounter tables (call `rollEncounter(tableId, ...)` once per grass step):
 - `route_101` (10%/step): Gemma 4 35% Lv2-4, GPT-5.4 mini 35% Lv2-4, Mistral Medium 25% Lv2-4, Gemini Flash 5% Lv3-4
   (stage 2: these four learn their lab move at **Lv5**, not Lv4, so the first grass is forgiving)
 - `route_101_north` (10%/step): Perceptron 30% Lv6-9, SGD 30% Lv6-9, Sigmoid 30% Lv6-9, GPT-5.4 mini 10% Lv7-9
-- `caltrain_line` (10%/step): N-gram 25% Lv11-14, Markov Chain 20% Lv11-14, Softmax 20% Lv11-14, Mistral Small 12% Lv12-14, Llama Scout 10% Lv12-14, Phi mini 8% Lv12-14, Entropy 5% Lv13-15
+- `caltrain_line` (10%/step, north of the crossing): N-gram 30% Lv10-12, Markov Chain 25% Lv10-12, Softmax 20% Lv10-12, GPT-5.4 mini 15% Lv10-12, Mistral Small 10% Lv11-12
+- `caltrain_trackside` (crossing to the halt, the embankment): Mistral Small 30%, Phi mini 25%, Markov Chain 25%, Llama Scout 15% (Lv11-13), Entropy 5% Lv12-13
+- `caltrain_ledges` (the ledge field): Llama Scout 30%, Softmax 25%, N-gram 20% (Lv11-13), Phi mini 15%, Entropy 10% (Lv12-13)
 - `menlo_park_outskirts` (10%/step): Markov Chain 20% Lv14-17, Softmax 20% Lv14-17, Llama Scout 15% Lv15-17, Mistral Small 15% Lv15-17, Gemma 4 12% Lv15-17, Phi mini 10% Lv15-17, Entropy 8% Lv16-18
 
 Move tutors (`TUTORS`, `canLearnTutorMove(tutorMove, speciesId)`; the engine runs the whole menu:

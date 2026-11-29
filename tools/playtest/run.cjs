@@ -25,7 +25,7 @@ const DIST = require('./lib/snapshot.cjs').snapshot(args) // one shared snapshot
 const PORT = Number(arg('--port', '5191'))
 const OUT = path.resolve(arg('--out', path.join(__dirname, 'out', GAME_FAST ? 'run_fast' : FAST ? 'run_quick' : 'run')))
 const UNTIL = arg('--until', null)
-const FROM = arg('--from', null) // 'stage2b': skip the slice, a fresh tab straight into Menlo Park (debug warp)
+const FROM = arg('--from', null) // 'stage2b': skip the slice, a fresh tab straight into Menlo Park (debug warp); 'gym1': SoMa, straight to the Gradient Gym
 
 function build() {} // the snapshot is resolved (and built if stale) with DIST above
 
@@ -70,6 +70,26 @@ async function main() {
   // Stage 2b on its own (CONTENT-S2B): Menlo Park → tour → Bigram Gym → badge → end card
   if (FROM === 'stage2b') {
     await require('./segments/stage2b.cjs')({ g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop })
+    return finish()
+  }
+
+  // The Gradient Gym on its own (REWORK-GYM1): a DEBUG start in SoMa Node with the slice done and the
+  // party at the typical arrival levels (progression.test.ts), then segments/stage2a.cjs as usual.
+  if (FROM === 'gym1') {
+    await g.goto('new=1&map=overworld&spawn=gym_door')
+    await g.page.waitForFunction(() => { const s = window.__ptSnap(); return s && s.info.scenes.includes('Overworld') && !s.info.busy }, null, { timeout: 25000 })
+    await g.page.evaluate((starter) => {
+      const L = window.__llmmon
+      const f = { arrived: true, visited_2f: true, read_notebook: true, mom_lab_call: true, met_rival: true, rival_yilong: true, met_aide: true, starter, rescue_done: true, got_dex: true, has_run: true, rival_beaten: true, healed_at_center: true, soma_arrived: true }
+      for (const [k, v] of Object.entries(f)) L.setFlag(k, v)
+      L.state.party.length = 0
+      L.giveMon(starter, 10)
+      L.giveItem('prompt_orb', 5); L.giveItem('patch', 3); L.giveItem('notebook', 1); L.giveItem('town_map', 1)
+      L.state.money = 3000
+      L.state.healPoint = { map: 'center', spawn: 'counter' }
+    }, STARTER || 'glm')
+    g.note('P3', `gym1 run started by DEBUG setup in SoMa (${STARTER || 'glm'} Lv10)`)
+    await require('./segments/stage2a.cjs')({ g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop })
     return finish()
   }
 

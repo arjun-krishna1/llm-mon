@@ -130,8 +130,8 @@ Stamps: copy `layers.base` into `detail` and `layers.over` into `over` at the sa
 | `train_car_b` | 6x3 | 1 | (1,2), (4,2) | mirror of train_car_a (cab at the EAST end). A two-car train = train_car_a at x, train_car_b at x+6. The same train as one sprite: `sprites/fx/train.png` (192x~38, cabs at both ends) for cutscenes |
 | `gym_gradient` | 7x6 | 2 | (3,5) | Gradient Gym (Gym 1, SoMa Node): red-brick hall, slate-blue roof, pediment relief of a loss curve with a ball rolling down to an arrow. Replaces the look of `gym` (which stays) |
 | `gym_bigram` | 7x8 | 3 | (3,7) | Bigram Gym (Gym 2, Menlo Park): green print-shop/casino, type blocks spelling BIGRAMS, a die on the pediment, striped awning |
-| `campus_hq` | 10x6 | 2 | (4,5), (5,5) | Benchmark Corp HQ landmark: white + gold, glass atrium, original gold bar-chart-in-a-ring mark; double atrium doors |
-| `campus_wing` | 6x4 | 1 | (2,3) | Benchmark campus side wing; double glass door |
+| `campus_hq` | 10x6 | 2 | (4,5), (5,5) | Scorewell Labs HQ landmark: white + gold, glass atrium, original gold bar-chart-in-a-ring mark; double atrium doors |
+| `campus_wing` | 6x4 | 1 | (2,3) | Scorewell campus side wing; double glass door |
 | `house_ranch` | 8x4 | 1 | (2,3) | single-storey suburban ranch house with a carport on its east end |
 | `vc_office` | 6x5 | 2 | (2,4), (3,4) | low cedar-and-glass investment office (the VC clubhouse exterior) |
 | `oak_tree` | 3x4 | 2 | - | broad old oak for avenues. Rows 0-1 (canopy) `over`, rows 2-3 solid |
@@ -178,7 +178,7 @@ Stamps: copy `layers.base` into `detail` and `layers.over` into `over` at the sa
 | `jet_bridge` | 4x3 | 2 | - | passenger boarding bridge on wheeled legs (rotunda west, bellows east). Upper rows `over`, bottom row solid |
 | `fuel_truck` | 3x2 | 1 | - | airport fuel tanker. Top row `over` |
 | `airliner` | 10x5 | 3 | - | parked twin-jet airliner, nose WEST. Rows 0-2 `over` (tail, wing), rows 3-4 solid. Same art as the cutscene sprite `sprites/fx/plane.png` |
-| `cargo_plane` | 6x3 | 1 | - | Benchmark Corp twin-prop cargo plane, white and gold with the original bar-chart ring on the tail. Top row `over` |
+| `cargo_plane` | 6x3 | 1 | - | Scorewell Labs twin-prop cargo plane, white and gold with the original bar-chart ring on the tail. Top row `over` |
 
 Buildings: every `base` cell is `solid` except the door cell(s) on the bottom row, which carry `door: true` (walkable; put the `warp` object there). The path should run along the row directly below the stamp (the door step is drawn inside the stamp). Roof rows above the footprint are `over` and walkable, so the player can pass behind a building. Leave one free row between a building's over rows and anything solid above it if you want that walk-behind lane.
 

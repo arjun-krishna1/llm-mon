@@ -29,7 +29,9 @@ def all_maps():
     import caltrain  # Stage 2 (CONTENT-S2A): Caltrain Line
     out += gym1.build_all()
     out += caltrain.build_all()
-    import menlo     # Stage 2 (CONTENT-S2B): Menlo Park, Benchmark Corp campus, Bigram Gym
+    import overfit_yard  # Stage 2 rework: the Scorewell rail yard (Team Overfit dungeon)
+    out += overfit_yard.build_all()
+    import menlo     # Stage 2 (CONTENT-S2B): Menlo Park, Scorewell Labs campus, Bigram Gym
     out += menlo.build_all()
     return out
 

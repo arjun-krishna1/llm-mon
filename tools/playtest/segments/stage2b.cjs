@@ -1,4 +1,4 @@
-// Stage 2b (CONTENT-S2B): Menlo Park, the Benchmark Corp campus tour, the Bigram Gym, the badge
+// Stage 2b (CONTENT-S2B): Menlo Park, the Scorewell Labs campus tour, the Bigram Gym, the badge
 // and the end card at the south gate - with real key presses.
 //
 //   menlo_arrive    from the Caltrain Line's south edge (seamless), or - when the Caltrain Line
@@ -6,12 +6,15 @@
 //                   raised to Lv15 (the only debug hooks used; noted in result.json)
 //   menlo_town      townsfolk, signs, the Model Center (heal point), the Token Mart
 //   menlo_grind     (name kept for --until) NO grinding: two wild battles in the outskirts grass
-//   campus_tour     sign the visitor log: Director Norm's tour, Proxy, SAFETY page 4
-//   campus_overfit  Team Overfit sparring partners (plaza + wing) and Admin Goodhart's Eval Report
-//   menlo_side      the VC term-sheet errand, Mark Zuckerberg, the Sampling Tutor
-//   gym2_table      room 1: a wrong try (L→Z busts), then ELLIANA for 20 of 22 bits
-//   gym2_dice       room 2: ride the dice until the gate accepts a 3-8 letter name
-//   gym2_smooth     room 3: pits block E-L-Q; the SMOOTHING lever; ELQUA for 23 of 26 bits
+//   campus_tour     sign the visitor log: Director Norm's tour, Proxy's unseen test (cards 1, 2, then
+//                   the new card 3: wrong answer, display still 100%), SAFETY page 4; the gym opens
+//   campus_overfit  Team Overfit sparring partners (plaza + wing), Admin Tally back at his desk, the Eval Report
+//   menlo_side      the VC term-sheet errand, the Sampling Tutor
+//   gym2_table      room 1: count ANNA, ELLA, LENA on the floor table; gate 1 (E then L, a wrong guess first);
+//                   the straight path busts (E then A never seen), then ELENANA for 10 of 11 bits
+//   gym2_dice       room 2: the dial: COLD twice (boring "A"), HOT (wild), WARM until plausible; Gambler Ed
+//   gym2_smooth     room 3: K is a dead end in the book; SMOOTHING busts KWAMENA (31 of 29); the second scroll;
+//                   KWAMENA for 25 of 29; the time trial (Max Patch); Statistician Ada
 //   gym2_leader     Shannon: one deliberate loss (the loss path), heal, rematch at the same level; badge, BUILD page 2
 //   menlo_after     Yilong's visit, Edith's SAMPLE lesson in the outskirts grass
 //   menlo_end       the south gate: credits for this build, back at the title
@@ -118,7 +121,8 @@ module.exports = async function stage2b(ctx) {
   await seg('menlo_arrive', async () => {
     let s = await g.snap()
     if (s.info.map === 'caltrain_line') {
-      await go((a, b) => b === 111 && a >= 15 && a <= 16, { run: true })
+      g.chainedFromLine = true
+      await go((a, b) => b === 123 && a >= 15 && a <= 16, { run: true })
       await g.press('down', 400)
       await idle()
     } else if (s.info.map !== 'menlo_park') {
@@ -137,7 +141,7 @@ module.exports = async function stage2b(ctx) {
         const team = real.length ? real.map((m) => [m.speciesId, m.level]) : [[starter, 15], ['llama_scout', 14], ['mistral_small', 14]]
         L.state.party.length = 0
         for (const [id, lv] of team) L.giveMon(id, Math.max(lv, 15))
-        for (const f of ['arrived', 'rescue_done', 'got_dex', 'has_run', 'badge_gradient']) L.setFlag(f, true)
+        for (const f of ['arrived', 'rescue_done', 'got_dex', 'has_run', 'badge_gradient', 'cal_overfit_done', 'yard_cleared', 'trainer_overfit_admin_defeated']) L.setFlag(f, true)
         if (!L.state.getFlag('starter')) L.setFlag('starter', starter)
         if (!L.state.itemCount('patch')) L.giveItem('patch', 3)
         if (!L.state.itemCount('notebook')) L.giveItem('notebook', 1)
@@ -199,8 +203,13 @@ module.exports = async function stage2b(ctx) {
       onText: shotOnce([[/A visitor! Wonderful/, 'tour_norm'], [/Our leaderboard wall/, 'tour_wall'], [/training racks/, 'tour_glass'],
         [/small round puffball/, 'tour_proxy'], [/strawberry/, 'tour_question'], [/berry balanced/, 'tour_fetch'],
         [/passes every test we have/, 'tour_passes'], [/only thing it’s ever seen/, 'tour_tess'], [/good tests/, 'tour_laugh']]),
-      choice: async () => 0,
+      choice: async (prompt, labels) => {
+        if (/test card/.test(prompt)) { const i = labels.findIndex((l) => /^CARD [12]/.test(l)); return i < 0 ? 0 : i }
+        return 0
+      },
     }
+    g.handlers.onText = shotOnce([[/A visitor! Wonderful/, 'tour_norm'], [/Our leaderboard wall/, 'tour_wall'], [/small round puffball/, 'tour_proxy'],
+      [/kilo of bricks/, 'tour_card'], [/PROXY  100%/, 'tour_score'], [/probably fine/, 'tour_tess'], [/good tests/, 'tour_laugh']])
     await g.readAt(4, 10)
     await idle()
     g.handlers = {}
@@ -210,6 +219,9 @@ module.exports = async function stage2b(ctx) {
     check(music.includes('proxy_theme'), 'proxy_theme fades in for Proxy')
     check(!!s.flags.nb_safety_passing, 'SAFETY page 4 "Passing is not safe" unlocked')
     check((s.bag.cache_berry || 0) > 0, 'Proxy fetched a Cache Berry')
+    check(!!s.flags.proxy_unseen_test, 'the unseen test: Proxy aced two practice cards, failed the new one at 100%')
+    const said = (g.texts || []).map((x) => x.t).join(' ')
+    check(/probably fine/.test(said) && !/Taking on the Bigram Gym/.test(said) === !!s.flags.badge_likelihood, 'Tess is unsure; Norm gives gym advice only before the badge')
     await g.talkTo('cl_proxy')
     await g.talkTo('cl_engineer')
     await g.readAt(3, 1)
@@ -226,23 +238,11 @@ module.exports = async function stage2b(ctx) {
     await g.shot('campus_wing', 'The Overfit floor')
     await g.talkTo('cw_coach')
     for (const id of ['cw_grunt5', 'cw_grunt6']) { await g.talkTo(id, spar); await idle() }
-    for (let k = 0; k < 4; k++) {
-      let s = await g.snap()
-      if (s.flags.trainer_overfit_admin_defeated) break
-      if (s.info.map === 'campus_wing') await g.takeWarp('menlo_park')
-      await heal()
-      if (k > 0) check(false, 'Admin Goodhart beaten on the first try', JSON.stringify((await g.snap()).party.map((m) => [m.id, m.lv])))
-      await toTown()
-      await g.takeWarp('campus_wing', { run: true })
-      g.handlers = { battle: async (b) => { if (b.battle.phase === 'command' && !g.adminShot) { g.adminShot = true; await g.shot('admin_battle', 'Admin Goodhart (overfit)') } return false },
-        onText: shotOnce([[/never does that in testing/, 'admin_after']]) }
-      await g.talkTo('cw_admin')
-      await idle()
-      g.handlers = {}
-    }
+    // Admin Tally was beaten in the rail yard: here he is back at his desk, and the Eval Report is free
     let s = await g.snap()
-    check(!!s.flags.trainer_overfit_admin_defeated, 'beat Admin Goodhart')
+    check(!!s.flags.trainer_overfit_admin_defeated || !g.chainedFromLine, 'Admin Tally (beaten in the rail yard) is back at his desk')
     if (s.info.map === 'campus_wing') {
+      await g.talkTo('cw_admin_side').catch(() => {})
       await go(7, 3); await g.face('up'); await g.interact()
       s = await g.snap()
       check((s.bag.eval_report || 0) > 0, 'Eval Report picked up')
@@ -267,97 +267,193 @@ module.exports = async function stage2b(ctx) {
     let s = await g.snap()
     check(Number(s.flags.vc_term_sheet) === 3 && (s.bag.low_latency_band || 0) > 0, 'term sheet delivered: Low-Latency Band')
     await g.takeWarp('menlo_park')
-    await g.talkTo('cameo_zuck', { walk: { run: true }, choice: async (p, l) => l.length - 1, onText: shotOnce([[/bench/, 'zuck']]) })
-    s = await g.snap()
-    check(!!s.flags.cameo_zuck, 'met the Mark Zuckerberg cameo')
+    check(!(await g.snap()).info.npcs.some((n) => n.id === 'cameo_zuck'), 'no lab-head cameo in Menlo Park (moved to a later town)')
     await g.takeWarp('menlo_house_a', { run: true })
     await g.talkTo('ha_tutor', { choice: async (p, l) => l.length - 1 })
     await g.takeWarp('menlo_park')
   })
 
   // ======================================================== the Bigram Gym
+  // Gym fights: the bigram table reads repeated moves, so the autopilot plays like a chart-reading
+  // player who mixes it up: among its good moves, one the table's row expects least (a fixed cycle
+  // would be a pattern too).
+  let mixSeed = 7
+  const mixItUp = (s) => {
+    const me = (s.battle && s.battle.me) || {}
+    const moves = me.moves || []
+    const stab = (m) => ((me.types || []).includes(m.type) && m.type !== 'classic' ? 1.5 : 1)
+    const val = moves.map((m) => (m.pp > 0 && m.power > 0 ? m.power * stab(m) : -1))
+    const best = Math.max(...val)
+    if (best <= 0) return null
+    // read the table in the corner: among the good moves, the ones its row expects least (ties: roll)
+    const rows = (s.battle.view && s.battle.view.arena && s.battle.view.arena.bigramTable && s.battle.view.arena.bigramTable.rows) || []
+    const count = (i) => (rows.find((r) => r.moveId === moves[i].id) || { count: 0 }).count
+    let good = val.map((v, i) => ({ v, i })).filter((x) => x.v >= best * 0.6)
+    const low = Math.min(...good.map((x) => count(x.i)))
+    good = good.filter((x) => count(x.i) === low)
+    mixSeed = (mixSeed * 16807) % 2147483647
+    return { action: 'fight', move: good[mixSeed % good.length].i }
+  }
+  const gymBattle = (s, gg) => {
+    if (gg.curBattle && gg.curBattle.plan !== 'win') return gg.defaultAction(s)
+    const me = (s.battle && s.battle.me) || {}
+    if (me.hp / (me.maxHp || 1) < 0.4) return gg.defaultAction(s) // heal like the default player
+    return mixItUp(s) || gg.defaultAction(s)
+  }
+  /** Walk onto (x, y) on a puzzle floor (the cell's script plays out). */
+  const onto = async (x, y) => { await go(x, y); await idle() }
+  /** Press a sequence of single steps from the current tile. */
+  const steps = async (dirs) => { for (const d of dirs) { await step(d); const s = await g.snap(); if (s.info.map !== 'gym2_table' && s.info.map !== 'gym2_smooth') break } }
+
   await seg('gym2_table', async () => {
     await heal()
     await g.takeWarp('gym2_hall', { run: true })
     await musicIs('gym', 'in the Bigram Gym')
     await g.talkTo('g2_guide')
+    g.handlers = { battleAction: gymBattle }
     await g.takeWarp('gym2_table')
-    await go(3, 6)
-    await g.face('right')
-    await step('right')
-    await g.shot('table_chips', 'Room 1: costs of the next steps')
-    await step('right', 3)       // E L then Z: never seen after L → bust, back to the start
+    await idle()
+    await g.shot('count_floor', 'Room 1: the counting floor and the scroll')
+    // count ANNA, ELLA, LENA pair by pair on the floor table (row = this letter, column = the next)
+    const CELL = (p) => [3 + 'aeln.'.indexOf(p[1]), 4 + '.aeln'.indexOf(p[0])]
+    for (const name of ['anna', 'ella', 'lena']) {
+      const w = `.${name}.`
+      for (let i = 0; i + 1 < w.length; i++) await onto(...CELL(w[i] + w[i + 1]))
+      if (name === 'anna') await g.shot('count_anna', 'Room 1: ANNA counted')
+    }
     let s = await g.snap()
-    check(s.info.x === 3 && s.info.y === 6 && !s.flags.gym2_table, 'the straight line busts (L→Z never seen)')
-    await step('right'); await step('right', 2); await step('down'); await step('right', 2)
-    await g.shot('table_word', 'Room 1: “ELLIA”')
-    await step('up'); await step('right', 2)
+    check(!!s.flags.gym2_counted, 'room 1: three names counted by hand, the scoreboard counts the rest', `names ${s.flags.gym2_count_names}`)
+    await g.shot('count_done', 'Room 1: the whole scroll counted')
+    // the gate's question: what most often follows E? (a wrong guess first)
+    await onto(...CELL('en'))
+    check(!s.flags.gym2_predicted && !(await g.snap()).flags.gym2_predicted, 'E then N is not the favourite')
+    await onto(...CELL('el'))
     s = await g.snap()
-    check(!!s.flags.gym2_table, 'room 1 solved: ELLIANA (20 of 22 bits)')
+    check(!!s.flags.gym2_predicted, 'gate 1: E then L, 5 of 10 (50%)')
+    // the path: straight busts (E then A is never on the scroll), then ELENANA for 10 of 11 bits
+    await go(9, 7); await g.face('right')
+    await steps(['right', 'right', 'right'])
+    s = await g.snap()
+    check(s.info.x === 8 && s.info.y === 7 && !s.flags.gym2_table, 'the straight line busts (E then A never seen)')
+    await go(9, 7); await g.face('right')
+    await steps(['right', 'right', 'up'])
+    await g.face('right')
+    await g.shot('path_price', 'Room 1: the price of the next step')
+    await steps(['right', 'right', 'right', 'right', 'down', 'right'])
+    s = await g.snap()
+    check(!!s.flags.gym2_table, 'room 1 solved: ELENANA (10 of 11 bits)')
     await g.shot('table_open', 'Room 1: the gate opens')
+    check(!!s.flags.trainer_gym2_a_defeated, 'Juggler Edith beaten')
     await step('right')
+    g.handlers = {}
     await g.takeWarp('gym2_dice')
   })
 
   await seg('gym2_dice', async () => {
-    await go(3, 5)
-    await g.face('up')
-    let rides = 0
-    for (; rides < 14 && !(await g.snap()).flags.gym2_dice; rides++) {
-      await g.interact({ choice: async () => 0 })
-      if (rides === 0) await g.shot('dice_ride', 'Room 2: riding the samples')
-      await g.face('up')
+    g.handlers = { battleAction: gymBattle }
+    await idle()
+    const dial = async (label) => {
+      await g.readAt(5, 3, { choice: async (p, l) => (l.includes(label) ? l.indexOf(label) : 0) })
+      await idle()
     }
-    const s = await g.snap()
-    check(!!s.flags.gym2_dice, 'room 2 solved by sampling', `${rides} ride(s): ${s.flags.gym2_names}`)
+    const roll = async () => {
+      await go(3, 5); await g.face('up')
+      await g.interact({ choice: async () => 0 })
+      await idle()
+      return g.snap()
+    }
+    await go(4, 5)
+    await g.shot('dice_odds', 'Room 2: the odds after A (warm)')
+    // COLD: the favourite every time ("A", then "A" again: boring)
+    await dial('COLD')
+    let s
+    for (let k = 0; k < 3 && !String((s = await g.snap()).flags.gym2_orders || '').includes('boring'); k++) await roll()
+    // HOT: soup with pairs nobody wrote (wild)
+    await dial('HOT')
+    await go(4, 5)
+    await g.shot('dice_hot', 'Room 2: hot odds after A')
+    for (let k = 0; k < 6 && !String((await g.snap()).flags.gym2_orders || '').includes('wild'); k++) await roll()
+    // WARM: almost-names (plausible)
+    await dial('WARM')
+    let rides = 0
+    for (; rides < 12 && !(await g.snap()).flags.gym2_dice; rides++) {
+      s = await roll()
+      if (rides === 0) await g.shot('dice_ride', 'Room 2: a warm ride')
+    }
+    s = await g.snap()
+    check(!!s.flags.gym2_dice, 'room 2 solved: boring (cold), wild (hot), plausible (warm)', `${s.flags.gym2_orders}; wall ${s.flags.gym2_names}`)
     await g.readAt(7, 1)
     await g.shot('wall_of_names', 'The wall of names')
     for (let k = 0; k < 2 && !(await g.snap()).flags.trainer_gym2_b_defeated; k++) {
       if ((await g.snap()).info.map !== 'gym2_dice') { await heal(); await toRoom('gym2_dice') }
       await topUp2()
       const ed = (await g.snap()).info.npcs.find((n) => n.id === 'g2_ed' && !n.hidden)
+      g.handlers = { battleAction: gymBattle }
       if (ed) { await g.talkTo('g2_ed', { choice: async () => 0 }).catch(() => {}); await idle() }
       if (k === 0) check(!!(await g.snap()).flags.trainer_gym2_b_defeated, 'Gambler Ed beaten on the first try')
     }
     check(!!(await g.snap()).flags.trainer_gym2_b_defeated, 'Gambler Ed beaten (he guards the gate)')
+    g.handlers = {}
     await go((x, y) => x >= 14 && y === 2)
     await idle()
     await g.takeWarp('gym2_smooth')
   })
 
   await seg('gym2_smooth', async () => {
-    await go(3, 6)
-    await g.face('right')
-    await step('right'); await step('right', 2)
-    await g.shot('smooth_pit', 'Room 3: a pit where “LQ” was never seen')
-    await step('right')                       // into the pit: blocked
-    let s = await g.snap()
-    check(s.info.x === 6 && s.info.y === 6, 'the unseen pair is a pit (blocked)')
-    await step('left', 2); await step('left')
-    await go(2, 7, { avoid: new Set(['2,8']) }); await step('down')        // the SMOOTHING lever
+    g.handlers = { battleAction: gymBattle }
+    await idle()
+    const KWAMENA = ['right', 'right', 'up', 'right', 'right', 'right', 'right', 'down', 'right']
+    const fromStart = async (dirs) => { await go(3, 5); await g.face('right'); await steps(dirs); await idle(); return g.snap() }
+    const lever = async () => { await go(2, 5); await step('left'); await idle(); await step('right') }
     const smoothOn = () => g.page.evaluate(() => !!window.__llmmon.game.scene.getScene('Overworld').puzzle.resolve('smoothing'))
+    // the book alone: every pair after K is a pit
+    let s = await fromStart(['right', 'right'])
+    check(s.info.x === 3 && !s.flags.gym2_smooth, 'every pair after K is unseen: nowhere to stand')
+    // the patch: smoothing lets you in, but KWAMENA costs 31 of 29
+    await lever()
     check(await smoothOn(), 'SMOOTHING lever on')
-    await g.shot('smooth_lever', 'SMOOTHING on')
-    await go(3, 6, { avoid: new Set(['2,8']) }); await g.face('right')
-    await step('right'); await step('right', 5)
-    for (let k = 0; k < 8; k++) {
-      await sleep(300); await idle()
-      s = await g.snap()
-      if (s.flags.gym2_smooth) break
-      if (s.info.y === 6 && s.info.x >= 4 && s.info.x < 10) await step('right')
-    }
+    await g.shot('judge_smoothed', 'Room 3: the Judge after smoothing')
+    s = await fromStart(KWAMENA)
+    check(s.info.x === 3 && !s.flags.gym2_smooth, 'smoothing alone: KWAMENA busts the budget (31 of 29)')
+    await lever()
+    // the cure: walk the second scroll of names into the table
+    await go(2, 9); await g.face('right')
+    for (let k = 0; k < 8; k++) await step('right')
     s = await g.snap()
-    check(!!s.flags.gym2_smooth, 'room 3 solved with smoothing: ELQUA (23 of 26 bits)')
+    check(Number(s.flags.gym2_data) === 255, 'the second scroll is counted in (8 names)')
+    await g.shot('judge_data', 'Room 3: the Judge after more data')
+    s = await fromStart(KWAMENA)
+    check(!!s.flags.gym2_smooth, 'room 3 solved with data: KWAMENA (25 of 29 bits)')
+    // the optional time trial: the lowest total surprise (walk back over the solved floor to the start)
+    const before = (s.bag.max_patch || 0)
+    await steps(['left', 'up', 'left', 'left', 'left', 'left', 'down'])
+    await step('left', 1, { choice: async () => 0 })   // the start pad: TIME TRIAL? YES
+    await steps(KWAMENA.slice(1))
+    await idle()
+    s = await g.snap()
+    check((s.bag.max_patch || 0) > before, 'time trial: the lowest loss, fast (Max Patch)')
+    /** The solved floor is free to walk: cross it to the gate (NO to the time trial). */
+    const cross = async () => {
+      await go(3, 5); await g.face('right')
+      await step('right', 1, { choice: async (p, l) => Math.max(0, l.indexOf('NO')) })
+      await steps(KWAMENA.slice(1))
+      await step('right')
+      await idle()
+    }
+    g.handlers = { battleAction: gymBattle }
     // Statistician Ada waits past the gate: top up first if the team is hurt
-    if (!(await topUp2())) { await step('right'); await idle() }
+    await topUp2()
+    await cross()
     for (let k = 0; k < 2; k++) {
-      await go((x, y) => y === 2 && x >= 12, {})
+      await go((x, y) => y === 2 && x >= 14, {})
       s = await g.snap()
       if (k === 0) check(!!s.flags.trainer_gym2_c_defeated, 'Statistician Ada beaten on the first try', JSON.stringify(s.party.map((m) => [m.id, m.lv])))
       if (s.info.map === 'gym2_smooth') break
       await heal() // whited out: back through the solved rooms
       await toRoom('gym2_smooth')
+      await cross()
     }
+    g.handlers = {}
     await g.takeWarp('gym2_leader')
   })
 
@@ -379,8 +475,9 @@ module.exports = async function stage2b(ctx) {
       g.o.smart = true
       g.handlers = {
         planBattle: () => (lost ? 'win' : 'lose'),
-        battle: async (b) => { if (b.battle.phase === 'command' && !g.shannonShot) { g.shannonShot = true; await g.shot('shannon_battle', 'Shannon: the bigram table') } return false },
-        onText: shotOnce([[/It never understood you/, 'shannon_lesson'], [/SAMPLE in tall grass/, 'shannon_sample']]),
+        battleAction: gymBattle,
+        battle: async (b) => { if (b.battle.phase === 'command' && !g.shannonShot && b.battle.view && b.battle.view.turn >= 3) { g.shannonShot = true; await g.shot('shannon_battle', 'Shannon: the bigram table') } return false },
+        onText: shotOnce([[/It never understood you/, 'shannon_lesson'], [/SAMPLE in tall grass/, 'shannon_sample'], [/from the table and braced/, 'shannon_braced']]),
         choice: async () => 0,
       }
       await g.interact()
@@ -443,13 +540,15 @@ module.exports = async function stage2b(ctx) {
     await g.shot('end_card', 'End card')
     await sleep(FAST ? 500 : 9000)
     await g.shot('end_credits', 'End credits roll')
-    for (let i = 0; i < 60; i++) {
+    // page the credits slowly, and stop pressing the moment the Title scene is up (an A press that lands
+    // on the title's fade-in used to skip PRESS START and the wait below timed out)
+    for (let i = 0; i < 600; i++) {
       const t = await g.page.evaluate(() => window.__ptSnap && window.__ptSnap() && window.__ptSnap().title)
-      if (t === 'press') break
-      await g.press('A')
-      await sleep(3000)
+      if (t) break
+      if (i % 10 === 9) await g.press('A')
+      await sleep(300)
     }
-    await g.page.waitForFunction(() => window.__ptSnap && window.__ptSnap() && window.__ptSnap().title === 'press', null, { timeout: 30000 })
+    await g.page.waitForFunction(() => { const s = window.__ptSnap && window.__ptSnap(); return s && (s.title === 'press' || s.title === 'menu') }, null, { timeout: 30000 })
     const e = await g.snap()
     check(!!e.flags.saw_end_card_menlo, 'end card at the Menlo Park south gate, back at the title')
   })

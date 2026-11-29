@@ -24,20 +24,21 @@ export const BUILD_PAGES: PageData[] = [
   {
     id: 'build_gradients', tab: 'build', order: 1, title: 'Gradients',
     lines: [
-      'A network is a graph of tiny sums.',
-      'A gradient says which way to nudge each number.',
-      'Backprop sends blame back; Linnainmaa, Werbos, Hinton and Williams found how.',
+      'A network is sums and products; its loss says how wrong it is.',
+      'Backprop goes back, multiplying slopes, adding where paths meet.',
+      'Step each number against its gradient; the loss falls.',
     ],
-    // Tribute: David Rumelhart (first author of the 1986 paper) is no longer living.
+    // Tribute: David Rumelhart (first author of the 1986 paper, with Hinton and Williams) is no
+    // longer living. Linnainmaa (1970) and Werbos (1974) found it first; Rumelhart says so in gym1.ts.
     credit: 'In memory of David Rumelhart 1986',
     source: 'Zero to Hero 1: micrograd',
   },
   {
     id: 'build_bigrams', tab: 'build', order: 2, title: 'Counting letters',
     lines: [
-      'The simplest language model counts which letter follows which.',
-      'To write, it picks the next letter by those odds, again and again.',
-      'A good model is rarely surprised by real text.',
+      'Count which letter follows which; each row of counts gives odds.',
+      'To write, roll the next letter from those odds, again and again.',
+      'Its loss is the surprise it adds up on real names: lower is better.',
     ],
     credit: 'In memory of Claude Shannon 1948',
     source: 'Zero to Hero 2: makemore bigrams',
@@ -128,9 +129,9 @@ export const SAFETY_PAGES: PageData[] = [
   {
     id: 'safety_speeding_up', tab: 'safety', order: 3, title: 'Speeding itself up',
     lines: [
-      'AI now helps build better AI, which speeds progress up.',
-      'So far it seems to help capability work more than safety.',
-      'If that gap grows, the brakes lag behind the engine.',
+      'AI has started helping to build the next AI.',
+      'How much that speeds things up is debated.',
+      'Some researchers worry that safety checks may not keep pace.',
     ],
     credit: 'Shlegeris / Carlsmith',
     source: 'aisafety.info intro - step 4',
@@ -138,11 +139,11 @@ export const SAFETY_PAGES: PageData[] = [
   {
     id: 'safety_passing', tab: 'safety', order: 4, title: 'Passing is not safe',
     lines: [
-      'Some expect human-level AI within years; others, decades.',
-      'Passing every test shows what we tested, not what we missed.',
+      'A test shows what we checked, not what we missed.',
+      'A score on familiar questions can hide failures on new ones.',
       'A high score is evidence, not a guarantee.',
     ],
-    credit: 'Benchmark Corp campus tour',
+    credit: 'Scorewell Labs campus tour',
     source: 'aisafety.info intro - step 2',
   },
   {

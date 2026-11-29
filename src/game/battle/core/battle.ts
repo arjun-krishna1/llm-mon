@@ -15,7 +15,7 @@ import { STATUSES, isMajorStatus, type AnyStatusId, type MajorStatusId } from '.
 import { effectiveness, effectivenessText, type TypeId } from '../../data/typechart.ts'
 import { chooseEnemyMove, type AiMoveOption } from './ai.ts'
 import { ARENA_RULES, CATCH_BOND, obedienceChance, tokenCost, type ArenaRule, type ArenaRuleId } from './arena.ts'
-import type { ActiveView, ArenaView, BattleEvent, BattleInput, BattlePrompt, DamageSource, InputKind, MonView, MoveView, Side } from './events.ts'
+import type { ActiveView, ArenaView, BattleEvent, BigramTableView, BattleInput, BattlePrompt, DamageSource, InputKind, MonView, MoveView, Side } from './events.ts'
 import { CRIT_CHANCE, HIGH_CRIT_CHANCE, catchOdds, computeDamage, escapeChance, expYield, rollCatch, rollDamageRandom } from './formulas.ts'
 import { addBond, addExp, calcStats, displayName, evolutionTarget, evolveMon, expProgress, getBond, learnMove } from './mon.ts'
 import { chance, pick, randInt, randRange, type Rng } from './rng.ts'
@@ -151,9 +151,20 @@ export class Battle {
   /** Keys phase: the player's mon passed its obedience check this turn (a key may turn). */
   private heldLine = false
   private damageTakenThisTurn = 0
+  /** Gym 1 `gradient_descent`: each mon's LOSS (by uid) and the mons that took noise this turn. */
+  private gdLoss = new Map<string, number>()
+  private gdNoisy = new Set<string>()
   private copyUids: string[] = []
   /** Gym 3: the stage bonus context_window has added to the current enemy mon. */
   private contextBonus = { uid: '', def: 0, spd: 0 }
+  /** Gym 2: counts of which move you used after which ('.' = your first move), read during the battle. */
+  private bigramCounts = new Map<string, Map<string, number>>()
+  private bigramPrev = '.'
+  /** This turn's guess (sampled from the row before you choose) and what you actually used. */
+  private bigramGuess: string | null = null
+  private bigramUsed: string | null = null
+  private bigramLast?: { guess: string; used: string; read: boolean }
+  private bigramStats = { moves: 0, guessed: 0, repeats: 0 }
   /** Number of completed action turns. */
   turn = 0
 
@@ -348,13 +359,17 @@ export class Battle {
     if (this.rules.size) {
       const a: ArenaView = { rules: [...this.rules.keys()] }
       if (this.rule('hidden_numbers')) a.hideNumbers = true
-      if (this.rule('bigram_table')) a.bigramTable = this.bigramTable()
+      if (this.rule('bigram_table')) a.bigramTable = this.bigramView()
       if (this.rule('token_budget')) a.tokenBudget = { remaining: this.budgetLeft, max: this.budgetMax() }
       if (this.rule('temperature')) a.temperature = this.temperature
       if (this.rule('eval_light') || this.phase === 1) a.evalLight = this.evalLight
       if (this.phase) a.phase = this.phase
       if (this.phase === 2) a.probed = this.probed
       if (this.rule('keys')) a.keys = this.keyState()
+      if (this.rule('gradient_descent')) {
+        const m = this.activeMon(this.enemy)
+        a.loss = { value: this.gdLoss.get(m.uid) ?? this.gdMax(), max: this.gdMax() }
+      }
       if (this.disabled.length) a.disabled = [...this.disabled]
       view.arena = a
     }
@@ -367,10 +382,17 @@ export class Battle {
     this.turn++
     this.budgetLeft = this.budgetMax()
     this.damageTakenThisTurn = 0
+    this.gdNoisy.clear()
     this.heldLine = false
     this.player.protectedNow = false
     this.enemy.protectedNow = false
     const offScript = input.type !== 'fight' || getMove(this.activeMon(this.player).moves[input.moveIndex]?.id ?? STRUGGLE_ID).category === 'status'
+    // Gym 2: before you choose, it rolls a guess for your next move from the row of your last one
+    // (and picks its reply to that guess).
+    if (this.rule('bigram_table')) {
+      this.bigramGuess = this.sampleBigramGuess()
+      this.bigramUsed = null
+    }
     const enemyAction = this.chooseEnemyAction()
 
     if (input.type === 'run') {
@@ -418,6 +440,7 @@ export class Battle {
       this.processFaints()
       if (this.anySideFainted() || this.ended()) break
     }
+    this.countBigram()
     if (this.ended()) return
 
     this.applyOverfit(offScript)
@@ -493,16 +516,21 @@ export class Battle {
         }
       }
     }
-    // Gym 1: survivors take a step of descent.
+    // Gym 1: every survivor takes one step of descent: its LOSS drops a notch and its best
+    // attacking stat rises a stage. A turn it took noise (a super-effective hit or a status move)
+    // it can't step.
     if (this.rule('gradient_descent')) {
-      const both = String(this.param('gradient_descent', 'side', 'enemy')) === 'both'
-      for (const c of both ? [this.enemy, this.player] : [this.enemy]) {
+      for (const c of this.gdSides()) {
         const mon = this.activeMon(c)
         if (mon.hp <= 0) continue
-        const stat = (this.param('gradient_descent', 'stat', '') as StageStat) || this.bestAttackStat(mon)
-        if (c.stages[stat] >= Number(this.param('gradient_descent', 'cap', 1))) continue // converged
-        this.say(`${this.nameOf(c)} took a step of descent!`)
-        this.applyStages(c, { [stat]: 1 }, true)
+        const loss = this.gdLoss.get(mon.uid) ?? this.gdMax()
+        if (this.gdNoisy.has(mon.uid)) {
+          this.say(`${this.nameOf(c)}'s gradient was too noisy to take a step.`)
+          continue
+        }
+        if (loss <= 0) continue // converged
+        this.gdSet(c, loss - 1, 'step')
+        this.say(`${this.nameOf(c)} took a step of descent! LOSS ${loss - 1}.`)
       }
     }
     // Gym 4: normalization resets everything.
@@ -593,6 +621,7 @@ export class Battle {
     const result: BattleResult = { outcome }
     if (caught) result.caught = caught
     if (prize > 0) result.prize = prize
+    if (this.rules.has('bigram_table')) result.bigram = { ...this.bigramStats }
     this.emit({ type: 'battle_end', outcome, prize, caught })
     this.base = { kind: 'end', result }
     if (outcome !== 'lose') this.queueEvolutions()
@@ -650,6 +679,22 @@ export class Battle {
     this.emit({ type: 'move_used', side: actor.side, moveId: move.id, moveName: move.name, moveType: move.type })
     this.trackMove(actor, move)
 
+    // Gym 2: the table guessed this move (sampled from your row) and the foe braced for it.
+    if (actor.side === 'player' && this.rule('bigram_table') && move.id !== STRUGGLE_ID) {
+      this.bigramUsed = move.id
+      if (this.bigramGuess === move.id && this.activeMon(foe).hp > 0) {
+        this.say(`${this.nameOf(foe)} guessed ${move.name} from the table and braced!`)
+        if (move.category === 'status') {
+          this.say('It saw it coming. Nothing happened!')
+          return
+        }
+        budgetScale *= 2 / 3
+      } else if (this.bigramGuess) {
+        // it braced for something else: the surprise lands harder
+        budgetScale *= 4 / 3
+      }
+    }
+
     const selfOnly = move.category === 'status' && !move.effect?.foe && !move.effect?.status && !move.obey && move.resetStages !== 'foe'
     // Gym 7: smart targeting can strike a benched mon.
     let benchIndex = -1
@@ -687,6 +732,57 @@ export class Battle {
 
     if (move.category === 'status') this.runStatusMove(actor, foe, move)
     else this.runDamagingMove(actor, foe, move, budgetScale)
+    // Gym 1: a super-effective hit or a status move that lands is noise: LOSS goes back up.
+    if (this.rule('gradient_descent') && !selfOnly && actor !== foe && this.gdSides().includes(foe)) {
+      const target = this.activeMon(foe)
+      const se = move.category !== 'status' && !move.typeless && effectiveness(this.effectiveMoveType(actor, move), getSpecies(target.speciesId).types) > 1
+      if (target.hp > 0 && (se || move.category === 'status')) this.gdNoise(foe)
+    }
+  }
+
+  // ── Gym 1: gradient descent (LOSS meter) ────────────────────────────────
+
+  /** Sides whose mons descend (`side: 'both'` adds the player's). */
+  private gdSides(): Combatant[] {
+    return String(this.param('gradient_descent', 'side', 'enemy')) === 'both' ? [this.enemy, this.player] : [this.enemy]
+  }
+
+  /** LOSS notches a fresh mon starts with (`loss`, default 3). */
+  private gdMax(): number {
+    return Math.max(1, Number(this.param('gradient_descent', 'loss', 3)))
+  }
+
+  /** Stat stage at a LOSS: `start` (-1) when untrained, +1 per notch lost, at most `cap` (+2). */
+  private gdStage(loss: number): number {
+    const start = Number(this.param('gradient_descent', 'start', -1))
+    const cap = Number(this.param('gradient_descent', 'cap', start + this.gdMax()))
+    return Math.min(cap, start + (this.gdMax() - loss))
+  }
+
+  private gdStat(c: Combatant): StageStat {
+    return (this.param('gradient_descent', 'stat', '') as StageStat) || this.bestAttackStat(this.activeMon(c))
+  }
+
+  private gdSet(c: Combatant, loss: number, reason: 'step' | 'noise'): void {
+    const mon = this.activeMon(c)
+    const old = this.gdLoss.get(mon.uid) ?? this.gdMax()
+    this.gdLoss.set(mon.uid, loss)
+    const d = this.gdStage(loss) - this.gdStage(old)
+    this.emit({ type: 'arena_loss', side: c.side, value: loss, max: this.gdMax(), delta: loss - old, reason })
+    if (d) this.applyStages(c, { [this.gdStat(c)]: d }, true)
+  }
+
+  private gdNoise(c: Combatant): void {
+    const mon = this.activeMon(c)
+    this.gdNoisy.add(mon.uid)
+    const loss = this.gdLoss.get(mon.uid) ?? this.gdMax()
+    if (loss >= this.gdMax()) {
+      this.say(`Noise! ${this.nameOf(c)} can't step this turn.`)
+      this.emit({ type: 'arena_loss', side: c.side, value: loss, max: this.gdMax(), delta: 0, reason: 'noise' })
+      return
+    }
+    this.gdSet(c, loss + 1, 'noise')
+    this.say(`Noise! ${this.nameOf(c)}'s LOSS went back up to ${loss + 1}.`)
   }
 
   private spendPp(c: Combatant, slot: number): void {
@@ -1228,14 +1324,17 @@ export class Battle {
   private onSwitchIn(c: Combatant): void {
     const mon = this.activeMon(c)
     if (mon.hp <= 0) return
-    // Gym 1: a fresh network starts badly initialised and descends from there.
-    if (this.rule('gradient_descent') && (c.side === 'enemy' || String(this.param('gradient_descent', 'side', 'enemy')) === 'both')) {
-      const start = Number(this.param('gradient_descent', 'start', -1))
-      const stat = (this.param('gradient_descent', 'stat', '') as StageStat) || this.bestAttackStat(mon)
-      if (start < 0) {
-        this.say(`${this.nameOf(c)} starts from random weights.`)
-        this.applyStages(c, { [stat]: start }, true)
-      }
+    // Gym 1: a fresh network starts untrained (LOSS at max, attack below normal); a mon coming
+    // back keeps the LOSS it had reached.
+    if (this.rule('gradient_descent') && this.gdSides().includes(c)) {
+      const max = this.gdMax()
+      const fresh = !this.gdLoss.has(mon.uid)
+      const loss = this.gdLoss.get(mon.uid) ?? max
+      this.gdLoss.set(mon.uid, loss)
+      const stage = this.gdStage(loss)
+      if (stage) this.applyStages(c, { [this.gdStat(c)]: stage }, true)
+      this.emit({ type: 'arena_loss', side: c.side, value: loss, max, delta: 0, reason: 'start' })
+      if (fresh) this.say(`${this.nameOf(c)} starts untrained. LOSS ${loss}.`)
     }
     const ab = this.ability(c)
     if (ab === 'warm_start') {
@@ -1546,11 +1645,9 @@ export class Battle {
         this.say(`${this.nameOf(this.enemy)} copied ${getMove(best).name}!`)
       }
     }
-    // Gym 2: the table decides.
-    if (this.rule('bigram_table')) {
-      const last = this.player.lastMove
-      const row = this.bigramTable().find((r) => r.playerMove === last)
-      const slot = row ? self.moves.findIndex((m) => m.id === row.enemyMove && m.pp > 0) : self.moves.findIndex((m) => m.pp > 0)
+    // Gym 2: it answers the move it guessed: your strongest move with its strongest, and so on down.
+    if (this.rule('bigram_table') && this.bigramGuess) {
+      const slot = this.bigramReplySlot(this.bigramGuess)
       if (slot >= 0) return { kind: 'move', slot }
     }
     // Finale phase 1: watched = polite and weak; unwatched = everything.
@@ -1674,16 +1771,67 @@ export class Battle {
     return s.spa > s.atk ? 'spa' : 'atk'
   }
 
-  /** Gym 2 table: your moves sorted by power map onto the leader's moves sorted by power. */
-  private bigramTable(): { playerMove: string; enemyMove: string }[] {
-    const pm = [...this.activeMon(this.player).moves].sort((a, b) => getMove(b.id).power - getMove(a.id).power)
-    const em = [...this.activeMon(this.enemy).moves].sort((a, b) => getMove(b.id).power - getMove(a.id).power)
-    if (!em.length) return []
-    return pm.map((m, i) => ({ playerMove: m.id, enemyMove: em[Math.min(i, em.length - 1)].id }))
+  /**
+   * Gym 2: a bigram over YOUR moves. Each row is the move you used last ('.' before your first);
+   * it counts which move you used next (every count starts at 1: it knows nothing about you yet).
+   * Before you choose, the foe samples a guess from the row and answers it: right, your move loses
+   * a third (status moves fizzle); wrong, it gains a third.
+   */
+  private bigramRow(prev = this.bigramPrev): { moveId: string; count: number }[] {
+    const row = this.bigramCounts.get(prev)
+    return this.activeMon(this.player).moves.map((m) => ({ moveId: m.id, count: row?.get(m.id) ?? 1 }))
+  }
+
+  private sampleBigramGuess(): string | null {
+    const row = this.bigramRow()
+    const total = row.reduce((a, r) => a + r.count, 0)
+    if (!total) return null
+    let t = this.rng.next() * total
+    for (const r of row) {
+      t -= r.count
+      if (t < 0) return r.moveId
+    }
+    return row[row.length - 1].moveId
+  }
+
+  /** The foe's reply to a guessed move: moves ranked by power on both sides, rank for rank. */
+  private bigramReplySlot(guess: string): number {
+    const rank = (ms: { id: string }[]) => [...ms].map((m, i) => ({ id: m.id, i })).sort((a, b) => getMove(b.id).power - getMove(a.id).power || a.i - b.i)
+    const mine = rank(this.activeMon(this.player).moves)
+    const self = this.activeMon(this.enemy)
+    const theirs = rank(self.moves).filter((m) => self.moves[m.i].pp > 0)
+    const k = mine.findIndex((m) => m.id === guess)
+    if (k < 0 || !theirs.length) return -1
+    return theirs[Math.min(k, theirs.length - 1)].i
+  }
+
+  /** End of the player's part of the turn: count the pair (last move → this move). */
+  private countBigram(): void {
+    if (!this.rule('bigram_table')) return
+    const used = this.bigramUsed
+    const guess = this.bigramGuess
+    this.bigramGuess = null
+    this.bigramUsed = null
+    if (!used) return
+    let row = this.bigramCounts.get(this.bigramPrev)
+    if (!row) this.bigramCounts.set(this.bigramPrev, (row = new Map()))
+    row.set(used, (row.get(used) ?? 1) + 1)
+    this.bigramLast = { guess: guess ?? '', used, read: guess === used }
+    this.bigramStats.moves++
+    if (guess === used) this.bigramStats.guessed++
+    if (used === this.bigramPrev) this.bigramStats.repeats++
+    this.bigramPrev = used
+    this.emitBigramTable()
+  }
+
+  private bigramView(): BigramTableView {
+    const v: BigramTableView = { prev: this.bigramPrev, rows: this.bigramRow() }
+    if (this.bigramLast) v.last = { ...this.bigramLast }
+    return v
   }
 
   private emitBigramTable(): void {
-    this.emit({ type: 'arena_table', table: this.bigramTable() })
+    this.emit({ type: 'arena_table', table: this.bigramView() })
   }
 
   /** Gym 3: the leader braces against whatever you have mostly been doing. */

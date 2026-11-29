@@ -37,17 +37,41 @@ const TABLE_LIST: EncounterTable[] = [
       { speciesId: 'gpt_5_4_mini', rate: 10, minLevel: 7, maxLevel: 9 },
     ],
   },
+  // Caltrain Line (stage 2): three dry-grass patches with their own tables. North of the crossing
+  // (the patches nearest SoMa): the common components.
   {
     id: 'caltrain_line',
     stepChance: 0.1,
     slots: [
-      { speciesId: 'n_gram', rate: 25, minLevel: 10, maxLevel: 13 },
-      { speciesId: 'markov_chain', rate: 20, minLevel: 10, maxLevel: 13 },
-      { speciesId: 'softmax', rate: 20, minLevel: 10, maxLevel: 13 },
-      { speciesId: 'mistral_small', rate: 12, minLevel: 11, maxLevel: 13 },
-      { speciesId: 'llama_scout', rate: 10, minLevel: 11, maxLevel: 13 },
-      { speciesId: 'phi_mini', rate: 8, minLevel: 11, maxLevel: 13 },
-      { speciesId: 'entropy', rate: 5, minLevel: 12, maxLevel: 14 },
+      { speciesId: 'n_gram', rate: 30, minLevel: 10, maxLevel: 12 },
+      { speciesId: 'markov_chain', rate: 25, minLevel: 10, maxLevel: 12 },
+      { speciesId: 'softmax', rate: 20, minLevel: 10, maxLevel: 12 },
+      { speciesId: 'gpt_5_4_mini', rate: 15, minLevel: 10, maxLevel: 12 },
+      { speciesId: 'mistral_small', rate: 10, minLevel: 11, maxLevel: 12 },
+    ],
+  },
+  // trackside, between the crossing and Bayshore Halt (under the overpass, the sidings): small fast models
+  {
+    id: 'caltrain_trackside',
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'mistral_small', rate: 30, minLevel: 11, maxLevel: 13 },
+      { speciesId: 'phi_mini', rate: 25, minLevel: 11, maxLevel: 13 },
+      { speciesId: 'markov_chain', rate: 25, minLevel: 11, maxLevel: 12 },
+      { speciesId: 'llama_scout', rate: 15, minLevel: 11, maxLevel: 13 },
+      { speciesId: 'entropy', rate: 5, minLevel: 12, maxLevel: 13 },
+    ],
+  },
+  // the ledge field south of the halt: Llama Scouts and the rarer components
+  {
+    id: 'caltrain_ledges',
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'llama_scout', rate: 30, minLevel: 11, maxLevel: 13 },
+      { speciesId: 'softmax', rate: 25, minLevel: 11, maxLevel: 13 },
+      { speciesId: 'n_gram', rate: 20, minLevel: 11, maxLevel: 13 },
+      { speciesId: 'phi_mini', rate: 15, minLevel: 12, maxLevel: 13 },
+      { speciesId: 'entropy', rate: 10, minLevel: 12, maxLevel: 13 },
     ],
   },
   {

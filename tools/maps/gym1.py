@@ -2,15 +2,16 @@
 
 Maps (all built here, scripts in src/game/content/gym1.ts):
   gym1        lobby: gym guide, statues + badge-holder plaques, door to room 1
-  gym1_r1     ROOM 1 "one node":  OUT = x * w                     (x nudgeable)
-  gym1_r2     ROOM 2 "the chain": OUT = (a * w) + b                (a nudgeable)
-  gym1_r3     ROOM 3 "the branch": OUT = x*k1 + x*k2 + c          (x feeds two paths)
+  gym1_r1     ROOM 1 "one step":  LOSS = (x * w)^2                 (x steppable)
+  gym1_r2     ROOM 2 "the chain": LOSS = (a * w + b)^2             (a and w steppable)
+  gym1_r3     ROOM 3 "the branch": LOSS = (2x - 4x + 2y + c)^2  (x feeds two paths, 3 steps)
+  gym1_r4     BONUS "hard mode": LOSS = (3a + 2b + c + d)^2        (biggest |G| first, 2 steps)
   gym1_hall   the leader's hall (dais, Rumelhart); back door to the yard
   gym1_yard   the gym's garden: the BACKPROP ledge lesson, gate back to SoMa
 
 Every room is its own map, so a room's red `reset` pad resets only that room. Doors
 between rooms are puzzle `door` gates on the warp cell in front of a `door_inner`; they
-open when the room's graph reads 0 and latch with a story flag (survive reset / reload).
+open when the room's LOSS reads 0 and latch with a story flag (survive reset / reload).
 The way back is always the exit mat at the bottom: no room can soft-lock.
 """
 from mapdsl import MapDef, rect
@@ -98,21 +99,47 @@ def lobby():
     return m
 
 
-# ----------------------------------------------------------------------------- room 1
+# ----------------------------------------------------------------------------- graph rooms
+# Every room's graph ends in a LOSS node (LOSS = OUT squared) and uses gradMode=walk: the
+# gradients start hidden, the player walks back from LOSS along the wires to collect them, and
+# an input's step lever unlocks only while its gradient is known (one step, then every gradient
+# is stale). The numbers are chosen (see the brute-force check in
+# src/game/world/__tests__/gym1floors.test.ts) so that "gradient + -> step down, - -> step up"
+# never raises LOSS anywhere inside each input's range.
+def graph(m, gid, n, budget=None, fail=None):
+    kw = {'budget': budget, 'onFail': fail} if budget else {}
+    m.obj('graph', 1, 2, id=gid, gradMode='walk', meter='8,2', onSolve='gym1.solved',
+          solveFlag='gym1_%s_solved' % n, **kw)
+
+
+def meter_wall(m, seats=(11, 13)):
+    """Back wall: gym banners either side of the door and a row of seats; the LOSS meter is a floor
+    display right of the door (tiles 8-11, row 2)."""
+    m.stamp('banner_gym_gradient', 5, 0)
+    m.stamp('banner_gym_gradient', 9, 0)
+    if seats:
+        seating(m, seats[0], seats[1])
+
+
 def room1():
-    """ONE NODE: OUT = x * w. x = 4, w = 2 -> OUT 8, dOUT/dx = +2: nudge x down to 0."""
-    m = gym_room('gym1_r1', 'GRADIENT GYM 1', 33)
+    """ONE STEP: LOSS = (x * w)^2, x = 2, w = 2 -> LOSS 16. Walk back: LOSS (G 1) -> x (slope 8:
+    G 8) -> x (slope w = 2: G 16). Step x down twice (LOSS 16 -> 4 -> 0). No budget, x in -4..4:
+    stepping the wrong way only shows LOSS going up."""
+    m = room('gym1_r1', 15, 12, 'gym_gradient', 'gym_gradient', 'gym', 'GRADIENT GYM 1', seed=33)
+    meter_wall(m)
     m.stamp('chalkboard', 2, 0)
-    seating(m, 11, 13)
-    back_door(m, 7, 'gym1_r2', 'entrance', gate='g1_gate', latch='gym1_r1_open')
-    m.obj('graph', 1, 2, id='g1', target=0, showGrad=True, onSolve='gym1.solved', solveFlag='gym1_r1_solved')
-    node(m, 'x', 4, 7, 'input', 'g1', value=4, label='x', step=1, min=-9, max=9)
-    node(m, 'w', 10, 7, 'const', 'g1', value=2, label='w')
-    node(m, 'm', 7, 7, 'mul', 'g1')
-    node(m, 'out', 7, 4, 'out', 'g1')
-    wire(m, 'x', 'm', 4, 7)
-    wire(m, 'w', 'm', 10, 7)
-    wire(m, 'm', 'out', 7, 7)
+    back_door(m, 7, 'gym1_r2', 'entrance', gate='r1_gate', latch='gym1_r1_open')
+    graph(m, 'r1', 'r1')
+    node(m, 'r1x', 3, 6, 'input', 'r1', value=2, label='x', step=1, min=-4, max=4)
+    node(m, 'r1w', 6, 9, 'const', 'r1', value=2, label='w')
+    node(m, 'r1m', 6, 6, 'mul', 'r1')
+    node(m, 'r1L', 10, 6, 'loss', 'r1')
+    wire(m, 'r1x', 'r1m', 3, 6)
+    wire(m, 'r1w', 'r1m', 6, 9)
+    wire(m, 'r1m', 'r1L', 6, 6)
+    # chalk arrows from the gate back toward LOSS
+    for x in (9, 5):
+        m.tile('ground', x, 4, 'inlay_arrow_w')
     m.obj('reset', 12, 9, id='r1_reset')
     m.stamp('gym_statue', 1, 8)
     m.stamp('plant', 13, 3)
@@ -123,31 +150,32 @@ def room1():
     return m
 
 
-# ----------------------------------------------------------------------------- room 2
 def room2():
-    """THE CHAIN: OUT = a*w + b. a = 4, w = -2, b = 2 -> OUT -6; dOUT/da = 1*1*w = -2:
-    OUT must go UP, the slope is negative, so a goes DOWN (to 1)."""
-    m = gym_room('gym1_r2', 'GRADIENT GYM 2', 35)
+    """THE CHAIN: LOSS = (a * w + b)^2 with TWO inputs: a = 1 (0..3), w = -1 (-3..-1), b = 6.
+    OUT 5, LOSS 25. Back from LOSS: + (slope 10: G 10) -> x (slope 1: G 10) -> a (slope w = -1:
+    G -10) and w (slope a = 1: G +10). So a steps UP although OUT is too big (the chain flips the
+    sign), w steps DOWN, and every step changes the other one's slope. Any order: 3 steps."""
+    m = room('gym1_r2', 15, 12, 'gym_gradient', 'gym_gradient', 'gym', 'GRADIENT GYM 2', seed=35)
+    meter_wall(m)
     m.stamp('chalkboard', 2, 0)
-    seating(m, 11, 13)
-    back_door(m, 7, 'gym1_r3', 'entrance', gate='g2_gate', latch='gym1_r2_open')
-    m.obj('graph', 1, 2, id='g2', target=0, showGrad=True, onSolve='gym1.solved', solveFlag='gym1_r2_solved')
-    node(m, 'a', 2, 6, 'input', 'g2', value=4, label='a', step=1, min=-9, max=9)
-    node(m, 'w', 5, 9, 'const', 'g2', value=-2, label='w')
-    node(m, 'm', 5, 6, 'mul', 'g2')
-    node(m, 'b', 8, 9, 'const', 'g2', value=2, label='b')
-    node(m, 's', 8, 6, 'add', 'g2')
-    node(m, 'out', 11, 6, 'out', 'g2')
-    wire(m, 'a', 'm', 2, 6)
-    wire(m, 'w', 'm', 5, 9)
-    wire(m, 'm', 's', 5, 6)
-    wire(m, 'b', 's', 8, 9)
-    wire(m, 's', 'out', 8, 6)
-    # chalk arrows: start at OUT and walk back
-    for x in (10, 7, 4):
+    back_door(m, 7, 'gym1_r3', 'entrance', gate='r2_gate', latch='gym1_r2_open')
+    graph(m, 'r2', 'r2')
+    node(m, 'r2a', 2, 4, 'input', 'r2', value=1, label='a', step=1, min=0, max=3)
+    node(m, 'r2w', 2, 8, 'input', 'r2', value=-1, label='w', step=1, min=-3, max=-1)
+    node(m, 'r2m', 5, 6, 'mul', 'r2')
+    node(m, 'r2b', 8, 9, 'const', 'r2', value=6, label='b')
+    node(m, 'r2s', 8, 6, 'add', 'r2')
+    node(m, 'r2L', 11, 6, 'loss', 'r2')
+    wire(m, 'r2a', 'r2m', 2, 4)
+    wire(m, 'r2w', 'r2m', 2, 8)
+    wire(m, 'r2m', 'r2s', 5, 6)
+    wire(m, 'r2b', 'r2s', 8, 9)
+    wire(m, 'r2s', 'r2L', 8, 6)
+    for x in (10, 7):
         m.tile('ground', x, 4, 'inlay_arrow_w')
     m.obj('reset', 12, 9, id='r2_reset')
     m.stamp('gym_statue', 1, 8)
+    m.stamp('plant', 13, 3)
     mat(m, 7, 'gym1_r1', 'from_next')
     m.npc('gym1_paul', 13, 8, 'ace_m', script='gym1.paul', facing='left', sight=6, trainer='gym1_b')
     signs(m, [(2, 1), (3, 1), (4, 1)], 'gym1.board2')
@@ -155,44 +183,83 @@ def room2():
     return m
 
 
-# ----------------------------------------------------------------------------- room 3
 def room3():
-    """THE BRANCH: x feeds two paths. OUT = x*2 + x*(-3) + 5. x = 2 -> OUT 3.
-    dOUT/dx = 2 + (-3) = -1 (the SUM of both paths): nudge x UP to 5.
-    Trusting the top path alone (slope +2) says 'down', which makes it worse."""
-    m = gym_room('gym1_r3', 'GRADIENT GYM 3', 37)
+    """THE BRANCH: x feeds two paths that meet again: LOSS = (x*2 + x*(-4) + y*2 + c)^2 with
+    x = 2 (-1..5), y = 2 (-3..3), c = -6: OUT -6, LOSS 36. G at + is -12; x collects -12*2 = -24
+    up the top wire and -12*(-4) = +48 along the bottom one: G of x = +24 (step DOWN; the top wire
+    alone says up). y: -12*2 = -24 (step UP). STEP BUDGET 3: every step that follows its gradient
+    takes 2 off OUT, so any 3 such steps reach LOSS 0; one wrong step and it can't be done."""
+    m = room('gym1_r3', 15, 12, 'gym_gradient', 'gym_gradient', 'gym', 'GRADIENT GYM 3', seed=37)
+    meter_wall(m, seats=(10, 11))
+    m.tile('ground', 11, 4, 'inlay_arrow_w')
     m.stamp('chalkboard', 2, 0)
-    seating(m, 9, 10)
-    back_door(m, 12, 'gym1_hall', 'entrance', gate='g3_gate', latch='gym1_r3_open')
-    m.obj('graph', 1, 2, id='g3', target=0, showGrad=True, onSolve='gym1.solved', solveFlag='gym1_r3_solved')
-    node(m, 'x', 2, 6, 'input', 'g3', value=2, label='x', step=1, min=-9, max=9)
-    node(m, 'k1', 3, 4, 'const', 'g3', value=2, label='k1')
-    node(m, 'k2', 3, 8, 'const', 'g3', value=-3, label='k2')
-    node(m, 'm1', 6, 4, 'mul', 'g3')
-    node(m, 'm2', 6, 8, 'mul', 'g3')
-    node(m, 's', 10, 6, 'add', 'g3')
-    node(m, 'c', 12, 9, 'const', 'g3', value=5, label='c')
-    node(m, 'out', 12, 6, 'out', 'g3')
-    wire(m, 'x', 'm1', 2, 6, points='6,6')
-    wire(m, 'x', 'm2', 2, 6, points='6,6')
-    wire(m, 'k1', 'm1', 3, 4)
-    wire(m, 'k2', 'm2', 3, 8)
-    wire(m, 'm1', 's', 6, 4)
-    wire(m, 'm2', 's', 6, 8)
-    wire(m, 's', 'out', 10, 6)
-    wire(m, 'c', 'out', 12, 9)
+    back_door(m, 12, 'gym1_hall', 'entrance', gate='r3_gate', latch='gym1_r3_open')
+    graph(m, 'r3', 'r3', budget=3, fail='gym1.failed')
+    node(m, 'r3x', 2, 6, 'input', 'r3', value=2, label='x', step=1, min=-1, max=5)
+    node(m, 'r3m1', 5, 3, 'mul', 'r3', k=2)        # top road: x * 2
+    node(m, 'r3m2', 5, 9, 'mul', 'r3', k=-4)       # bottom road: x * -4
+    node(m, 'r3y', 6, 6, 'input', 'r3', value=2, label='y', step=1, min=-3, max=3)
+    node(m, 'r3m3', 7, 6, 'mul', 'r3', k=2)
+    node(m, 'r3s', 9, 6, 'add', 'r3')
+    node(m, 'r3c', 12, 9, 'const', 'r3', value=-6, label='c')
+    node(m, 'r3L', 12, 6, 'loss', 'r3')
+    wire(m, 'r3x', 'r3m1', 2, 6, points='3,6;3,3')
+    wire(m, 'r3x', 'r3m2', 2, 6, points='3,6;3,9')
+    wire(m, 'r3y', 'r3m3', 6, 6)
+    wire(m, 'r3m1', 'r3s', 5, 3)
+    wire(m, 'r3m2', 'r3s', 5, 9)
+    wire(m, 'r3m3', 'r3s', 7, 6)
+    wire(m, 'r3s', 'r3L', 9, 6)
+    wire(m, 'r3c', 'r3L', 12, 9)
     m.obj('reset', 1, 10, id='r3_reset')
     m.stamp('plant', 13, 9)
     mat(m, 7, 'gym1_r2', 'from_next')
-    m.npc('gym1_ronald', 9, 10, 'scholar', script='gym1.ronald', facing='up', sight=7, trainer='gym1_c')
+    m.npc('gym1_ronald', 10, 10, 'scholar', script='gym1.ronald', facing='up', sight=7, trainer='gym1_c')
     signs(m, [(2, 1), (3, 1), (4, 1)], 'gym1.board3')
+    return m
+
+
+def room4():
+    """BONUS (hard mode, off the leader hall): three inputs, LOSS = (a*3 + b*2 + c + d)^2 with
+    a = 3, b = 0, c = 0, d = -3: OUT 6, LOSS 36. Gradients a +36, b +24, c +12. BUDGET 2: only
+    stepping the input with the biggest |gradient| each time (a, a) reaches 0."""
+    m = room('gym1_r4', 15, 12, 'gym_gradient', 'gym_gradient', 'gym', 'GRADIENT GYM: HARD MODE', seed=41)
+    meter_wall(m)
+    m.stamp('chalkboard', 2, 0)
+    m.stamp('trophy', 13, 9)
+    graph(m, 'r4', 'r4', budget=2, fail='gym1.failed')
+    node(m, 'r4a', 2, 3, 'input', 'r4', value=3, label='a', step=1, min=0, max=4)
+    node(m, 'r4b', 2, 6, 'input', 'r4', value=0, label='b', step=1, min=-3, max=3)
+    node(m, 'r4c', 2, 9, 'input', 'r4', value=0, label='c', step=1, min=-3, max=3)
+    node(m, 'r4ma', 5, 3, 'mul', 'r4', k=3)
+    node(m, 'r4mb', 5, 6, 'mul', 'r4', k=2)
+    node(m, 'r4s', 9, 6, 'add', 'r4')
+    node(m, 'r4d', 12, 9, 'const', 'r4', value=-3, label='d')
+    node(m, 'r4L', 12, 6, 'loss', 'r4')
+    wire(m, 'r4a', 'r4ma', 2, 3)
+    wire(m, 'r4b', 'r4mb', 2, 6)
+    wire(m, 'r4c', 'r4s', 2, 9, points='9,9')
+    wire(m, 'r4ma', 'r4s', 5, 3)
+    wire(m, 'r4mb', 'r4s', 5, 6)
+    wire(m, 'r4s', 'r4L', 9, 6)
+    wire(m, 'r4d', 'r4L', 12, 9)
+    m.obj('reset', 1, 10, id='r4_reset')
+    m.stamp('gym_statue', 13, 3)
+    mat(m, 7, 'gym1_hall', 'from_r4')
+    signs(m, [(2, 1), (3, 1), (4, 1)], 'gym1.board4')
+    signs(m, [(13, 9)], 'gym1.plaque_hard')
     return m
 
 
 # ----------------------------------------------------------------------------- leader hall
 def hall():
     m = room('gym1_hall', 15, 14, 'gym_gradient', 'gym_gradient', 'gym', 'GRADIENT GYM', seed=39)
-    seating(m, 1, 4)
+    seating(m, 4, 4)
+    # hard-mode room (optional): door top-left, a plaque beside it
+    m.stamp('door_inner', 2, 0)
+    m.warp(2, 2, 'gym1_r4', 'entrance', facing='up', sfx='door')
+    m.spawn('from_r4', 2, 3, facing='down')
+    m.stamp('statue_plaque', 3, 3)
     seating(m, 10, 11)
     m.stamp('banner_gym_gradient', 5, 0)
     m.stamp('banner_gym_gradient', 9, 0)
@@ -217,6 +284,7 @@ def hall():
     m.npc('rumelhart', 7, 2, 'leader_rumelhart', script='gym1.rumelhart', facing='down', hideIfFlag='gym1_yard')
     signs(m, [(6, 1), (7, 1), (8, 1)], 'gym1.board_hall')
     signs(m, [(1, 5), (13, 5)], 'gym1.trophy')
+    signs(m, [(3, 3)], 'gym1.hard_sign')
     return m
 
 
@@ -269,4 +337,4 @@ def yard():
 
 
 def build_all():
-    return [lobby(), room1(), room2(), room3(), hall(), yard()]
+    return [lobby(), room1(), room2(), room3(), room4(), hall(), yard()]

@@ -54,6 +54,8 @@ export interface BattleRequest {
   music?: string
   /** If true the player cannot black out: their mon survives at 1 HP. */
   safety?: boolean
+  /** (ENGINE) On a loss the calling script handles the white-out itself (says its line first). The battle can be lost. */
+  scriptWhiteOut?: boolean
   /** (BATTLE-CORE) Optional override for the opening line, e.g. "The wild HalluciHound is glitching out!". */
   introText?: string
   /**
@@ -86,6 +88,8 @@ export interface BattleResult {
   evolved?: { partyIndex: number; from: string; to: string }[]
   /** (BATTLE-CORE) Species ids to mark as seen+caught in the PromptDex (new evolutions). */
   dexRegister?: string[]
+  /** (BATTLE-CORE) Gym 2's bigram table: your moves, how many it guessed, how many repeated the one before. */
+  bigram?: { moves: number; guessed: number; repeats: number }
 }
 
 export interface SaveData {

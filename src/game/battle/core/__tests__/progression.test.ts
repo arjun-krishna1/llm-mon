@@ -49,30 +49,35 @@ export const STORY: Step[] = [
   { kind: 'catch', species: 'llama_scout', level: 12, box: 'gemma_4' },
   { kind: 'trainer', id: 'caltrain_2' },
   { kind: 'trainer', id: 'caltrain_3' },
-  { kind: 'wild', table: 'caltrain_line', n: 1 },
-  { kind: 'trainer', id: 'caltrain_4' },
+  { kind: 'wild', table: 'caltrain_trackside', n: 1 },
+  { kind: 'trainer', id: 'caltrain_4' }, // the sidings pocket (optional, fought by a typical player)
   { kind: 'trainer', id: 'caltrain_5' },
   { kind: 'heal' }, // the Bayshore Halt bench
   { kind: 'items', bag: { patch: 1 } }, // a hidden Patch
-  { kind: 'trainer', id: 'caltrain_6' },
-  { kind: 'trainer', id: 'caltrain_7' },
+  { kind: 'wild', table: 'caltrain_ledges', n: 1 },
   { kind: 'trainer', id: 'caltrain_8' },
-  { kind: 'arrive', at: 'Team Overfit', band: [14, 16] },
-  { kind: 'trainer', id: 'overfit_grunt_1' },
-  { kind: 'heal' }, // Bree tops your team up before her fight (cal.overfit)
+  { kind: 'arrive', at: 'Team Overfit', band: [13, 15] },
+  { kind: 'trainer', id: 'overfit_grunt_1' }, // Kai, "Hound v1.1"
+  { kind: 'heal' }, // back to the halt bench before the yard
+  // ── the Scorewell rail yard (dungeon): Lin, Kai's retrained "Hound v1.4", Sol, Bree, Admin Tally
+  { kind: 'trainer', id: 'overfit_yard_1' },
+  { kind: 'trainer', id: 'overfit_kai2_*' },
+  { kind: 'trainer', id: 'overfit_yard_2' },
+  { kind: 'heal' }, // the halt bench is a short walk back through the sheds
   { kind: 'trainer', id: 'overfit_grunt_2' },
-  { kind: 'arrive', at: 'Menlo Park', band: [15, 16] },
+  { kind: 'heal' }, // Yilong live-heals your team before Tally
+  { kind: 'items', bag: { big_patch: 1 } }, // ...and "sponsors" a Big Patch
+  { kind: 'trainer', id: 'overfit_admin' },
+  { kind: 'arrive', at: 'Menlo Park', band: [15, 17] },
   // ── Stage 2b: Menlo Park, the campus, the Bigram Gym
   { kind: 'heal' },
-  { kind: 'items', bag: { big_patch: 2 } },
+  { kind: 'items', bag: { big_patch: 2, patch: 3 } }, // the Token Mart (the yard's prize money pays for the Patches)
   { kind: 'wild', table: 'menlo_park_outskirts', n: 2 },
   { kind: 'trainer', id: 'overfit_grunt_3' },
   { kind: 'trainer', id: 'overfit_grunt_4' },
   { kind: 'heal' },
   { kind: 'trainer', id: 'overfit_grunt_5' },
   { kind: 'trainer', id: 'overfit_grunt_6' },
-  { kind: 'heal' },
-  { kind: 'trainer', id: 'overfit_admin' },
   { kind: 'heal' },
   { kind: 'arrive', at: 'Bigram Gym', band: [16, 18] },
   { kind: 'items', bag: { big_patch: 1 } }, // the gym guide

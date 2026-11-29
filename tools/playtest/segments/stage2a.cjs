@@ -5,12 +5,19 @@
 //   grind_gym1     (name kept for --until) NO grinding: a short walk through the Route 101 north grass
 //                  (route_101_north, Lv6-9) for a second catch - at most a few wild battles - then heal + Mart
 //   gym1_lobby     guide (+ free item), plaques
-//   gym1_r1..r3    each room: the trainer's sight battle, then the graph solved by nudging inputs
-//                  (r3: the naive direction first, the reset pad, then the right direction)
+//   gym1_r1..r3    each room: the trainer's sight battle, then the floor played the real way: walk back
+//                  from LOSS over every plate (gradients revealed, branch shares added), read the
+//                  revealed G and take ONE step against its sign, repeat (r1: one deliberate
+//                  wrong step first; r3: a careless try that spends the 3-step budget, the reset
+//                  pad, then the solve; the hard-mode room off the hall with the biggest-|G| rule)
 //   gym1_leader    Rumelhart (battle_leader, bg_gym), badge, BUILD page 1, the garden BACKPROP hop, Checkpoint
 //   soma_badge     changed SoMa lines, Yilong, the station gate guard, a Backprop pocket item
-//   caltrain_*     the seam into caltrain_line, station, trainers 1-8, the level crossing, Bayshore Halt
-//                  bench, Team Overfit (SAFETY page 3), the end card
+//   caltrain_*     the seam into caltrain_line, station, the six route trainers (talked to: several are
+//                  avoidable by sight line), the signal pocket, the level crossing, the sidings, Bayshore
+//                  Halt bench, the ledge field (shortcut hops + the BACKPROP shelf), Kai's Hound v1.1
+//   caltrain_yard  the Scorewell rail yard: practice shed (answer key), test shed (Kai's Hound v1.4,
+//                  SAFETY page 3, crates onto the real plates), data shed (Bree, Yilong, Admin Tally)
+//   caltrain_end   the opened yard gate, the seam into Menlo Park and back
 'use strict'
 
 module.exports = async function stage2a(ctx) {
@@ -47,22 +54,57 @@ module.exports = async function stage2a(ctx) {
   /** Path-column goal on the Caltrain Line (the walking path is two tiles wide: x 15..16). */
   const path = (y) => (a, b) => b === y && a >= 15 && a <= 16
 
-  async function nudge(dir, n, name) {
+  // ---- the graph floor (gradMode walk), read-only: what the floor shows (values, LOSS, revealed G's)
+  const floor = (gid) => g.page.evaluate((id) => {
+    const ow = window.__llmmon.game.scene.getScene('Overworld')
+    const pm = ow.puzzle
+    const gr = pm && pm.graph(id)
+    if (!gr) return null
+    const rev = pm.S.revealed || {}
+    const G = {}
+    for (const k of gr.nodes.keys()) if (rev[k]) G[k] = gr.grad(k)
+    const V = {}
+    for (const k of gr.nodes.keys()) V[k] = gr.value(k)
+    return { loss: gr.value(gr.lossNode()), G, V, steps: (pm.S.counters || {})[id + '_steps'], solved: !!(pm.S.solved || {})[id], partial: { ...(pm.S.collected || {}) } }
+  }, gid)
+  const graphLoss = async (gid) => (await floor(gid) || {}).loss
+  /** The backward pass: walk onto each plate in order (LOSS first). */
+  async function walkBack(pts, name) {
+    for (const [x, y] of pts) { await go(x, y); await sleep(FAST ? 60 : 300) }
+    if (name) await g.shot(name, 'Backward pass walked: gradients revealed')
+  }
+  /** Stand on an input, A, one step UP/DOWN (the bar closes itself). Returns the LOSS before/after. */
+  async function stepLever(gid, x, y, dir, name) {
+    await go(x, y)
+    const before = await graphLoss(gid)
     await g.press('A')
     await g.page.waitForFunction(() => { const s = window.__ptSnap(); return s.ui.top && s.ui.top.cls === 'Object' }, null, { timeout: 5000 })
-    await sleep(FAST ? 100 : 700)
-    if (name) await g.shot(name + '_open', 'Nudge bar open')
-    for (let i = 0; i < n; i++) { await g.press(dir, 60); await sleep(FAST ? 80 : 450) }
-    if (name) await g.shot(name, `Nudged ${dir} x${n}`)
-    await g.press('A')
+    await sleep(FAST ? 100 : 600)
+    if (name) await g.shot(name, `Step bar: ${dir}`)
+    await g.press(dir, 60)
     await sleep(FAST ? 150 : 600)
     await g.waitIdle()
+    return { before, after: await graphLoss(gid) }
   }
-  const graphOut = (gid) => g.page.evaluate((id) => {
-    const ow = window.__llmmon.game.scene.getScene('Overworld')
-    const gr = ow.puzzle && ow.puzzle.graph(id)
-    return gr ? gr.value(gr.outputs()[0]) : null
-  }, gid)
+  /**
+   * Forward / backward / step until LOSS is 0: walk back, then step the lever whose revealed G is
+   * biggest (and can move), against its sign. `levers`: { nodeId: [x, y, min, max] }.
+   */
+  async function descend(gid, back, levers, maxIter = 8, shotName) {
+    for (let k = 0; k < maxIter; k++) {
+      let f = await floor(gid)
+      if (f.solved) return true
+      await walkBack(back, k === 0 && shotName ? shotName + '_back' : null)
+      f = await floor(gid)
+      const opts = Object.entries(levers).filter(([id, [, , lo, hi]]) => f.G[id] !== undefined && f.G[id] !== 0 && (f.G[id] > 0 ? f.V[id] > lo : f.V[id] < hi))
+      if (!opts.length) { check(false, `${gid}: a lever with a known gradient after the backward pass`, JSON.stringify(f)); return false }
+      opts.sort((a, b) => Math.abs(f.G[b[0]]) - Math.abs(f.G[a[0]]))
+      const [id, [x, y]] = opts[0]
+      const r = await stepLever(gid, x, y, f.G[id] > 0 ? 'down' : 'up', k === 0 && shotName ? shotName + '_step' : null)
+      if (!(r.after < r.before)) check(false, `${gid}: stepping against G lowered LOSS`, `${id} G${f.G[id]} ${r.before} -> ${r.after}`)
+    }
+    return (await floor(gid)).solved
+  }
 
   async function healAtCenter() {
     let s = await g.snap()
@@ -140,7 +182,7 @@ module.exports = async function stage2a(ctx) {
     await g.takeWarp('gym1')
     await g.shot('gym1_lobby', 'Gym lobby')
     const before = await g.snap()
-    await g.talkTo('gym1_guide', { onText: shotOnce([[/IN plates/, 'gym1_guide']]) })
+    await g.talkTo('gym1_guide', { onText: shotOnce([[/LOSS meter/, 'gym1_guide']]) })
     const s = await g.snap()
     check(!!s.flags.gym1_guide_item && (s.bag.big_patch || 0) > (before.bag.big_patch || 0), 'gym guide gave a Big Patch')
     await g.readAt(4, 8)
@@ -195,25 +237,39 @@ module.exports = async function stage2a(ctx) {
   await seg('gym1_r1', async () => {
     await g.shot('gym1_r1', 'Room 1: one node')
     await roomTrainer('gym1_r1', 7, 9, 'gym1_a', 'gym1_linnea', 'Linnea (room 1)')
-    await g.readAt(3, 1, { onText: shotOnce([[/OUT = x/, 'gym1_board1']]) })
-    await go(4, 7)
-    check(await graphOut('g1') === 8, 'room 1 OUT starts at 8')
-    await nudge('down', 4, 'gym1_r1_nudge')
+    await g.readAt(3, 1, { onText: shotOnce([[/LOSS = OUT/, 'gym1_board1']]) })
+    check(await graphLoss('r1') === 16, 'room 1 LOSS starts at 16')
+    // the lever is locked before the backward pass
+    await go(3, 6)
+    await g.press('A')
+    await g.waitIdle()
+    check(!(await floor('r1')).G.r1x && (await graphLoss('r1')) === 16, 'room 1: x cannot be stepped before its gradient is fetched')
+    const BACK1 = [[10, 6], [6, 6], [3, 6]]
+    await walkBack(BACK1, 'gym1_r1_back')
+    const f1 = await floor('r1')
+    check(f1.G.r1L === 1 && f1.G.r1m === 8 && f1.G.r1x === 16, 'room 1 backward pass: LOSS 1, × 8, x 16 (chain rule on foot)', JSON.stringify(f1.G))
+    // a deliberate wrong step (G is +, step UP): LOSS climbs, every gradient goes stale
+    const w = await stepLever('r1', 3, 6, 'up', 'gym1_r1_wrong')
+    const f2 = await floor('r1')
+    check(w.after > w.before && !Object.keys(f2.G).length, 'room 1: stepping with the gradient raises LOSS and hides the stale gradients', `${w.before} -> ${w.after}`)
+    await descend('r1', BACK1, { r1x: [3, 6, -4, 4] })
     const s = await g.snap()
-    check(!!s.flags.gym1_r1_solved && !!s.flags.gym1_r1_open && await graphOut('g1') === 0, 'room 1 solved (x nudged down to 0) and the gate latched open')
+    check(!!s.flags.gym1_r1_solved && !!s.flags.gym1_r1_open && await graphLoss('r1') === 0, 'room 1 solved (walk back, step against G, repeat) and the gate latched open')
     await g.takeWarp('gym1_r2')
   })
 
   await seg('gym1_r2', async () => {
     await g.shot('gym1_r2', 'Room 2: the chain')
     await roomTrainer('gym1_r2', 7, 8, 'gym1_b', 'gym1_paul', 'Paul (room 2)')
-    // walk BACK from OUT: read each node on the way (A on a node shows its value and gradient)
-    for (const [x, y] of [[11, 6], [8, 6], [5, 6]]) { await go(x, y); await g.press('A'); await sleep(FAST ? 100 : 400); await idle() }
-    await go(2, 6)
-    check(await graphOut('g2') === -6, 'room 2 OUT starts at -6')
-    await nudge('down', 3, 'gym1_r2_nudge')
+    await g.readAt(3, 1)
+    check(await graphLoss('r2') === 25, 'room 2 LOSS starts at 25')
+    const BACK2 = [[11, 6], [8, 6], [5, 6], [2, 4], [5, 6], [2, 8]]
+    await walkBack(BACK2, 'gym1_r2_back')
+    const f = await floor('r2')
+    check(f.V.r2s > 0 && f.G.r2a < 0 && f.G.r2w > 0, 'room 2: OUT is too big, yet a\'s gradient is negative (the chain flips the sign through w)', JSON.stringify(f.G))
+    await descend('r2', BACK2, { r2a: [2, 4, 0, 3], r2w: [2, 8, -3, -1] }, 8, 'gym1_r2')
     const s = await g.snap()
-    check(!!s.flags.gym1_r2_open && await graphOut('g2') === 0, 'room 2 solved (a DOWN although OUT had to go up) and the gate opened')
+    check(!!s.flags.gym1_r2_open && await graphLoss('r2') === 0, 'room 2 solved (two levers, re-walked after every step) and the gate opened')
     await g.takeWarp('gym1_r3')
   })
 
@@ -222,22 +278,43 @@ module.exports = async function stage2a(ctx) {
     // Ronald watches column 9 (rows 3-9): fight him first, then the floor
     await roomTrainer('gym1_r3', 9, 9, 'gym1_c', 'gym1_ronald', 'Ronald (room 3)')
     await g.readAt(3, 1)
-    await go(2, 6)
-    await nudge('down', 1, 'gym1_r3_naive') // trust the top wire only: wrong way
-    check(await graphOut('g3') === 4, 'room 3: the naive nudge made OUT worse (3 -> 4)')
-    await go(1, 10) // red reset pad
+    check(await graphLoss('r3') === 36, 'room 3 LOSS starts at 36')
+    // the top road only: x shows a partial share and its lever stays locked
+    await walkBack([[12, 6], [9, 6], [5, 3], [2, 6]])
+    let f = await floor('r3')
+    check(f.G.r3x === undefined && (f.partial.r3x || []).length === 1, 'room 3: one road walked, x holds one share and stays locked', JSON.stringify(f.partial))
+    await walkBack([[5, 9], [2, 6]], 'gym1_r3_sum')
+    f = await floor('r3')
+    check(f.G.r3x === 24, 'room 3: both roads walked, x adds -24 + 48 = +24', JSON.stringify(f.G))
+    // careless: x the way the top road said (up), then rule steps: the 3-step budget runs out
+    await stepLever('r3', 2, 6, 'up', 'gym1_r3_wrong')
+    const BACK3 = [[12, 6], [9, 6], [7, 6], [6, 6], [5, 3], [2, 6], [5, 9], [2, 6]]
+    await descend('r3', BACK3, { r3x: [2, 6, -1, 5], r3y: [6, 6, -3, 3] }, 2)
+    f = await floor('r3')
+    check(f.steps === 0 && !f.solved && !!(await g.snap()).flags.gym1_fails_r3, 'room 3: one wrong step and the budget runs out (LOSS > 0)', JSON.stringify({ loss: f.loss, steps: f.steps }))
+    await g.shot('gym1_r3_budget_out', 'Out of steps')
+    await go(1, 10) // red reset pad: room and budget back
     await sleep(FAST ? 300 : 900)
-    check(await graphOut('g3') === 3, 'room 3 reset pad restored OUT to 3')
-    await go(2, 6)
-    await nudge('up', 3, 'gym1_r3_nudge')
+    f = await floor('r3')
+    check(f.loss === 36 && f.steps === 3, 'room 3 reset pad restored LOSS 36 and 3 steps')
+    await descend('r3', BACK3, { r3x: [2, 6, -1, 5], r3y: [6, 6, -3, 3] }, 3, 'gym1_r3')
     const s = await g.snap()
-    check(!!s.flags.gym1_r3_open && await graphOut('g3') === 0, 'room 3 solved (sum of both paths: nudge UP) and the gate opened')
+    check(!!s.flags.gym1_r3_open && await graphLoss('r3') === 0, 'room 3 solved in 3 steps (summed branch gradient) and the gate opened')
     await topUp('gym1_r3', 0.9)
     await g.takeWarp('gym1_hall')
   })
 
   await seg('gym1_leader', async () => {
     await g.shot('gym1_hall', 'Leader hall')
+    // the optional hard-mode room: three levers, two steps, biggest |G| first
+    await g.takeWarp('gym1_r4')
+    await g.readAt(3, 1)
+    await descend('r4', [[12, 6], [9, 6], [5, 3], [2, 3], [5, 6], [2, 6], [2, 9]], { r4a: [2, 3, 0, 4], r4b: [2, 6, -3, 3], r4c: [2, 9, -3, 3] }, 2, 'gym1_r4')
+    {
+      const s4 = await g.snap()
+      check(!!s4.flags.gym1_r4_solved && (s4.bag.calibration_lens || 0) > 0, 'hard mode solved in 2 steps (biggest |G| first): Calibration Lens')
+    }
+    await g.takeWarp('gym1_hall')
     let s = await g.snap()
     for (let attempt = 0; attempt < 4 && !s.flags.badge_gradient; attempt++) {
       if (s.info.map !== 'gym1_hall') {
@@ -247,7 +324,7 @@ module.exports = async function stage2a(ctx) {
         await toGymRoom('gym1_hall')
       }
       g.handlers = {
-        onText: shotOnce([[/I’m Rumelhart/, 'gym1_rumelhart'], [/didn’t guess the answer/, 'gym1_rum_win'], [/received the Gradient Badge/, 'gym1_badge'],
+        onText: shotOnce([[/I’m Rumelhart/, 'gym1_rumelhart'], [/hardly gave me a step/, 'gym1_rum_win'], [/received the Gradient Badge/, 'gym1_badge'],
           [/BACKPROP outside/, 'gym1_badge_skill'], [/my little hill/, 'gym1_yard'], [/one step, not the last/, 'gym1_rum_loss']]),
         battle: async (b) => { if (b.battle.phase === 'command' && !g.leaderShot) { g.leaderShot = true; await g.shot('gym1_leader_battle', 'Rumelhart battle (bg_gym)') } },
       }
@@ -303,11 +380,29 @@ module.exports = async function stage2a(ctx) {
     await idle()
   })
 
-  // ======================================================== the Caltrain Line
-  /** Back onto the line after a white-out (the Model Center has healed the team). */
+  // ======================================================== the Caltrain Line (re-laid: bends, pockets, ledges, the rail yard)
+  /** One tile in `dir` with a real key press (turns first if needed); waits for scripts to settle. */
+  async function step(dir, n = 1) {
+    for (let i = 0; i < n; i++) {
+      await idle()
+      const b = await g.info()
+      for (let k = 0; k < 3; k++) {
+        await g.press(dir, 130)
+        await g.page.waitForFunction(() => !window.__llmmon.info().moving, null, { timeout: 4000 }).catch(() => {})
+        const a = await g.info()
+        if (a.x !== b.x || a.y !== b.y || a.map !== b.map || a.busy) break
+      }
+      await idle()
+    }
+  }
+  const STEP = { L: 'left', R: 'right', U: 'up', D: 'down' }
+  /** Push-puzzle moves, one real key press per letter (L R U D). */
+  async function keys(seq) { for (const c of seq) await step(STEP[c]) }
+  /** Back onto the line after a white-out (the heal point is the SoMa Model Center or the Bayshore Halt bench). */
   async function backToLine(healTrip = false) {
     let s = await g.snap()
     if (s.info.map === 'caltrain_line') return
+    if (/^yard_/.test(s.info.map)) return
     if (s.info.map === 'center') await g.takeWarp('overworld')
     await go(43, 31)
     await g.press('right', 450)
@@ -315,7 +410,7 @@ module.exports = async function stage2a(ctx) {
     s = await g.snap()
     if (!healTrip) check(false, 'no white-out on the Caltrain Line', `walked back (${s.info.map} ${s.info.x},${s.info.y})`)
   }
-  /** A careful player walks back to the Bayshore Halt bench (free, any number of times) when the team is hurt. */
+  /** A careful player walks back to the Bayshore Halt bench (or the SoMa Model Center north of it) when the team is hurt. */
   async function restIfHurt(min = 0.5) {
     const s = await g.snap()
     if (s.info.map !== 'caltrain_line') return
@@ -323,10 +418,9 @@ module.exports = async function stage2a(ctx) {
     if (hpFrac(s) >= min && !s.party.some((m) => m.hp <= 0) && top.hp >= (top.max || top.hp) * 0.4) return
     const back = { x: s.info.x, y: s.info.y }
     g.healTrips = (g.healTrips || 0) + 1
-    if (s.info.y >= 66) {
+    if (s.info.y >= 62) {
       await g.readAt(11, 68, { choice: async () => 0 }) // the Bayshore Halt bench
     } else {
-      // north of the halt: back up the path and across the seam to the SoMa Model Center
       await go(0, 15)
       await g.press('left', 450)
       await g.page.waitForFunction(() => window.__llmmon.info().map === 'overworld', null, { timeout: 5000 }).catch(() => {})
@@ -336,14 +430,16 @@ module.exports = async function stage2a(ctx) {
     }
     await go(back.x, back.y)
   }
-  /** Walk down the path to row y; after a white-out, come back and carry on (beaten trainers stay beaten). */
-  async function lineGo(y) {
-    for (let k = 0; k < 5; k++) {
+  /** Fight a route trainer by talking to it (several are avoidable by sight line; a typical player still fights them). */
+  async function fight(npc, trainer, what) {
+    for (let k = 0; k < 3; k++) {
       await backToLine()
-      const s = await go(path(y))
-      if (s.info.map === 'caltrain_line' && path(y)(s.info.x, s.info.y)) return s
+      if ((await g.snap()).flags[`trainer_${trainer}_defeated`]) break
+      await restIfHurt()
+      await g.talkTo(npc, { choice: async () => 0 }).catch(() => {})
+      await idle()
     }
-    return g.snap()
+    check(!!(await g.snap()).flags[`trainer_${trainer}_defeated`], `${what} beaten`)
   }
 
   await seg('caltrain_station', async () => {
@@ -359,32 +455,32 @@ module.exports = async function stage2a(ctx) {
     s = await g.snap()
     check(s.music === 'station', 'music station at SoMa Station', String(s.music))
     await g.shot('cal_station', 'SoMa Station forecourt')
-    await go(14, 15) // Priya's line (13, 14..16)
-    s = await g.snap()
-    if (!s.flags.trainer_caltrain_1_defeated) { await g.talkTo('cal_priya'); s = await g.snap() }
-    check(!!s.flags.trainer_caltrain_1_defeated, 'Commuter Priya beaten (abilities)')
+    await fight('cal_priya', 'caltrain_1', 'Commuter Priya (late for an interview)')
     await go(17, 9)
     await g.shot('cal_platform', 'Platform, parked train')
     await g.readAt(15, 7)
-    await g.readAt(23, 9)
+    await g.readAt(23, 14, { onText: shotOnce([[/PROXY v3/, 'cal_poster_v3']]) })
   })
 
   await seg('caltrain_north', async () => {
-    await lineGo(20)
+    await go(16, 24)
     const s0 = await g.snap()
     check(s0.music === 'caltrain_line', 'music caltrain_line on the route', String(s0.music))
-    await g.shot('cal_route_north', 'Caltrain Line north')
-    await lineGo(24) // Dev (row 23)
+    await g.shot('cal_route_north', 'Caltrain Line north: the path bends')
+    await fight('cal_dev', 'caltrain_2', 'Commuter Dev (bike car)')
+    await fight('cal_jo', 'caltrain_3', 'Bike Car Rider Jo (held items)')
+    // the signal pocket over the stile at (30,27)
+    await go(33, 27)
+    await g.shot('cal_signal_pocket', 'The signal pocket')
+    await g.talkTo('cal_spotter').catch(() => {})
+    await go(36, 21); await g.face('up'); await g.interact()
+    check(!!(await g.snap()).flags.item_cal_prompt_orbs, 'signal pocket item ball (Prompt Orbs)')
     await restIfHurt()
-    await lineGo(31) // Jo (row 30)
-    const s = await g.snap()
-    check(!!s.flags.trainer_caltrain_2_defeated, 'Commuter Dev beaten (speed)')
-    check(!!s.flags.trainer_caltrain_3_defeated, 'Bike Car Rider Jo beaten (held items)')
   })
 
   await seg('caltrain_crossing', async () => {
-    await lineGo(36)
-    await g.walkTo(path(37), { stopOnInterrupt: true })
+    await go(19, 37)
+    await g.walkTo((a, b) => b === 38 && a >= 19 && a <= 20, { stopOnInterrupt: true })
     await g.page.waitForFunction(() => window.__ptSnap().ui.dlg === 'waiting', null, { timeout: 8000 }).catch(() => {})
     await g.shot('cal_crossing_bells', 'Crossing: bells, booms down')
     for (let i = 0; i < 10; i++) { const s = await g.snap(); if (s.ui.dlg !== 'waiting' && s.ui.dlg !== 'typing') break; await g.press('A'); await sleep(FAST ? 120 : 600) }
@@ -392,120 +488,170 @@ module.exports = async function stage2a(ctx) {
     await g.waitIdle()
     const s = await g.snap()
     check(!!s.flags.cal_crossing_seen, 'level crossing: the train passed')
-    await restIfHurt()
-    await lineGo(45) // Hal (row 44)
-    check(!!(await g.snap()).flags.trainer_caltrain_4_defeated, 'Conductor Hal beaten (status)')
+    await g.readAt(23, 42, { onText: shotOnce([[/PROXY v5/, 'cal_poster_v5']]) })
   })
 
   await seg('caltrain_underpass', async () => {
-    await lineGo(51)
+    await fight('cal_hal', 'caltrain_4', 'Conductor Hal in the sidings pocket (status)')
+    await go(27, 51)
     await g.shot('cal_underpass', 'Underpass')
-    await restIfHurt()
-    await lineGo(60) // Wen (row 56)
-    check(!!(await g.snap()).flags.trainer_caltrain_5_defeated, 'Student Wen beaten (switching)')
+    await fight('cal_wen', 'caltrain_5', 'Student Wen (switching)')
   })
 
   await seg('caltrain_halt', async () => {
-    await lineGo(66)
+    await go(16, 66)
     await g.shot('cal_halt', 'Bayshore Halt')
     await g.readAt(11, 68, { choice: async () => 0 })
     const s = await g.snap()
     check(!!s.flags.cal_rested && hpFrac(s) > 0.99, 'Bayshore Halt bench healed the team')
+    check(s.healPoint ? s.healPoint.map === 'caltrain_line' : true, 'the bench is the heal point now')
     for (const id of ['cal_elder', 'cal_vc', 'cal_barista', 'cal_kid']) await g.talkTo(id).catch(() => {})
+    await g.readAt(22, 68, { onText: shotOnce([[/PROXY v8/, 'cal_poster_v8']]) })
   })
 
   await seg('caltrain_south', async () => {
-    // Max (78), Rosa (86), Theo (93); back to the bench between them when the team is hurt
-    for (const y of [80, 88, 95]) { await lineGo(y); await restIfHurt() }
-    const s = await g.snap()
-    for (const [n, what] of [[6, 'Hacker Max (stat stages)'], [7, 'Commuter Rosa (same-type bonus)'], [8, 'Founder Theo (shared EXP)']]) {
-      if (!s.flags[`trainer_caltrain_${n}_defeated`]) await g.talkTo({ 6: 'cal_max', 7: 'cal_rosa', 8: 'cal_theo' }[n]).catch(() => {})
-      check(!!(await g.snap()).flags[`trainer_caltrain_${n}_defeated`], `${what} beaten`)
-    }
-    await g.shot('cal_south', 'Caltrain Line south')
+    // the ledge field: hop down the shortcut (two ledges), then the founder on the long loop
+    await go(15, 83)
+    await step('down')
+    let s = await g.snap()
+    check(s.info.y === 85, 'hopped down ledge row 84 (shortcut)', `${s.info.x},${s.info.y}`)
+    await go(15, 87)
+    await step('down')
+    s = await g.snap()
+    check(s.info.y === 89, 'hopped down ledge row 88', `${s.info.x},${s.info.y}`)
+    // the shelf: only a BACKPROP hop up from row 89 reaches it
+    await go(9, 89)
+    await step('up')
+    s = await g.snap()
+    check(s.info.x === 9 && s.info.y === 87, 'BACKPROP hop up into the shelf', `${s.info.x},${s.info.y}`)
+    await g.face('right'); await g.interact()
+    await g.face('up'); await g.interact()
+    s = await g.snap()
+    check(!!s.flags.item_cal_shelf_berry && !!s.flags.item_cal_shelf_orb, 'the shelf: a Debug Berry and a hidden Great Orb')
+    await step('down')
+    await g.shot('cal_south', 'The ledge field')
+    await fight('cal_theo', 'caltrain_8', 'Founder Theo (pitching mid-battle)')
+    await restIfHurt(0.7)
   })
 
   await seg('caltrain_overfit', async () => {
-    await restIfHurt(0.6)
     let s = await g.snap()
     g.levelAt = { ...(g.levelAt || {}), overfit: s.party.map((m) => [m.id, m.lv]) }
-    for (let attempt = 0; attempt < 3 && !s.flags.cal_overfit_done; attempt++) {
-      if (s.info.map !== 'caltrain_line') {
-        // whited out at SoMa: walk back down the line (trainers are beaten; the bench heals)
-        if (s.info.map === 'center') await g.takeWarp('overworld')
-        await go(43, 31); await g.press('right', 450); await g.waitIdle()
-        await lineGo(95)
-      }
-      g.handlers = { onText: shotOnce([[/twice as fast/, 'overfit_meet'], [/It never does that in testing/, 'overfit_baffled'], [/trains itself/, 'overfit_accelerate']]),
-        battle: async (b) => { if (b.battle.phase === 'command' && !g.overfitShot) { g.overfitShot = true; await g.shot('overfit_battle', 'Team Overfit battle') } } }
-      await g.walkTo(path(98), { stopOnInterrupt: true })
+    for (let attempt = 0; attempt < 3 && !s.flags.cal_kai_done; attempt++) {
+      await backToLine(attempt > 0)
+      await restIfHurt(0.7)
+      g.handlers = { onText: shotOnce([[/Hound v1\.1/, 'overfit_meet'], [/after launch/, 'overfit_after_launch']]),
+        battle: async (b) => { if (b.battle.phase === 'command' && !g.overfitShot) { g.overfitShot = true; await g.shot('overfit_battle', 'Kai: Hound v1.1') } } }
+      await go(16, 93)
+      await g.walkTo((a, b) => b === 94, { stopOnInterrupt: true })
       await idle()
       g.handlers = {}
       s = await g.snap()
     }
-    check(!!s.flags.trainer_overfit_grunt_1_defeated && !!s.flags.trainer_overfit_grunt_2_defeated, 'both Team Overfit agents beaten')
+    check(!!s.flags.trainer_overfit_grunt_1_defeated && !!s.flags.cal_kai_done, 'Kai (Hound v1.1) beaten; the agents went into the yard')
+    await g.readAt(11, 97, { onText: shotOnce([[/PROXY v11/, 'cal_poster_v11']]) })
+    await go(15, 99)
+    await step('down')
+    s = await g.snap()
+    check(s.info.y === 99, 'the yard gate blocks the line', `${s.info.x},${s.info.y}`)
+    await g.talkTo('cal_yard_staff')
+    await restIfHurt(0.9)
+  })
+
+  await seg('caltrain_yard', async () => {
+    // practice shed: Lin, then the answer key works (5 pushes)
+    await g.takeWarp('yard_shed')
+    let s = await g.snap()
+    check(s.info.map === 'yard_shed', 'into the practice shed', String(s.music))
+    await g.shot('yard_practice', 'Practice shed')
+    await g.readAt(6, 10).catch(() => {})
+    await step('up')
+    await g.talkTo('yd_lin')
+    await idle()
+    check(!!(await g.snap()).flags.trainer_overfit_yard_1_defeated, 'Agent Lin beaten')
+    await go(7, 9)
+    await keys('LLUUULUULLDLDRURRDRRRDURRRUURRDRDL')
+    s = await g.snap()
+    check(!!s.flags.yard_practice_open, 'practice shed: the answer key works (5 pushes)', `${s.info.x},${s.info.y}`)
+    // the map pathfinder does not know where the crates are now: walk to the gate by hand
+    await keys('ULLDLLUUL')
+    g.handlers = { onText: shotOnce([[/Hound v1\.4/, 'yard_kai_v14']]), battle: async (b) => { if (b.battle.phase === 'command' && !g.kaiShot) { g.kaiShot = true; await g.shot('yard_kai_battle', 'Kai: Hound v1.4, retrained on your battle') } } }
+    await step('up'); await step('up')
+    await idle()
+    g.handlers = {}
+    s = await g.snap()
+    check(s.info.map === 'yard_test' && !!s.flags.yard_kai_done, 'test shed: Kai’s retrained Hound v1.4 beaten', s.info.map)
+    check(!!s.flags.nb_safety_speeding_up, 'SAFETY page 3 "Speeding itself up" unlocked')
     {
-      const fights = g.encounters.filter((e) => e.kind === 'trainer' && e.map === 'caltrain_line' && e.y >= 97)
-      check(fights.length >= 2 && fights.slice(0, 2).every((e) => e.outcome === 'win'), 'both agents beaten on the first try', JSON.stringify(fights.map((e) => [e.foe && e.foe.name, e.foe && e.foe.lv, e.outcome])))
-      const mine = Math.max(...(g.levelAt && g.levelAt.overfit ? g.levelAt.overfit.map((m) => m[1]) : [0]))
-      const theirs = Math.max(0, ...fights.map((e) => (e.foe && e.foe.lv) || 0))
-      g.note('INFO', `Team Overfit agents: their best Lv${theirs} vs your best Lv${mine} on arrival`)
+      const k = g.encounters.filter((e) => e.map === 'yard_test').map((e) => e.foe && `${e.foe.name} Lv${e.foe.lv}`)
+      g.note('INFO', `retrained hound: ${JSON.stringify(k)}`)
     }
-    check(!!s.flags.cal_overfit_done && !!s.flags.nb_safety_speeding_up, 'SAFETY page 3 "Speeding itself up" unlocked')
-    const ob = g.encounters.filter((e) => e.kind === 'trainer' && e.y >= 97 && e.map === 'caltrain_line')
-    console.log('   overfit foes', JSON.stringify(ob.map((e) => e.foe && [e.foe.name, e.foe.lv])), 'party', JSON.stringify(s.party.map((m) => [m.id, m.lv])))
+    await g.shot('yard_test', 'Test shed: crates on the painted X’s, gate shut')
+    await g.talkTo('yd_sol')
+    await idle()
+    check(!!(await g.snap()).flags.trainer_overfit_yard_2_defeated, 'Agent Sol beaten')
+    await go(7, 9)
+    await keys('LLUUULULLDRRRDRUUDRRRRURRDLLLDLUU')
+    s = await g.snap()
+    check(!!s.flags.yard_test_open, 'test shed solved by putting crates on the real plates (10 pushes)', `${s.info.x},${s.info.y}`)
+    await g.shot('yard_test_open', 'Test shed: the gate opens')
+    await keys('ULU')
+    await step('up'); await step('up')
+    s = await g.snap()
+    check(s.info.map === 'yard_office', 'into the data shed', s.info.map)
+    await go(7, 4)
+    await idle({ choice: async () => 0 })
+    check(!!(await g.snap()).flags.trainer_overfit_grunt_2_defeated, 'Agent Bree beaten')
+    await go(7, 4)
+    await g.face('down')
+    g.handlers = { choice: async () => 0, onText: shotOnce([[/Meet the Team/, 'yard_yilong'], [/numbers go up/, 'yard_tally']]) }
+    for (let k = 0; k < 3 && !(await g.snap()).flags.trainer_overfit_admin_defeated; k++) {
+      s = await g.snap()
+      if (s.info.map !== 'yard_office') { check(false, 'Admin Tally beaten on the first try'); break }
+      await g.interact()
+      await idle()
+    }
+    g.handlers = {}
+    s = await g.snap()
+    check(!!s.flags.trainer_overfit_admin_defeated && !!s.flags.yard_cleared && (s.bag.red_team_report || 0) > 0, 'Admin Tally beaten: Red Team Report, the yard is cleared')
+    check(!!s.flags.yard_yilong, 'Yilong dropped in (live-heal, Big Patch)')
+    if (s.info.map === 'yard_office') {
+      await g.talkTo('yd_engineer', { choice: async (p, l) => l.length - 1 }).catch(() => {})
+      await g.takeWarp('caltrain_line')
+    }
+    s = await g.snap()
+    check(s.info.map === 'caltrain_line' && s.info.y >= 111, 'out of the data shed, south of the yard gate', `${s.info.map} ${s.info.x},${s.info.y}`)
   })
 
   await seg('caltrain_end', async () => {
-    const s = await g.snap()
+    let s = await g.snap()
     g.levelCurve = { party: s.party.map((m) => [m.id, m.lv]) }
     console.log('   leaving the line with', JSON.stringify(g.levelCurve))
-    await g.readAt(13, 104, { walk: { avoid: new Set(['15,105', '16,105']) } })
+    // the yard gate is open from this side now
+    await go(15, 101)
+    await step('up')
+    s = await g.snap()
+    check(s.info.y <= 100, 'yard gate open after the yard', `${s.info.x},${s.info.y}`)
+    await g.readAt(13, 115)
     g.endSave = null
     g.endMusic = s.music
-    const gateCard = g.map('caltrain_line').objectsOfType('trigger').some((t) => t.props.script === 'cal.south_gate')
-    if (!gateCard) {
-      // Menlo Park (CONTENT-S2B) owns the end card now: stop at the open gate; save_reload saves from the menu
-      await go((a, b) => b === 105 && a >= 15 && a <= 16)
-      const e = await g.snap()
-      check(e.info.map === 'caltrain_line' && !e.info.npcs.some((n) => /gatekeeper/.test(n.id) && !n.hidden), 'Menlo Park gate open at the south end of the line')
-      await g.shot('cal_menlo_gate', 'Menlo Park gate (open)')
-      // the seam into menlo_park (its north road x 15..16, offset 0), both ways
-      const seam = async (dir, want) => {
-        await g.press(dir, 450)
-        await g.page.waitForFunction((m) => window.__llmmon.info().map === m, want, { timeout: 5000 }).catch(() => {})
-        await idle()
-        return g.snap()
-      }
-      await go((a, b) => b === 111 && a >= 15 && a <= 16)
-      let m = await seam('down', 'menlo_park')
-      check(m.info.map === 'menlo_park', 'walked south across the seam into menlo_park', `${m.info.map} ${m.info.x},${m.info.y}`)
-      await g.shot('menlo_seam', 'Into Menlo Park')
-      await g.face('up')
-      m = await seam('up', 'caltrain_line')
-      // the held key can carry the player one more step up the path after the seam (fast mode)
-      check(m.info.map === 'caltrain_line' && m.info.y >= 109, 'and back north onto the Caltrain Line', `${m.info.map} ${m.info.x},${m.info.y}`)
-      await go((a, b) => b === 111 && a >= 15 && a <= 16)
-      m = await seam('down', 'menlo_park')
-      check(m.info.map === 'menlo_park', 'south again: stage 2b takes over in Menlo Park')
-      await sleep(FAST ? 300 : 1000)
-      g.endMusic = (await g.snap()).music // what save_reload expects after Continue
-      return
+    const seam = async (dir, want) => {
+      await g.press(dir, 450)
+      await g.page.waitForFunction((m) => window.__llmmon.info().map === m, want, { timeout: 5000 }).catch(() => {})
+      await idle()
+      return g.snap()
     }
-    await g.walkTo((a, b) => b === 105 && a >= 15 && a <= 16, { stopOnInterrupt: true })
-    await g.waitIdle({ choice: async () => { g.endSave = await g.snap(); return 0 }, onText: shotOnce([[/opens in the next build/, 'cal_end_line']]) }, 30000).catch(() => {})
-    await sleep(FAST ? 300 : 1500)
-    await g.shot('end_card', 'End card')
-    await sleep(FAST ? 500 : 9000)
-    await g.shot('end_credits', 'End credits roll')
-    for (let i = 0; i < 60; i++) {
-      const t = await g.page.evaluate(() => window.__ptSnap && window.__ptSnap() && window.__ptSnap().title)
-      if (t === 'press') break
-      await g.press('A')
-      await sleep(3000)
-    }
-    await g.page.waitForFunction(() => window.__ptSnap && window.__ptSnap() && window.__ptSnap().title === 'press', null, { timeout: 20000 })
-    const e = await g.snap()
-    check(!!e.flags.cal_end_card, 'end card at the Caltrain Line south gate, back at the title')
+    await go((a, b) => b === 123 && a >= 15 && a <= 16)
+    let m = await seam('down', 'menlo_park')
+    check(m.info.map === 'menlo_park', 'walked south across the seam into menlo_park', `${m.info.map} ${m.info.x},${m.info.y}`)
+    await g.shot('menlo_seam', 'Into Menlo Park')
+    await g.face('up')
+    m = await seam('up', 'caltrain_line')
+    check(m.info.map === 'caltrain_line' && m.info.y >= 121, 'and back north onto the Caltrain Line', `${m.info.map} ${m.info.x},${m.info.y}`)
+    await go((a, b) => b === 123 && a >= 15 && a <= 16)
+    m = await seam('down', 'menlo_park')
+    check(m.info.map === 'menlo_park', 'south again: stage 2b takes over in Menlo Park')
+    await sleep(FAST ? 300 : 1000)
+    g.endMusic = (await g.snap()).music // what save_reload expects after Continue
   })
 }

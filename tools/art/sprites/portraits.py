@@ -78,7 +78,7 @@ PEOPLE = {
         "juggling three small coloured balls (red, blue, yellow) that float in an arc above his raised "
         "hands.")),
     'overfit_grunt_m_front': dict(refs=['trainer_m_front', 'rival_front', 'trainer_f_front'], p=(
-        "A young male field agent of Benchmark Corp's Team Overfit: friendly, proud and eager, not "
+        "A young male field agent of Scorewell Labs's Team Overfit: friendly, proud and eager, not "
         "thuggish: short neat dark hair, big confident smile, crisp white track jacket with gold "
         "stripes down the sleeves and a gold collar, a small gold bar-chart emblem (three rising bars) "
         "on the chest, white track pants with a gold stripe, white-and-gold sneakers, a gold sweatband, "
@@ -88,7 +88,7 @@ PEOPLE = {
     'overfit_grunt_f_front': dict(refs=['trainer_f_front', 'rival_front', 'trainer_m_front'],
                                   pin_fix=dict(skin=(28, 13, 33, 15), skin_col=(255, 203, 147, 255),
                                                eyes=(29, 32, 13), px=[(34, 14, (255, 203, 147, 255)), (28, 12, (107, 33, 41, 255)), (29, 12, (173, 50, 55, 255)), (32, 12, (255, 203, 147, 255))]), p=(
-        "A young female field agent of Benchmark Corp's Team Overfit: friendly, proud and eager, not "
+        "A young female field agent of Scorewell Labs's Team Overfit: friendly, proud and eager, not "
         "thuggish: dark auburn hair in a high ponytail, bright smile, crisp white track jacket with gold "
         "stripes down the sleeves and a gold collar, a small gold bar-chart emblem (three rising bars) "
         "on the chest, white track shorts over dark leggings, white-and-gold sneakers, one hand on her "
@@ -96,7 +96,7 @@ PEOPLE = {
     'overfit_admin_front': dict(face=dict(skin=(31, 6, 37, 9), skin_from=(33, 10), eyes=(32, 35, 7),
                                           mouth=[(34, 10), (35, 10), (36, 9)]),
                                 refs=['trainer_m_front', 'prof_front', 'rival_front'], p=(
-        "Goodhart, a Team Overfit Admin of Benchmark Corp (an original character): a slick, very "
+        "Tally, a Team Overfit Admin of Scorewell Labs (an original character): a slick, very "
         "confident man in his thirties, swept-back blond hair, a knowing smile, a long white-and-gold "
         "coat over a black turtleneck, a large gold bar-chart emblem (three rising bars) on the coat, "
         "gold epaulettes, black trousers, polished shoes, holding up a glowing tablet showing a single "
@@ -104,7 +104,7 @@ PEOPLE = {
     'director_norm_front': dict(face=dict(skin=(34, 7, 39, 10), skin_from=(36, 10), eyes=(34, 37, 8),
                                           mouth=[(35, 11), (36, 11), (37, 11)]),
                                 refs=['prof_front', 'trainer_m_front', 'rival_front'], p=(
-        "Director Norm, the head of Benchmark Corp (an original character): a charming, sincere "
+        "Director Norm, the head of Scorewell Labs (an original character): a charming, sincere "
         "middle-aged executive with neat salt-and-pepper hair, a warm earnest smile, a light blue "
         "dress shirt with the sleeves rolled up, a loose navy tie, a gold company lanyard with an ID "
         "badge round his neck, grey suit trousers, brown shoes, one hand open in a welcoming "

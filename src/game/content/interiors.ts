@@ -78,7 +78,7 @@ def('neighbor.dana', async (s) => {
   if (!s.flag('rival_beaten')) {
     await line(s, D,
       'A boy called Yilong knocked on our door asking for the lab.',
-      'Then he told us he isn\u2019t related to anyone.\fMom hadn\u2019t asked. Milo hadn\u2019t asked. The cat hadn\u2019t asked.')
+      'Mom said he looked familiar. He said everyone says that.\fThen he asked if he could post a photo with our cat.')
     return
   }
   await line(s, D,

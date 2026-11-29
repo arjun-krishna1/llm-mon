@@ -48,22 +48,72 @@ describe('arena rule registry', () => {
 })
 
 describe('gym rules', () => {
-  it('gradient_descent: starts at -1, one step per surviving turn, converges at +1', () => {
+  it('gradient_descent: starts untrained (LOSS 3, -1), one step per surviving turn, converges at LOSS 0 (+2)', () => {
     const { battle, intro } = setup([mon('claude_opus', 60, ['small_talk'])], [mon('sgd', 10, ['descent'])], [{ id: 'gradient_descent' }])
     expect(ofType(intro, 'stat_change')[0]).toMatchObject({ side: 'enemy', stat: 'atk', delta: -1 })
-    play(battle, 5)
-    expect(battle.getView().enemy.stages.atk).toBe(1)
+    expect(ofType(intro, 'arena_loss')[0]).toMatchObject({ side: 'enemy', value: 3, max: 3, reason: 'start' })
+    expect(battle.getView().arena?.loss).toEqual({ value: 3, max: 3 })
+    // Small Talk is a status move: noise every turn, so the meter never moves
+    play(battle, 3)
+    expect(battle.getView().arena?.loss?.value).toBe(3)
+    expect(battle.getView().enemy.stages.atk).toBe(-1)
   })
 
-  it('bigram_table: the table is shown and the leader answers your last move from it', () => {
+  it('gradient_descent: neutral hits let it descend; super-effective hits push LOSS back up', () => {
+    // claude_opus Lv60 with a weak neutral move vs a sturdy foe: four steps -> LOSS 0, atk +2
+    const a = setup([mon('claude_opus', 12, ['autocomplete'])], [mon('mlp', 40, ['hidden_layer'])], [{ id: 'gradient_descent' }])
+    const ev = play(a.battle, 4)
+    const steps = ofType(ev, 'arena_loss').filter((e) => e.reason === 'step').map((e) => e.value)
+    expect(steps.slice(0, 3)).toEqual([2, 1, 0])
+    expect(a.battle.getView().arena?.loss?.value).toBe(0)
+    expect(a.battle.getView().enemy.stages.atk + a.battle.getView().enemy.stages.spa).toBeGreaterThanOrEqual(2)
+  })
+
+  it('bigram_table: counts your move pairs, samples a guess from your row, braces when it is right', () => {
     const { battle, intro } = setup([mon('claude_opus', 50, ['warm_nudge', 'small_talk'])], [mon('n_gram', 50, ['bigram_bite', 'next_token', 'small_talk'])], [{ id: 'bigram_table' }])
     const table = ofType(intro, 'arena_table')[0].table
-    expect(table.length).toBe(2)
+    // the row before your first move: it knows nothing about you yet
+    expect(table.prev).toBe('.')
+    expect(table.rows).toEqual([{ moveId: 'warm_nudge', count: 1 }, { moveId: 'small_talk', count: 1 }])
     expect(battle.getView().arena?.bigramTable).toEqual(table)
-    battle.submit({ type: 'fight', moveIndex: 0 })
-    const ev = battle.submit({ type: 'fight', moveIndex: 0 })
-    const reply = table.find((r) => r.playerMove === 'warm_nudge')!.enemyMove
-    expect(ofType(ev, 'move_used').find((e) => e.side === 'enemy')?.moveId).toBe(reply)
+    // repeating yourself: the row "warm_nudge" fills up with warm_nudge
+    // repeating yourself: the row "warm_nudge" fills up with warm_nudge (a harmless, bulky foe)
+    const r = setup([mon('claude_opus', 40, ['warm_nudge', 'small_talk'])], [mon('n_gram', 80, ['small_talk'])], [{ id: 'bigram_table' }])
+    let reads = 0
+    for (let i = 0; i < 10 && r.battle.getPrompt().kind === 'action'; i++) {
+      const ev = r.battle.submit({ type: 'fight', moveIndex: 0 })
+      if (texts(ev).some((t) => /guessed Warm Nudge from the table and braced/.test(t))) reads++
+    }
+    const v = r.battle.getView().arena!.bigramTable!
+    expect(v.prev).toBe('warm_nudge')
+    expect(v.rows).toEqual([{ moveId: 'warm_nudge', count: 10 }, { moveId: 'small_talk', count: 1 }])
+    expect(v.last?.used).toBe('warm_nudge')
+    expect(reads).toBeGreaterThanOrEqual(5)
+  })
+
+  it('bigram_table: repeating yourself gets you read; mixing it up keeps the odds flat (a fixed cycle does not)', () => {
+    const hits = (how: 'same' | 'mix' | 'cycle', seed: number) => {
+      const pickRng = createRng(seed * 31)
+      const { battle } = setup([mon('claude_opus', 30, ['warm_nudge', 'prompt_pulse', 'graph_paw', 'autocomplete'])], [mon('n_gram', 90, ['small_talk'])], [{ id: 'bigram_table' }], createRng(seed))
+      let reads = 0
+      for (let i = 0; i < 20 && battle.getPrompt().kind === 'action'; i++) {
+        const moveIndex = how === 'same' ? 0 : how === 'cycle' ? i % 4 : Math.floor(pickRng.next() * 4)
+        const ev = battle.submit({ type: 'fight', moveIndex })
+        if (texts(ev).some((t) => /from the table and braced/.test(t))) reads++
+      }
+      return reads
+    }
+    let same = 0
+    let mixed = 0
+    let cycled = 0
+    for (let s = 1; s <= 20; s++) {
+      same += hits('same', s)
+      mixed += hits('mix', s)
+      cycled += hits('cycle', s)
+    }
+    expect(same).toBeGreaterThan(mixed * 1.8)
+    // A-B-C-D-A-B-C-D is a pattern too: a bigram learns it
+    expect(cycled).toBeGreaterThan(mixed * 1.4)
   })
 
   it('context_window: repeating a category braces the leader, on top of its own boosts', () => {

@@ -119,7 +119,33 @@ export function playerInput(b: Battle, rng: Rng, policy: PlayerPolicy, bag: Reco
     const best = healthy.length ? healthy.reduce((a, c) => (matchup(b, c.i, false) > matchup(b, a.i, false) ? c : a)) : undefined
     if (best && matchup(b, best.i, false) >= here * 2 && b.validate({ type: 'switch', partyIndex: best.i }) === null) return { type: 'switch', partyIndex: best.i }
   }
+  // Gym 2 counter-play: be surprising. Among the good moves, use the one your row predicts least.
+  if (v.arena?.bigramTable) return { type: 'fight', moveIndex: surprisingMove(b) }
   return { type: 'fight', moveIndex: bestMove(b) }
+}
+
+/**
+ * Bigram table: weigh each move by how likely the row says the foe is to guess it (a right
+ * guess takes a third off, a wrong one adds a third) and use the best bet. Repeating a move fills its
+ * row, so a chart-reading player varies.
+ */
+function surprisingMove(b: Battle): number {
+  const v = b.getView()
+  const rows = v.arena!.bigramTable!.rows
+  const total = Math.max(1, rows.reduce((a, r) => a + r.count, 0))
+  let pick = bestMove(b)
+  let bestBet = -Infinity
+  v.player.moves.forEach((m, i) => {
+    const s = moveScore(b, i)
+    if (s <= 0) return
+    const p = (rows.find((r) => r.moveId === m.id)?.count ?? 0) / total
+    const bet = s * ((p * 2) / 3 + ((1 - p) * 4) / 3)
+    if (bet > bestBet) {
+      bestBet = bet
+      pick = i
+    }
+  })
+  return pick
 }
 
 export interface FightResult {

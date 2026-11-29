@@ -37,7 +37,7 @@ export function trainerBattleRequest(trainerId: string, rng: Rng, opts: Partial<
   const t = getTrainer(trainerId)
   const d = trainerDefaults(t)
   const enemyParty = t.party.map((p) => {
-    const m = createMon(p.speciesId, p.level, rng, { moves: p.moves, ivs: p.ivs })
+    const m = createMon(p.speciesId, p.level, rng, { moves: p.moves, ivs: p.ivs, nickname: p.nickname })
     if (p.pp) for (const slot of m.moves) if (p.pp[slot.id] !== undefined) slot.pp = p.pp[slot.id]
     return m
   })

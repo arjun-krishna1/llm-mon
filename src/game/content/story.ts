@@ -433,9 +433,14 @@ def('route.rescue', async (s) => {
 // ============================================================================ white-out
 // Runs after the engine has healed the party and respawned the player (facing up).
 def('story.after_whiteout', async (s) => {
-  if (s.mapId === 'center') {
-    await line(s, 'Nurse', 'Oh my, you look like you ran out of tokens!', 'We\u2019ve restored your LLMMON. Take it slow out there, okay?')
-  } else {
+  // Only the home town mentions Mom; every Model Center has its own nurse line.
+  const NURSE: Record<string, string[]> = {
+    center: ['Oh my, you look like you ran out of tokens!', 'We\u2019ve restored your LLMMON. Take it slow out there, okay?'],
+    menlo_center: ['Back already? Menlo Park is hard on newcomers.', 'Your LLMMON are restored. The geese are not our fault.'],
+  }
+  if (s.mapId.startsWith('home')) {
     await line(s, MOM, 'Oh, {player}! You look like you\u2019ve been rate-limited.', 'Sit down, sweetie. I\u2019ve already patched everyone up.')
+  } else {
+    await line(s, 'Nurse', ...(NURSE[s.mapId] ?? ['You\u2019re safe now. We\u2019ve restored your LLMMON.', 'Rest a moment before you head back out.']))
   }
 })

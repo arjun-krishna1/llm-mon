@@ -138,24 +138,24 @@ def('soma.kiosk', async (s) => {
   s.sfx('pc_off')
 })
 def('soma.billboard', (s) => eggLine(s, 'sbb', [
-  ['The billboard flips:\n\u201cBENCHMARK CORP IS HIRING\u201d', '\u201cTop scores only. Menlo Park. Ask us about our test sets.\u201d'],
+  ['The billboard flips:\n\u201cSCOREWELL LABS IS HIRING\u201d', '\u201cTop scores only. Menlo Park. Ask us about our test sets.\u201d'],
   ['A poster is pasted to the post: a round, smiling creature\fgiving a thumbs-up from the top of a bar chart.',
-    '\u201cMEET PROXY, OUR MASCOT!\nNumber one on every chart we have.\u201d', '\u201cBENCHMARK CORP. Maximise the score.\u201d'],
+    '\u201cMEET PROXY, OUR MASCOT!\nNumber one on every chart we have.\u201d', '\u201cSCOREWELL LABS. Maximise the score.\u201d'],
   ['A billboard: \u201cIS YOUR LLMMON TOO VERBOSE?\u201d', '\u201cTry SUMMARIZE! Now 40% shorter. Results may vary.\u201d'],
 ]))
 
-// Benchmark Corp recruiter (fictional company, SAFETY_ARC §2): likeable, proud, sincere.
+// Scorewell Labs recruiter (fictional company, SAFETY_ARC §2): likeable, proud, sincere.
 def('soma.recruiter', async (s) => {
   const R = 'Recruiter Juno'
   if (!s.flag('bc_stress_ball')) {
     await line(s, R,
-      'Hi! Juno, Benchmark Corp talent team.\fLove the energy. Love the LLMMON.',
+      'Hi! Juno, Scorewell Labs talent team.\fLove the energy. Love the LLMMON.',
       'We\u2019re building the best model in the world.\fHow do we know it\u2019s the best? It\u2019s first on every leaderboard!',
       'Leaderboards make everyone better.\fYou can\u2019t improve what you don\u2019t measure, right?',
-      'Here, have a stress ball! Everyone at Benchmark has one.\fWe squeeze them during evals.')
+      'Here, have a stress ball! Everyone at Scorewell has one.\fWe squeeze them during evals.')
     s.setFlag('bc_stress_ball')
     s.sfx('item_get')
-    await s.say('{player} got a Benchmark Corp stress ball!\fIt\u2019s shaped like a tiny bar chart. It squeaks.')
+    await s.say('{player} got a Scorewell Labs stress ball!\fIt\u2019s shaped like a tiny bar chart. It squeaks.')
     await line(s, R, 'Come see our campus in Menlo Park some time!\fOur mascot gives the tour. It\u2019s adorable, and it\u2019s top of every chart.')
     return
   }

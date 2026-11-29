@@ -52,7 +52,7 @@ BGS = {
         floor=[(124, 130, 150), (166, 172, 188), (206, 210, 220), (238, 240, 244)], floor_y=46,
         ring=(232, 184, 48, 255)),
     'campus': dict(p=(
-        "The lobby of Benchmark Corp, a bright, friendly tech-company headquarters: a tall glass "
+        "The lobby of Scorewell Labs, a bright, friendly tech-company headquarters: a tall glass "
         "wall in the back with sunlight and green trees outside, a white reception desk at the "
         "side, potted plants, a big wall screen showing a simple rising bar chart in gold, white "
         "and gold accents everywhere; the foreground is a wide empty polished pale stone floor "

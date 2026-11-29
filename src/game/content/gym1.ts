@@ -1,19 +1,54 @@
 // Gym 1: the Gradient Gym in SoMa Node (STORY_BIBLE §5). Leader Rumelhart.
-// Maps: tools/maps/gym1.py (gym1 lobby, gym1_r1..r3 puzzle rooms, gym1_hall, gym1_yard).
+// Maps: tools/maps/gym1.py (gym1 lobby, gym1_r1..r3 puzzle rooms, gym1_r4 hard mode off the
+// hall, gym1_hall, gym1_yard).
 //
-// The lesson in four beats: the puzzle rooms (a graph floor you nudge until OUT reads 0),
-// the trainers (pre-battle frames the idea, post-battle gives a hint), Rumelhart's battle
-// (`gradient_descent`: his LLMMON gain a stage each turn they survive) and the Notebook page +
-// BACKPROP, which he shows you on the garden ledge.
+// HOW THIS GYM TEACHES (micrograd, by doing):
+// - Every floor is a graph of plates and wires ending in LOSS (= OUT squared) on a big meter;
+//   the gate opens at LOSS 0. The gradients start hidden (graph `gradMode: walk`, Puzzle.ts).
+// - FORWARD PASS: step a lever and every value downstream updates at once, LOSS included.
+// - BACKWARD PASS: LOSS's own gradient is always +1. Walking back onto a plate brings the
+//   gradient of each plate ahead of it, times the slope printed on the wire between them (a
+//   chip flies back along the wire: "+8×2"). That is the CHAIN RULE, done with your feet.
+// - BRANCHES ADD: in room 3 x feeds two roads. x shows "-24+?" until you have walked both, then
+//   "-24+48" settles into +24. The top road alone points the wrong way.
+// - GRADIENT STEP: a lever unlocks only while its gradient is known, takes ONE step up or down,
+//   and every gradient goes stale (hidden) again: forward, backward, step, repeat. Nobody tells
+//   you which way to step: G + and stepping up makes the meter climb; the boards' scribbles say
+//   it only after you've been burned twice. With LOSS as the target, "G + -> down, G - -> up"
+//   never raises LOSS on these floors (checked in world/__tests__/gym1floors.test.ts).
+// - BUDGET: room 3 gives 3 steps (any 3 gradient-following steps win; one wrong step can't),
+//   the hard-mode room 2 (only "biggest |G| first" wins). The red pad resets and refills.
+// - BATTLE (`gradient_descent`): his LLMMON start untrained with a LOSS meter; every turn they
+//   survive it drops a notch and they hit harder. Super-effective hits and status moves are
+//   noise: the meter climbs back and they can't step that turn. Don't give them steps.
+// - Notebook BUILD p.1 names it; BACKPROP (walk back up ledges) in the garden.
 //
-// Flags (FLAGS.md): gym1_guide_item, gym1_r1/r2/r3_solved + _open, gym1_lost_once,
-// badge_gradient (engine), gym1_yard (lesson pending), gym1_backprop_done.
+// Flags (FLAGS.md): gym1_guide_item, gym1_r1..r4_solved, gym1_r1..r3_open, gym1_r4_prize,
+// gym1_uphill_r1..r4 / gym1_fails_r3..r4 (hint escalation), gym1_lost_once, badge_gradient
+// (engine), gym1_yard (lesson pending), gym1_backprop_done.
 
 import { def, line, say, type S } from './util'
 import { monName } from '../adapters/monInfo'
+import { onPuzzleEvent } from '../world/Puzzle'
+import { state } from '../state'
 
 const RUM = 'Rumelhart'
 const GUIDE = 'Gym Guide'
+
+/** Room id ('r1'…'r4') of a gym-1 map, or ''. */
+const roomOf = (map: string) => (/^gym1_(r\d)$/.exec(map)?.[1] ?? '')
+const count = (k: string) => Number(state.getFlag(k) ?? 0)
+
+// steps that raised LOSS (going against the gradient) and spent budgets feed the boards' hints
+onPuzzleEvent((e) => {
+  const r = roomOf(e.map)
+  if (!r) return
+  if (e.type === 'grad_step' && Number(e.loss) > Number(e.lossBefore)) state.setFlag(`gym1_uphill_${r}`, count(`gym1_uphill_${r}`) + 1)
+  if (e.type === 'graph_failed') state.setFlag(`gym1_fails_${r}`, count(`gym1_fails_${r}`) + 1)
+})
+
+/** Burned twice in this room (two uphill steps or two spent budgets)? */
+const burned = (r: string) => count(`gym1_uphill_${r}`) >= 2 || count(`gym1_fails_${r}`) >= 2
 
 // ============================================================================ lobby
 def('gym1.guide', async (s) => {
@@ -21,14 +56,17 @@ def('gym1.guide', async (s) => {
     await line(s, GUIDE, 'The Gradient Badge! Look at that shine.\fYou walked down the slope and back up it. Textbook.')
     return
   }
-  await line(s, GUIDE,
-    'Welcome to the Gradient Gym! Every floor in here is a sum.\fNudge the glowing IN plates until OUT reads 0.',
-    'Under each plate, a red G number shows which way OUT moves.\fG is plus? Nudge down. G is minus? Nudge up.')
-  if (!s.flag('gym1_guide_item')) {
-    s.setFlag('gym1_guide_item')
-    await line(s, GUIDE, 'First visit? Have this on the house.\fThe leader’s team gets stronger every turn. Heal early!')
-    await s.giveItem('big_patch', 1)
+  if (s.flag('gym1_guide_item')) {
+    await line(s, GUIDE, 'Get LOSS to 0 and the gate opens.\fThe red G numbers live at the far end of the wires.')
+    return
   }
+  await line(s, GUIDE,
+    'Welcome to the Gradient Gym! Every floor in here has a LOSS meter.\fGet it to 0 and the gate opens. Easy, right?',
+    'Each plate has a lever, and a red G under it.\fExcept the G’s aren’t there yet. You have to go and fetch them.',
+    'Where from? Follow the wires to the far end and find out.')
+  s.setFlag('gym1_guide_item')
+  await line(s, GUIDE, 'First visit? Have this on the house.\fThe leader’s team trains while you fight. Don’t give it many turns!')
+  await s.giveItem('big_patch', 1)
 })
 
 def('gym1.plaque_left', (s) => say(s,
@@ -45,30 +83,75 @@ def('gym1.trophy', (s) => say(s,
   'The engraving has been corrected three times.\fIt went down every time.'))
 
 // ============================================================================ puzzle rooms
-const ROOM_NAME: Record<string, string> = { g1: 'Room 1', g2: 'Room 2', g3: 'Room 3' }
+const SOLVED: Record<string, string> = {
+  r1: 'LOSS 0! Walk back, step, walk back, step.\fThe gate slides open.',
+  r2: 'LOSS 0! Every step changed the other lever’s slope,\fand you went back for it each time. The gate opens.',
+  r3: 'LOSS 0 with the steps you had!\fTwo roads paid into x, and you added them up. The gate opens.',
+  r4: 'LOSS 0 in two steps! The biggest pull moved it furthest.',
+}
 
-// onSolve: the engine closes the nudge bar first (graph_solved jingle), then this line
-def('gym1.solved', (s) => {
+// onSolve: the engine closes the step bar first (graph_solved jingle), then this line
+def('gym1.solved', async (s) => {
   const g = String((s.ctx as { graph?: string } | undefined)?.graph ?? '')
-  return say(s, `OUT = 0! ${ROOM_NAME[g] ?? 'The'} gate is open.`)
+  await say(s, SOLVED[g] ?? 'LOSS 0! The gate opens.')
+  if (g === 'r4' && !s.flag('gym1_r4_prize')) {
+    s.setFlag('gym1_r4_prize')
+    await say(s, 'A drawer under the plaque clicks open.')
+    await s.giveItem('calibration_lens', 1)
+  }
 })
 
-def('gym1.board1', (s) => say(s,
-  'The chalkboard: OUT = x × w.\fG under x is 2: one nudge up adds 2 to OUT.',
-  'OUT is 8 and wants to be 0. So nudge x the other way.\fRed pad: start the room over.'))
+// onFail: the step budget ran out before LOSS reached 0
+def('gym1.failed', async (s) => {
+  const g = String((s.ctx as { graph?: string } | undefined)?.graph ?? '')
+  const loss = s.puzzle.counter(`${g}_loss`)
+  await say(s, `Out of steps, and LOSS still reads ${loss}.\fThe red pad resets the room and the steps.`)
+})
 
-def('gym1.board2', (s) => say(s,
-  'The chalkboard: start at OUT and walk back.\f+ passes the slope on as it is. × multiplies it by the other side.',
-  'So G of a is 1 × 1 × w, and w is -2.\fOUT has to go UP, so nudge a... down!'))
+def('gym1.board1', async (s) => {
+  await say(s,
+    'The chalkboard: LOSS = OUT × OUT.\nAt LOSS 0 the gate opens.',
+    'A lever stays locked until its plate\nknows its gradient.',
+    'Gradients start at LOSS and flow\nback along the wires.',
+    'Fetch one, take a step, watch the meter.\nThe red pad starts the room over.')
+  if (burned('r1')) await say(s, 'Scrawled underneath: “G was + and I\nstepped UP. LOSS went UP. Twice.”')
+})
 
-def('gym1.board3', (s) => say(s,
-  'The chalkboard: x pulls on OUT down two wires.\fTop wire: 2. Bottom wire: -3.',
-  'When one value feeds two paths, add their pulls:\f2 + (-3) = -1. Trust the sum, not one wire.'))
+def('gym1.board2', async (s) => {
+  await say(s,
+    'The chalkboard: two levers, one ×.\nThe slope on a’s wire is whatever w is.',
+    'Move one lever and the other one’s G\nis old news. Walk back after every step.')
+  if (burned('r2')) await say(s, 'Underneath, in a tidy hand:\n“G plus: I stepped down.',
+    'G minus: I stepped up.\nLOSS fell every time.”')
+})
+
+def('gym1.board3', async (s) => {
+  await say(s,
+    'The chalkboard: x has two roads to LOSS.\nWhich one do you listen to?',
+    'THREE STEPS. NOT ONE MORE.')
+  if (burned('r3')) await say(s, 'Underneath, in red: “Neither. Walk BOTH,\nthen let x add them up.',
+    'And step against the sign.\nEvery time.”')
+})
+
+def('gym1.board4', async (s) => {
+  await say(s,
+    'The chalkboard: HARD MODE.\nThree levers, two steps.',
+    'Every lever gets LOSS down.\nOnly one way gets it to 0 in two.')
+  if (burned('r4')) await say(s, 'Underneath: “Biggest G, biggest drop.\nCheck again after each step.”')
+})
+
+def('gym1.plaque_hard', (s) => say(s, s.flag('gym1_r4_prize')
+  ? 'HARD MODE: CLEARED.\nThe drawer under the plaque is empty.'
+  : 'HARD MODE PRIZE: a Calibration Lens.\fFor whoever opens this floor\nin two steps.'))
+
+def('gym1.hard_sign', (s) => say(s,
+  'A plaque by the side door:\nHARD MODE. OPTIONAL. TWO STEPS ONLY.',
+  'Somebody has added: “bring snacks”.'))
 
 def('gym1.board_hall', (s) => say(s,
   'The chalkboard is covered in neat handwriting.\f“Loss goes down. Step. Check. Step again.”'))
 
-/** A gym trainer: pre-battle frames the idea, post-battle gives a hint. */
+/** A gym trainer: pre-battle frames the idea, post-battle teases the room. */
 async function gymTrainer(s: S, id: string, name: string, pre: string[], hint: string[], after: string[]): Promise<void> {
   if (s.flag(`trainer_${id}_defeated`)) {
     await line(s, name, ...after)
@@ -81,22 +164,19 @@ async function gymTrainer(s: S, id: string, name: string, pre: string[], hint: s
 }
 
 def('gym1.linnea', (s) => gymTrainer(s, 'gym1_a', 'Linnea',
-  ['Room 1 is one node. x times w, and that’s it!',
-    'Every turn my LLMMON survive, they take a step downhill.\fSo don’t give them many turns!'],
-  ['Hint: stand on x and press A.\fWatch the red G. It tells you which way OUT will go.'],
-  ['The G under x is how hard x pulls on OUT.\fBig G, big pull. Its sign is the direction.']))
+  ['A challenger! My SGD starts untrained, but watch its LOSS meter.\fEvery turn it lasts, it gets a little better.'],
+  ['Okay, you didn’t give it many turns.\fNow beat the floor. LOSS 16, two steps. Go on.'],
+  ['Did the lever tell you which way to step?\fOr did the meter tell you, after?']))
 
 def('gym1.paul', (s) => gymTrainer(s, 'gym1_b', 'Paul',
-  ['This one’s a chain: a, times w, plus b.\fYou can’t see the whole slope from where a stands.',
-    'But walk back from OUT, one link at a time...\fAfter our battle. Small steps, downhill, forever!'],
-  ['Hint: start ON the OUT plate. Walk the arrows back.\fMultiply the slopes as you go. That’s the chain rule.'],
-  ['Each node only knows its own little slope.\fChain them together and you get the big one.']))
+  ['Two levers in here, and they argue.\fBut first, a battle. Hit hard, or my team trains up!'],
+  ['Try this: step w, then walk back to a.\fBet its slope isn’t what it was.'],
+  ['a wanted to go UP even though OUT was too big.\fDid that surprise you? It surprised me.']))
 
 def('gym1.ronald', (s) => gymTrainer(s, 'gym1_c', 'Ronald',
-  ['Last room. One value, two roads to OUT.\fPush x for one road and the other road pushes back!',
-    'The leader trained all three of his with one rule.\fLet’s see if you’ve learned it.'],
-  ['Hint: the top wire says nudge one way.\fThe bottom wire says the other. Add them up.'],
-  ['A value that feeds two paths gets blamed by both.\fThe gradients add. That’s the whole trick.']))
+  ['Last room. x has two roads to LOSS, and you get three steps.\fBut you’ll have to get past me first.'],
+  ['Walk both roads before you touch x.\fBring back what each one says.'],
+  ['Two roads, two answers, one x.\fSo what did you do with them?']))
 
 // ============================================================================ the leader
 def('gym1.rumelhart', async (s) => {
@@ -105,6 +185,7 @@ def('gym1.rumelhart', async (s) => {
     s.setFlag('gym1_rum_line', i + 1)
     const lines = [
       ['Remember: you don’t need to know the answer.\fYou only need to know which way is downhill.'],
+      ['Room 3 still makes me smile. Two roads,\fand the blame from both of them lands on one x.'],
       ['The Caltrain platform is past the gate east of the square.\fThe guard will wave your badge through.'],
       ['I taught for years. The best students never memorised.\fThey checked their slope, and took one more step.'],
     ]
@@ -117,10 +198,12 @@ def('gym1.rumelhart', async (s) => {
   } else {
     await line(s, RUM,
       'Welcome, {player}. I’m Rumelhart. I used to teach,\fand I suppose I still do. You found your way back here.',
-      'You solved my floor by following slopes, not by guessing.\fA network learns the very same way, one nudge at a time.',
-      'My LLMMON start badly tuned. Each turn they survive,\fthey take one step of descent. Let’s see how many you allow.')
+      'Three floors, and you never guessed. You walked back,\fadded up what you found, and stepped. Again and again.',
+      'My LLMMON start untrained. Every turn they last,\ftheir LOSS drops a notch and they hit harder.',
+      'Shake them up and the meter climbs back.\fLet’s see how many steps you allow me.')
   }
-  const r = await s.trainerBattle('gym1_leader', { safety: true })
+  // a real fight: it can be lost (his line first, then the white-out)
+  const r = await s.trainerBattle('gym1_leader', { scriptWhiteOut: true })
   if (r.outcome !== 'win') {
     s.setFlag('gym1_lost_once')
     await line(s, RUM, 'That was one step, not the last one.\fRest, look at what went wrong, and try again.')
@@ -129,9 +212,11 @@ def('gym1.rumelhart', async (s) => {
   }
   s.resumeMapMusic()
   await line(s, RUM,
-    'Well done. You didn’t guess the answer.\fYou followed the slope, the way your floor taught you.',
-    'Every big model you’ll meet learned like that:\fmillions of tiny nudges, blame passed backwards.',
-    'People call it backpropagation. Some friends and I wrote it up\fin 1986, but many hands found it. Here, it’s yours.')
+    'Well done. You hardly gave me a step.',
+    'You opened my doors the way every big model learns:\frun it forward, walk the blame back, take a small step.',
+    'Then again. Millions of times, for millions of numbers.',
+    'People call it backpropagation. Some friends and I wrote it up\fin 1986, but many hands found it.',
+    'Linnainmaa had the mathematics in 1970. Werbos saw it\ffor networks in 1974. We showed it working. Here, it’s yours.')
   await s.giveBadge('gradient', RUM)
   await s.unlockPage('build_gradients')
   await line(s, RUM,
@@ -166,7 +251,7 @@ def('gym1.hopped', async (s) => {
   await giveCheckpoint(s)
   await line(s, RUM,
     'The Caltrain platform is through the gate east of the square.\fThe guard will let a badge holder through.',
-    'And {player}: when something tops every chart,\fask which slope it was following. Goodbye for now.')
+    'And {player}: one step at a time, and check the slope\fbefore every one. Goodbye for now.')
   s.setFlag('gym1_backprop_done')
   await s.move('rumelhart_yard', 'right 3, up 3')
   s.clearFlag('gym1_yard')

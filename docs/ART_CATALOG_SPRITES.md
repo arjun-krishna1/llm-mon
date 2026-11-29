@@ -229,7 +229,7 @@ set, so rebuilds never change them):
 | `rumelhart_front.png` (+ copy `leader_rumelhart_front.png`) | Gym 1 leader: patient ex-teacher, mustard cardigan, red downward-arrow pin, chalk in his raised hand |
 | `shannon_front.png` (+ copy `leader_shannon_front.png`) | Gym 2 leader: playful tinkerer, green waistcoat, red bow tie, juggling red/blue/yellow balls |
 | `overfit_grunt_m_front.png`, `overfit_grunt_f_front.png` | Team Overfit field agents: white-and-gold track jackets, gold bar-chart emblem; proud, friendly (thumbs-up / clipboard) |
-| `overfit_admin_front.png` | Admin Goodhart: long white-and-gold coat, gold epaulettes, tablet with a rising line chart |
+| `overfit_admin_front.png` | Admin Tally: long white-and-gold coat, gold epaulettes, tablet with a rising line chart |
 | `director_norm_front.png` | Director Norm: sincere middle-aged executive, rolled sleeves, navy tie, gold lanyard, welcoming open hand |
 
 The leader portraits are homages: original designs that suggest the role, never the real
@@ -244,7 +244,7 @@ generator's small eyes do not survive 64px. Review: `preview/c2_portraits_battle
 
 **Battle backgrounds for stage 2+** (`tools/art/sprites/battle_bgs.py`): `bg_gym` (Gradient Gym:
 chalkboards with downhill arrows, honey wood floor), `bg_station` (Caltrain platform, double-decker
-train, concrete), `bg_campus` (Benchmark Corp lobby, glass wall, gold bar-chart screen, polished
+train, concrete), `bg_campus` (Scorewell Labs lobby, glass wall, gold bar-chart screen, polished
 floor), `bg_library` (bookshelves, ladder, lamps, dark wood floor, red rug). Each 240×112, drawn at
 (0,0) like `bg_grass`. Each has its own pads, 128×32, drawn at the grass pads' positions:
 `platform_enemy_<id>.png` / `platform_player_<id>.png` (`gym` with a white chalk ring, `station`

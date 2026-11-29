@@ -396,65 +396,71 @@ T.overfit = async () => {
 
 // ============================================================ 6. Gradient Gym puzzles
 T.gym1_puzzles = async () => {
+  // REWORK-GYM1: walk-back floors. No mashing (a lever needs a fresh gradient, one step per pass),
+  // save/continue mid-pass, leave/return, reset pad, latch, and an old (stage-2 nudge) save.
   const flags = { badge_gradient: false }
+  const L = (gid) => ev(g, (id) => { const ow = window.__llmmon.game.scene.getScene('Overworld'); const gr = ow.puzzle && ow.puzzle.graph(id); return gr ? gr.value(gr.lossNode()) : null }, gid)
+  const rev = (gid) => ev(g, () => { const ow = window.__llmmon.game.scene.getScene('Overworld'); const r = ow.puzzle.S.revealed || {}; return Object.keys(r).filter((k) => r[k]) })
+  const back1 = async () => { for (const [x, y] of [[10, 6], [6, 6], [3, 6]]) { await g.walkTo({ x, y }); await sleep(200) } }
   const g = await setup('gym1_puzzles', { map: 'gym1_r1', spawn: 'entrance', flags: { ...flags, trainer_gym1_a_defeated: true } })
-  rec('gym1_r1_start', await graphOut(g, 'g1') === 8, `OUT=${await graphOut(g, 'g1')} music ${await music(g)}`)
-  await g.walkTo({ x: 4, y: 7 })
-  await nudgeBar(g, 'up', 14)
-  let ms = await mapState(g, 'gym1_r1')
-  const outHi = await graphOut(g, 'g1')
-  await g.shot('r1_clamp_hi', 'x nudged up 14 times')
-  await nudgeBar(g, 'down', 25)
-  const outLo = await graphOut(g, 'g1')
-  await g.shot('r1_clamp_lo', 'x nudged down 25 times')
-  rec('gym1_r1_clamp', outHi === 18 && outLo === -18, `x clamped: OUT at max ${outHi} (want 18), at min ${outLo} (want -18); solved flag passed through 0: ${!!(await snap(g)).flags.gym1_r1_solved}`)
-  // passing through 0 inside one nudge session: did it count as solved?
-  let s = await snap(g)
-  const passedSolved = !!s.flags.gym1_r1_solved
-  // half-solved: x = 2 (OUT 4), save, continue
-  await nudgeBar(g, 'up', 11)
-  const half = await graphOut(g, 'g1')
+  rec('gym1_r1_start', await L('r1') === 16, `LOSS=${await L('r1')} music ${await music(g)}`)
+  // mash: hold the lever with no gradient fetched
+  await g.walkTo({ x: 3, y: 6 })
+  for (let i = 0; i < 4; i++) { await g.press('A'); await sleep(150); await g.press('down', 400); await idle(g) }
+  rec('gym1_r1_no_mash', await L('r1') === 16 && !(await snap(g)).flags.gym1_r1_solved, `after mashing A/DOWN with no gradient: LOSS ${await L('r1')}`)
+  // one backward pass = one step, however long DOWN is held
+  await back1()
+  await g.press('A'); await waitTop(g, (t) => t.cls === 'Object', 5000); await sleep(200)
+  await g.press('down', 900); await sleep(300); await idle(g)
+  await g.press('A'); await sleep(150); await g.press('down', 400); await idle(g)
+  rec('gym1_r1_one_step', await L('r1') === 4, `one pass, held DOWN then mashed again: LOSS ${await L('r1')} (want 4: exactly one step)`)
+  // save in the middle of the next backward pass, continue
+  await g.walkTo({ x: 10, y: 6 }); await sleep(200); await g.walkTo({ x: 6, y: 6 }); await sleep(200)
+  const before = await rev('r1')
   await menuSave(g)
-  s = await continueGame(g)
-  rec('gym1_r1_save_half', (await graphOut(g, 'g1')) === half, `before save OUT=${half}; after Continue OUT=${await graphOut(g, 'g1')} at ${s.info.map}(${s.info.x},${s.info.y})`)
-  // leave and come back
+  let s = await continueGame(g)
+  rec('gym1_r1_save_mid_pass', (await L('r1')) === 4 && JSON.stringify(await rev('r1')) === JSON.stringify(before), `before save revealed ${before}; after Continue LOSS ${await L('r1')} revealed ${await rev('r1')} at ${s.info.map}(${s.info.x},${s.info.y})`)
   await g.takeWarp('gym1')
   await g.takeWarp('gym1_r1')
-  rec('gym1_r1_leave_return', (await graphOut(g, 'g1')) === half, `after leaving and returning OUT=${await graphOut(g, 'g1')}`)
-  // reset pad mid-puzzle
+  rec('gym1_r1_leave_return', (await L('r1')) === 4, `after leaving and returning LOSS ${await L('r1')}`)
   await g.walkTo({ x: 12, y: 9 }).catch((e) => console.log('walk reset', e.message))
-  await idle(g)
-  await g.shot('r1_on_reset', 'standing on the reset pad mid-puzzle')
-  rec('gym1_r1_reset_mid_pos', true, JSON.stringify(await g.info().then((i) => [i.x, i.y])))
-  rec('gym1_r1_reset_mid', (await graphOut(g, 'g1')) === 8, `after the reset pad OUT=${await graphOut(g, 'g1')}`)
-  // solve, then move away from 0, then reset: gate stays latched
-  await g.walkTo({ x: 4, y: 7 })
-  await nudgeBar(g, 'down', 4)
+  await idle(g); await sleep(800)
+  rec('gym1_r1_reset_mid', (await L('r1')) === 16 && !(await rev('r1')).length, `after the reset pad LOSS ${await L('r1')}`)
+  // solve (two passes), then the reset pad: the gate stays latched
+  for (let k = 0; k < 2; k++) { await back1(); await nudgeOne(g, 'down') }
   s = await snap(g)
-  const gateOpen = await pz(g, 'g1_gate')
-  await nudgeBar(g, 'up', 3)
-  const gateAfter = await pz(g, 'g1_gate')
+  const gateOpen = await pz(g, 'r1_gate')
   await g.walkTo({ x: 12, y: 9 }).catch(() => {}); await idle(g)
-  const gateAfterReset = await pz(g, 'g1_gate')
-  rec('gym1_r1_latch', !!s.flags.gym1_r1_open && !!gateAfter && !!gateAfterReset, `solved=${!!s.flags.gym1_r1_solved} open=${!!s.flags.gym1_r1_open}; gate ${gateOpen} → after nudging off 0 ${gateAfter} → after reset ${gateAfterReset}; passed-through-0 counted earlier: ${passedSolved}`)
-  await g.walkTo({ x: 7, y: 3 })
-  await g.takeWarp('gym1_r2')
-  // room 2 extremes + wrong way
-  await g.walkTo({ x: 2, y: 7 }).catch(() => g.walkTo({ x: 2, y: 5 }))
-  await g.walkTo({ x: 2, y: 6 }).catch(() => {})
-  s = await snap(g)
-  if (s.battle || s.info.busy) await idle(g)
-  await g.walkTo({ x: 2, y: 6 })
-  await nudgeBar(g, 'up', 20)
-  const r2hi = await graphOut(g, 'g2')
-  await nudgeBar(g, 'down', 20)
-  const r2lo = await graphOut(g, 'g2')
-  rec('gym1_r2_clamp', r2hi === -16 && r2lo === 20, `OUT at a=9: ${r2hi} (want -16), at a=-9: ${r2lo} (want 20)`)
-  await nudgeBar(g, 'up', 10)
-  s = await snap(g)
-  rec('gym1_r2_solve', !!s.flags.gym1_r2_open && (await graphOut(g, 'g2')) === 0, `a=1 OUT=${await graphOut(g, 'g2')} open=${!!s.flags.gym1_r2_open} trainer Paul beaten=${!!s.flags.trainer_gym1_b_defeated}`)
+  const gateAfterReset = await pz(g, 'r1_gate')
+  rec('gym1_r1_latch', !!s.flags.gym1_r1_open && !!gateOpen && !!gateAfterReset, `solved=${!!s.flags.gym1_r1_solved} open=${!!s.flags.gym1_r1_open}; gate ${gateOpen} → after reset ${gateAfterReset}`)
+  // room 3: careless steps spend the budget; the pad refills it
+  await ev(g, () => { window.__llmmon.setFlag('trainer_gym1_b_defeated', true); window.__llmmon.setFlag('trainer_gym1_c_defeated', true) })
+  await ev(g, () => window.__llmmon.warp('gym1_r3', 'entrance'))
+  await idle(g)
+  const B3 = [[12, 6], [9, 6], [7, 6], [6, 6], [5, 3], [2, 6], [5, 9], [2, 6]]
+  for (let k = 0; k < 3; k++) { for (const [x, y] of B3) { await g.walkTo({ x, y }); await sleep(120) } await nudgeOne(g, 'up') }
+  const steps = await counter(g, 'r3_steps')
+  rec('gym1_r3_budget_out', steps === 0 && (await L('r3')) > 0 && !(await snap(g)).flags.gym1_r3_solved, `x stepped UP 3 times: steps left ${steps}, LOSS ${await L('r3')}, fails ${(await snap(g)).flags.gym1_fails_r3}`)
+  await g.walkTo({ x: 1, y: 10 }); await idle(g); await sleep(800)
+  rec('gym1_r3_reset_refill', (await counter(g, 'r3_steps')) === 3 && (await L('r3')) === 36, `after the pad: steps ${await counter(g, 'r3_steps')}, LOSS ${await L('r3')}`)
   rec('gym1_puzzle_errors', errs(g).length === 0, errs(g).slice(0, 5).join(' | ') || 'none')
   await g.close()
+  // an old stage-2 save made inside room 1 (graph g1, node x nudged to 1, half solved) loads sanely
+  const g2 = await setup('gym1_old_save', { map: 'gym1_r1', spawn: 'entrance', flags: { ...flags, trainer_gym1_a_defeated: true } })
+  await ev(g2, () => { const st = window.__llmmon.state; st.mapState.gym1_r1 = { gin: { x: 1 }, solved: { g1: false } } })
+  await menuSave(g2)
+  const s2 = await continueGame(g2)
+  const l2 = await ev(g2, () => { const gr = window.__llmmon.game.scene.getScene('Overworld').puzzle.graph('r1'); return gr.value(gr.lossNode()) })
+  rec('gym1_old_save', s2.info.map === 'gym1_r1' && l2 === 16, `old mapState ignored: ${s2.info.map} LOSS ${l2}`)
+  await g2.close()
+}
+/** One step on the lever under the player (the bar closes itself). */
+async function nudgeOne(g, dir) {
+  await g.press('A')
+  await waitTop(g, (t) => t.cls === 'Object', 5000)
+  await sleep(200)
+  await g.press(dir, 60); await sleep(300)
+  await idle(g)
 }
 
 // ============================================================ 7. white-out to a gym trainer
@@ -519,15 +525,15 @@ T.gym1_leader = async () => {
   await idle(g)
   s = await snap(g)
   rec('gym1_yard_skip', s.info.map === 'overworld', `left the yard without hopping: ${s.info.map}(${s.info.x},${s.info.y}) yard flag ${s.flags.gym1_yard} backprop_done ${!!s.flags.gym1_backprop_done}`)
-  // Backprop before the lesson: SoMa pocket ledge (38..39,29), from the lane below
-  await g.walkTo({ x: 38, y: 30 }, { run: true }).catch(() => {})
+  // Backprop before the lesson: SoMa pocket ledge (39,29; 38,29 is hedge since the orb sits at 38,28), from the lane below
+  await g.walkTo({ x: 39, y: 30 }, { run: true }).catch(() => {})
   await g.face('up')
   await g.press('up', 200)
   await sleep(300)
   s = await snap(g)
   if (s.ui && s.ui.top && s.ui.top.cls === 'ListMenu') await g.pick(0, 'UI')
   s = await idle(g)
-  rec('backprop_before_lesson', s.info.y === 28, `pressed up into the SoMa pocket ledge from (38,30): now (${s.info.x},${s.info.y})`)
+  rec('backprop_before_lesson', s.info.y === 28, `pressed up into the SoMa pocket ledge from (39,30): now (${s.info.x},${s.info.y})`)
   // back into the gym: Rumelhart hidden in the hall?
   await g.walkTo({ x: 38, y: 30 }).catch(() => {})
   await g.walkTo({ x: 12, y: 18 }, { run: true }).catch(() => {})
@@ -555,186 +561,137 @@ T.gym1_leader = async () => {
   await g.close()
 }
 
-// ============================================================ 9. Bigram room 1 (the table)
+// ============================================================ 9. Bigram room 1 (the count)
 async function cost(g) { return counter(g, 'surprise') }
+const CELL = (p) => ({ x: 3 + 'aeln.'.indexOf(p[1]), y: 4 + '.aeln'.indexOf(p[0]) })
 T.gym2_table = async () => {
   const g = await setup('gym2_table', { map: 'gym2_table', spawn: 'entrance', flags: { ...S2A, trainer_gym2_a_defeated: true } })
-  await g.walkTo({ x: 3, y: 6 })
-  await g.face('right')
-  await step(g, 'right'); await step(g, 'right'); await step(g, 'right')        // . E L
-  rec('table_two_steps', (await pz(g, 'word')) === 'EL', `word ${await pz(g, 'word')} surprise ${await cost(g)}`)
-  await step(g, 'left')                                  // back onto E (repeat tile)
-  rec('table_backwards', true, `stepped back onto E: word "${await pz(g, 'word')}" surprise ${await cost(g)}`)
-  await step(g, 'left')                                  // back onto the start '.'
-  await step(g, 'left')
-  rec('table_back_to_start', (await cost(g)) === 0 && !(await pz(g, 'word')), `back on start: word "${await pz(g, 'word')}" surprise ${await cost(g)}`)
-  // walk off the start tile west (out of the grid) and back in
-  await step(g, 'left'); await step(g, 'right')
-  // bust the budget with repeated expensive steps (vertical shuffles)
-  let msgs = []
-  const h = { onText: async (t) => { msgs.push(t.slice(0, 50)) } }
-  await step(g, 'right', 2, h)                           // . E
-  for (let k = 0; k < 10; k++) {
-    const i = await g.info()
-    if (i.x === 3) break
-    await step(g, k % 2 ? 'down' : 'up', 1, h)
-  }
+  await idle(g)
+  // count ANNA, then save mid-ELLA and continue: the counts are kept
+  for (const p of ['.a', 'an', 'nn', 'na', 'a.', '.e', 'el']) { await g.walkTo(CELL(p)).catch(() => {}); await idle(g) }
   let s = await snap(g)
-  rec('table_bust', s.info.x === 3 && (await cost(g)) === 0, `after shuffling: at (${s.info.x},${s.info.y}); msgs ${msgs.join(' | ')}; surprise ${await cost(g)}`)
-  // mid-word: save, continue
-  await g.walkTo({ x: 3, y: 6 }).catch(() => {}); await g.face('right')
-  await step(g, 'right'); await step(g, 'right'); await step(g, 'right'); await step(g, 'down')  // . E L L
-  const before = { w: await pz(g, 'word'), c: await cost(g) }
-  await g.shot('table_midword', 'mid-word ELL')
+  rec('count_progress', Number(s.flags.gym2_count_names) === 1 && Number(s.flags.gym2_count_step) === 2, `names ${s.flags.gym2_count_names} step ${s.flags.gym2_count_step}`)
   await menuSave(g)
   s = await continueGame(g)
-  await g.shot('table_midword_continue', 'after Continue mid-word')
-  const after = { w: await pz(g, 'word'), c: await cost(g), prev: await pz(g, 'prev') }
-  msgs = []
-  await step(g, 'right', 1, h)                           // I: from prev
-  const after2 = { w: await pz(g, 'word'), c: await cost(g) }
-  rec('table_save_midword', true, `before save ${JSON.stringify(before)} at (6,7); after Continue at (${s.info.x},${s.info.y}) ${JSON.stringify(after)}; next step → ${JSON.stringify(after2)} ${msgs.join('|')}`)
-  // menu mid-word
-  await g.press('START'); await sleep(400)
-  await g.press('B'); await sleep(300)
-  const free = await settledAndFree(g)
-  rec('table_menu_midword', free, `menu open/close on the grid: free=${free}, word ${await pz(g, 'word')}`)
-  // a real solve now: back to start then ELLIANA
-  await g.walkTo({ x: 3, y: 6 }, { avoid: new Set() }).catch(() => {})
-  await idle(g)
-  if ((await g.info()).x !== 3) {
-    // walking across the grid may bust; just wait to be sent back
-    await idle(g)
-  }
-  await g.walkTo({ x: 3, y: 6 }).catch(() => {})
-  await g.face('right')
-  for (const d of ['right', 'right', 'right', 'down', 'right', 'right', 'up', 'right', 'right']) await step(g, d)
+  rec('count_after_continue', Number(s.flags.gym2_count_names) === 1 && Number(s.flags.gym2_count_step) === 2, `after Continue at (${s.info.x},${s.info.y}): names ${s.flags.gym2_count_names} step ${s.flags.gym2_count_step}`)
+  for (const p of ['ll', 'la', 'a.', '.l', 'le', 'en', 'na', 'a.']) { await g.walkTo(CELL(p)).catch(() => {}); await idle(g) }
   s = await snap(g)
-  rec('table_solve', !!s.flags.gym2_table, `ELLIANA: solved=${!!s.flags.gym2_table} at (${s.info.x},${s.info.y})`)
-  // after solving: re-enter the room; walk the grid freely; chips gone
-  await g.walkTo({ x: 12, y: 3 }).catch(() => {})
+  rec('count_done', !!s.flags.gym2_counted, `counted ${!!s.flags.gym2_counted}`)
+  // predict wrong, then right
+  await g.walkTo(CELL('e.')).catch(() => {}); await idle(g)
+  const wrong = !(await snap(g)).flags.gym2_predicted
+  await g.walkTo(CELL('el')).catch(() => {}); await idle(g)
+  s = await snap(g)
+  rec('predict', wrong && !!s.flags.gym2_predicted, `E then end: no; E then L: ${!!s.flags.gym2_predicted}`)
+  // path: bust on the straight line, then save mid-word and continue: put back at the start
+  await g.walkTo({ x: 9, y: 7 }); await g.face('right')
+  await step(g, 'right'); await step(g, 'right'); await step(g, 'right')
+  let i = await g.info()
+  rec('path_bust_unseen', i.x === 8 && (await cost(g)) === 0, `E then A: at (${i.x},${i.y}) surprise ${await cost(g)}`)
+  await g.walkTo({ x: 9, y: 7 }); await g.face('right')
+  await step(g, 'right'); await step(g, 'right'); await step(g, 'up')
+  const before = { w: await pz(g, 'word'), c: await cost(g) }
+  await menuSave(g)
+  s = await continueGame(g)
+  rec('path_save_midword', s.info.x === 8 && s.info.y === 7 && (await cost(g)) === 0 && !s.flags.gym2_table, `before ${JSON.stringify(before)}; after Continue at (${s.info.x},${s.info.y}) surprise ${await cost(g)}`)
+  await g.walkTo({ x: 9, y: 7 }); await g.face('right')
+  for (const d of ['right', 'right', 'up', 'right', 'right', 'right', 'right', 'down', 'right']) await step(g, d)
+  s = await snap(g)
+  rec('table_solve', !!s.flags.gym2_table, `ELENANA: solved=${!!s.flags.gym2_table} at (${s.info.x},${s.info.y})`)
   rec('table_errors', errs(g).length === 0, errs(g).slice(0, 5).join(' | ') || 'none')
   await g.close()
 }
 
-// ============================================================ 10. Bigram room 2 (dice)
+// ============================================================ 10. Bigram room 2 (dice + temperature)
 T.gym2_dice = async () => {
   const g = await setup('gym2_dice', { map: 'gym2_dice', spawn: 'entrance', flags: { ...S2A, gym2_table: true, trainer_gym2_a_defeated: true } })
-  const leverWalk = async () => {
-    // the lever is at (6,3), between the ring and the wall: step on it from the side
-    await g.walkTo({ x: 7, y: 3 }).catch(() => g.walkTo({ x: 5, y: 2 }))
-    await step(g, 'left')
-    const v = await pz(g, 'reroll')
-    await step(g, 'right')
-    return v
-  }
-  const vals = []
-  for (let k = 0; k < 4; k++) vals.push(await leverWalk())
-  rec('dice_lever_toggle', vals.join(',') === 'true,false,true,false', `lever states after 4 steps: ${vals.join(',')}`)
-  // ride with the lever ON, saying NO to every offer
-  await leverWalk()
-  await g.walkTo({ x: 3, y: 5 })
-  await g.face('up')
-  const prompts = []
-  let first = true
-  await g.interact({ choice: async (p, l) => { prompts.push((p || '').replace(/\n/g, ' ').slice(0, 50)); if (/Roll it/.test(p)) return 0; if (/Keep it/.test(p)) return first ? (first = false, 1) : 0; return 0 } })
-  let s = await snap(g)
-  rec('dice_ride_lever_on', s.info.x === 3 && s.info.y === 5 && !s.info.busy, `ride with re-roll: prompts ${prompts.join(' | ')}; names ${s.flags.gym2_names}; solved ${!!s.flags.gym2_dice}; fails ${s.flags.gym2_dice_fails || 0}`)
-  // many rides, mashing A through them
+  await idle(g)
+  const dial = async (label) => { await g.readAt(5, 3, { choice: async (p, l) => (l.includes(label) ? l.indexOf(label) : 0) }); await idle(g) }
+  const roll = async () => { await g.walkTo({ x: 3, y: 5 }); await g.face('up'); await g.interact({ choice: async () => 0 }); return idle(g, { choice: async () => 0 }) }
+  await dial('COLD')
+  await roll(); let s = await roll()
+  rec('dice_cold_boring', String(s.flags.gym2_orders || '').includes('boring') && s.flags.gym2_last_roll === 'a', `cold twice: last ${s.flags.gym2_last_roll}, orders ${s.flags.gym2_orders}`)
+  await dial('HOT')
+  for (let k = 0; k < 6 && !String((s = await snap(g)).flags.gym2_orders || '').includes('wild'); k++) await roll()
+  rec('dice_hot_wild', String(s.flags.gym2_orders || '').includes('wild'), `orders ${s.flags.gym2_orders}; wall ${s.flags.gym2_names}`)
+  // mash through warm rides
+  await dial('WARM')
   let rides = 0
-  for (; rides < 6; rides++) {
-    await g.face('up')
+  for (; rides < 10 && !(await snap(g)).flags.gym2_dice; rides++) {
+    await g.walkTo({ x: 3, y: 5 }); await g.face('up')
     await g.press('A'); await sleep(200)
     await mash(g, 1500, ['A', 'A', 'B', 'A'])
     await idle(g, { choice: async () => 0 })
   }
   s = await snap(g)
   const free = await settledAndFree(g)
-  rec('dice_mash_rides', free, `mashed ${rides} rides: names ${s.flags.gym2_names}; solved ${!!s.flags.gym2_dice}; fails ${s.flags.gym2_dice_fails || 0}; at (${s.info.x},${s.info.y})`)
-  // leave + re-enter: lever reset? names kept?
+  rec('dice_solved', !!s.flags.gym2_dice && free, `${rides} warm rides: orders ${s.flags.gym2_orders}; wall ${s.flags.gym2_names}`)
   await g.takeWarp('gym2_table').catch(() => {})
   await g.takeWarp('gym2_dice').catch(() => {})
-  const lv = await pz(g, 'reroll')
-  const v2 = await leverWalk()
-  rec('dice_reenter', true, `after re-entry lever=${lv}; one step → ${v2}; names flag kept: ${!!(await snap(g)).flags.gym2_names}`)
-  // wall of names
+  s = await snap(g)
+  rec('dice_reenter', !!s.flags.gym2_dice && s.flags.gym2_temp === 'warm', `after re-entry: solved ${!!s.flags.gym2_dice}, dial ${s.flags.gym2_temp}`)
   const tx = await g.readAt(7, 1).catch((e) => [e.message])
   rec('dice_wall', tx.length > 0, tx.join(' / ').slice(0, 160))
   rec('dice_errors', errs(g).length === 0, errs(g).slice(0, 5).join(' | ') || 'none')
   await g.close()
 }
 
-// ============================================================ 11. Bigram room 3 (zero counts + smoothing)
+// ============================================================ 11. Bigram room 3 (the Judge: smoothing vs data)
+const KWAMENA = ['right', 'right', 'up', 'right', 'right', 'right', 'right', 'down', 'right']
+const KNAMENA = ['right', 'right', 'right', 'up', 'right', 'right', 'right', 'down', 'right']
 T.gym2_smooth = async () => {
   const g = await setup('gym2_smooth', { map: 'gym2_smooth', spawn: 'entrance', flags: { ...S2A, gym2_table: true, gym2_dice: true, trainer_gym2_a_defeated: true, trainer_gym2_b_defeated: true } })
-  // lever on/off x6 with mashing
-  const states = []
-  for (let k = 0; k < 6; k++) {
-    await g.walkTo({ x: 2, y: 7 }).catch(() => {})
-    await g.press('down', 120)
-    await mash(g, 500, ['A', 'B'])
-    await idle(g)
-    states.push(await pz(g, 'smoothing'))
-    await g.walkTo({ x: 2, y: 7 }).catch(() => {})
-  }
-  rec('smooth_lever_repeat', true, `smoothing after each step: ${states.join(',')}`)
-  // make sure it's OFF, walk E L, check pits
-  if (await pz(g, 'smoothing')) { await g.walkTo({ x: 2, y: 7 }); await g.press('down', 120); await idle(g); await g.walkTo({ x: 2, y: 7 }) }
-  await g.walkTo({ x: 3, y: 6 }); await g.face('right')
-  await step(g, 'right'); await step(g, 'right')
-  const pits = await ev(g, () => { const S = window.__llmmon.game.scene.getScene('Overworld').puzzle.S; return Object.keys(S.vars || {}).filter((k) => /^pit_/.test(k) && S.vars[k]) })
-  await step(g, 'right')
-  let i = await g.info()
-  rec('smooth_pit_blocks', i.x === 6, `pits ${pits.join(',')}; after pressing into the pit at (7,6): (${i.x},${i.y})`)
-  // save next to the pit, continue
-  await menuSave(g)
-  let s = await continueGame(g)
-  const pits2 = await ev(g, () => { const S = window.__llmmon.game.scene.getScene('Overworld').puzzle.S; return Object.keys(S.vars || {}).filter((k) => /^pit_/.test(k) && S.vars[k]) })
-  const msgs = []
-  await step(g, 'right', 1, { onText: async (t) => msgs.push(t.slice(0, 60)) })
-  i = await g.info()
-  await g.shot('smooth_after_continue', 'stepped into the old pit after Continue')
-  rec('smooth_save_by_pit', true, `continue at (${s.info.x},${s.info.y}); pits after continue ${pits2.join(',') || 'none'}; stepping right → (${i.x},${i.y}) word ${await pz(g, 'word')} surprise ${await counter(g, 'surprise')} ${msgs.join('|')}`)
-  // solve with smoothing
   await idle(g)
-  await g.walkTo({ x: 2, y: 7 }).catch(() => {})
-  if (!(await pz(g, 'smoothing'))) { await g.press('down', 120); await idle(g); await g.walkTo({ x: 2, y: 7 }).catch(() => {}) }
-  await g.walkTo({ x: 3, y: 6 }); await g.face('right')
-  for (let k = 0; k < 7; k++) { await step(g, 'right'); if ((await snap(g)).flags.gym2_smooth) break }
+  const lever = async () => { await g.walkTo({ x: 2, y: 5 }); await step(g, 'left'); await idle(g); await step(g, 'right') }
+  const walkWord = async (dirs) => { await g.walkTo({ x: 3, y: 5 }); await g.face('right'); for (const d of dirs) { await step(g, d); const s = await snap(g); if (s.info.x === 3 || s.flags.gym2_smooth) break } return snap(g) }
+  // lever on/off x4 with mashing
+  const states = []
+  for (let k = 0; k < 4; k++) { await lever(); await mash(g, 300, ['A', 'B']); await idle(g); states.push(await pz(g, 'smoothing')) }
+  rec('smooth_lever_repeat', states.join(',') === 'true,false,true,false', `smoothing after each step: ${states.join(',')}`)
+  let s = await walkWord(['right', 'right'])
+  rec('judge_k_dead_end', s.info.x === 3 && !s.flags.gym2_smooth, `book only: back at (${s.info.x},${s.info.y})`)
+  await lever()
+  s = await walkWord(KWAMENA)
+  rec('judge_smooth_kwamena_busts', s.info.x === 3 && !s.flags.gym2_smooth, `smoothing, KWAMENA: back at (${s.info.x},${s.info.y})`)
+  // save mid-word with smoothing on, continue: back to the start, smoothing off again
+  await g.walkTo({ x: 3, y: 5 }); await g.face('right'); await step(g, 'right'); await step(g, 'right'); await step(g, 'right')
+  await menuSave(g)
+  s = await continueGame(g)
+  rec('judge_save_midword', s.info.x === 3 && s.info.y === 5 && !(await pz(g, 'smoothing')), `after Continue at (${s.info.x},${s.info.y}), smoothing ${await pz(g, 'smoothing')}`)
+  for (let k = 0; k < 4; k++) await step(g, 'right')
   s = await snap(g)
-  rec('smooth_solve', !!s.flags.gym2_smooth, `ELQUA solved=${!!s.flags.gym2_smooth} at (${s.info.x},${s.info.y}); smoothing=${await pz(g, 'smoothing')}`)
-  // step east into Ada's sight; she steps aside afterwards
+  rec('judge_no_skip', !s.flags.gym2_smooth, `walking on after Continue: solved=${!!s.flags.gym2_smooth} at (${s.info.x},${s.info.y})`)
+  await g.walkTo({ x: 2, y: 9 }); await g.face('right')
+  for (let k = 0; k < 8; k++) await step(g, 'right')
+  s = await snap(g)
+  rec('judge_data', Number(s.flags.gym2_data) === 255, `second scroll read: ${s.flags.gym2_data}`)
+  s = await walkWord(KWAMENA)
+  rec('judge_solve_data', !!s.flags.gym2_smooth, `KWAMENA with data: solved=${!!s.flags.gym2_smooth}`)
   await step(g, 'right')
   s = await idle(g)
   const ada = s.info.npcs.filter((n) => /ada/.test(n.id)).map((n) => `${n.id}(${n.x},${n.y}${n.hidden ? ',h' : ''})`)
-  await g.shot('ada_after', 'Ada after the battle')
   rec('smooth_ada', !!s.flags.trainer_gym2_c_defeated, `Ada beaten=${!!s.flags.trainer_gym2_c_defeated}; npcs ${ada.join(' ')}; player (${s.info.x},${s.info.y})`)
   const free = await settledAndFree(g)
-  await g.walkTo((x, y) => y === 2 && x >= 12).catch(() => {})
+  await g.walkTo((x, y) => y === 2 && x >= 14).catch(() => {})
   s = await snap(g)
   rec('smooth_to_stairs', free && s.info.y === 2, `reached (${s.info.x},${s.info.y})`)
   rec('smooth_errors', errs(g).length === 0, errs(g).slice(0, 5).join(' | ') || 'none')
   await g.close()
 }
 
-
-// ============================================================ 11b. room 3 without smoothing via save + Continue mid-word
+// ============================================================ 11b. room 3: smoothing alone works only on its one route
 T.smooth_reload_skip = async () => {
-  const g = await setup('smooth_reload_skip', { map: 'gym2_smooth', spawn: 'entrance', flags: { ...S2A, gym2_table: true, gym2_dice: true, trainer_gym2_a_defeated: true, trainer_gym2_b_defeated: true } })
-  await g.walkTo({ x: 3, y: 6 }); await g.face('right')
-  await step(g, 'right'); await step(g, 'right'); await step(g, 'right')   // . E L (smoothing OFF)
-  const before = { w: await pz(g, 'word'), c: await counter(g, 'surprise'), sm: await pz(g, 'smoothing') }
-  await menuSave(g)
-  await continueGame(g)
-  const msgs = []
-  for (let k = 0; k < 4; k++) { await step(g, 'right', 1, { onText: async (t) => msgs.push(t.slice(0, 70)) }); if ((await snap(g)).flags.gym2_smooth) break }
+  const g = await setup('smooth_reload_skip', { map: 'gym2_smooth', spawn: 'entrance', flags: { ...S2A, gym2_table: true, gym2_dice: true, trainer_gym2_a_defeated: true, trainer_gym2_b_defeated: true, trainer_gym2_c_defeated: true } })
+  await idle(g)
+  await g.walkTo({ x: 2, y: 5 }); await step(g, 'left'); await idle(g); await step(g, 'right')
+  await g.walkTo({ x: 3, y: 5 }); await g.face('right')
+  for (const d of KNAMENA) { await step(g, d); if ((await snap(g)).flags.gym2_smooth) break }
   const s = await snap(g)
-  await g.shot('solved_without_smoothing', 'room 3 after Continue mid-word, smoothing never switched on')
-  rec('smooth_reload_skip', !s.flags.gym2_smooth, `before save ${JSON.stringify(before)}; after Continue stepped Q,U,A,.: solved=${!!s.flags.gym2_smooth} smoothing=${await pz(g, 'smoothing')} at (${s.info.x},${s.info.y}); ${msgs.join(' | ')}`)
+  rec('smooth_only_knamena', !!s.flags.gym2_smooth, `smoothing only, KNAMENA (29 of 29): solved=${!!s.flags.gym2_smooth} at (${s.info.x},${s.info.y})`)
   await g.close()
 }
 
-// ============================================================ 12b. Admin Goodhart's step-aside path (frames)
+// ============================================================ 12b. Admin Tally's step-aside path (frames)
 T.admin_walk = async () => {
   const g = await setup('admin_walk', { map: 'campus_wing', spawn: 'entrance', flags: { ...S2A, campus_tour_done: true, campus_signed: true } })
   await g.walkTo({ x: 7, y: 4 })
@@ -744,7 +701,7 @@ T.admin_walk = async () => {
   await sleep(3000)
   const s = await snap(g)
   const ad = s.info.npcs.filter((n) => /admin/.test(n.id)).map((n) => `${n.id}(${n.x},${n.y}${n.hidden ? ',h' : ''})`)
-  await g.shot('admin_after', 'Goodhart after stepping aside')
+  await g.shot('admin_after', 'Tally after stepping aside')
   rec('admin_walk', !!s.flags.trainer_overfit_admin_defeated, `after 'right 2, down' from (7,3): ${ad.join(' ')} (tiles (8,3),(9,3) are wall)`)
   await g.walkTo({ x: 7, y: 3 }).catch(() => {})
   const s2 = await snap(g)

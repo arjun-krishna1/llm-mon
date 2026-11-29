@@ -32,6 +32,11 @@ const LIST: TutorDef[] = [
     moves: [{ move: 'sample', price: 1000 }, { move: 'add_noise', price: 500 }, { move: 'early_stopping', price: 1500 }],
   },
   {
+    // the Scorewell rail yard's data engineer (Caltrain Line dungeon): one free lesson against overfit teams
+    id: 'tutor_yard', name: 'Yard Engineer', area: 'caltrain_line', greeting: 'Their numbers only ever go up. This brings them back down to earth.',
+    moves: [{ move: 'regularize', price: 1500 }, { move: 'fact_check', price: 600 }],   // taught free (moveTutor free: true)
+  },
+  {
     id: 'tutor_palo_alto', name: 'Embedding Tutor', area: 'palo_alto', greeting: 'Words are places. Let me show you around.',
     moves: [{ move: 'embed', price: 1200 }, { move: 'analogy', price: 2400, roles: ['language'] }, { move: 'knowledge_transfer', price: 2000 }],
   },

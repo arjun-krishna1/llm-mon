@@ -1,7 +1,7 @@
 import { bassLine, comp } from '../compose.ts'
 import type { SongDef } from '../song.ts'
 
-// Benchmark Corp campus: bright corporate optimism. F major, 126 bpm. Tidy syncopation
+// Scorewell Labs campus: bright corporate optimism. F major, 126 bpm. Tidy syncopation
 // (pushes onto the "and" of 2, tied over), chord 8ths and octave bass that never let up:
 // pleasant, and relentless. A (8) B (8, the up-and-to-the-right refrain) A (8)
 // C (8, staccato "metrics" break, C back to F).
@@ -27,7 +27,7 @@ const drC = `(k:8 m:8 s:8 m:8 k:8 k:8 s:8 m:8)x7 ${grooveFill}`
 
 export const benchmark_corp: SongDef = {
   id: 'benchmark_corp',
-  title: 'Benchmark Corp',
+  title: 'Scorewell Labs',
   mood: 'bright corporate optimism, tidy syncopation, relentless',
   key: 'F major',
   bpm: 126,

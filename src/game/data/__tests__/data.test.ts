@@ -194,7 +194,7 @@ describe('items, encounters, trainers', () => {
 
 // Stage 2-3 content (Gym 1-2, Caltrain Line, Menlo Park, Team Overfit, rival battle 2).
 const SLICE_IDS = new Set([...ART_CONTRACT_IDS, 'claude_fable', 'gpt_5_5', 'glm'])
-const TABLE_AREA: Record<string, string> = { route_101: 'route_101', route_101_north: 'route_101_north', caltrain_line: 'caltrain_line', menlo_park_outskirts: 'menlo_park' }
+const TABLE_AREA: Record<string, string> = { route_101: 'route_101', route_101_north: 'route_101_north', caltrain_line: 'caltrain_line', caltrain_trackside: 'caltrain_line', caltrain_ledges: 'caltrain_line', menlo_park_outskirts: 'menlo_park' }
 
 describe('stage 2-3 data', () => {
   it('encounter tables use first-batch species whose areas list the table, at sensible levels', () => {

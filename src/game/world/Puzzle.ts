@@ -69,6 +69,8 @@ interface PState {
   gin?: Record<string, number>
   solved?: Record<string, boolean>
   revealed?: Record<string, boolean>
+  /** Graph floor `gradMode: walk`: per node, the consumers whose gradient share it has collected. */
+  collected?: Record<string, string[]>
   counters?: Record<string, number>
   over?: Record<string, 'bridge' | 'fill'>
   words?: Record<string, string>
@@ -301,6 +303,14 @@ export class PuzzleManager {
   private destroyed = false
   /** Closes the open nudge bar (graph floor input), if any. */
   private closeNudge: (() => void) | null = null
+  /** Graph floor (walk mode): slope chips on wires, the LOSS meter, travelling gradient chips. */
+  private wireTexts = new Map<string, PxText>()
+  private meterG?: Phaser.GameObjects.Graphics
+  private meterTexts = new Map<string, PxText[]>()
+  private fxObjs = new Set<{ destroy(): void }>()
+  /** Per node: a transient G-chip text (the sum being added up) until a time (ms). */
+  private gFlash = new Map<string, { text: string; until: number }>()
+  private lastBlocked = -1e9
 
   constructor(ow: OverworldScene, mapId: string, objects: MapObject[], fresh: boolean) {
     this.ow = ow
@@ -389,6 +399,11 @@ export class PuzzleManager {
       const saved = this.S.gin?.[e.id]
       grp(gid).nodes.push({ id: e.id, op: GRAPH_OPS.includes(op) ? op : 'input', value: saved ?? num(e.p.value, 0) })
       nodeGraph.set(e.id, gid)
+      // `mul` with `k`: multiply by a constant printed on the plate ("×2"), no separate const plate
+      if (op === 'mul' && e.p.k !== undefined) {
+        grp(gid).nodes.push({ id: `${e.id}.k`, op: 'const', value: num(e.p.k) })
+        grp(gid).wires.push({ from: `${e.id}.k`, to: e.id })
+      }
     }
     for (const e of this.ents) {
       if (e.type !== 'wire') continue
@@ -398,7 +413,27 @@ export class PuzzleManager {
     for (const [gid, d] of groups) {
       const def = this.ents.find((e) => e.type === 'graph' && e.id === gid)
       this.graphs.set(gid, { g: new CompGraph(d.nodes, d.wires), p: def?.p ?? {} })
+      const gr = this.graphs.get(gid)!
+      if (String(gr.p.gradMode ?? '') !== 'walk') continue
+      // walk mode: LOSS (and the step budget) on the HUD; the LOSS node's own gradient is always 1
+      const L = gr.g.lossNode()
+      if (L) {
+        this.S.counters ??= {}
+        this.S.counters[`${gid}_loss`] = gr.g.value(L)
+        this.showCounter(`${gid}_loss`, 'LOSS', undefined, 'plain')
+        const vars = (this.S.vars ??= {})
+        if (vars[`lossMax:${gid}`] === undefined) vars[`lossMax:${gid}`] = Math.max(1, gr.g.value(L))
+      }
+      if (gr.p.budget !== undefined) {
+        if (this.S.counters?.[`${gid}_steps`] === undefined) (this.S.counters ??= {})[`${gid}_steps`] = num(gr.p.budget)
+        this.showCounter(`${gid}_steps`, 'STEPS LEFT', undefined, 'plain')
+      }
     }
+  }
+
+  /** True for a graph that uses the walk-back gradient mode (Gym 1). */
+  private isWalk(gr: { p: Props } | undefined): boolean {
+    return String(gr?.p.gradMode ?? '') === 'walk'
   }
 
   // ================================================================ visuals
@@ -441,6 +476,8 @@ export class PuzzleManager {
     } else if (e.type === 'gnode') {
       const ts = [0, 1, 2].map(() => new PxText(sc, 0, 0, '', { font: FONT.mini, color: 0xfcfaf0, shadowColor: 0x20222e, shadow: 'drop' }).setDepth(DEPTH.shadow - 6))
       this.nodeTexts.set(e.id, ts)
+    } else if (e.type === 'wire') {
+      this.wireTexts.set(e.id, new PxText(sc, 0, 0, '', { font: FONT.mini, color: 0x98e070, shadow: 'none' }).setDepth(DEPTH.shadow - 6))
     } else if (e.type === 'letter') {
       e.texts = []
       const glyphs = this.letterGlyphs(e)
@@ -575,6 +612,19 @@ export class PuzzleManager {
       }
     }
     if (this.frame % 4 === 0) this.drawAnim()
+    // a summed gradient chip ("-24+48") settles into its total
+    if (this.gFlash.size) {
+      const now = this.scene.time.now
+      let gone = false
+      for (const [id, f] of this.gFlash) if (f.until <= now) {
+        this.gFlash.delete(id)
+        gone = true
+      }
+      if (gone) {
+        this.drawFloor()
+        this.renderNodes()
+      }
+    }
     this.updateHud()
   }
 
@@ -1018,6 +1068,9 @@ export class PuzzleManager {
     }
     const rs = this.entAt('reset', x, y)
     if (rs) void this.resetPuzzle(true)
+    // graph floor (walk mode): arriving on a node collects the gradient flowing back to it
+    const gn = this.entAt('gnode', x, y)
+    if (gn && this.isWalk(this.graphOf(gn.id))) this.walkReveal(gn)
     // floor key pickup
     const k = this.entAt('key', x, y)
     if (k && !S.carry) {
@@ -1162,6 +1215,7 @@ export class PuzzleManager {
   private async nodeInteract(n: Ent): Promise<void> {
     const gr = this.graphOf(n.id)
     if (!gr) return
+    if (this.isWalk(gr)) return this.walkInteract(n, gr)
     const op = gr.g.nodes.get(n.id)!.op
     const mode = this.gradMode(n.id)
     const grad = gr.g.grad(n.id)
@@ -1260,6 +1314,357 @@ export class PuzzleManager {
     gr.g.setValue(nodeId, v)
     ;(this.S.gin ??= {})[nodeId] = gr.g.value(nodeId)
     this.refresh()
+  }
+
+  // ================================================================ graph floor: walk mode (Gym 1)
+  //
+  // `gradMode: walk`: gradients start hidden. The LOSS node's is always 1. Arriving on a node
+  // collects, from every consumer whose gradient is already known, that consumer's gradient
+  // times the local slope of the wire between them (a chip flies back along the wire); once
+  // every consumer has paid in, the node's gradient is the sum. An input can be stepped once
+  // (UP or DOWN) only while its gradient is known; a step reruns the forward pass, which makes
+  // every gradient stale (hidden) again. `budget` limits the steps (reset pad refills it).
+
+  private sgn(v: number): string {
+    return v > 0 ? `+${fmtNum(v)}` : fmtNum(v)
+  }
+
+  /** Nodes that take part in the walk (consts don't carry a gradient you can use). */
+  private walkable(gr: { g: CompGraph }, id: string): boolean {
+    const op = gr.g.nodes.get(id)?.op
+    return !!op && op !== 'const'
+  }
+
+  /** Gradient shares collected at `id` so far: [consumer, downstream G, slope]. */
+  private shares(gr: { g: CompGraph }, id: string): Array<[string, number, number]> {
+    const got = this.S.collected?.[id] ?? []
+    return got.map((c) => [c, gr.g.grad(c), gr.g.slope(id, c)] as [string, number, number])
+  }
+
+  private walkReveal(n: Ent): void {
+    const gr = this.graphOf(n.id)
+    if (!gr || !this.walkable(gr, n.id)) return
+    const S = this.S
+    const rev = (S.revealed ??= {})
+    if (rev[n.id]) return
+    const gid = this.graphId(n.id)
+    const cons = gr.g.consumers(n.id)
+    if (!cons.length) {
+      // the end of the graph (LOSS): its own gradient is 1, and the backward pass starts here
+      rev[n.id] = true
+      audio.sfx('node_up')
+      this.emit({ type: 'grad_reveal', id: n.id, graph: gid, done: true, grad: 1, from: [] })
+      this.refresh()
+      return
+    }
+    const got = ((S.collected ??= {})[n.id] ??= [])
+    const fresh = cons.filter((c) => rev[c] && !got.includes(c))
+    if (!fresh.length) {
+      // (throttled: walking across plates on the way somewhere shouldn't nag)
+      const now = this.scene.time.now
+      if (now - this.lastBlocked > 2500) {
+        this.lastBlocked = now
+        audio.sfx('bump')
+        this.ow.ui.toast(got.length ? 'One more wire to walk back.' : 'Nothing has flowed back here yet.')
+      }
+      this.emit({ type: 'grad_blocked', id: n.id, graph: gid })
+      return
+    }
+    got.push(...fresh)
+    const done = cons.every((c) => got.includes(c))
+    if (done) rev[n.id] = true
+    // the sum being added up stays on the chip for a moment
+    if (done && cons.length > 1) this.gFlash.set(n.id, { text: `${this.shares(gr, n.id).map(([, g, k]) => this.sgn(g * k)).join('')}`, until: this.scene.time.now + ms(1400) })
+    for (const [i, c] of fresh.entries()) this.flyChip(gr, c, n, i * 120)
+    audio.sfx(done ? 'node_up' : 'select')
+    this.emit({ type: 'grad_reveal', id: n.id, graph: gid, done, grad: done ? gr.g.grad(n.id) : undefined, from: fresh })
+    this.refresh()
+  }
+
+  /** A chip "G×slope" travels back along the wire from consumer `c` to node `n`. */
+  private flyChip(gr: { g: CompGraph }, c: string, n: Ent, delay: number): void {
+    const w = this.ents.find((e) => e.type === 'wire' && e.p.from === n.id && e.p.to === c)
+    const a = this.byId.get(c)
+    if (!w || !a) return
+    const pts = this.wirePath(w, n, a).reverse()
+    const label = `${this.sgn(gr.g.grad(c))}×${fmtNum(gr.g.slope(n.id, c))}`
+    const sc = this.scene
+    const t = new PxText(sc, 0, 0, label, { font: FONT.mini, color: 0xfcfaf0, shadow: 'none' }).setDepth(DEPTH.shadow - 4)
+    const g = sc.add.graphics().setDepth(DEPTH.shadow - 5)
+    this.fxObjs.add(t)
+    this.fxObjs.add(g)
+    // cumulative lengths along the polyline
+    const seg: number[] = [0]
+    for (let i = 1; i < pts.length; i++) seg.push(seg[i - 1] + Math.abs(pts[i][0] - pts[i - 1][0]) + Math.abs(pts[i][1] - pts[i - 1][1]))
+    const total = seg[seg.length - 1] || 1
+    const at = (k: number): [number, number] => {
+      const d = k * total
+      let i = 1
+      while (i < seg.length - 1 && seg[i] < d) i++
+      const f = (d - seg[i - 1]) / Math.max(1, seg[i] - seg[i - 1])
+      return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f]
+    }
+    const place = (k: number) => {
+      const [x, y] = at(k)
+      const tw = t.width + 4
+      g.clear()
+      g.fillStyle(0x7c2c70)
+      g.fillRect(Math.round(x - tw / 2), Math.round(y - 5), tw, 9)
+      g.fillStyle(0xf8a0e0)
+      g.fillRect(Math.round(x - tw / 2), Math.round(y + 3), tw, 1)
+      t.setPosition(Math.round(x - tw / 2) + 2, Math.round(y - 3))
+    }
+    place(0)
+    const dur = ms(520)
+    const end = () => {
+      t.destroy()
+      g.destroy()
+      this.fxObjs.delete(t)
+      this.fxObjs.delete(g)
+    }
+    if (!dur) {
+      end()
+      return
+    }
+    const p = { k: 0 }
+    sc.tweens.add({ targets: p, k: 1, delay: ms(delay), duration: dur, ease: 'Quad.InOut', onUpdate: () => place(p.k), onComplete: () => sc.time.delayedCall(ms(120), end) })
+  }
+
+  /** The red G chip under a walk-mode node: ?, a partial sum, or the signed gradient. */
+  private walkGChip(e: Ent, gr: { g: CompGraph }, t: PxText): void {
+    const op = gr.g.nodes.get(e.id)?.op
+    if (!this.walkable(gr, e.id)) {
+      t.setText('')
+      return
+    }
+    const fl = this.gFlash.get(e.id)
+    if (fl && fl.until > this.scene.time.now) {
+      t.setText(fl.text).setColor(0xf8a0e0)
+      return
+    }
+    if (op !== 'loss' && this.S.revealed?.[e.id]) {
+      const v = gr.g.grad(e.id)
+      t.setText(`G${this.sgn(v)}`).setColor(v > 0 ? 0xf87858 : v < 0 ? 0x70c8f8 : 0xfcfaf0)
+    } else if (op === 'loss') {
+      t.setText(this.S.revealed?.[e.id] ? 'G+1' : 'G?').setColor(this.S.revealed?.[e.id] ? 0xf87858 : 0xb0a8c0)
+    } else {
+      const sh = this.shares(gr, e.id)
+      t.setText(sh.length ? `${sh.map(([, g, k]) => this.sgn(g * k)).join('')}+?` : 'G?').setColor(0xb0a8c0)
+    }
+  }
+
+  /** Slope chips on wires the backward pass has reached, and each walk graph's LOSS meter. */
+  private renderWalk(): void {
+    const g = this.floorG
+    for (const e of this.ents) {
+      if (e.type !== 'wire') continue
+      const t = this.wireTexts.get(e.id)
+      if (!t) continue
+      const a = this.byId.get(String(e.p.from))
+      const b = this.byId.get(String(e.p.to))
+      const gr = a ? this.graphOf(a.id) : undefined
+      if (!a || !b || !gr || !this.isWalk(gr) || !this.walkable(gr, a.id) || !this.S.revealed?.[b.id]) {
+        t.setText('')
+        continue
+      }
+      const k = gr.g.slope(a.id, b.id)
+      t.setText(`×${fmtNum(k)}`)
+      // midpoint of the route (the longest straight piece), off the node plates
+      const pts = this.wirePath(e, a, b)
+      let best = 0
+      let bi = 1
+      for (let i = 1; i < pts.length; i++) {
+        const l = Math.abs(pts[i][0] - pts[i - 1][0]) + Math.abs(pts[i][1] - pts[i - 1][1])
+        if (l > best) {
+          best = l
+          bi = i
+        }
+      }
+      const mx = Math.round((pts[bi][0] + pts[bi - 1][0]) / 2)
+      const my = Math.round((pts[bi][1] + pts[bi - 1][1]) / 2)
+      const tw = t.width + 4
+      const x = mx - Math.ceil(tw / 2)
+      const y = pts[bi][1] === pts[bi - 1][1] ? my - 11 : my - 4
+      g.fillStyle(0x1c3a1c, 0.92)
+      g.fillRect(x, y, tw, 9)
+      g.fillStyle(0x98e070)
+      g.fillRect(x, y + 8, tw, 1)
+      t.setPosition(x + 2, y + 2)
+    }
+    // LOSS meters
+    for (const [gid, gr] of this.graphs) {
+      if (!this.isWalk(gr) || gr.p.meter === undefined) continue
+      const L = gr.g.lossNode()
+      const m = /^(\d+),(\d+)$/.exec(String(gr.p.meter))
+      if (!L || !m) continue
+      const mg = (this.meterG ??= this.scene.add.graphics().setDepth(DEPTH.shadow - 7))
+      if (!this.meterTexts.has(gid)) {
+        this.meterTexts.set(gid, [
+          new PxText(this.scene, 0, 0, 'LOSS', { font: FONT.mini, color: 0xfcfaf0, shadow: 'none' }).setDepth(DEPTH.shadow - 6),
+          new PxText(this.scene, 0, 0, '', { color: 0xfcfaf0, shadowColor: 0x20222e, shadow: 'drop' }).setDepth(DEPTH.shadow - 6),
+        ])
+      }
+      const [lt, vt] = this.meterTexts.get(gid)!
+      const v = gr.g.value(L)
+      const max = Math.max(1, num(this.S.vars?.[`lossMax:${gid}`], v))
+      const x = Number(m[1]) * TILE
+      const y = Number(m[2]) * TILE
+      const W2 = 64
+      if (gid === [...this.graphs.keys()].find((k) => this.isWalk(this.graphs.get(k)) && this.graphs.get(k)!.p.meter !== undefined)) mg.clear()
+      // a one-tile floor display: LOSS <value> [bar]
+      mg.fillStyle(COLORS.outline)
+      mg.fillRect(x, y + 1, W2, 15)
+      mg.fillStyle(0x2c3044)
+      mg.fillRect(x + 1, y + 2, W2 - 2, 13)
+      const k = Math.max(0, Math.min(1, v / max))
+      const col = v <= 0 ? 0x60e070 : k > 0.5 ? 0xf85848 : 0xf8b830
+      const bx = x + 40
+      const bw = W2 - 43
+      mg.fillStyle(0x14161e)
+      mg.fillRect(bx, y + 6, bw, 6)
+      mg.fillStyle(col)
+      mg.fillRect(bx, y + 6, v > 0 ? Math.max(1, Math.round(bw * k)) : bw, 6)
+      lt.setPosition(x + 3, y + 6).setColor(v <= 0 ? 0x60e070 : 0xd8d0e8)
+      vt.setText(v <= 0 ? '0' : fmtNum(v)).setColor(v <= 0 ? 0x60e070 : 0xfcfaf0)
+      vt.setPosition(x + 37 - vt.width, y + 3)
+    }
+  }
+
+  /** A on a walk-mode node: inputs open the step bar (when their gradient is known); others explain. */
+  private async walkInteract(n: Ent, gr: { g: CompGraph; p: Props }): Promise<void> {
+    const op = gr.g.nodes.get(n.id)!.op
+    const gid = this.graphId(n.id)
+    const label = String(n.p.label ?? n.id).toUpperCase()
+    const v = gr.g.value(n.id)
+    const rev = !!this.S.revealed?.[n.id]
+    const how = () => {
+      const sh = this.shares(gr, n.id)
+      if (!sh.length) return 'Gradient: ?'
+      const parts = sh.map(([, g, k]) => `${this.sgn(g)}×${fmtNum(k)}`)
+      const sum = sh.reduce((a, [, g, k]) => a + g * k, 0)
+      return rev ? `Gradient: ${parts.join(' + ')} = ${this.sgn(sum)}` : `Gradient so far: ${parts.join(' + ')} + ?`
+    }
+    if (op === 'loss') {
+      await this.ow.runInline(async (s) => s.say(`LOSS = ${fmtNum(v)}.${v <= 0 ? ' The gate is open.' : ''}\nIts own gradient is always +1.`))
+      this.walkReveal(n)
+      return
+    }
+    if (op === 'const') {
+      await this.ow.runInline(async (s) => s.say(`${label} = ${fmtNum(v)}. Bolted to the floor.`))
+      return
+    }
+    if (op !== 'input' || n.p.locked) {
+      await this.ow.runInline(async (s) => s.say(`${label} = ${fmtNum(v)}\n${how()}`))
+      return
+    }
+    if (this.S.solved?.[gid]) {
+      await this.ow.runInline(async (s) => s.say(`${label} = ${fmtNum(v)}. LOSS is 0: the gate is open.`))
+      return
+    }
+    if (gr.p.budget !== undefined && this.counterGet(`${gid}_steps`) <= 0) {
+      audio.sfx('bump')
+      await this.ow.runInline(async (s) => s.say(`${label} = ${fmtNum(v)}. No steps left.\nThe red pad resets the room.`))
+      return
+    }
+    if (!rev) {
+      audio.sfx('bump')
+      this.emit({ type: 'grad_locked', id: n.id, graph: gid })
+      await this.ow.runInline(async (s) => s.say(`${label} = ${fmtNum(v)}\n${how()}\fThe lever is locked until its gradient is known.`))
+      return
+    }
+    await this.stepWidget(n, gr)
+  }
+
+  /** One step: UP or DOWN moves the input by `step`, then the bar closes (B backs out). */
+  private stepWidget(n: Ent, gr: { g: CompGraph; p: Props }): Promise<void> {
+    const ui = this.ow.ui
+    const step = num(n.p.step, 1)
+    const min = n.p.min !== undefined ? num(n.p.min) : -99
+    const max = n.p.max !== undefined ? num(n.p.max) : 99
+    const gid = this.graphId(n.id)
+    const L = gr.g.lossNode()
+    audio.sfx('select')
+    // the bar takes the screen edge that hides fewer plates (and their chips); a tie: away from the player
+    const cam = this.scene.cameras.main
+    const sy = this.ow.player.py - cam.scrollY
+    const hidden = (y0: number, y1: number) => this.ents.filter((e) => e.type === 'gnode' && e.y * TILE - 9 - cam.scrollY < y1 && e.y * TILE + 24 - cam.scrollY > y0).length
+    const up = hidden(0, 31)
+    const down = hidden(129, 160)
+    const top = up < down ? 2 : up > down ? 130 : sy > 72 ? 2 : 130
+    return new Promise((res) => {
+      const win = new Window(ui, 2, top, W - 4, 28, 'ui/frame_dialog').setDepth(1000)
+      const t1 = new PxText(ui, 10, top + 5, '').setDepth(1001).setScrollFactor(0)
+      const t2 = new PxText(ui, 10, top + 18, '', { font: FONT.mini, shadow: 'none' }).setDepth(1001).setScrollFactor(0)
+      const label = String(n.p.label ?? n.id).toUpperCase()
+      const g = gr.g.grad(n.id)
+      const left = gr.p.budget !== undefined ? `   STEPS ${this.counterGet(`${gid}_steps`)}` : ''
+      t1.setText(`${label} = ${fmtNum(gr.g.value(n.id))}   G ${this.sgn(g)}   LOSS ${L ? fmtNum(gr.g.value(L)) : '?'}`)
+      t2.setText(`UP: STEP ${label} UP   DOWN: STEP ${label} DOWN   B: BACK${left}`)
+      const close = () => {
+        if (widget.done) return
+        widget.done = true
+        if (this.closeNudge === close) this.closeNudge = null
+        win.destroy()
+        t1.destroy()
+        t2.destroy()
+        res()
+      }
+      const widget = {
+        done: false,
+        tick: () => {},
+        input: () => {
+          let dv = 0
+          if (controls.justPressed('up') || controls.justPressed('right')) dv = step
+          else if (controls.justPressed('down') || controls.justPressed('left')) dv = -step
+          if (dv) {
+            controls.consume('up', 'down', 'left', 'right')
+            const nv = Math.max(min, Math.min(max, gr.g.value(n.id) + dv))
+            if (nv === gr.g.value(n.id)) {
+              audio.sfx('bump')
+              t2.setText(`${label} CAN'T GO ${dv > 0 ? 'HIGHER' : 'LOWER'}.   B: BACK`)
+              return
+            }
+            close()
+            this.walkStep(n, gr, nv, dv)
+          } else if (controls.justPressed('A') || controls.justPressed('B')) {
+            controls.consume('A', 'B')
+            audio.sfx('cancel')
+            close()
+          }
+        },
+      }
+      this.closeNudge = close
+      ui.stack.push(widget)
+    })
+  }
+
+  /** Take the step: forward pass, every gradient goes stale, the budget ticks, maybe fail. */
+  private walkStep(n: Ent, gr: { g: CompGraph; p: Props }, nv: number, dv: number): void {
+    const gid = this.graphId(n.id)
+    const L = gr.g.lossNode()
+    const before = L ? gr.g.value(L) : 0
+    const g = gr.g.grad(n.id)
+    const ids = [...gr.g.nodes.keys()]
+    for (const id of ids) {
+      if (this.S.revealed) delete this.S.revealed[id]
+      if (this.S.collected) delete this.S.collected[id]
+      this.gFlash.delete(id)
+    }
+    if (gr.p.budget !== undefined) (this.S.counters ??= {})[`${gid}_steps`] = this.counterGet(`${gid}_steps`) - 1
+    audio.sfx(dv > 0 ? 'node_up' : 'node_down')
+    this.setInput(n.id, nv) // forward pass; may solve (refresh → onSolve)
+    const after = L ? gr.g.value(L) : 0
+    const rule = (g > 0 && dv < 0) || (g < 0 && dv > 0)
+    this.emit({ type: 'grad_step', id: n.id, graph: gid, value: nv, dir: dv > 0 ? 'up' : 'down', grad: g, with: rule, lossBefore: before, loss: after })
+    if (!this.S.solved?.[gid]) {
+      this.ow.ui.toast(`LOSS was ${fmtNum(before)}, now ${fmtNum(after)}${after > before ? '. Up!' : ''}`)
+      if (after > before) audio.sfx('bump')
+      if (gr.p.budget !== undefined && this.counterGet(`${gid}_steps`) <= 0) {
+        audio.sfx('budget_out')
+        this.emit({ type: 'graph_failed', id: gid })
+        if (gr.p.onFail) void this.ow.run(String(gr.p.onFail), undefined, { graph: gid })
+      }
+    }
   }
 
   // ================================================================ counters / timers
@@ -1405,10 +1810,13 @@ export class PuzzleManager {
     }
     // graphs solved?
     for (const [gid, gr] of this.graphs) {
+      const L = gr.g.lossNode()
+      if (L) (S.counters ??= {})[`${gid}_loss`] = gr.g.value(L)
       const target = gr.p.target ?? this.ents.find((e) => e.type === 'gnode' && gr.g.nodes.has(e.id) && e.p.op === 'out')?.p.target
-      if (target === undefined) continue
-      const o = gr.g.outputs()[0]
-      const hit = !!o && Math.abs(gr.g.value(o) - Number(target)) < 1e-9
+      if (target === undefined && !L) continue
+      // with a loss node the goal is LOSS at (or under) the target (default 0)
+      const o = L ?? gr.g.outputs()[0]
+      const hit = L ? gr.g.value(L) <= num(target, 0) + 1e-9 : !!o && Math.abs(gr.g.value(o) - Number(target)) < 1e-9
       if (hit && !S.solved?.[gid]) {
         ;(S.solved ??= {})[gid] = true
         if (!initial) {
@@ -1478,9 +1886,10 @@ export class PuzzleManager {
    * font (a `const` shows its own label, e.g. "W", rather than a clipped "CONS").
    */
   private nodeSymbol(op: string, label: unknown): string {
+    if (op === 'loss') return 'LOSS'
     const own = label !== undefined && String(label).length ? String(label).toUpperCase() : ''
     const cands: Record<string, string[]> = {
-      input: ['IN'], out: ['OUT'], add: ['+'], mul: ['×'], neg: ['-X'], pow2: ['X2'],
+      input: [own, 'IN'], out: ['OUT'], add: ['+'], mul: ['×'], neg: ['-X'], pow2: ['X2'], loss: ['LOSS', 'L'],
       const: [own, 'K'], tanh: ['TANH', 'TH'], relu: ['RELU', 'RL'],
     }
     const list = (cands[op] ?? [op.toUpperCase(), op.toUpperCase().slice(0, 2)]).filter(Boolean)
@@ -1494,7 +1903,7 @@ export class PuzzleManager {
       const gr = this.graphOf(e.id)
       if (!ts || !gr) continue
       const op = gr.g.nodes.get(e.id)!.op
-      const sym = this.nodeSymbol(op, e.p.label)
+      const sym = op === 'mul' && e.p.k !== undefined ? `×${fmtNum(num(e.p.k))}` : this.nodeSymbol(op, e.p.label)
       const v = gr.g.value(e.id)
       const mode = this.gradMode(e.id)
       const showG = op !== 'out' && (mode === 'shown' || (mode === 'quiz' && this.S.revealed?.[e.id]))
@@ -1509,7 +1918,9 @@ export class PuzzleManager {
       const solved = op === 'out' && this.S.solved?.[this.graphId(e.id)]
       if (op === 'out' && gr.p.target !== undefined) ts[1].setColor(solved ? 0x60e070 : 0xf8d838)
       ts[2].setText(showG ? `G${fmtNum(gr.g.grad(e.id))}` : mode === 'quiz' && op !== 'out' ? 'G?' : '').setColor(0xf85848)
+      if (mode === 'walk') this.walkGChip(e, gr, ts[2])
       ts[2].setPosition(px + 8 - Math.ceil(ts[2].width / 2), py + 17)
+      if (mode === 'walk' && op === 'loss') ts[0].setPosition(px + 8 - Math.ceil(ts[0].width / 2), py + 6)
       // chip behind the value
       const w = measure(this.scene, FONT.mini, vs) + 4
       const g = this.floorG
@@ -1520,6 +1931,7 @@ export class PuzzleManager {
         g.fillRect(px + 8 - Math.ceil(w2 / 2) - 1, py + 15, w2 + 1, 9)
       }
     }
+    this.renderWalk()
   }
 
   // ================================================================ misc API
@@ -1579,6 +1991,11 @@ export class PuzzleManager {
       for (const t of e.texts ?? []) t.destroy()
     }
     for (const ts of this.nodeTexts.values()) for (const t of ts) t.destroy()
+    for (const t of this.wireTexts.values()) t.destroy()
+    for (const ts of this.meterTexts.values()) for (const t of ts) t.destroy()
+    this.meterG?.destroy()
+    for (const o of this.fxObjs) o.destroy()
+    this.fxObjs.clear()
     this.ents = []
     this.byId.clear()
     const hud = this.ow.ui?.hud

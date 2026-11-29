@@ -68,7 +68,7 @@ def make(cat):
     S(r, 'statue_plaque', 2, 8)
     out['gym_bigram'] = r
 
-    # -- Benchmark campus lobby --------------------------------------------------------
+    # -- Scorewell campus lobby --------------------------------------------------------
     r = Room(cat, 17, 12, 'campus', 'campus', seed=25)
     r.door(8, 'mat_exit_teal')
     r.L['detail'][r.h - 2][9] = t['mat_exit_teal_r']

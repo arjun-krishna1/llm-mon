@@ -1,14 +1,16 @@
 // Tiny computation graph with forward evaluation and reverse-mode autodiff, used by the
 // "graph floor" puzzle (Gym 1 Gradient Gym, Gym 5 Backprop Dojo). Pure: no Phaser.
 //
-// Nodes: input (player-nudgeable value), const, add, mul, neg, tanh, relu, pow2, out.
-// `out` sums its inputs (identity for one wire). Wires are directed edges from → to.
+// Nodes: input (player-nudgeable value), const, add, mul, neg, tanh, relu, pow2, out, loss.
+// `out` sums its inputs (identity for one wire); `loss` squares the sum of its inputs
+// (LOSS = OUT²). Wires are directed edges from → to. When a graph has a `loss` node the
+// backward pass starts there (dLOSS/dLOSS = 1), else at the first `out`.
 // Gradients are d(out)/d(node), accumulated over every path (a value that feeds two paths
 // gets the sum of both, which is the point of Gym 1 room 3).
 
-export type GOp = 'input' | 'const' | 'add' | 'mul' | 'neg' | 'tanh' | 'relu' | 'pow2' | 'out'
+export type GOp = 'input' | 'const' | 'add' | 'mul' | 'neg' | 'tanh' | 'relu' | 'pow2' | 'out' | 'loss'
 
-export const GRAPH_OPS: GOp[] = ['input', 'const', 'add', 'mul', 'neg', 'tanh', 'relu', 'pow2', 'out']
+export const GRAPH_OPS: GOp[] = ['input', 'const', 'add', 'mul', 'neg', 'tanh', 'relu', 'pow2', 'out', 'loss']
 
 export interface GNodeDef {
   id: string
@@ -83,6 +85,44 @@ export class CompGraph {
     return [...this.nodes.values()].filter((n) => n.op === 'out').map((n) => n.id)
   }
 
+  /** The `loss` node, if the graph has one. */
+  lossNode(): string | undefined {
+    return [...this.nodes.values()].find((n) => n.op === 'loss')?.id
+  }
+
+  /** Where the backward pass starts: the loss node, else the first `out`. */
+  root(): string | undefined {
+    return this.lossNode() ?? this.outputs()[0]
+  }
+
+  /** Nodes that read `id` (its wires' heads), once each, in node order. */
+  consumers(id: string): string[] {
+    return [...this.nodes.keys()].filter((n) => (this.inputs.get(n) ?? []).includes(id))
+  }
+
+  /** Local slope d(to)/d(from) along one wire at the current values (summed if `from` feeds `to` twice). */
+  slope(from: string, to: string): number {
+    const n = this.nodes.get(to)
+    const ins = this.inputs.get(to) ?? []
+    const xs = ins.map((i) => this.values.get(i) ?? 0)
+    let d = 0
+    ins.forEach((src, i) => {
+      if (src !== from) return
+      switch (n?.op) {
+        case 'add':
+        case 'out': d += 1; break
+        case 'loss': d += 2 * xs.reduce((a, b) => a + b, 0); break
+        case 'mul': d += xs.reduce((p, x, j) => (j === i ? p : p * x), 1); break
+        case 'neg': d += -1; break
+        case 'tanh': d += 1 - Math.tanh(xs[0]) ** 2; break
+        case 'relu': d += xs[0] > 0 ? 1 : 0; break
+        case 'pow2': d += 2 * xs[0]; break
+        default: break
+      }
+    })
+    return clean(d)
+  }
+
   setValue(id: string, v: number): void {
     const n = this.nodes.get(id)
     if (!n) return
@@ -114,6 +154,7 @@ export class CompGraph {
         case 'tanh': v = Math.tanh(xs[0] ?? 0); break
         case 'relu': v = Math.max(0, xs[0] ?? 0); break
         case 'pow2': v = (xs[0] ?? 0) ** 2; break
+        case 'loss': v = xs.reduce((a, b) => a + b, 0) ** 2; break
         default: v = 0
       }
       this.values.set(id, clean(v))
@@ -121,8 +162,8 @@ export class CompGraph {
     this.backward()
   }
 
-  /** Reverse-mode pass: grads[n] = d(output)/d(n) for the first `out` node (or `outId`). */
-  backward(outId = this.outputs()[0]): void {
+  /** Reverse-mode pass: grads[n] = d(root)/d(n) from the loss node / first `out` node (or `outId`). */
+  backward(outId = this.root()): void {
     this.grads.clear()
     for (const id of this.order) this.grads.set(id, 0)
     if (!outId || !this.nodes.has(outId)) return
@@ -142,6 +183,7 @@ export class CompGraph {
         case 'tanh': if (ins.length) add(0, 1 - Math.tanh(xs[0]) ** 2); break
         case 'relu': if (ins.length) add(0, xs[0] > 0 ? 1 : 0); break
         case 'pow2': if (ins.length) add(0, 2 * xs[0]); break
+        case 'loss': { const sum = xs.reduce((a, b) => a + b, 0); ins.forEach((_, i) => add(i, 2 * sum)); break }
         default: break
       }
     }

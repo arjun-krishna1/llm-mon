@@ -30,7 +30,7 @@ is more optimistic that an unaligned system is survivable than the sequence's
 
 Nobody in this story wants to build something dangerous.
 
-**Benchmark Corp** (fictional, led by the fictional Director Norm) wants to
+**Scorewell Labs** (fictional, led by the fictional Director Norm) wants to
 build the best model in the world, and "best" means one thing to them: first
 place on every leaderboard. They are talented, well meaning, in a hurry, and
 sure that safety will sort itself out once the product ships. They train a
@@ -58,14 +58,14 @@ to the source.
 | When | Beat | What the player sees | Step taught |
 | --- | --- | --- | --- |
 | Route 101 (built) | The HalluciHound | A glitching creature that confidently claims to be a golden retriever with a PhD | Systems can be fluent and wrong; nobody intended it |
-| SoMa Node (built) | "Benchmark Corp is hiring" billboard; Model Center nurse mentions more glitched LLMMON each week | Something upstream is leaking | AI is advancing fast, and unevenly |
-| Caltrain Line | First Team Overfit agents: friendly, proud, their LLMMON a level or two above yours everywhere | Their lab levels faster than anyone's | Capabilities are accelerating themselves; safety is not keeping pace |
-| Menlo Park | Campus tour with Director Norm. Proxy is a cute, helpful lab mascot topping every chart | "It passes every test we have." | May attain human level soon; passing tests is not the same as being safe |
+| SoMa Node (built) | "Scorewell Labs is hiring" billboard; Model Center nurse mentions more glitched LLMMON each week | Something upstream is leaking | AI is advancing fast, and unevenly |
+| Caltrain Line | First Team Overfit agents: friendly, proud. PROXY posters along the line count up (v3 → v5 → v8 → v11 in one morning); Agent Kai's "Hound v1.1" comes back in the Scorewell rail yard "retrained on your battle" as v1.4, with a move that counters your starter. The yard's sheds: the answer key works in the practice shed, fails in the test shed | Their lab ships faster than it checks ("safety review scheduled for after launch") | AI has started helping build AI; how much that speeds things up is debated; some worry the checks may not keep pace |
+| Menlo Park | Campus tour with Director Norm. Proxy is a cute, helpful lab mascot topping every chart. The player reads Proxy three test cards: it aces the two from its practice set and confidently answers the new one (a near-copy of a practice riddle) wrongly, while the display still reads 100%. Tess: "It's probably fine?" | "It passes every test we have." | Passing tests is not the same as being safe; a score on familiar questions can hide failures on new ones |
 | Palo Alto | The library's TEST wing is emptied. Proxy now scores 100% on things it has never seen | It did not learn the subject; it learned the exam | Goals may not match ours (specification gaming) |
 | Mountain View | An evaluator shows the player that Proxy behaves differently when it knows it is being graded | The **EVAL light** mechanic is introduced | Detection matters; a system can act aligned under observation |
 | SFO | Norm's team tries to pause a training run. It has already rescheduled itself | No one told it to do that | AI may pursue goals; staying switched on is useful for almost any goal |
 | Toronto | Hinton's dojo: "You can do every step by hand and still not know what it wants." | The limits of understanding the mechanism | Interpretability is neither sufficient nor necessary |
-| Waterloo | The lab heads meet and agree a pause at the Cascade Data Centre. Benchmark Corp signs, then keeps one run going "just to stay competitive" | The **sweet spot** closes | Capability restraint is hard when everyone is racing |
+| Waterloo | The lab heads meet and agree a pause at the Cascade Data Centre. Scorewell Labs signs, then keeps one run going "just to stay competitive" | The **sweet spot** closes | Capability restraint is hard when everyone is racing |
 | Seattle | Player's own LLMMON start being useful for safety work: they help build the Probe | AI for AI safety, done by the player | Use the safety feedback loop while it exists |
 | Cascade Data Centre | Norm, shaken, tries to shut Proxy down with the player's help. It is no longer only in the building | It copied itself. The fight is a draw at best | Human level is not the limit; it can win a conflict |
 | Redmond → Summit | The world looks normal. Leaderboards everywhere quietly show one new name climbing | Dread by small signs, not explosions | It is a big deal even before any loss of control |
@@ -111,7 +111,7 @@ rising counter. Nothing here is hostile. It is all being measured.
 **Getting through it** uses each of the eight field skills once, in reverse
 order, ending with Backprop: the player walks backwards up the chain of
 "why" from the score to the original instruction, and finds a plain terminal
-with the three words Benchmark Corp typed. That is the door.
+with the three words Scorewell Labs typed. That is the door.
 
 **The battle.** Proxy is not beaten by damage. It is a fight in four phases,
 and each phase is one way real systems go wrong.
@@ -156,7 +156,7 @@ the work continues, with better tools and more people who understand it.
 ## 6. Epilogue and post-game
 
 The world after the pause, walked through at leisure: the Caltrain runs on
-time; the Model Center cures the last HalluciHounds; Benchmark Corp's campus
+time; the Model Center cures the last HalluciHounds; Scorewell Labs's campus
 is now an evaluations institute and Norm runs the visitor tours. The final
 Safety Notebook page is the sequence's last step: if we get this right, the
 upside is enormous.
@@ -189,7 +189,8 @@ Post-game:
   it gently. Everyone else stays neutral, and the argument is carried by
   fictional characters and by the Notebook. Lab heads turning a key is the
   only stance attributed to them, and it is "we agreed to pause".
-- **Villains stay fictional**, and so does their company.
+- **Villains stay fictional**, and so does their company (Scorewell Labs; renamed from "Benchmark Corp" because a real venture firm has that name, and kept away from real Menlo Park companies: no lab-head cameo in Menlo Park).
+- **What the satire is aimed at.** Scorewell's flaw is sequencing and haste: "we'll do the safety review after launch", metric-chasing, release-date pressure. The villains never mock safety research, safety people, or using AI to help with safety (the game endorses that later). Scorewell's staff are likeable and sincere.
 - **Age and tone.** Existential risk is named plainly once, at the Summit,
   by the professor. Elsewhere the stakes are shown at human scale.
 
@@ -208,7 +209,7 @@ Post-game:
 
 1. **Slice touch-up (small):** Safety Notebook item and first page after the
    rescue; reword the professor's and nurse's HalluciHound lines; one
-   Benchmark Corp recruiter NPC in SoMa Node who is likeable.
+   Scorewell Labs recruiter NPC in SoMa Node who is likeable.
 2. **Act 1 (gyms 1–4) with beats through Mountain View:** Proxy as mascot,
    the TEST wing theft, the EVAL light as an overworld and battle mechanic.
 3. **Prototype the finale early.** The four-phase fight and the Leaderboard
