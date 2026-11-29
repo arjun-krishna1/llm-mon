@@ -136,13 +136,18 @@ Three regions, travelled in order, ending back home.
   trained. The Notebook page also credits Linnainmaa and Werbos.
 - **Town:** a kid rolling a ball downhill ("I just keep going the way that's
   steepest"); a kiosk whose number changes when you press switches.
-- **Puzzle:** the floor is a computation graph of `+` and `×` nodes with
-  glowing wires. The door opens when the output reads zero. The player
-  stands on the output and walks *backwards*; each node shows its gradient
-  and offers a nudge. Three rooms: one node, a chain, then a branch where one
-  value feeds two paths and the gradients add.
-- **Battle:** his LLMMON start weak and gain a stat stage each turn they
-  survive ("one step of descent").
+- **Puzzle (built):** every floor is a computation graph ending in a LOSS
+  node (LOSS = OUT²); the gate opens at LOSS 0. Gradients start hidden. The
+  player walks *backwards* from LOSS; each plate reveals its gradient as
+  "downstream gradient × the slope on the wire", and a plate fed by two
+  roads adds both. A lever unlocks once its gradient is known, takes one
+  step, and every gradient goes stale. Rooms: one step; a chain where the
+  sign flips; a branch with a three-step budget; optional hard mode
+  ("biggest gradient first").
+- **Battle (built):** his LLMMON start untrained at LOSS 3 with their best
+  attacking stat lowered; each turn they survive, LOSS drops by one and the
+  stat rises. A super-effective hit or a landed status move is "noise": LOSS
+  goes back up and that step is lost. A LOSS meter shows it.
 - **Team:** Perceptron, SGD, MLP.
 - **Badge:** Gradient Badge. **Field skill: Backprop** — walk back up
   one-way ledges.
@@ -160,13 +165,18 @@ Three regions, travelled in order, ending back home.
   one on a GPU.
 - **Town:** a name-generator stall producing almost-names; townsfolk betting
   on the next letter. A juggler on a unicycle is a nod to the man.
-- **Puzzle:** a grid of letter tiles. Each step costs "surprise" in
-  proportion to how rare that letter pair is; the door opens when a path is
-  spelled under budget. Room 2: a dice statue makes the player *sample* a
-  path. Room 3: zero-count pairs are pits until the "smoothing" lever is
-  pulled.
-- **Battle:** his LLMMON choose moves only from the move the player used
-  last turn, with the two-column table shown on screen.
+- **Puzzle (built):** Room 1, the count: the player spells names from a
+  scroll across a table floor, dropping a count on each letter pair, answers
+  "after E, what comes most?", then spells a path under a surprise budget
+  priced from those counts. Room 2, the dice: a bar chart shows next-letter
+  odds; a temperature dial (cold, warm, hot) changes them, and the Name
+  Clerk wants one boring, one plausible and one wild name. Room 3, the
+  Judge: a name the book has never seen dead-ends in pits; smoothing patches
+  it (everything gets a little dearer), more data cures it (the loss falls).
+- **Battle (built):** a real bigram over the player's moves. It counts which
+  move follows which, samples a guess from the visible table, and braces if
+  right (the hit does two thirds) or is caught out if wrong (four thirds).
+  Repeating yourself makes you predictable.
 - **Team:** N-gram, Markov Chain, Entropy.
 - **Badge:** Likelihood Badge. **Field skill: Sample** — reroll a wild
   encounter once per grass patch.
