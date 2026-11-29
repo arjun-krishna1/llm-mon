@@ -18,11 +18,12 @@ Design sources: `docs/STORY_BIBLE.md` (world, gyms, League, roster),
 
 ## Decisions taken by the lead (change on the owner's word)
 
-- **Rival:** Yilong, an xAI trainer who looks suspiciously familiar and
-  insists he is "definitely not related to anyone". Ace: Grok. He also
+- **Rival:** Yilong, an xAI trainer with "one of those faces" (strangers
+  keep saying he looks familiar; he has no idea why). Ace: Grok. He also
   carries the starter that counters the player's. Not written as anyone's
   son. Replaces Dana (her art is kept for a later NPC).
-- **Villains:** Benchmark Corp / Team Overfit / Director Norm, fictional.
+- **Villains:** Scorewell Labs (was "Benchmark Corp", renamed: a real VC
+  firm has that name) / Team Overfit / Director Norm, fictional.
 - **Final antagonist:** Proxy, per SAFETY_ARC. Never catchable.
 - **Champion:** Prof. Karpathy.
 - **Gym 8 city:** Redmond.
@@ -125,3 +126,4 @@ balance, pacing and bug pass. Accuracy review of all teaching text.
 
 - 2026-11-28: plan written; stage 0 deployed; stage 1 started.
 - 2026-11-28: stage 1 done and deployed (engine kit 64/64, battle kit 22/22, 235 tests, full autopilot passes; one wild-battle loss with GPT 5.5 on Route 101 noted for balance). Portraits restored to the original style and pinned; art audit done. Stage 2 started.
+- 2026-11-29: stage 2 built, level curve fixed (no grinding; full chain passes for all starters), critiqued (docs/reviews/STAGE2_CRITIQUE.md: 0 P0, 15 P1). Rework in progress: both gyms rebuilt so the player does the idea; Caltrain Line re-laid with an Overfit dungeon; renames. Not deployed until rework passes.
