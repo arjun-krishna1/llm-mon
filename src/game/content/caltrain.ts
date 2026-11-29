@@ -239,6 +239,11 @@ def('cal.overfit', async (s) => {
     if (r.outcome !== 'win') return
     s.playMusic('overfit_encounter')
     await line(s, AGENT_M, 'Huh. It never does that in testing.')
+    // back-to-back fights: Bree tops your team up first (her numbers only count against a full team)
+    await line(s, AGENT_F, 'Hold on, let me refresh your team first.\fA win against a tired team doesn’t count on the board.')
+    await s.fadeOut(250)
+    await s.healParty()
+    await s.fadeIn(250)
   } else {
     await line(s, AGENT_F, 'You again! Kai’s numbers were a fluke.\fMine are perfect. I checked them this morning.')
   }

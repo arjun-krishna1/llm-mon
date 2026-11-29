@@ -59,6 +59,7 @@ export const STORY: Step[] = [
   { kind: 'trainer', id: 'caltrain_8' },
   { kind: 'arrive', at: 'Team Overfit', band: [14, 16] },
   { kind: 'trainer', id: 'overfit_grunt_1' },
+  { kind: 'heal' }, // Bree tops your team up before her fight (cal.overfit)
   { kind: 'trainer', id: 'overfit_grunt_2' },
   { kind: 'arrive', at: 'Menlo Park', band: [15, 16] },
   // ── Stage 2b: Menlo Park, the campus, the Bigram Gym

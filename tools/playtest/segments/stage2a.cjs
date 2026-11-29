@@ -126,7 +126,9 @@ module.exports = async function stage2a(ctx) {
         if (labels.includes('YES')) { n++; return 0 }
         return 0
       },
-      widget: async () => { for (let i = 0; i < 4; i++) { await g.press('up'); await sleep(60) } await g.press('A') },
+      // as many Patches as the money allows, up to 5 (after a few white-outs the wallet can be thin)
+      widget: async (sn) => { const k = Math.min(5, Math.floor((sn.money || 0) / 300)); for (let i = 1; i < k; i++) { await g.press('up'); await sleep(60) } await g.press('A') },
+      onText: async (t) => { if (/enough money/i.test(t)) n = 2 },
     })
     await g.takeWarp('overworld')
   })
@@ -172,7 +174,8 @@ module.exports = async function stage2a(ctx) {
   }
   async function topUp(room, min = 0.65) {
     const s = await g.snap()
-    if (s.info.map !== room || hpFrac(s) < min || lead(s).hp <= 0) await healTrip(room)
+    const top = s.party.reduce((a, m) => (m.lv > a.lv ? m : a))
+    if (s.info.map !== room || hpFrac(s) < min || lead(s).hp <= 0 || top.hp < (top.max || top.hp) * 0.6) await healTrip(room)
   }
   /** Step into a gym trainer's sight line (x, y). A loss is a failed check; the run then heals and tries once more (no grinding). */
   async function roomTrainer(room, x, y, trainer, npc, what) {
@@ -302,7 +305,7 @@ module.exports = async function stage2a(ctx) {
 
   // ======================================================== the Caltrain Line
   /** Back onto the line after a white-out (the Model Center has healed the team). */
-  async function backToLine() {
+  async function backToLine(healTrip = false) {
     let s = await g.snap()
     if (s.info.map === 'caltrain_line') return
     if (s.info.map === 'center') await g.takeWarp('overworld')
@@ -310,17 +313,27 @@ module.exports = async function stage2a(ctx) {
     await g.press('right', 450)
     await idle()
     s = await g.snap()
-    check(false, 'no white-out on the Caltrain Line', `walked back (${s.info.map} ${s.info.x},${s.info.y})`)
+    if (!healTrip) check(false, 'no white-out on the Caltrain Line', `walked back (${s.info.map} ${s.info.x},${s.info.y})`)
   }
   /** A careful player walks back to the Bayshore Halt bench (free, any number of times) when the team is hurt. */
   async function restIfHurt(min = 0.5) {
     const s = await g.snap()
-    if (s.info.map !== 'caltrain_line' || s.info.y < 66) return
+    if (s.info.map !== 'caltrain_line') return
     const top = s.party.reduce((a, m) => (m.lv > a.lv ? m : a))
     if (hpFrac(s) >= min && !s.party.some((m) => m.hp <= 0) && top.hp >= (top.max || top.hp) * 0.4) return
     const back = { x: s.info.x, y: s.info.y }
-    await g.readAt(11, 68, { choice: async () => 0 })
-    g.benchTrips = (g.benchTrips || 0) + 1
+    g.healTrips = (g.healTrips || 0) + 1
+    if (s.info.y >= 66) {
+      await g.readAt(11, 68, { choice: async () => 0 }) // the Bayshore Halt bench
+    } else {
+      // north of the halt: back up the path and across the seam to the SoMa Model Center
+      await go(0, 15)
+      await g.press('left', 450)
+      await g.page.waitForFunction(() => window.__llmmon.info().map === 'overworld', null, { timeout: 5000 }).catch(() => {})
+      await idle()
+      await healAtCenter()
+      await backToLine(true)
+    }
     await go(back.x, back.y)
   }
   /** Walk down the path to row y; after a white-out, come back and carry on (beaten trainers stay beaten). */
@@ -361,7 +374,9 @@ module.exports = async function stage2a(ctx) {
     const s0 = await g.snap()
     check(s0.music === 'caltrain_line', 'music caltrain_line on the route', String(s0.music))
     await g.shot('cal_route_north', 'Caltrain Line north')
-    await lineGo(31) // Dev (row 23), Jo (row 30)
+    await lineGo(24) // Dev (row 23)
+    await restIfHurt()
+    await lineGo(31) // Jo (row 30)
     const s = await g.snap()
     check(!!s.flags.trainer_caltrain_2_defeated, 'Commuter Dev beaten (speed)')
     check(!!s.flags.trainer_caltrain_3_defeated, 'Bike Car Rider Jo beaten (held items)')
@@ -377,6 +392,7 @@ module.exports = async function stage2a(ctx) {
     await g.waitIdle()
     const s = await g.snap()
     check(!!s.flags.cal_crossing_seen, 'level crossing: the train passed')
+    await restIfHurt()
     await lineGo(45) // Hal (row 44)
     check(!!(await g.snap()).flags.trainer_caltrain_4_defeated, 'Conductor Hal beaten (status)')
   })
@@ -384,6 +400,7 @@ module.exports = async function stage2a(ctx) {
   await seg('caltrain_underpass', async () => {
     await lineGo(51)
     await g.shot('cal_underpass', 'Underpass')
+    await restIfHurt()
     await lineGo(60) // Wen (row 56)
     check(!!(await g.snap()).flags.trainer_caltrain_5_defeated, 'Student Wen beaten (switching)')
   })

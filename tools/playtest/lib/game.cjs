@@ -70,7 +70,7 @@ const PROBE = () => {
       const sc = g.scene.getScene('Battle')
       out.battle = { phase: b.phase, text: b.text, box: b.box, prompt: b.prompt, outcome: b.outcome, top: topOf(sc.stack), disabled: b.disabled || [], arena: b.arena || null,
         view: b.view && { turn: b.view.turn, arena: b.view.arena || null },
-        me: b.view && b.view.player && { name: b.view.player.name, hp: b.view.player.hp, maxHp: b.view.player.maxHp, lv: b.view.player.level, partyIndex: b.view.player.partyIndex, moves: (b.view.player.moves || []).map((m) => ({ name: m.name, pp: m.pp, power: m.power, type: m.type, id: m.id, category: m.category })) },
+        me: b.view && b.view.player && { name: b.view.player.name, types: b.view.player.types || [], hp: b.view.player.hp, maxHp: b.view.player.maxHp, lv: b.view.player.level, partyIndex: b.view.player.partyIndex, moves: (b.view.player.moves || []).map((m) => ({ name: m.name, pp: m.pp, power: m.power, type: m.type, id: m.id, category: m.category })) },
         foe: b.view && b.view.enemy && { name: b.view.enemy.name, hp: b.view.enemy.hp, maxHp: b.view.enemy.maxHp, lv: b.view.enemy.level, id: b.view.enemy.speciesId },
         canRun: b.view && b.view.canRun, canCatch: b.view && b.view.canCatch, kind: b.view && b.view.kind }
     }
@@ -343,7 +343,9 @@ class Game {
     if (this.o.smart) {
       const eff = c.eff || {}
       let bi = 0; let bv = -1
-      moves.forEach((m, i) => { const v = m.pp > 0 ? (m.power || 0) * (eff[m.name] ?? 1) : -1; if (v > bv) { bv = v; bi = i } })
+      // a player who has read the chart: same-lab bonus (STAB, not for Classic) x what the box said about effectiveness
+      const stab = (m) => ((me.types || []).includes(m.type) && m.type !== 'classic' ? 1.5 : 1)
+      moves.forEach((m, i) => { const v = m.pp > 0 ? (m.power || 0) * stab(m) * (eff[m.name] ?? 1) : -1; if (v > bv) { bv = v; bi = i } })
       return { action: 'fight', move: bi }
     }
     return { action: 'fight' }

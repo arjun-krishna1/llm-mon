@@ -69,6 +69,23 @@ module.exports = async function stage2b(ctx) {
     await g.talkTo('mc_nurse', { choice: async () => 0 })
     await g.takeWarp('menlo_park')
   }
+  const ROOMS = ['gym2_table', 'gym2_dice', 'gym2_smooth', 'gym2_leader']
+  /** Back into gym room `room` from town (puzzles stay solved: gates are latched by flags). */
+  async function toRoom(room) {
+    if ((await g.snap()).info.map !== 'gym2_hall') { await toTown(); await g.takeWarp('gym2_hall', { run: true }) }
+    for (const r of ROOMS) { if ((await g.snap()).info.map === room) break; await g.takeWarp(r) }
+  }
+  /** A careful player walks out to the Model Center between gym trainers when the team is hurt. Returns true if it did. */
+  async function topUp2(min = 0.65) {
+    const s = await g.snap()
+    const room = s.info.map
+    const hp = s.party.reduce((a, m) => a + Math.max(0, m.hp), 0) / s.party.reduce((a, m) => a + (m.max || 1), 0)
+    const top = s.party.reduce((a, m) => (m.lv > a.lv ? m : a))
+    if (hp >= min && top.hp >= (top.max || top.hp) * 0.6 && !s.party.some((m) => m.hp <= 0)) return false
+    await heal()
+    await toRoom(room)
+    return true
+  }
   /** Back to menlo_park from any Menlo interior (or the gym's rooms). */
   async function toTown() {
     for (let i = 0; i < 8; i++) {
@@ -295,8 +312,13 @@ module.exports = async function stage2b(ctx) {
     check(!!s.flags.gym2_dice, 'room 2 solved by sampling', `${rides} ride(s): ${s.flags.gym2_names}`)
     await g.readAt(7, 1)
     await g.shot('wall_of_names', 'The wall of names')
-    const ed = (await g.snap()).info.npcs.find((n) => n.id === 'g2_ed' && !n.hidden)
-    if (ed) { await g.talkTo('g2_ed', { choice: async () => 0 }).catch(() => {}); await idle() }
+    for (let k = 0; k < 2 && !(await g.snap()).flags.trainer_gym2_b_defeated; k++) {
+      if ((await g.snap()).info.map !== 'gym2_dice') { await heal(); await toRoom('gym2_dice') }
+      await topUp2()
+      const ed = (await g.snap()).info.npcs.find((n) => n.id === 'g2_ed' && !n.hidden)
+      if (ed) { await g.talkTo('g2_ed', { choice: async () => 0 }).catch(() => {}); await idle() }
+      if (k === 0) check(!!(await g.snap()).flags.trainer_gym2_b_defeated, 'Gambler Ed beaten on the first try')
+    }
     check(!!(await g.snap()).flags.trainer_gym2_b_defeated, 'Gambler Ed beaten (he guards the gate)')
     await go((x, y) => x >= 14 && y === 2)
     await idle()
@@ -326,9 +348,16 @@ module.exports = async function stage2b(ctx) {
     }
     s = await g.snap()
     check(!!s.flags.gym2_smooth, 'room 3 solved with smoothing: ELQUA (23 of 26 bits)')
-    await step('right')
-    await idle()
-    await go((x, y) => y === 2 && x >= 12, {})
+    // Statistician Ada waits past the gate: top up first if the team is hurt
+    if (!(await topUp2())) { await step('right'); await idle() }
+    for (let k = 0; k < 2; k++) {
+      await go((x, y) => y === 2 && x >= 12, {})
+      s = await g.snap()
+      if (k === 0) check(!!s.flags.trainer_gym2_c_defeated, 'Statistician Ada beaten on the first try', JSON.stringify(s.party.map((m) => [m.id, m.lv])))
+      if (s.info.map === 'gym2_smooth') break
+      await heal() // whited out: back through the solved rooms
+      await toRoom('gym2_smooth')
+    }
     await g.takeWarp('gym2_leader')
   })
 

@@ -62,7 +62,11 @@ async function fullMenu(g, { check, sleep, FAST }) {
   const bagLabels = s.ui.top.labels
   const pi = bagLabels.findIndex((l) => /^Patch/.test(l))
   check(pi >= 0, 'bag has a Patch', JSON.stringify(bagLabels))
-  if (pi >= 0) {
+  const hurt = s.party.findIndex((m) => m.hp > 0 && m.max && m.hp < m.max)
+  if (pi >= 0 && hurt < 0) {
+    // everyone is at full HP (a rival rematch heals you first): nothing for a Patch to do
+    check(true, 'Patch restored HP', 'skipped: the whole party is at full HP')
+  } else if (pi >= 0) {
     const hpBefore = s.party.map((m) => m.hp)
     await g.pick(pi, 'UI')
     s = await waitTop(g, (t) => t.cls === 'ListMenu' && t.labels.includes('USE'))
@@ -72,7 +76,7 @@ async function fullMenu(g, { check, sleep, FAST }) {
     s = await waitTop(g, (t) => t.cls === 'PartyScreen')
     // choose the most damaged mon (unknown max HP from state: pick by lowest hp/level ratio via the screen order)
     // a Patch can't revive: target the first conscious mon (the lead may have fainted in the rival fight)
-    const target = Math.max(0, hpBefore.findIndex((hp) => hp > 0))
+    const target = hurt >= 0 ? hurt : Math.max(0, hpBefore.findIndex((hp) => hp > 0))
     await slow(600)
     for (let i = 0; i < target; i++) { await g.press('down'); await slow(150) }
     await g.shot('menu_bag_target', 'Use Patch on which LLMMON?')
