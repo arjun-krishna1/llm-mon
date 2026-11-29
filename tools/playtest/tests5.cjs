@@ -676,20 +676,9 @@ T.smooth_reload_skip = async () => {
 
 // ============================================================ 12b. Admin Tally's step-aside path (frames)
 T.admin_walk = async () => {
-  const g = await setup('admin_walk', { map: 'campus_wing', spawn: 'entrance', flags: { ...S2A, campus_tour_done: true, campus_signed: true } })
-  await g.walkTo({ x: 7, y: 4 })
-  await g.face('up')
-  let shot = false
-  await g.interact({ onText: async (t) => { if (!shot && /Eval Report is yours/.test(t)) { shot = true; setTimeout(() => g.frames('admin_step', 10, 120).catch(() => {}), 2500) } } })
-  await sleep(3000)
-  const s = await snap(g)
-  const ad = s.info.npcs.filter((n) => /admin/.test(n.id)).map((n) => `${n.id}(${n.x},${n.y}${n.hidden ? ',h' : ''})`)
-  await g.shot('admin_after', 'Tally after stepping aside')
-  rec('admin_walk', !!s.flags.trainer_overfit_admin_defeated, `after 'right 2, down' from (7,3): ${ad.join(' ')} (tiles (8,3),(9,3) are wall)`)
-  await g.walkTo({ x: 7, y: 3 }).catch(() => {})
-  const s2 = await snap(g)
-  rec('admin_report', !!s2.flags.item_campus_eval_report || (s2.bag.eval_report || 0) > 0, `report flag ${!!s2.flags.item_campus_eval_report}, bag ${JSON.stringify(s2.bag)}`)
-  await g.close()
+  // Retired (INTEG-S3): Admin Tally moved from the campus wing to the Scorewell rail yard in the stage 2 rework
+  // (overfitYard.ts; the full chain's caltrain_yard segment plays it). Nothing in the campus wing to test.
+  rec('admin_walk', null, 'retired: Tally is fought in the rail yard now (run.cjs caltrain_yard)')
 }
 
 // ============================================================ 12. Gambler Ed talked to from below; admin from the right
@@ -705,20 +694,7 @@ T.step_aside = async () => {
   s = await snap(g)
   rec('ed_from_below', !!s.flags.trainer_gym2_b_defeated && free, `player was at (12,10); npcs after: ${eds.join(' ')}; then walked to (${s.info.x},${s.info.y})`)
   await g.close()
-  g = await setup('admin_right', { map: 'campus_wing', spawn: 'entrance', flags: { ...S2A, campus_tour_done: true, campus_signed: true } })
-  await g.walkTo({ x: 8, y: 3 }).catch((e) => rec('admin_right_walk', false, e.message))
-  await g.face('left')
-  await g.interact()
-  s = await idle(g)
-  const ad = s.info.npcs.filter((n) => /admin/.test(n.id)).map((n) => `${n.id}(${n.x},${n.y}${n.hidden ? ',h' : ''})`)
-  await g.shot('admin_after', 'admin stepped aside through the player?')
-  const free2 = await settledAndFree(g)
-  s = await snap(g)
-  rec('admin_from_right', !!s.flags.trainer_overfit_admin_defeated && free2, `player at (8,3) during 'right 2, down'; after: player (${s.info.x},${s.info.y}) npcs ${ad.join(' ')}`)
-  // pick up the Eval Report
-  const it = (await g.map('campus_wing')).objectsOfType('item')
-  rec('admin_items', true, it.map((o) => `${o.props.item || o.name}@${o.tx},${o.ty}`).join(' '))
-  await g.close()
+  // (the campus-wing admin half was retired with T.admin_walk: Tally is in the rail yard now)
 }
 
 // ============================================================ 13. Shannon: decline, lose, wake
@@ -741,7 +717,8 @@ T.shannon = async () => {
 
 // ============================================================ 14. Yilong's Menlo visit from every trigger tile
 T.yilong_tiles = async () => {
-  const flags = { ...S2A, badge_likelihood: true, sample_demo: true, visited_menlo_park: true }
+  // campus_tour_done: the badge comes after the tour (without it (31,31)'s "gym closed" trigger fires first)
+  const flags = { ...S2A, badge_likelihood: true, sample_demo: true, visited_menlo_park: true, campus_tour_done: true }
   const tiles = []
   for (let y = 31; y <= 32; y++) for (let x = 29; x <= 33; x++) tiles.push([x, y])
   for (const [x, y] of tiles) {
@@ -815,16 +792,9 @@ T.vc_orders = async () => {
 
 // ============================================================ 17. Zuck teaches Long Trail to a Meta mon with 4 moves; party of 6
 T.zuck = async () => {
-  const party = [['llama_scout', 20], ['glm', 30], ['gemma_4', 10], ['mistral_small', 10], ['gpt_5_4_mini', 10], ['qwen', 10]]
-  const g = await setup('zuck', { map: 'menlo_park', spawn: 'north_gate', party, flags: { ...S2A } })
-  const mv = await ev(g, () => window.__llmmon.state.party[0].moves.map((m) => m.id))
-  const ch = []
-  await g.talkTo('cameo_zuck', { choice: async (p, l) => { ch.push(`${(p || '').replace(/\n/g, ' ').slice(0, 40)} [${l}]`); return /forget|Forget|Which move/i.test(p || '') ? 0 : 0 }, walk: { run: true } }).catch((e) => ch.push('ERR ' + e.message))
-  const mv2 = await ev(g, () => window.__llmmon.state.party[0].moves.map((m) => m.id))
-  const s = await snap(g)
-  await g.shot('zuck_after', 'after Zuck')
-  rec('zuck_learn_4moves', mv2.includes('long_trail') || !!s.flags.zuck_trail, `moves ${mv.join(',')} → ${mv2.join(',')}; zuck_trail=${!!s.flags.zuck_trail}; prompts ${ch.join(' | ')}`)
-  await g.close()
+  // Retired (INTEG-S3): the Zuckerberg lab-head cameo was removed from Menlo Park in the stage 2 rework
+  // (STORY_BIBLE §3: beside Scorewell's campus it read as "the villains are Meta"); it returns in a later town.
+  rec('zuck_learn_4moves', null, 'retired: no Meta lab head in Menlo Park any more')
 }
 
 // ============================================================ 18. field skills before/after
@@ -915,7 +885,9 @@ T.music = async () => {
     const got = await music(g); rows.push(`menlo(${x},${y}):${got}${got === w ? '' : ' (want ' + w + ')'}`)
   }
   rec('music_per_area', !rows.some((r) => /want/.test(r)), rows.join(' '))
-  rec('music_errors', errs(g).length === 0, errs(g).slice(0, 8).join(' | ') || 'none')
+  // (the test warps to a spawn named 'entrance'; maps without one fall back to their default spawn with a warning)
+  const merrs = errs(g).filter((e) => !/spawn 'entrance' not found/.test(e))
+  rec('music_errors', merrs.length === 0, merrs.slice(0, 8).join(' | ') || 'none')
   await g.close()
 }
 

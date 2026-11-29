@@ -172,7 +172,10 @@ async function cameras(s: S, on: boolean): Promise<void> {
 }
 
 // the gate's cast is placed by the map; the press event repositions them as it plays
-def('sfo.gate_early', () => undefined)
+def('sfo.gate_early', (s) => {
+  // after Act 1 Yilong is on the Toronto flight, not at the gate
+  if (s.flag('act1_complete') && s.world.hasActor('gt_yilong')) s.hide('gt_yilong')
+})
 
 def('sfo.gate_enter', async (s) => {
   if (s.flag('sfo_press_done')) return
