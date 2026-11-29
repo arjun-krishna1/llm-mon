@@ -664,7 +664,8 @@ async function fieldMenu(ui: UIScene): Promise<void> {
   const ow = ui.game.scene.getScene('Overworld') as OverworldScene
   const skills = SKILLS.filter((s) => skillUnlocked(s.id))
   const quick = String(state.getFlag(QUICK_FLAG) ?? '')
-  const evalSuite = state.itemCount('eval_suite') > 0
+  // the EVAL light toggle: the Eval Suite, or the lamp flag (ENGINE_API §11.9: `eval_lamp`)
+  const evalSuite = state.itemCount('eval_suite') > 0 || state.flag('eval_lamp')
   const items = skills.map((s) => ({ label: s.name, id: `skill_${s.id}`, right: s.id === quick ? 'SEL' : '' }))
   if (evalSuite) items.push({ label: 'EVAL LIGHT', id: 'eval', right: state.evalLight ? 'ON' : 'OFF' })
   items.push({ label: 'CANCEL', id: 'cancel', right: '' })
@@ -704,6 +705,6 @@ async function fieldMenu(ui: UIScene): Promise<void> {
 
 registerStartMenuEntry({
   id: 'field', label: () => 'FIELD', order: 26,
-  when: () => SKILLS.some((s) => skillUnlocked(s.id)) || state.itemCount('eval_suite') > 0,
+  when: () => SKILLS.some((s) => skillUnlocked(s.id)) || state.itemCount('eval_suite') > 0 || state.flag('eval_lamp'),
   action: (ui) => fieldMenu(ui),
 })

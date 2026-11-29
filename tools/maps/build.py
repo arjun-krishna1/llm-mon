@@ -33,6 +33,14 @@ def all_maps():
     out += overfit_yard.build_all()
     import menlo     # Stage 2 (CONTENT-S2B): Menlo Park, Scorewell Labs campus, Bigram Gym
     out += menlo.build_all()
+    import routes3   # Stage 3 (CONTENT-S3C): El Camino, Route 237 + culvert, the Bay crossing
+    out += routes3.build_all()
+    import sfo       # Stage 3 (CONTENT-S3C): SFO terminal, concourse, Gate A1, the tarmac (act break)
+    out += sfo.build_all()
+    import mountainview  # Stage 3 (CONTENT-S3B): Mountain View, Stream Tower (Gym 4)
+    out += mountainview.build_all()
+    import paloalto  # Stage 3 (CONTENT-S3A): Palo Alto, the Embedding Gym (Gym 3)
+    out += paloalto.build_all()
     return out
 
 

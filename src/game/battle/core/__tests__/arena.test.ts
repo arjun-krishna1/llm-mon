@@ -116,13 +116,27 @@ describe('gym rules', () => {
     expect(cycled).toBeGreaterThan(mixed * 1.4)
   })
 
-  it('context_window: repeating a category braces the leader, on top of its own boosts', () => {
-    const { battle } = setup([mon('claude_opus', 60, ['autocomplete'])], [mon('tanh', 40, ['hidden_layer'])], [{ id: 'context_window' }])
-    play(battle, 4)
-    const st = battle.getView().enemy.stages
-    // Hidden Layer x4 = +4 def (capped by its own uses), +2 more from three physical moves in a row.
-    expect(st.def).toBeGreaterThanOrEqual(4)
-    expect(st.def).toBeGreaterThan(st.spd)
+  it('context_window: two of a kind in your last three moves braces it for that kind; mixing kinds does not', () => {
+    // a physical move every turn: braced from the third move on (x2/3), then all three alike (x1/2)
+    const same = setup([mon('claude_opus', 60, ['autocomplete', 'small_talk'])], [mon('tanh', 60, ['hidden_layer'])], [{ id: 'context_window' }])
+    expect(same.battle.getView().arena?.context).toEqual({ window: [null, null, null], brace: null, hard: false })
+    const ev = play(same.battle, 4)
+    const braced = texts(ev).filter((t) => /read your last three moves and braced for physical moves/.test(t))
+    expect(braced.length).toBe(2)
+    const ctx = same.battle.getView().arena!.context!
+    expect(ctx.window).toEqual(['physical', 'physical', 'physical'])
+    expect(ctx.brace).toBe('physical')
+    expect(ctx.hard).toBe(true)
+    expect(ofType(ev, 'arena_context').length).toBeGreaterThanOrEqual(4)
+    // damage falls when braced: compare the first (unbraced) hit with the fourth (hard brace)
+    const dmg = ofType(ev, 'damage').filter((d) => d.side === 'enemy').map((d) => d.amount)
+    expect(dmg[3]).toBeLessThan(dmg[0] * 0.75)
+    // alternating a physical move and a status move: never two of a kind in a row of three for the attack
+    const mix = setup([mon('claude_opus', 60, ['autocomplete', 'focus_token'])], [mon('tanh', 60, ['hidden_layer'])], [{ id: 'context_window' }])
+    let k = 0
+    const ev2 = play(mix.battle, 4, () => ({ type: 'fight', moveIndex: k++ % 2 }))
+    expect(texts(ev2).some((t) => /braced for/.test(t))).toBe(false)
+    expect(mix.battle.result?.context ?? null).toBeNull()
   })
 
   it('stage_reset: every stage returns to 0 at end of turn', () => {

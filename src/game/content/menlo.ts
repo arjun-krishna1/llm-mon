@@ -79,7 +79,7 @@ def('menlo.gym_sign', (s) => say(s, 'BIGRAM GYM\nLeader: Shannon', 'GYM MOTTO: T
 def('menlo.poster', (s) => say(s, 'A poster column on the plaza: PROXY v12.', '“Updated this morning. And this morning. And just now.”'))
 def('menlo.outskirts_sign', (s) => say(s, 'MENLO OUTSKIRTS\nTall grass. Wild LLMMON. Mind the geese.'))
 def('menlo.park_sign', (s) => say(s, 'OAK PARK\nPlease do not feed the geese tokens.', 'They have enough tokens.'))
-def('menlo.south_sign', (s) => say(s, 'PALO ALTO ▼\nROAD CLOSED for resurfacing.', 'Someone has added in pen: “and re-shelving”.'))
+def('menlo.south_sign', (s) => say(s, 'EL CAMINO REAL ▼ Palo Alto', 'Freshly resurfaced. Someone has added in pen: “finally”.'))
 def('menlo.name_stall_screen', (s) => say(s, 'NAME-O-MATIC\n“Almost-names, made while you wait.”'))
 def('menlo.coffee_cart', (s) => say(s, 'A coffee cart. The menu has one item and a forty-word description of it.'))
 def('menlo.robotaxi', (s) => rotate(s, 'taxi', [
@@ -134,10 +134,11 @@ def('menlo.lane_elder', (s) => rotate(s, 'elder', [
   ['Edison had a lab in a Menlo Park once.\fA different one. On the other coast. We don’t talk about it.'],
 ]))
 
-def('menlo.worker', (s) => rotate(s, 'worker', badge(s)
-  ? [['Road to Palo Alto’s still closed, champ.', 'Step up to the gate if you want the official word.']]
-  : [['Road to Palo Alto’s closed. Resurfacing.', 'And the library down there is re-shelving. All of it. In order.'],
-      ['Come back with a badge from the Bigram Gym.\fIt won’t open the road. But I’ll be impressed.']]))
+// Stage 3 (CONTENT-S3C): the road south is open now (El Camino Real, routes3.ts)
+def('menlo.worker', (s) => rotate(s, 'worker', [
+  ['Road’s open! Fresh tarmac all the way to Palo Alto.', 'Mind the robotaxi in the bike lane. It’s very polite. It never moves.'],
+  ['The library down there finished re-shelving. Every book. By meaning.\fTook them all week. Nobody can find anything.'],
+]))
 
 def('menlo.bettor', (s) => rotate(s, 'bettor', [
   ['I bet on the next letter of every name at the stall.', 'After Q, I always bet U. Undefeated. The stall hates me.'],
@@ -672,8 +673,12 @@ def('menlo.yilong', async (s) => {
   s.despawn('yilong')
 })
 
-// The south gate: the end of this build (takes over the end card from the slice / Caltrain Line).
+// The south gate: the end of the Stage-2 build. Stage 3 opened the road (El Camino Real) and moved
+// the end card to the SFO act break (sfo.ts `sfo.gate_agent`); tools/maps/menlo.py no longer places
+// this trigger once el_camino exists. Kept callable for old maps/saves: with the road open it is a
+// no-op.
 def('menlo.south_gate', async (s) => {
+  if (s.mapId === 'menlo_park') return
   if (s.flag(MENLO_FLAGS.endCard) || !badge(s)) return
   s.face('player', 'down')
   await line(s, 'Road Worker', 'Sorry, champ. The road to Palo Alto opens with the next stretch of the build.',

@@ -149,3 +149,59 @@ every entry (`puzzleReset: enter`); only the flags above persist.
 | `yard_ola_met` | `yard.engineer` | Met Engineer Ola (free lessons: Regularize, Fact Check via `tutor_yard`). |
 | `egg_yard_<key>` | `rotate()` | Line rotation counters. |
 
+
+## Stage 3b: Mountain View, the EVAL EXPO, the Stream Tower (`mountainview.ts`, `gym4.ts`, `towerMath.ts`; maps `tools/maps/mountainview.py`)
+
+Seams: Mountain View's north road leaves the top edge at x = 19..20 (→ `route_237`, offset 0);
+the east road leaves the right edge at y = 19..20 (→ `bay_crossing`, offset 0), across the creek
+(rough water x 32..34, a `raft` zone: NORMALIZE). Debug entries: spawns `north_gate` (19,3),
+`center_door`, `gym_door`, `crossing` (31,19).
+
+| flag | set by | meaning |
+| --- | --- | --- |
+| `visited_mountain_view` | engine / `mv.enter` | Town Map. Zone CREEK TRAIL and every Mountain View interior count as the town. |
+| `mv_expo_started` | `mv.arrival` (trigger on the north road, (19..20, 4): the only way in) | Tess pulled you into the EVAL EXPO. Re-entering town before the beat ends sends you back in. |
+| `mv_expo_intro` | `demoIntro()` (expo `onEnter`) | The demo opened: Proxy aced "17 × 3" with the EVAL lamp lit; Tess pointed at the lamp's switch and the janitor. |
+| `mv_eval_done`, `eval_lamp`, `nb_safety_watched` | `lampOff()` in `mountainview.ts` | The EVAL beat: lamp off (its switch, or the janitor's socket), Proxy ignored the question, polished the score to 101% and napped; lamp on, it snapped back. Tess gave a spare lamp (`eval_lamp`: the HUD lamp and FIELD's EVAL LIGHT toggle); SAFETY page 6 "Good when watched". Shows Overfit Ren. While the light is on, `mv_jogger`, `mv_student` and `mh_kid` use their `evalScript`s. |
+| `trainer_mv_ren_defeated` | engine | Overfit Ren's "eval-tuned" Hound v5.0 (arena `eval_light`; the light starts as the overworld lamp, SELECT toggles it in battle). |
+| `mv_bikes`, `mv_bea_met`, `mv_bike_reward` | `mv.stray` / `mv.bikeshare` | Bike-share side quest: bitmask of the three strays ridden back to the dock (museum garden, creek trail, expo); reward Overclock Chip. Bike tiles are redrawn by `mv.early`. |
+| `mv_keeper` | `mv.fountain_keeper` | Turned the fountain chain's valve (town intuition for the tower: half, same, double). |
+| `mv_office_hours` | `mv.docent` (after the badge) | Office Hours: three questions right (Max Patch). |
+| `cameo_demis`, `demis_hint` | `mv.demis` (Go club) | Met Demis Hassabis (lab head, Google): 2 Great Orbs; he teaches Grounding to a Google-type LLMMON you have. |
+| `cameo_jensen_mv` | `mv.jensen` (outside the Token Mart) | Jensen's Great Orb. |
+| `mv_tutor_met`, `mv_nurse_talk`, `mv_proxy_line` | Norm Tutor (`tutor_mountain_view`), nurse (heal point `mv_center`/`counter`), Proxy line rotation | |
+| `item_mv_garden_orb`, `item_mv_far_bank`, `item_mv_trail_patch`, `item_mv_trail_berry`, `item_mv_bench_orb` | engine | Hidden Great Orb behind the blue sculpture, hidden Max Patch on the far creek bank (NORMALIZE), trail items, hidden Great Orb under the park bench. |
+| `trainer_mv_cyclist/swimmer/coder_defeated` | engine | Creek trail trainers. |
+| `gym4_guide` | `gym4.guide` | Kaiming's intro and Big Patch. |
+| `gym4_f1_dial`, `gym4_f1_dead`, `gym4_f1_dim`, `gym4_f1_intro` | `gym4.ts` 2F | INIT DIAL notch (0 = x4 … 4 = x1/4; starts 0), LEARN pulls with dead gates / too dim (board hints). |
+| `gym4_f1` | `gym4.learn_lever` | 2F solved (x1: every G alive, TOP 0.5): stairs gate latched; Ace Ada wakes up. |
+| `gym4_f2_dial`, `gym4_f2_intro`, `gym4_f2a`, `gym4_f2_fade12`, `gym4_f2_trip12` | `gym4.ts` 3F | GAIN dial notch (starts x2); lamp 5 lit once (the shutter rolls up); at twelve layers a 5-layer-good setting faded / tripped. |
+| `gym4_f2` | `depthFailed()` | 3F solved: both failures seen; Kaiming walks in and opens the stairs. |
+| `gym4_f3_valves`, `gym4_f3_slots`, `gym4_f3_erased`, `gym4_f3_small`, `gym4_f3_intro` | `gym4.ts` 4F | Valves B-D bitmask (bits 1-3), installed station slots ("2,4"), a lone stream erased by a station, a too-small batch at the top. |
+| `gym4_f3` | `checkF3()` | 4F solved: 3+ streams through seven layers with two well-placed stations. |
+| `gym4_hard_dials`, `gym4_hard_turns`, `gym4_hard`, `gym4_hard_prize`, `gym4_hard_intro` | `gym4.ts` B1 | Hard mode dials ("2,2,1" start), turns left (3); solved; Heat Sink given. The red pad (13,8) resets. |
+| `trainer_gym4_a/b/c_defeated` | engine | Ada (2F, asleep until the floor learns), Bo (3F past the shutter), Cy (4F). Arena `stage_reset`. |
+| `gym4_leader_intro`, `gym4_ioffe_lost`, `gym4_ioffe_line` | `gym4.ioffe` | Greeting; lost once (rematch line; `scriptWhiteOut`); post-badge rotation. |
+| `badge_normal`, `nb_build_norm` | `gym4.ioffe` | Normal Badge (NORMALIZE) and BUILD page 4 "Keeping signals alive". Shows Kaiming at the footbridge. |
+| `mv_normalize_done`, `mv_skip_link` | `mv.normalize_lesson` (trigger (31, 19..20)) | Kaiming's NORMALIZE lesson on the creek (`useSkill('normalize')`), then the Skip Link. |
+| `egg_mv_<key>` | `rotate()` | Line rotation counters. |
+
+## Stage 3 routes and SFO (CONTENT-S3C: routes3.ts, sfo.ts)
+
+| flag | set by | meaning |
+| --- | --- | --- |
+| `visited_el_camino`, `visited_route_237`, `visited_bay_crossing`, `visited_sfo` | map `onEnter` (and the town map's zone check) | Route / landmark visited (town map). |
+| `ec_taxi_moved` | `ec.taxi` (ask the robotaxi to pull over) | The robotaxi has left the El Camino bike lane for the loading bay (`ec.enter_early` re-applies it: `setTile` + `swapStamp`). |
+| `ec_garden_open` | `ec.gardener` (SAMPLE her seed bed) | The Seed Library gate is open (door object, latched); rare grass `el_camino_garden` inside. |
+| `ec_seed_gift` | `ec.seed_librarian` | Clarity Berry seed packet given. |
+| `r237_visits`, `r237_seen_days` | `r237.enter`, `r237.countdown` | Route 237 entries (the launch countdown loses a day per visit, floor 1; TODAY once the Normal Badge is won; LAUNCHED after SFO) and the last number read. |
+| `r237_patrol_done` | `r237.patrol` / `r237.patrol_spot` (after the Embedding Badge) | Team Overfit's crate patrol (Dash, `r237_patrol`) beaten; they hurry north. Their two boardwalk crates stay until EMBED slides them down the dock (block positions are puzzle state; the reset pad at (6,21) restores them). |
+| `cv_seen`, `cv_drained`, `cv_eliza`, `cv_reward` | culvert scripts / the sluice `door` (latch `cv_drained`, when `v1 & !v2 & v3 & !v4`) | Culvert entered; sluice open (channel drained); ELIZA met (won or caught); Frozen Weights found. |
+| `bay_view_seen` | trigger `bay.view` (rest stop north rail) | The camera pan to the skyline played once. |
+| `sfo_arrived`, `sfo_detector`, `sfo_tarmac_seen` | `sfo.terminal_enter`, `sfo.detector` (beep counter), `sfo.tarmac_enter` | First-visit lines. |
+| `sfo_press_done` | `sfo.gate_enter` (the press event, on first entry to Gate A1) | Scorewell's launch press event played (EVAL light as the cameras; the paused run rescheduled itself); Tess asked for the manual HOLD. Hides Overfit Agent Lux in the check-in hall. |
+| `trainer_sfo_admin_defeated` | engine | Admin Margin (act-break boss) beaten on the tarmac. |
+| `sfo_cargo_gone` | `holdSequence()` (loader / HOLD lever) | HOLD accepted, then released and rescheduled by the run; the cargo plane left at 10:41 (`sfo.tarmac_early` clears its stamp). Norm's tarmac scene; SAFETY page 7 `nb_safety_staying_on`. Yilong appears at Gate A1. |
+| `sfo_yilong` | `sfo.yilong` | Yilong's boarding-gate line (rival battle 3 is in Toronto). |
+| `act1_complete` | `sfo.gate_agent` (board the Toronto flight) | Act 1 ended: save offered, plane travel card, the end card (moved here from `menlo.south_gate`). After Continue the Bay area stays playable. |
+| `egg_r3_<key>`, `egg_sfo_<key>` | `rot()` | Line rotation counters. |

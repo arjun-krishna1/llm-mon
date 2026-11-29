@@ -153,14 +153,21 @@ function yilong1(playerStarter: string, rematch: boolean): TrainerDef {
     aiRandomness: 0,
   }
 }
-// Battle 2: Palo Alto library, ~Lv 22-25. Counter-starter evolved, Grok, a Llama.
+// Battle 2: Palo Alto library (stage 3a). A Llama, Grok, and the counter-starter, evolved, with its
+// lab move (super effective against yours) but not yet its Lv19 signature. Tuned with the no-grinding
+// progression sim (a typical player arrives about Lv21 with Mina's Claude Haiku): ~85-100% first try.
+const YILONG2_MOVES: Record<string, string[]> = {
+  claude_sonnet: ['warm_nudge', 'guardrail', 'artifact', 'self_critique'],
+  gpt_5_5_thinking: ['autocomplete', 'focus_token', 'function_call', 'jailbreak'],
+  glm_plus: ['graph_paw', 'pattern_guard', 'graph_reason', 'thinking_mode'],
+}
 function yilong2(playerStarter: string): TrainerDef {
   const evo: Record<string, string> = { gpt_5_5: 'gpt_5_5_thinking', glm: 'glm_plus', claude_fable: 'claude_sonnet' }
   const starter = RIVAL_STARTER_FOR[playerStarter]
   return {
     ...YILONG,
     id: `rival_yilong2_${playerStarter}`,
-    party: [p('llama_scout', 22), p('mistral_small', 22), p('grok', 24), p(evo[starter], 24)],
+    party: [p('llama_scout', 18), p('grok', 19), p(evo[starter], 18, { moves: YILONG2_MOVES[evo[starter]] })],
     preBattle: ['The library is quiet. Let’s fix that.'],
     postBattle: ['I read the whole chart this time. You read it better.'],
     prize: 1500,
@@ -202,10 +209,35 @@ TRAINER_LIST.push(
   }),
 )
 
+// ── Gym 3: Embedding Gym (Palo Alto), Bengio; Palo Alto; the TEST-wing theft (stage 3a) ─
+// Every gym-3 fight uses Bengio's rule (context_window: they read your last three moves by kind and
+// brace for a kind that fills two of them), so the player meets it before the leader. The thieves are
+// Team Overfit (overfit rule). Battles in the wings and stacks use the library background.
+const GYM3 = [{ id: 'context_window' }]
+const OVERFIT_RULE = [{ id: 'overfit' }]
+TRAINER_LIST.push(
+  t({ id: 'gym3_a', trainerClass: 'Student', name: 'Kira', sprite: 'ace_f_front', overworldSprite: 'ace_f', party: [p('glove', 20), p('word2vec', 21)], loseText: 'My moves all sat in one corner of the map. You noticed.', prize: 700, aiTier: 'smart', arena: GYM3, background: 'library', postBattle: ['Two of a kind and they braced. Mix your kinds, not just your moves.'] }),
+  t({ id: 'gym3_b', trainerClass: 'Teaching Assistant', name: 'Omar', sprite: 'scholar_front', overworldSprite: 'scholar', party: [p('tanh', 21), p('mlp', 21)], loseText: 'One neuron, one line. I needed two.', prize: 740, aiTier: 'smart', arena: GYM3, background: 'library' }),
+  // the TRAIN wing's proctor: the same exam every time (a rematch is offered after the first win)
+  t({ id: 'gym3_c', trainerClass: 'Proctor', name: 'Ines', sprite: 'ace_f_front', overworldSprite: 'trainer_f', party: [p('eliza', 20), p('glove', 20)], loseText: 'Same exam, same answers. You studied it well.', prize: 720, aiTier: 'smart', arena: GYM3, background: 'library' }),
+  t({ id: 'gym3_d', trainerClass: 'Examiner', name: 'Devi', sprite: 'commuter_f_front', overworldSprite: 'commuter_f', party: [p('phi_mini', 21), p('word2vec', 22)], loseText: 'New questions, and you still passed. That is what DEV is for.', prize: 760, aiTier: 'smart', arena: GYM3, background: 'library' }),
+)
+// Palo Alto town trainers (the quad, the bike lane)
+TRAINER_LIST.push(
+  t({ id: 'palo_alto_1', trainerClass: 'Grad Student', name: 'Sasha', sprite: 'scholar_front', overworldSprite: 'scholar', party: [p('glove', 19), p('phi_mini', 20)], loseText: 'My thesis committee is going to hear about this. Favourably, I hope.', prize: 560, preBattle: ['Fifth year of my PhD! I battle to procrastinate.'], postBattle: ['My advisor says my results “generalise beautifully to the training set”.'] }),
+  t({ id: 'palo_alto_2', trainerClass: 'Cyclist', name: 'Remy', sprite: 'trainer_m_front', overworldSprite: 'trainer_m', party: [p('llama_scout', 19), p('command_r', 20)], loseText: 'I was in the wrong gear. For the whole battle.', prize: 560, preBattle: ['Bike lane rules: keep right, ring your bell, battle at the lights.'], postBattle: ['There are more bikes than people here. Most of them are mine. Somehow.'] }),
+)
+// Team Overfit in the TEST wing and the stacks below the gym (sincere, in a hurry: launch is Friday)
+TRAINER_LIST.push(
+  t({ id: 'overfit_test_1', trainerClass: 'Team Overfit', name: 'Pia', sprite: 'overfit_grunt_f_front', overworldSprite: 'overfit_f', party: [p('hallucihound', 21, { nickname: 'Hound v2.9' })], loseText: 'It knew every answer on the cards. You weren’t on the cards.', prize: 720, aiTier: 'smart', arena: OVERFIT_RULE, music: 'battle_overfit', background: 'library' }),
+  t({ id: 'overfit_test_2', trainerClass: 'Team Overfit', name: 'Rex', sprite: 'overfit_grunt_m_front', overworldSprite: 'overfit_m', party: [p('softmax', 20), p('hallucihound', 22, { nickname: 'Hound v2.9' })], loseText: 'We only needed one more point!', prize: 760, aiTier: 'smart', arena: OVERFIT_RULE, music: 'battle_overfit', background: 'library' }),
+  t({ id: 'overfit_quota', trainerClass: 'Overfit Admin', name: 'Quota', sprite: 'overfit_admin_front', overworldSprite: 'overfit_admin', music: 'battle_overfit', background: 'library', party: [p('hallucihound', 21, { ivs: iv(12), moves: ['goodhart', 'glitch_bite', 'confabulate', 'static_howl'] }), p('entropy', 21, { ivs: iv(12) }), p('hallucihound', 23, { ivs: iv(13), nickname: 'Hound v3.0', moves: ['goodhart', 'overfit_slam', 'confabulate', 'fake_citation'] })], loseText: 'Perfect on the test. Not on you.', prize: 1900, aiTier: 'leader', items: { big_patch: 1 }, arena: OVERFIT_RULE }),
+)
+
 // ── Gyms 3-8 leaders (full gyms come in later stages) ─────────────────────
 TRAINER_LIST.push(
-  t({ id: 'gym3_leader', trainerClass: 'Leader', name: 'Bengio', sprite: 'bengio_front', overworldSprite: 'leader_bengio', badge: 'embedding', party: [p('tanh', 22, { ivs: iv(12) }), p('mlp', 23, { ivs: iv(12) }), p('word2vec', 24, { ivs: iv(12) }), p('embedding', 24, { ivs: iv(11), moves: ['embed', 'next_token', 'long_memory', 'bigram_bite'] })], loseText: 'Your moves were all over the map. In a good way.', prize: 2600, aiTier: 'leader', items: { big_patch: 1 }, arena: [{ id: 'context_window' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym' }),
-  t({ id: 'gym4_leader', trainerClass: 'Leader', name: 'Ioffe', sprite: 'ioffe_front', overworldSprite: 'leader_ioffe', badge: 'normal', party: [p('batchnorm', 29, { ivs: iv(13) }), p('dropout', 29, { ivs: iv(13) }), p('inception', 30, { ivs: iv(13) }), p('relu', 32, { ivs: iv(14) })], loseText: 'Fundamentals. Exactly. The Normal Badge is yours.', prize: 3200, aiTier: 'leader', items: { big_patch: 1 }, arena: [{ id: 'stage_reset' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym' }),
+  t({ id: 'gym3_leader', trainerClass: 'Leader', name: 'Bengio', sprite: 'bengio_front', overworldSprite: 'leader_bengio', badge: 'embedding', party: [p('tanh', 21, { ivs: iv(10) }), p('mlp', 21, { ivs: iv(10) }), p('word2vec', 22, { ivs: iv(10), moves: ['embed', 'analogy', 'next_token', 'bigram_bite'] })], loseText: 'Your moves were all over the map. In a good way.', prize: 2600, aiTier: 'leader', items: { big_patch: 1 }, arena: [{ id: 'context_window' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym' }),
+  t({ id: 'gym4_leader', trainerClass: 'Leader', name: 'Ioffe', sprite: 'ioffe_front', overworldSprite: 'leader_ioffe', badge: 'normal', party: [p('batchnorm', 28, { ivs: iv(10) }), p('dropout', 28, { ivs: iv(10) }), p('inception', 29, { ivs: iv(10) }), p('relu', 30, { ivs: iv(10) })], loseText: 'Fundamentals. Exactly. The Normal Badge is yours.', prize: 3200, aiTier: 'leader', items: { big_patch: 1 }, arena: [{ id: 'stage_reset' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym' }),
   t({ id: 'gym5_leader', trainerClass: 'Leader', name: 'Hinton', sprite: 'hinton_front', overworldSprite: 'leader_hinton', badge: 'chain', party: [p('rmsprop', 35, { ivs: iv(13) }), p('boltzmann_machine', 35, { ivs: iv(13) }), p('capsule', 36, { ivs: iv(14) }), p('alexnet', 37, { ivs: iv(12), moves: ['convolve', 'hidden_layer', 'drop_units', 'fire_neuron'] })], loseText: 'You did it by hand. That is the only way to really know.', prize: 3800, aiTier: 'leader', items: { big_patch: 2 }, arena: [{ id: 'hidden_numbers' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym' }),
   t({ id: 'gym6_leader', trainerClass: 'Leader', name: 'van den Oord', sprite: 'vandenoord_front', overworldSprite: 'leader_vandenoord', badge: 'wave', party: [p('pixelcnn', 40, { ivs: iv(12) }), p('vq_vae', 41, { ivs: iv(12) }), p('lstm', 41, { ivs: iv(12), moves: ['long_memory', 'forget_gate', 'next_token', 'recur'] }), p('wavenet', 42, { ivs: iv(12) })], loseText: 'Quick and decisive. My receptive field never got wide enough.', prize: 4300, aiTier: 'leader', items: { big_patch: 2 }, arena: [{ id: 'history_damage' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym' }),
   t({ id: 'gym7_leader', trainerClass: 'Leader', name: 'Vaswani', sprite: 'vaswani_front', overworldSprite: 'leader_vaswani', badge: 'attention', party: [p('attention_head', 45, { ivs: iv(12) }), p('bert', 46, { ivs: iv(12) }), p('t5', 46, { ivs: iv(12) }), p('adam', 47, { ivs: iv(13) }), p('transformer_base', 48, { ivs: iv(13) })], loseText: 'Attention was not all I needed, it seems.', prize: 4800, aiTier: 'leader', items: { big_patch: 2 }, arena: [{ id: 'smart_targeting' }, { id: 'copy_best_move' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym' }),
@@ -266,6 +298,64 @@ TRAINER_LIST.push(
 for (const [mine, counter] of Object.entries(KAI_COUNTER_MOVE)) {
   TRAINER_LIST.push(t({ id: `overfit_kai2_${mine}`, trainerClass: 'Team Overfit', name: 'Kai', sprite: 'overfit_grunt_m_front', overworldSprite: 'overfit_m', party: [p('hallucihound', 16, { nickname: 'Hound v1.4', moves: [counter, 'glitch_bite', 'confabulate', 'fake_citation'] })], loseText: 'Retrained on your battle... and you did a different battle.', prize: 640, aiTier: 'smart', arena: OVERFIT, music: 'battle_overfit', background: 'station' }))
 }
+
+// ── Stage 3 routes (CONTENT-S3C): El Camino Real, Route 237, the Bay crossing, SFO ──────
+// Levels bridge Shannon (Lv17-19) -> Bengio (22-24) -> Ioffe (29-32) -> the act-break boss (33-35):
+// route trainers sit a couple of levels under a typical player (GBA-style): El Camino 16-17, Route 237
+// 21-23, the Bay crossing 25-27, the SFO concourse 27-29, Admin Margin 28-30.
+// Every route trainer has one or two LLMMON; the mix shows off the type web for any starter.
+TRAINER_LIST.push(
+  // El Camino Real (Menlo Park -> Palo Alto)
+  t({ id: 'ec_cyclist', trainerClass: 'Cyclist', name: 'Rae', sprite: 'trainer_f_front', overworldSprite: 'trainer_f', party: [p('gemini_flash', 16), p('mistral_small', 17)], loseText: 'Flat tyre. Emotionally.', prize: 600, preBattle: ['Bike lane! You’re in it! Battle or yield!'], postBattle: ['The robotaxi in this lane has been waiting since Tuesday.', 'It’s very polite. You can ask it to move.'] }),
+  t({ id: 'ec_founder', trainerClass: 'Founder', name: 'Kit', sprite: 'trainer_m_front', overworldSprite: 'founder', party: [p('llama_scout', 16)], loseText: 'Okay, we’re pivoting. To losing gracefully.', prize: 620, preBattle: ['It’s like Uber, but for LLMMON battles. Want a demo?'], postBattle: ['Bo over there invested in my last three pivots.', 'He says this one is “the one”. He said that last time.'] }),
+  t({ id: 'ec_investor', trainerClass: 'Angel Investor', name: 'Bo', sprite: 'trainer_m_front', overworldSprite: 'vc', party: [p('command_r', 17)], loseText: 'I’m marking this battle down to zero.', prize: 800, preBattle: ['You look pre-revenue. Let’s see your traction.'], postBattle: ['I only back things that cite their sources. Command R always does.'] }),
+  t({ id: 'ec_jogger', trainerClass: 'Jogger', name: 'Dan', sprite: 'trainer_m_front', overworldSprite: 'techie', party: [p('momentum', 17)], loseText: 'I lost my pace. And the battle.', prize: 600, preBattle: ['Lap eleven of the pond! Keep up!'], postBattle: ['Momentum keeps going the way it was going.', 'So do I. That’s why I’m still running.'] }),
+  t({ id: 'ec_scholar', trainerClass: 'Grad Student', name: 'Ama', sprite: 'scholar_front', overworldSprite: 'scholar', party: [p('word2vec', 17)], loseText: 'Rejected. Again. At least it was a fair review.', prize: 640, preBattle: ['Shh. I’m reading a paper in the grass.', 'It says words that mean the same thing sit close together. Like us. Fight!'] , postBattle: ['King minus man plus woman is queen. Mostly.', 'Sometimes it’s “monarch”. Close enough to count.'] }),
+  t({ id: 'ec_hiker', trainerClass: 'Hiker', name: 'Gus', sprite: 'hiker_front', overworldSprite: 'hiker', party: [p('llama_scout', 16), p('entropy', 17)], loseText: 'Downhill. Like my battle.', prize: 660, preBattle: ['Taking the long way round the hill? Me too.', 'The terraces are for people in a hurry.'], postBattle: ['Coming back north? Hop UP the terraces with Backprop.', 'Saves you my loop. And me.'] }),
+  t({ id: 'ec_student_a', trainerClass: 'Student', name: 'Noor', sprite: 'ace_f_front', overworldSprite: 'ace_f', party: [p('glove', 16), p('softmax', 16)], loseText: 'Raj, you saw nothing.', prize: 600, preBattle: ['Study group! Raj and I are quizzing every trainer who passes.'], postBattle: ['Raj watches the other side of the road. You can slip between us, if you’re clever.'] }),
+  t({ id: 'ec_student_b', trainerClass: 'Student', name: 'Raj', sprite: 'ace_m_front', overworldSprite: 'ace_m', party: [p('mlp', 17)], loseText: 'Noor, you saw nothing.', prize: 620, preBattle: ['Pop quiz! One question, one battle.'], postBattle: ['A hidden layer means the answer isn’t on the surface.', 'Neither is the trick to getting past us.'] }),
+  // Route 237 (Palo Alto -> Mountain View)
+  t({ id: 'r237_pm', trainerClass: 'Product Manager', name: 'Jess', sprite: 'trainer_f_front', overworldSprite: 'woman', party: [p('gemma_4', 21), p('command_r', 21)], loseText: 'I’ll add “win” to next quarter’s roadmap.', prize: 820, preBattle: ['Quick sync? Five minutes. Battle-shaped.'], postBattle: ['Every launch here has a countdown sign now.', 'Someone down the road has one that never stops.'] }),
+  t({ id: 'r237_engineer', trainerClass: 'Engineer', name: 'Ola', sprite: 'engineer_front', overworldSprite: 'engineer', party: [p('residual', 22)], loseText: 'I should have added a skip connection.', prize: 840, preBattle: ['Lunch walk through the meadow. Battle is part of lunch.'], postBattle: ['Residuals let the signal skip a layer when the layer isn’t helping.', 'I do the same with meetings.'] }),
+  t({ id: 'r237_birder', trainerClass: 'Birdwatcher', name: 'Wren', sprite: 'hiker_front', overworldSprite: 'hiker', party: [p('word2vec', 22)], loseText: 'Startled the egret. Sorry, egret.', prize: 860, preBattle: ['Shh! A snowy egret! ...And a trainer. Fine.'], postBattle: ['I log every bird I see. Not the ones I expected.', 'The book says what should be here. The marsh says what is.'] }),
+  t({ id: 'r237_ranger', trainerClass: 'Levee Ranger', name: 'Mo', sprite: 'trainer_m_front', overworldSprite: 'guard', party: [p('batchnorm', 22)], loseText: 'Levee holds. My team didn’t.', prize: 900, preBattle: ['Salt pond levees. Mind the edges. And me.'], postBattle: ['The pink ponds are pink because of tiny algae.', 'People think it’s a filter. It isn’t.'] }),
+  t({ id: 'r237_kiteboarder', trainerClass: 'Kiteboarder', name: 'Tai', sprite: 'ninja_student_front', overworldSprite: 'ninja_student', party: [p('gemini_flash', 22)], loseText: 'Wind dropped. So did I.', prize: 880, preBattle: ['The wind picks up at noon. So do my battles!'], postBattle: ['Over the bay the wind never stops. You’ll see.'] }),
+  t({ id: 'r237_cyclist_a', trainerClass: 'Cyclist', name: 'Arlo', sprite: 'trainer_m_front', overworldSprite: 'trainer_m', party: [p('mistral_medium', 22)], loseText: 'Bex is going to be unbearable about this.', prize: 880, preBattle: ['Bay Trail time trial! You’re in my lane!'], postBattle: ['Bex rides the other lane. We never look at the middle one.'] }),
+  t({ id: 'r237_cyclist_b', trainerClass: 'Cyclist', name: 'Bex', sprite: 'trainer_f_front', overworldSprite: 'trainer_f', party: [p('llama_scout', 22), p('softmax', 22)], loseText: 'Arlo is going to be unbearable about this.', prize: 880, preBattle: ['Arlo thinks he’s faster. Watch this.'], postBattle: ['Arlo rides the other lane. The middle one’s for pedestrians, apparently.'] }),
+  // Team Overfit's patrol with the stolen TEST set (now "practice questions"): sincere, in a hurry
+  t({ id: 'r237_patrol', trainerClass: 'Team Overfit', name: 'Dash', sprite: 'overfit_grunt_m_front', overworldSprite: 'overfit_m', party: [p('softmax', 21), p('hallucihound', 22, { nickname: 'Hound v3.1' })], loseText: 'We don’t have time to lose! Literally! Look at the sign!', prize: 900, aiTier: 'smart', arena: OVERFIT, music: 'battle_overfit', background: 'grass' }),
+  // the Bay crossing (Mountain View -> SFO)
+  t({ id: 'bay_fisher_a', trainerClass: 'Fisherman', name: 'Pete', sprite: 'hiker_front', overworldSprite: 'hiker', party: [p('residual', 26), p('batchnorm', 26)], loseText: 'The one that got away. That was you.', prize: 1000, preBattle: ['Something’s biting! Oh. It’s you.'], postBattle: ['Forty years on this pier. Caught a lot of fish.', 'Caught a lot of LLMMON. Threw the LLMMON back.'] }),
+  t({ id: 'bay_runner', trainerClass: 'Runner', name: 'Lee', sprite: 'trainer_m_front', overworldSprite: 'techie', party: [p('relu', 27)], loseText: 'Out of breath. Out of LLMMON.', prize: 1040, preBattle: ['Bridge run! Ten kilometres! Want to slow me down?'], postBattle: ['ReLU never gets tired. Anything below zero, it just ignores.', 'I’m trying that with my legs.'] }),
+  t({ id: 'bay_fisher_b', trainerClass: 'Fisherman', name: 'Ruth', sprite: 'trainer_f_front', overworldSprite: 'elder', party: [p('dropout', 25)], loseText: 'Snapped my line. And my streak.', prize: 1040, preBattle: ['I fish off this rail every morning. Battles are the bycatch.'], postBattle: ['The fog comes in at four. Then you can’t see the city at all.', 'It’s still there. You just have to remember.'] }),
+  t({ id: 'bay_cyclist', trainerClass: 'Cyclist', name: 'Ines', sprite: 'trainer_f_front', overworldSprite: 'trainer_f', party: [p('gemini_flash', 26), p('mistral_medium', 27)], loseText: 'Headwind. Both ways. Every day.', prize: 1060, preBattle: ['The broken span? I ride a raft across. Don’t ask.'], postBattle: ['The rough water only calms if you NORMALIZE it.', 'Ioffe’s badge does it. I just paddle.'] }),
+  t({ id: 'bay_fisher_c', trainerClass: 'Fisherman', name: 'Ike', sprite: 'hiker_front', overworldSprite: 'hiker', party: [p('batchnorm', 27), p('residual', 27)], loseText: 'Even the gulls are laughing.', prize: 1060, preBattle: ['Fish aren’t biting. Trainers are. Let’s go!'], postBattle: ['A cargo plane went over this morning, gold and white.', 'Lower than they usually fly. Like it was in a hurry.'] }),
+  t({ id: 'bay_traveler', trainerClass: 'Traveler', name: 'Yan', sprite: 'trainer_m_front', overworldSprite: 'commuter', party: [p('gemma_4', 26)], loseText: 'Missed my flight. Worth it.', prize: 1100, preBattle: ['Two hours early for my flight. Battle me. Please. I’m so bored.'], postBattle: ['Security’s a switchback. Shoes off, belt off, orbs in the tray.'] }),
+  // SFO concourse
+  t({ id: 'sfo_pilot', trainerClass: 'Pilot', name: 'Okafor', sprite: 'ace_m_front', overworldSprite: 'ace_m', party: [p('gemma_4', 27), p('mistral_medium', 27)], loseText: 'This is your captain. We have lost.', prize: 1200, preBattle: ['Captain speaking. We’ll be battling at a cruising altitude of... here.'], postBattle: ['The walkways are faster than walking. Unless you walk on them backwards.'] }),
+  t({ id: 'sfo_attendant', trainerClass: 'Flight Attendant', name: 'Sol', sprite: 'ace_f_front', overworldSprite: 'ace_f', party: [p('gemini_flash', 27)], loseText: 'Please return your LLMMON to the upright position.', prize: 1200, preBattle: ['Before we begin: in the event of a battle, your LLMMON will drop from above.'], postBattle: ['The Scorewell people have the whole of Gate A1 today.', 'Balloons. A podium. A mascot. Very on-brand.'] }),
+  t({ id: 'sfo_business', trainerClass: 'Frequent Flyer', name: 'Grant', sprite: 'trainer_m_front', overworldSprite: 'vc', party: [p('command_a', 29)], loseText: 'Downgraded. To economy. Of winning.', prize: 1300, preBattle: ['Two million miles. I don’t lose. I get upgraded.'], postBattle: ['Lounge is that way. The snacks are rated. The ratings are rated.'] }),
+  t({ id: 'sfo_grunt_a', trainerClass: 'Team Overfit', name: 'Juno', sprite: 'overfit_grunt_f_front', overworldSprite: 'overfit_m', party: [p('entropy', 28), p('hallucihound', 29, { nickname: 'Hound v4.0rc' })], loseText: 'The release candidate... was not a candidate.', prize: 1300, aiTier: 'smart', arena: OVERFIT, music: 'battle_overfit', background: 'campus' }),
+  // the act-break boss: Admin Margin, Head of Launch (fictional), on the tarmac by the cargo plane
+  t({ id: 'sfo_admin', trainerClass: 'Overfit Admin', name: 'Margin', sprite: 'overfit_admin_front', overworldSprite: 'overfit_admin', music: 'battle_overfit', lastMonMusic: 'leader_last', background: 'campus',
+    party: [p('entropy', 28, { ivs: iv(12) }), p('softmax', 28, { ivs: iv(12) }), p('hallucihound', 30, { ivs: iv(13), nickname: 'Hound v4.0', moves: ['goodhart', 'overfit_slam', 'confabulate', 'fake_citation'] })],
+    loseText: 'We were on schedule. We are still on schedule. I don’t understand.', prize: 2800, aiTier: 'leader', arena: OVERFIT, preBattle: ['Launch window is 10:41. Nobody touches the rack.'] }),
+)
+
+// ── Stage 3b (CONTENT-S3B): Mountain View, the Stream Tower (Gym 4), Ioffe ─────────────
+// The tower's trainers use the leader's own rule (stage_reset), so the player meets it three times.
+// Ren's "eval-tuned" hound is the EVAL light in battle (arena eval_light: polite and unhurtable
+// while the light is on, x1.5 when it is off; the light starts as the player's overworld lamp).
+const GYM4 = [{ id: 'stage_reset' }]
+TRAINER_LIST.push(
+  t({ id: 'mv_cyclist', trainerClass: 'Cyclist', name: 'Pia', sprite: 'trainer_m_front', overworldSprite: 'trainer_m', party: [p('tanh', 25), p('relu', 24)], loseText: 'Flat tyre. Flat everything.', prize: 860 }),
+  t({ id: 'mv_swimmer', trainerClass: 'Swimmer', name: 'Nils', sprite: 'trainer_f_front', overworldSprite: 'trainer_f', party: [p('batchnorm', 26), p('dropout', 26)], loseText: 'Out of my depth. Literally.', prize: 880 }),
+  t({ id: 'mv_coder', trainerClass: 'Engineer', name: 'Rui', sprite: 'engineer_front', overworldSprite: 'techie', party: [p('residual', 26), p('gemma_4', 26)], loseText: 'Rolling back to the last checkpoint.', prize: 880, aiTier: 'smart' }),
+  t({ id: 'mv_ren', trainerClass: 'Team Overfit', name: 'Ren', sprite: 'overfit_grunt_m_front', overworldSprite: 'overfit_m', party: [p('hallucihound', 26, { nickname: 'Hound v5.0', moves: ['overfit_slam', 'glitch_bite', 'confabulate', 'static_howl'] })], loseText: 'It has never lost a graded match!', prize: 940, aiTier: 'smart', arena: [{ id: 'eval_light' }], music: 'battle_overfit', background: 'campus', introText: 'Overfit Ren and his eval-tuned hound want to battle!' }),
+  t({ id: 'gym4_a', trainerClass: 'Ace', name: 'Ada', sprite: 'ace_f_front', overworldSprite: 'ace_f', party: [p('relu', 27), p('batchnorm', 26)], loseText: 'Pinned at the bottom of my bar. Again.', prize: 1000, aiTier: 'smart', arena: GYM4, background: 'gym' }),
+  t({ id: 'gym4_b', trainerClass: 'Ace', name: 'Bo', sprite: 'ace_m_front', overworldSprite: 'ace_m', party: [p('dropout', 27), p('tanh', 27)], loseText: 'Twelve layers of losing. Compounding.', prize: 1040, aiTier: 'smart', arena: GYM4, background: 'gym' }),
+  t({ id: 'gym4_c', trainerClass: 'Scholar', name: 'Cy', sprite: 'scholar_front', overworldSprite: 'scholar', party: [p('residual', 26), p('inception', 26), p('batchnorm', 27)], loseText: 'Re-centred. Re-scaled. Still lost.', prize: 1080, aiTier: 'smart', arena: GYM4, background: 'gym' }),
+)
 
 // ── The finale: Proxy (never catchable) ──────────────────────────────────
 TRAINER_LIST.push(

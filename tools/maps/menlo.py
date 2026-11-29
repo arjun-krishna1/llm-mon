@@ -56,6 +56,13 @@ def north_connected():
     return os.path.exists(os.path.join(MAP_DIR, CALTRAIN + '.tmj'))
 
 
+SOUTH = 'el_camino'    # Stage 3 (CONTENT-S3C): the avenue x 24..25 runs off the south edge into El Camino Real
+
+
+def south_connected():
+    return os.path.exists(os.path.join(MAP_DIR, SOUTH + '.tmj'))
+
+
 # ----------------------------------------------------------------------------- helpers
 def hedge_tall(m, cells):
     ts, first = m.ts('exterior')
@@ -137,7 +144,7 @@ def town_rows():
             g[y][x] = 'Z'
     # the avenue south: Bigram Gym, the closed road to Palo Alto
     fill(24, 23, 25, 38, 's')
-    fill(24, 39, 25, H - 1, '_')                    # beyond the closed south gate
+    fill(24, 39, 25, H - 1, 's' if south_connected() else '_')   # beyond the south gate (El Camino's sidewalk once open)
     # campus plaza
     fill(27, 6, 43, 16, '_')
     # south lane (Model Center / Mart doors) and the gym forecourt
@@ -153,9 +160,10 @@ def town_rows():
                        (34, 34, 'b'), (33, 38, 'q'), (41, 28, 'y'), (42, 30, 'r'), (36, 29, 'w'),
                        (6, 23, 'y'), (22, 25, 'r'), (21, 27, 'p'), (22, 28, 'w'), (42, 23, 'q'), (13, 38, 'u')):
         g[y][x] = ch
-    # the closed south gate: chain-link across the avenue
-    for x in range(22, 28):
-        g[38][x] = 'c'
+    # the closed south gate: chain-link across the avenue (until El Camino Real lands: Stage 3, routes3.py)
+    if not south_connected():
+        for x in range(22, 28):
+            g[38][x] = 'c'
     return [''.join(r) for r in g]
 
 
@@ -164,6 +172,8 @@ def town():
     props = {'name': 'MENLO PARK', 'music': 'menlo_park', 'onEnter': 'menlo.enter'}
     if connected:
         props['connections'] = '{"north": {"map": "%s", "offset": %d}}' % (CALTRAIN, NORTH_OFFSET)
+    if south_connected():
+        props['connections'] = props.get('connections', '{}')[:-1] + (', ' if connected else '') + '"south": {"map": "%s", "offset": 0}}' % SOUTH
     m = MapDef('menlo_park', W, H, tilesets=['exterior'], props=props)
     rows = town_rows()
     if not connected:
@@ -305,8 +315,10 @@ def town_objects(m, connected):
     m.trigger(36, 34, 2, 1, 'menlo.sample_demo', ifFlag='badge_likelihood', unlessFlag='sample_demo')
     # Yilong, once, after the badge (spawned by the trigger)
     m.trigger(29, 31, 5, 2, 'menlo.yilong', ifFlag='badge_likelihood', unlessFlag='menlo_yilong')
-    # the south gate: road works; after the badge, the end card of this build
-    m.trigger(24, 37, 2, 1, 'menlo.south_gate', ifFlag='badge_likelihood', unlessFlag='saw_end_card_menlo')
+    # the south gate: road works until El Camino Real exists; then the road is open (the end card moved
+    # to the SFO act break, Stage 3: sfo.ts)
+    if not south_connected():
+        m.trigger(24, 37, 2, 1, 'menlo.south_gate', ifFlag='badge_likelihood', unlessFlag='saw_end_card_menlo')
 
 
 # ============================================================================ interiors

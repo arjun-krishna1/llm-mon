@@ -17,7 +17,7 @@
 //                   KWAMENA for 25 of 29; the time trial (Max Patch); Statistician Ada
 //   gym2_leader     Shannon: one deliberate loss (the loss path), heal, rematch at the same level; badge, BUILD page 2
 //   menlo_after     Yilong's visit, Edith's SAMPLE lesson in the outskirts grass
-//   menlo_end       the south gate: credits for this build, back at the title
+//   menlo_end       the south road is open: on into El Camino Real (the end card moved to SFO, stage3c.cjs)
 'use strict'
 
 module.exports = async function stage2b(ctx) {
@@ -530,26 +530,15 @@ module.exports = async function stage2b(ctx) {
     await g.talkTo('ml_guard', { walk: { run: true } })
   })
 
+  // Stage 3 (CONTENT-S3C) opened the south road (El Camino Real) and moved the end card to the SFO act
+  // break: the south gate now just walks on. (The old end-card run lives on in stage3c.cjs `s3c_sfo_board`.)
   await seg('menlo_end', async () => {
-    g.endSave = null
     await go(24, 36, { run: true })
-    await g.face('down')
-    await g.press('down', 200)
-    await g.waitIdle({ choice: async (p) => { if (/credits/.test(p)) return 0; g.endSave = await g.snap(); return 0 } }, 30000).catch(() => {})
-    await sleep(FAST ? 300 : 1500)
-    await g.shot('end_card', 'End card')
-    await sleep(FAST ? 500 : 9000)
-    await g.shot('end_credits', 'End credits roll')
-    // page the credits slowly, and stop pressing the moment the Title scene is up (an A press that lands
-    // on the title's fade-in used to skip PRESS START and the wait below timed out)
-    for (let i = 0; i < 600; i++) {
-      const t = await g.page.evaluate(() => window.__ptSnap && window.__ptSnap() && window.__ptSnap().title)
-      if (t) break
-      if (i % 10 === 9) await g.press('A')
-      await sleep(300)
-    }
-    await g.page.waitForFunction(() => { const s = window.__ptSnap && window.__ptSnap(); return s && (s.title === 'press' || s.title === 'menu') }, null, { timeout: 30000 })
+    await go((x, y) => y === 45 && x >= 24 && x <= 25, { run: true })
+    await g.press('down', 300)
+    await idle()
     const e = await g.snap()
-    check(!!e.flags.saw_end_card_menlo, 'end card at the Menlo Park south gate, back at the title')
+    check(e.info.map === 'el_camino' && !e.flags.saw_end_card_menlo, 'the Menlo Park south road walks on into El Camino Real (no end card here any more)', `${e.info.map} ${e.info.x},${e.info.y}`)
+    await g.shot('menlo_south_open', 'Menlo Park south road: El Camino Real')
   })
 }

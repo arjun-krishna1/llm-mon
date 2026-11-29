@@ -10,16 +10,19 @@
 
 import type { BattleRequest, BattleResult, MonInstance, Stats } from '../../types.ts'
 import { ABILITIES, ITEMS, MOVES, getItem, getMove, getSpecies } from '../../data/index.ts'
-import { STRUGGLE_ID, type MoveDef, type StageStat } from '../../data/moves.ts'
+import { STRUGGLE_ID, type MoveCategory, type MoveDef, type StageStat } from '../../data/moves.ts'
 import { STATUSES, isMajorStatus, type AnyStatusId, type MajorStatusId } from '../../data/statuses.ts'
 import { effectiveness, effectivenessText, type TypeId } from '../../data/typechart.ts'
 import { chooseEnemyMove, type AiMoveOption } from './ai.ts'
 import { ARENA_RULES, CATCH_BOND, obedienceChance, tokenCost, type ArenaRule, type ArenaRuleId } from './arena.ts'
-import type { ActiveView, ArenaView, BattleEvent, BigramTableView, BattleInput, BattlePrompt, DamageSource, InputKind, MonView, MoveView, Side } from './events.ts'
+import type { ActiveView, ArenaView, BattleEvent, BigramTableView, ContextView, BattleInput, BattlePrompt, DamageSource, InputKind, MonView, MoveView, Side } from './events.ts'
 import { CRIT_CHANCE, HIGH_CRIT_CHANCE, catchOdds, computeDamage, escapeChance, expYield, rollCatch, rollDamageRandom } from './formulas.ts'
 import { addBond, addExp, calcStats, displayName, evolutionTarget, evolveMon, expProgress, getBond, learnMove } from './mon.ts'
 import { chance, pick, randInt, randRange, type Rng } from './rng.ts'
 import { MAX_LEVEL, MAX_STAGE, MIN_STAGE, STAT_NAMES, accuracyStageMultiplier, expForLevel, stageMultiplier } from './stats.ts'
+
+/** Gym 3's braced-for line: "braced for physical moves!" */
+const CATEGORY_WORD: Record<MoveCategory, string> = { physical: 'physical moves', special: 'special moves', status: 'status moves' }
 
 export interface BattleContext {
   /** Badge ids the player owns (evolution conditions). */
@@ -155,8 +158,11 @@ export class Battle {
   private gdLoss = new Map<string, number>()
   private gdNoisy = new Set<string>()
   private copyUids: string[] = []
-  /** Gym 3: the stage bonus context_window has added to the current enemy mon. */
-  private contextBonus = { uid: '', def: 0, spd: 0 }
+  /** Gym 3: the kind it braces for this turn (read from your last moves before you choose). */
+  private contextBrace: MoveCategory | null = null
+  private contextHard = false
+  private contextLast?: { kind: MoveCategory; braced: boolean }
+  private contextStats = { moves: 0, braced: 0 }
   /** Gym 2: counts of which move you used after which ('.' = your first move), read during the battle. */
   private bigramCounts = new Map<string, Map<string, number>>()
   private bigramPrev = '.'
@@ -223,6 +229,7 @@ export class Battle {
     }
     if (this.phase) this.enterPhase(1)
     if (this.rule('bigram_table')) this.emitBigramTable()
+    if (this.rule('context_window')) this.emit({ type: 'arena_context', context: this.contextView() })
     if (this.rule('temperature')) this.emit({ type: 'arena_temperature', value: this.temperature })
     if (this.rule('eval_light') && !this.phase) this.emit({ type: 'eval_light', on: this.evalLight })
     this.onSwitchIn(this.enemy)
@@ -360,6 +367,7 @@ export class Battle {
       const a: ArenaView = { rules: [...this.rules.keys()] }
       if (this.rule('hidden_numbers')) a.hideNumbers = true
       if (this.rule('bigram_table')) a.bigramTable = this.bigramView()
+      if (this.rule('context_window')) a.context = this.contextView()
       if (this.rule('token_budget')) a.tokenBudget = { remaining: this.budgetLeft, max: this.budgetMax() }
       if (this.rule('temperature')) a.temperature = this.temperature
       if (this.rule('eval_light') || this.phase === 1) a.evalLight = this.evalLight
@@ -392,6 +400,12 @@ export class Battle {
     if (this.rule('bigram_table')) {
       this.bigramGuess = this.sampleBigramGuess()
       this.bigramUsed = null
+    }
+    // Gym 3: before you choose, it reads your last three moves and picks the kind to brace for.
+    if (this.rule('context_window')) {
+      const r = this.readContext()
+      this.contextBrace = r.brace
+      this.contextHard = r.hard
     }
     const enemyAction = this.chooseEnemyAction()
 
@@ -441,6 +455,7 @@ export class Battle {
       if (this.anySideFainted() || this.ended()) break
     }
     this.countBigram()
+    if (this.rule('context_window')) this.emit({ type: 'arena_context', context: this.contextView() })
     if (this.ended()) return
 
     this.applyOverfit(offScript)
@@ -622,6 +637,7 @@ export class Battle {
     if (caught) result.caught = caught
     if (prize > 0) result.prize = prize
     if (this.rules.has('bigram_table')) result.bigram = { ...this.bigramStats }
+    if (this.rules.has('context_window')) result.context = { ...this.contextStats }
     this.emit({ type: 'battle_end', outcome, prize, caught })
     this.base = { kind: 'end', result }
     if (outcome !== 'lose') this.queueEvolutions()
@@ -691,6 +707,26 @@ export class Battle {
         budgetScale *= 2 / 3
       } else if (this.bigramGuess) {
         // it braced for something else: the surprise lands harder
+        budgetScale *= 4 / 3
+      }
+    }
+
+    // Gym 3: it read the kind of move you have mostly been using and braced for that kind.
+    if (actor.side === 'player' && this.rule('context_window') && move.id !== STRUGGLE_ID) {
+      const braced = !!this.contextBrace && move.category === this.contextBrace && this.activeMon(foe).hp > 0
+      this.contextStats.moves++
+      this.contextLast = { kind: move.category, braced }
+      if (braced) {
+        this.contextStats.braced++
+        this.say(`${this.nameOf(foe)} read your last three moves and braced for ${CATEGORY_WORD[move.category]}!`)
+        if (move.category === 'status') {
+          this.say('It saw it coming. Nothing happened!')
+          return
+        }
+        budgetScale *= this.contextHard ? 2 / 3 : 3 / 4
+      } else if (this.contextBrace && move.category !== 'status') {
+        // it braced for another kind: caught off guard
+        this.say(`${this.nameOf(foe)} braced for ${CATEGORY_WORD[this.contextBrace]}. Caught off guard!`)
         budgetScale *= 4 / 3
       }
     }
@@ -1658,8 +1694,6 @@ export class Battle {
         return { kind: 'move', slot: (this.evalLight ? usable[0] : usable[usable.length - 1]).i }
       }
     }
-    // Context window (Gym 3): adjust defences before acting.
-    if (this.rule('context_window')) this.applyContextWindow()
     const options: AiMoveOption[] = []
     self.moves.forEach((slot, index) => {
       if (slot.pp <= 0) return
@@ -1834,24 +1868,37 @@ export class Battle {
     this.emit({ type: 'arena_table', table: this.bigramView() })
   }
 
-  /** Gym 3: the leader braces against whatever you have mostly been doing. */
-  private applyContextWindow(): void {
-    const n = Number(this.param('context_window', 'n', 3))
-    const last = this.playerMoveHistory.slice(-n).map((id) => getMove(id).category)
-    const phys = last.filter((c) => c === 'physical').length
-    const spec = last.filter((c) => c === 'special').length
-    const want = { def: Math.max(0, phys - 1), spd: Math.max(0, spec - 1) }
-    // Applied as a delta on top of the mon's own boosts (Hidden Layer etc. are kept).
-    const mon = this.activeMon(this.enemy).uid
-    if (this.contextBonus.uid !== mon) this.contextBonus = { uid: mon, def: 0, spd: 0 }
-    for (const k of ['def', 'spd'] as const) {
-      const delta = want[k] - this.contextBonus[k]
-      if (!delta) continue
-      if (delta > 0) this.say(`${this.nameOf(this.enemy)} saw that coming!`)
-      const before = this.enemy.stages[k]
-      this.setStage(this.enemy, k, Math.max(MIN_STAGE, Math.min(MAX_STAGE, before + delta)))
-      this.contextBonus[k] += this.enemy.stages[k] - before
+  /**
+   * Gym 3: the context window. Your last `n` (3) moves, read by KIND (physical / special / status:
+   * similar moves sit together, so changing to another move of the same kind does not fool it). When
+   * a kind fills two of the three slots it braces for that kind: x3/4 (all three alike: x2/3; a
+   * status move fizzles); an attack of another kind while it braces catches it off guard: x4/3.
+   */
+  private contextWindow(): (MoveCategory | null)[] {
+    const n = Math.max(1, Number(this.param('context_window', 'n', 3)))
+    const kinds = this.playerMoveHistory.filter((id) => id !== STRUGGLE_ID).slice(-n).map((id) => getMove(id).category)
+    return [...Array(Math.max(0, n - kinds.length)).fill(null), ...kinds]
+  }
+
+  private readContext(): { brace: MoveCategory | null; hard: boolean } {
+    const w = this.contextWindow()
+    let best: MoveCategory | null = null
+    let most = 1
+    for (const k of ['physical', 'special', 'status'] as MoveCategory[]) {
+      const c = w.filter((x) => x === k).length
+      if (c > most || (c === most && c > 1 && w[w.length - 1] === k)) {
+        best = k
+        most = c
+      }
     }
+    return { brace: most >= 2 ? best : null, hard: most >= w.length && w.length > 1 }
+  }
+
+  private contextView(): ContextView {
+    const r = this.readContext()
+    const v: ContextView = { window: this.contextWindow(), brace: r.brace, hard: r.hard }
+    if (this.contextLast) v.last = { ...this.contextLast }
+    return v
   }
 
   /** Gym 7: index of a benched player mon more dangerous than the active one, or -1. */

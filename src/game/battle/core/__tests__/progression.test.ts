@@ -88,6 +88,111 @@ export const STORY: Step[] = [
   { kind: 'heal' },
   { kind: 'trainer', id: 'gym2_leader' },
   { kind: 'arrive', at: 'leaving Menlo Park', band: [19, 20] },
+  // ── Stage 3c (CONTENT-S3C): El Camino Real. The typical path: the forecourt founders, Ama in grass B,
+  // the two students; the bike lane (Rae), the park (Dan) and the loop (Gus) are optional. The Oak Grove
+  // Park bench heals mid-route.
+  { kind: 'heal' },
+  { kind: 'healpoint', near: false },
+  { kind: 'items', bag: { patch: 1, big_patch: 1 } }, // the hidden Big Patch in grass A, the dumpster Patch
+  { kind: 'wild', table: 'el_camino', n: 1 },
+  { kind: 'trainer', id: 'ec_founder' },
+  { kind: 'trainer', id: 'ec_investor' },
+  { kind: 'heal' }, // the Oak Grove Park bench
+  { kind: 'trainer', id: 'ec_scholar' },
+  { kind: 'wild', table: 'el_camino_oaks', n: 1 },
+  { kind: 'trainer', id: 'ec_student_a' },
+  { kind: 'trainer', id: 'ec_student_b' },
+  { kind: 'healpoint', near: true },
+  { kind: 'arrive', at: 'end of El Camino', band: [20, 22] },
+  // ── Stage 3a (CONTENT-S3A): Palo Alto, rival 2, the Embedding Gym, the theft. (El Camino's
+  // trainers, CONTENT-S3C, sit between Menlo Park and here; the bands below allow for them.)
+  { kind: 'heal' },
+  { kind: 'items', bag: { big_patch: 2, patch: 2 } }, // the Token Mart
+  { kind: 'catch', species: 'claude_haiku', level: 18, box: 'sigmoid' }, // Mina's gift in the dorm
+  { kind: 'wild', table: 'palo_alto_creek', n: 2 },
+  { kind: 'trainer', id: 'palo_alto_1' },
+  { kind: 'trainer', id: 'palo_alto_2' },
+  { kind: 'heal' }, // the Model Center is beside the library
+  { kind: 'arrive', at: 'Palo Alto library', band: [20, 23] },
+  { kind: 'trainer', id: 'rival_yilong2_*' },
+  { kind: 'heal' },
+  { kind: 'items', bag: { big_patch: 1, great_orb: 3 } }, // the gym guide; Yilong's Great Orbs
+  { kind: 'trainer', id: 'gym3_a' },
+  { kind: 'trainer', id: 'gym3_b' },
+  { kind: 'heal' },
+  { kind: 'trainer', id: 'gym3_c' },
+  { kind: 'trainer', id: 'gym3_d' },
+  { kind: 'heal' },
+  { kind: 'trainer', id: 'overfit_test_1' },
+  { kind: 'trainer', id: 'overfit_test_2' },
+  { kind: 'heal' },
+  { kind: 'trainer', id: 'overfit_quota' },
+  { kind: 'heal' },
+  { kind: 'arrive', at: 'Bengio', band: [22, 25] },
+  { kind: 'trainer', id: 'gym3_leader' },
+  { kind: 'arrive', at: 'leaving Palo Alto', band: [23, 26] },
+  // ── Stage 3c (CONTENT-S3C): Route 237. The typical path: Jess, the Overfit crate patrol, Ranger Mo,
+  // Tai, one cyclist (the other is avoidable, so is Wren's island and Ola's meadow). The bench at the
+  // boardwalk's south landing heals mid-route.
+  { kind: 'heal' },
+  { kind: 'healpoint', near: false },
+  { kind: 'items', bag: { big_patch: 1, patch: 1 } }, // the meadow and the shuttle stop
+  { kind: 'trainer', id: 'r237_pm' },
+  { kind: 'wild', table: 'route_237', n: 1 },
+  { kind: 'trainer', id: 'r237_patrol' },
+  { kind: 'heal' }, // the landing bench
+  { kind: 'wild', table: 'route_237_marsh', n: 1 },
+  { kind: 'trainer', id: 'r237_ranger' },
+  { kind: 'trainer', id: 'r237_kiteboarder' },
+  { kind: 'heal' }, // the shoreline bench
+  { kind: 'trainer', id: 'r237_cyclist_a' },
+  { kind: 'healpoint', near: true },
+  { kind: 'arrive', at: 'end of Route 237', band: [26, 30] },
+  // ── Stage 3b (CONTENT-S3B): Mountain View, the Stream Tower (Gym 4), Ioffe
+  { kind: 'arrive', at: 'Mountain View', band: [24, 28] },
+  { kind: 'heal' }, // the Model Center
+  { kind: 'items', bag: { big_patch: 2, patch: 2 } }, // the Token Mart
+  { kind: 'trainer', id: 'mv_ren' }, // the eval-tuned hound, light off (the real fight)
+  { kind: 'heal' },
+  { kind: 'wild', table: 'mountain_view_creek', n: 2 },
+  { kind: 'catch', species: 'batchnorm', level: 25, box: 'sigmoid' }, // the creek trail's BatchNorm joins the team
+  { kind: 'trainer', id: 'mv_coder' },
+  { kind: 'trainer', id: 'mv_cyclist' },
+  { kind: 'trainer', id: 'mv_swimmer' },
+  { kind: 'heal' },
+  { kind: 'items', bag: { big_patch: 1 } }, // Kaiming
+  { kind: 'trainer', id: 'gym4_a' },
+  { kind: 'trainer', id: 'gym4_b' },
+  { kind: 'heal' }, // the tower's floors are a short walk from the Model Center
+  { kind: 'trainer', id: 'gym4_c' },
+  { kind: 'heal' },
+  { kind: 'items', bag: { big_patch: 3 } }, // the prize money buys Big Patches for the leader (the Token Mart is beside the tower)
+  { kind: 'arrive', at: 'Ioffe', band: [27, 30] },
+  { kind: 'trainer', id: 'gym4_leader' },
+  { kind: 'arrive', at: 'leaving Mountain View', band: [28, 31] },
+  // ── Stage 3c (CONTENT-S3C): the Bay crossing (Nurse Rosa heals at the mid-bay rest stop; Pete's pier
+  // is optional), SFO (the Scorewell lounge heals), Admin Margin on the tarmac: the act-break boss
+  { kind: 'heal' },
+  { kind: 'healpoint', near: false },
+  { kind: 'wild', table: 'bay_shore', n: 1 },
+  { kind: 'trainer', id: 'bay_runner' },
+  { kind: 'trainer', id: 'bay_fisher_b' },
+  { kind: 'heal' }, // Nurse Rosa at the rest stop
+  { kind: 'trainer', id: 'bay_cyclist' },
+  { kind: 'trainer', id: 'bay_fisher_c' },
+  { kind: 'trainer', id: 'bay_traveler' },
+  { kind: 'arrive', at: 'SFO', band: [30, 34] },
+  { kind: 'heal' },
+  { kind: 'healpoint', near: true }, // the Scorewell lounge
+  { kind: 'items', bag: { big_patch: 2 } }, // the hidden Big Patches by the airport and the walkway
+  { kind: 'trainer', id: 'sfo_grunt_a' },
+  { kind: 'trainer', id: 'sfo_business' },
+  { kind: 'trainer', id: 'sfo_pilot' },
+  { kind: 'trainer', id: 'sfo_attendant' },
+  { kind: 'heal' },
+  { kind: 'arrive', at: 'Admin Margin', band: [31, 35] },
+  { kind: 'trainer', id: 'sfo_admin' },
+  { kind: 'arrive', at: 'the act break', band: [32, 36] },
 ]
 
 describe('progression: a typical player, no grinding', () => {

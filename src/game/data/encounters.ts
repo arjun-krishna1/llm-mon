@@ -87,6 +87,29 @@ const TABLE_LIST: EncounterTable[] = [
       { speciesId: 'entropy', rate: 8, minLevel: 15, maxLevel: 17 },
     ],
   },
+  // Palo Alto (stage 3a): the creek banks by El Palo Alto (the embedding commons), and the quiet
+  // arboretum north of the gym (more GloVes and MLPs, a little higher).
+  {
+    id: 'palo_alto_creek',
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'glove', rate: 27, minLevel: 18, maxLevel: 20 },
+      { speciesId: 'tanh', rate: 25, minLevel: 18, maxLevel: 20 },
+      { speciesId: 'phi_mini', rate: 18, minLevel: 18, maxLevel: 20 },
+      { speciesId: 'word2vec', rate: 15, minLevel: 20, maxLevel: 21 },
+      { speciesId: 'mlp', rate: 15, minLevel: 18, maxLevel: 20 },
+    ],
+  },
+  {
+    id: 'palo_alto_arboretum',
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'glove', rate: 35, minLevel: 19, maxLevel: 21 },
+      { speciesId: 'mlp', rate: 30, minLevel: 19, maxLevel: 21 },
+      { speciesId: 'word2vec', rate: 20, minLevel: 20, maxLevel: 21 },
+      { speciesId: 'tanh', rate: 15, minLevel: 20, maxLevel: 21 },
+    ],
+  },
 ]
 
 export const ENCOUNTER_TABLES: Record<string, EncounterTable> = Object.fromEntries(TABLE_LIST.map((t) => [t.id, t]))

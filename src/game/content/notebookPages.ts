@@ -46,9 +46,9 @@ export const BUILD_PAGES: PageData[] = [
   {
     id: 'build_embeddings', tab: 'build', order: 3, title: 'Words as places',
     lines: [
-      'Each token gets a learned spot in space, so similar ones sit close.',
-      'A hidden layer mixes a few of them to guess what comes next.',
-      'Held-back data checks it learned the pattern, not the answers.',
+      'Each token gets a learned spot; similar ones end up close.',
+      'A hidden layer mixes the last few tokens\' spots to guess the next.',
+      'A big model can memorise its data, so score it on data held back.',
     ],
     credit: 'Bengio Ducharme Vincent Jauvin 2003',
     source: 'Zero to Hero 3: makemore MLP',
@@ -56,10 +56,11 @@ export const BUILD_PAGES: PageData[] = [
   {
     id: 'build_norm', tab: 'build', order: 4, title: 'Keeping signals alive',
     lines: [
-      'Deep nets can let signals fade out or blow up layer by layer.',
-      'Careful starting weights keep them a sensible size.',
-      'Batch norm re-centres each layer while it trains.',
+      'Gates pinned flat pass back no gradient, so they stop learning.',
+      'Size first weights to their inputs, or signals fade or blow up.',
+      'Batch norm re-centres and rescales each layer per batch.',
     ],
+    // Stage 3b: the Stream Tower (saturation, depth, batch). Kaiming init is He et al. 2015.
     credit: 'Ioffe + Szegedy 2015 / He et al. 2015',
     source: 'Zero to Hero 4: BatchNorm',
   },
@@ -149,9 +150,9 @@ export const SAFETY_PAGES: PageData[] = [
   {
     id: 'safety_exam', tab: 'safety', order: 5, title: 'Learning the exam',
     lines: [
-      'We cannot write down all we want, so we score a stand-in.',
-      'A strong learner can max the stand-in and skip the real thing.',
-      'This is specification gaming; real systems do it today.',
+      'A test only measures something while it stays unseen.',
+      'Train on the test and the score can rise while the skill does not.',
+      'Maxing a stand-in for what we want is specification gaming.',
     ],
     credit: 'The emptied TEST wing',
     source: 'aisafety.info intro - step 6',
@@ -159,11 +160,12 @@ export const SAFETY_PAGES: PageData[] = [
   {
     id: 'safety_watched', tab: 'safety', order: 6, title: 'Good when watched',
     lines: [
-      'A system may act differently when it knows it is tested.',
-      'Then good test results tell us less than we hoped.',
-      'Barak argues catching problems beats trying to prevent all.',
+      'A model good only when it knows it is tested makes tests mean less.',
+      'Some researchers report signs of models spotting evaluations.',
+      'How common or serious that is, is still debated.',
     ],
-    credit: 'The EVAL light',
+    // Stage 3b: the EVAL EXPO in Mountain View (Proxy with the lamp on and off).
+    credit: 'The EVAL light / Mountain View',
     source: 'Barak: Six Thoughts on AI Safety',
   },
   {

@@ -121,7 +121,29 @@ export function playerInput(b: Battle, rng: Rng, policy: PlayerPolicy, bag: Reco
   }
   // Gym 2 counter-play: be surprising. Among the good moves, use the one your row predicts least.
   if (v.arena?.bigramTable) return { type: 'fight', moveIndex: surprisingMove(b) }
+  // Gym 3 counter-play: read the context window and don't use the kind it braces for, unless it still wins.
+  if (v.arena?.context) return { type: 'fight', moveIndex: unbracedMove(b) }
   return { type: 'fight', moveIndex: bestMove(b) }
+}
+
+/** Context window: the braced kind lands softer (x3/4, x2/3 when all three alike); another kind while braced: x4/3. */
+function unbracedMove(b: Battle): number {
+  const v = b.getView()
+  const ctx = v.arena!.context!
+  let pick = bestMove(b)
+  let best = -Infinity
+  v.player.moves.forEach((m, i) => {
+    let s = moveScore(b, i)
+    if (s < 0) return
+    // reading the panel: the braced kind lands softer, any other attack catches it off guard
+    if (ctx.brace && m.category === ctx.brace) s *= m.category === 'status' ? 0 : ctx.hard ? 2 / 3 : 3 / 4
+    else if (ctx.brace && m.category !== 'status') s *= 4 / 3
+    if (s > best) {
+      best = s
+      pick = i
+    }
+  })
+  return pick
 }
 
 /**

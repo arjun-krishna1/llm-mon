@@ -90,6 +90,8 @@ export interface BattleResult {
   dexRegister?: string[]
   /** (BATTLE-CORE) Gym 2's bigram table: your moves, how many it guessed, how many repeated the one before. */
   bigram?: { moves: number; guessed: number; repeats: number }
+  /** (BATTLE-CORE) Gym 3's context window: your moves it read, and how many it braced for. */
+  context?: { moves: number; braced: number }
 }
 
 export interface SaveData {

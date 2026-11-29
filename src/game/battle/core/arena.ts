@@ -5,7 +5,7 @@
 export type ArenaRuleId =
   | 'gradient_descent' // Gym 1: enemy mons start untrained (LOSS meter); each survived turn LOSS -1 and attack +1; super-effective / status hits add noise
   | 'bigram_table' // Gym 2: counts which move you use after which, samples a guess of your next move, braces for it
-  | 'context_window' // Gym 3: enemy defences track the player's last 3 move categories
+  | 'context_window' // Gym 3: reads the kinds of your last 3 moves; braces for a kind that fills 2 of them
   | 'stage_reset' // Gym 4: every stat stage resets at end of turn
   | 'hidden_numbers' // Gym 5: no damage numbers / effectiveness text (UI hint flag)
   | 'history_damage' // Gym 6: enemy damage scales with battle length
@@ -39,8 +39,8 @@ export interface ArenaRuleInfo {
 export const ARENA_RULES: Record<ArenaRuleId, ArenaRuleInfo> = {
   gradient_descent: { id: 'gradient_descent', name: 'Gradient Descent', text: 'Their LOSS drops each turn they survive, and they hit harder. Super-effective hits and status moves add noise.', params: 'loss?: 3 (LOSS notches a fresh mon starts with), start?: -1 (stage at full LOSS; +1 per notch lost), cap?: start+loss (highest stage), stat?: StageStat (default: best attacking stat), side?: "enemy"|"both"' },
   bigram_table: { id: 'bigram_table', name: 'Bigram Table', text: 'They count which move you use after which, then guess your next one. Guessed right, it loses a third. Surprise them and it gains a third.', params: '— (counts over your moves, every count starts at 1; the guess is sampled from the row of your last move; right: x2/3 and status moves fizzle, wrong: x4/3; the foe answers the guessed move rank for rank by power)' },
-  context_window: { id: 'context_window', name: 'Context Window', text: 'The leader reads your last three moves and braces for more of the same.', params: 'n?: number (default 3)' },
-  stage_reset: { id: 'stage_reset', name: 'Normalization', text: 'Every stat change resets at the end of each turn. Fundamentals win.', params: '—' },
+  context_window: { id: 'context_window', name: 'Context Window', text: 'They read your last three moves by kind and brace for the kind you use most. Surprise them.', params: 'n?: number (default 3). Kinds: physical / special / status. A kind filling 2 of the last 3 is braced for: x3/4 (all 3 alike x2/3; status fizzles); an attack of another kind while braced catches it off guard: x4/3' },
+  stage_reset: { id: 'stage_reset', name: 'Normalization', text: 'Every boost and drop, on both sides, resets to zero at the end of each turn.', params: '—' },
   hidden_numbers: { id: 'hidden_numbers', name: 'No Autograd', text: 'No numbers, no hints. Read the fight from the HP bars.', params: '—' },
   history_damage: { id: 'history_damage', name: 'Receptive Field', text: 'The longer the fight runs, the harder the leader\'s LLMMON hit.', params: 'perTurn?: number (0.06), max?: number (1.5)' },
   smart_targeting: { id: 'smart_targeting', name: 'Attention', text: 'The leader\'s LLMMON attack whichever of yours matters most, even on the bench.', params: '—' },

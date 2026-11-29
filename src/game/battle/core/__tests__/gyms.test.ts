@@ -31,7 +31,7 @@ const MP = (n: number, m = 0) => ({ max_patch: n, big_patch: m })
 export const FIGHTS: FightSpec[] = [
   { id: 'gym1_leader', ace: 12, level: 9, catches: ['sigmoid', 'gemma_4'], bag: P(3), minSmart: 0.7, maxCareless: 0.5 },
   { id: 'gym2_leader', ace: 19, level: 14, catches: ['llama_scout', 'sigmoid'], bag: BP(2, 2), minSmart: 0.7, maxCareless: 0.5 },
-  { id: 'gym3_leader', ace: 26, level: 23, catches: ['tanh', 'word2vec', 'glove', 'qwen'], bag: BP(2, 3), minSmart: 0.7, maxCareless: 0.5 },
+  { id: 'gym3_leader', ace: 25, level: 20, catches: ['claude_haiku', 'glove', 'llama_scout'], bag: BP(2, 3), minSmart: 0.7, maxCareless: 0.5 },
   { id: 'gym4_leader', ace: 32, level: 29, catches: ['llama_maverick', 'mistral_medium', 'relu', 'qwen', 'command_r'], bag: BP(4), minSmart: 0.7, maxCareless: 0.5 },
   { id: 'gym5_leader', ace: 38, level: 35, catches: ['llama_maverick', 'mistral_medium', 'relu', 'qwen_max', 'command_a'], bag: BP(4), minSmart: 0.7, maxCareless: 0.5 },
   { id: 'gym6_leader', ace: 43, level: 40, catches: ['llama_maverick', 'mistral_large', 'relu', 'qwen_max', 'command_a'], bag: BP(5), minSmart: 0.7, maxCareless: 0.5 },
@@ -44,7 +44,8 @@ export const FIGHTS: FightSpec[] = [
   { id: 'champion_karpathy', ace: 62, level: 59, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: MP(4, 2), minSmart: 0.6, maxCareless: 0.4 },
   { id: 'overfit_grunt_1', ace: 15, level: 12, catches: ['sigmoid'], bag: P(1), minSmart: 0.85, maxCareless: 1 },
   { id: 'overfit_admin', ace: 18, level: 13, catches: ['llama_scout', 'sigmoid'], bag: BP(1, 2), minSmart: 0.7, maxCareless: 0.6 },
-  { id: 'rival_yilong2_*', ace: 25, level: 22, catches: ['qwen', 'gpt_5_4_mini', 'mistral_medium', 'tanh'], bag: BP(2, 2), minSmart: 0.7, maxCareless: 0.5 },
+  // stage 3a: the library battle comes early in Palo Alto (typical arrival Lv21-22 with Mina's Claude Haiku)
+  { id: 'rival_yilong2_*', ace: 22, level: 18, catches: ['claude_haiku', 'llama_scout', 'glove'], bag: BP(2, 2), minSmart: 0.7, maxCareless: 0.5 },
   { id: 'proxy_finale', ace: 63, level: 60, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: { ...MP(4, 2), probe: 1, eval_suite: 1 }, minSmart: 0.6, maxCareless: 0.2, bond: 230 },
 ]
 

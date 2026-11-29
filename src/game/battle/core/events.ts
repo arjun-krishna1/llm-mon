@@ -59,6 +59,18 @@ export interface BigramTableView {
   last?: { guess: string; used: string; read: boolean }
 }
 
+/**
+ * Gym 3's context window over the player's moves: the kinds of your last `n` moves (oldest first,
+ * `null` = not used yet, like makemore's '.' padding) and the kind it braces for next: any kind that
+ * fills 2 of the last 3 slots (x2/3, status moves fizzle; all 3 the same: x1/2). `last` = last turn.
+ */
+export interface ContextView {
+  window: (MoveCategory | null)[]
+  brace: MoveCategory | null
+  hard: boolean
+  last?: { kind: MoveCategory; braced: boolean }
+}
+
 export interface ArenaView {
   rules: string[]
   /** Hide damage numbers and effectiveness text (Gym 5). */
@@ -78,6 +90,8 @@ export interface ArenaView {
   keys?: { turned: number; needed: number; available: number; failures: number; maxFailures: number }
   /** Gym 1: the active enemy's LOSS meter (gradient descent). */
   loss?: { value: number; max: number }
+  /** Gym 3: the context window (your last moves by kind) and what it braces for. */
+  context?: ContextView
   disabled?: InputKind[]
 }
 
@@ -200,6 +214,8 @@ export type BattleEvent =
   /** Arena announcement at battle start or when a rule kicks in. Text follows. */
   | { type: 'arena_rule'; ruleId: string; name: string }
   | { type: 'arena_table'; table: BigramTableView }
+  /** Gym 3: the context window changed (a move was read, or the battle started). */
+  | { type: 'arena_context'; context: ContextView }
   | { type: 'arena_budget'; remaining: number; max: number; cost: number; side: Side; cutOff: boolean }
   | { type: 'arena_temperature'; value: number }
   /** Gym 1 gradient descent: a mon's LOSS meter (`reason`: start = sent out, step = end-of-turn descent, noise = a super-effective / status hit). */

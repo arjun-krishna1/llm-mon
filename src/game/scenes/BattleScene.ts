@@ -373,6 +373,7 @@ export class BattleScene extends Phaser.Scene {
           probe: this.probed,
           costs: budget ? v.player.moves.map((m) => tokenCost(m.name)) : undefined,
           budget: budget ? { remaining: budget.max, max: budget.max } : undefined,
+          kinds: v.arena?.context ? v.player.moves.map((m) => ({ label: m.category.toUpperCase(), braced: m.category === v.arena!.context!.brace })) : undefined,
           onHover: (i) => {
             if (this.arena.tableOpen) this.arena.showTable(true, { now: this.lastPlayerMove, next: v.player.moves[i]?.id })
           },
@@ -455,7 +456,7 @@ export class BattleScene extends Phaser.Scene {
     if (!a) return
     if (a.temperature !== undefined && this.hasRule('temperature')) this.arena.setTemperature(a.temperature, true)
     if (a.evalLight !== undefined && (a.rules.includes('eval_light') || a.phase === 1) && !(this.finalePhase > 1)) {
-      const has = (state.bag.eval_suite ?? 0) > 0
+      const has = ((state.bag.eval_suite ?? 0) > 0 || state.flag('eval_lamp'))
       this.arena.setLamp(a.evalLight, has ? 'C' : '')
     }
     if (a.tokenBudget) this.arena.setBudget(a.tokenBudget.max, a.tokenBudget.max)
@@ -694,6 +695,8 @@ export class BattleScene extends Phaser.Scene {
     let hint = ''
     if (this.hasRule('bigram_table')) hint = 'C: TABLE'
     if (this.hasRule('gradient_descent')) hint = 'SUPER-EFFECTIVE: NOISE'
+    if (this.hasRule('stage_reset')) hint = 'STAT CHANGES LAST 1 TURN'
+    if (this.hasRule('context_window')) hint = 'TWO OF A KIND: BRACED'
     // only rules this battle really has (the core's list), whatever was announced before
     const live = this.plateRules.filter((r) => this.hasRule(r.id))
     const text = this.finalePhase ? `PHASE ${this.finalePhase} - ${PHASE_TITLES[this.finalePhase - 1] ?? ''}` : live.map((r) => r.name).join(' + ').toUpperCase()
@@ -707,6 +710,7 @@ export class BattleScene extends Phaser.Scene {
     if (id === 'token_budget' && a?.tokenBudget) this.arena.setBudget(a.tokenBudget.remaining, a.tokenBudget.max)
     if (id === 'warmup') this.stage.setIdle('breathe', 0.35)
     if (id === 'gradient_descent' && a?.loss) this.arena.setLoss(a.loss.value, a.loss.max)
+    if (id === 'context_window' && a?.context) this.arena.setContext(a.context)
     if (id === 'keys' && a?.keys) this.arena.setKeys({ turned: a.keys.turned, needed: a.keys.needed, available: a.keys.available })
     if (id === 'bigram_table' && a?.bigramTable) {
       this.arena.setTable(a.bigramTable, (mid) => safeMove(mid)?.name ?? mid)
@@ -998,6 +1002,9 @@ export class BattleScene extends Phaser.Scene {
       case 'arena_table':
         this.arena.setTable(e.table, (mid) => safeMove(mid)?.name ?? mid)
         return
+      case 'arena_context':
+        await this.arena.moveContext(e.context)
+        return
       case 'arena_budget':
         await this.arena.drainBudget(e.remaining, e.max, e.cost, e.cutOff)
         return
@@ -1071,7 +1078,7 @@ export class BattleScene extends Phaser.Scene {
   /** Finale/eval light: the lamp, a soft light on the enemy, and its posture. */
   private setEvalLight(on: boolean): void {
     const v = this.battle.getView()
-    const has = (state.bag.eval_suite ?? 0) > 0
+    const has = ((state.bag.eval_suite ?? 0) > 0 || state.flag('eval_lamp'))
     this.arena.setLamp(on, has && this.evalToggleAllowed(v) ? 'C' : '')
     this.stage.setEvalCone(on)
     this.stage.setIdle(on ? 'polite' : 'lunge', on ? 0.6 : 1)

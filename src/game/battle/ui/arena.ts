@@ -14,7 +14,7 @@ import { DEPTH } from './constants'
 import { animate, heldItemIcon, tween, wait } from './util'
 import type { Stage } from './Stage'
 import type { Side } from '../core'
-import type { BigramTableView } from '../core/events'
+import type { BigramTableView, ContextView } from '../core/events'
 
 const INK = 0x28222e
 const NAVY = 0x283048
@@ -351,6 +351,72 @@ export class ArenaLayer {
       await wait(this.scene, 80)
       this.setLoss(value, max)
       await wait(this.scene, 60)
+    }
+  }
+
+  // ---- context window (Gym 3): your last three moves as kind chips, and the kind it braces for.
+  // Top right, where Gym 1's LOSS meter sits: CONTEXT [PHY][SPE][ - ]  BRACING: PHYSICAL
+  private ctxG?: Phaser.GameObjects.Graphics
+  private ctxT: PxText[] = []
+  private ctx: ContextView | null = null
+
+  setContext(c: ContextView, flash = -1): void {
+    if (!this.ctxG) {
+      this.ctxG = this.scene.add.graphics().setDepth(D)
+      this.objs.push(this.ctxG)
+    }
+    for (const t of this.ctxT) t.destroy()
+    this.ctxT = []
+    this.ctx = c
+    const g = this.ctxG
+    g.clear()
+    const KIND: Record<string, { s: string; col: number }> = {
+      physical: { s: 'PHY', col: 0xe86848 }, special: { s: 'SPE', col: 0x5890f0 }, status: { s: 'STA', col: 0x9890a8 },
+    }
+    const cell = 17
+    const n = c.window.length
+    const w = 34 + n * (cell + 1)
+    const x = W - 2 - w
+    const y = 11
+    g.fillStyle(INK, 0.88)
+    g.fillRect(x, y, w, 21)
+    g.fillStyle(LINE)
+    g.fillRect(x, y + 20, w, 1)
+    const t = (tx: number, ty: number, s: string, col = PAPER) => {
+      const p = mini(this.scene, tx, ty, s, col)
+      this.ctxT.push(p)
+      this.objs.push(p)
+    }
+    t(x + 3, y + 3, 'CONTEXT')
+    c.window.forEach((k, i) => {
+      const cx = x + 32 + i * (cell + 1)
+      const kk = k ? KIND[k] : null
+      const lit = !!k && k === c.brace
+      g.fillStyle(i === flash ? PAPER : kk ? kk.col : 0x404868)
+      g.fillRect(cx, y + 2, cell, 7)
+      if (lit) {
+        g.lineStyle(1, GOLD)
+        g.strokeRect(cx - 0.5, y + 1.5, cell + 1, 8)
+      }
+      t(cx + 2, y + 3, kk ? kk.s : ' - ', kk ? INK : 0x9098b0)
+    })
+    const brace = c.brace ? `BRACING: ${c.brace.toUpperCase()}${c.hard ? ' x1/2' : ''}` : 'BRACING: NOTHING'
+    t(x + 3, y + 12, brace, c.brace ? 0xffb0a0 : PROBE)
+  }
+
+  /** A move was read: the chips shift left and the new one flashes in. */
+  async moveContext(c: ContextView): Promise<void> {
+    const changed = !this.ctx || JSON.stringify(this.ctx.window) !== JSON.stringify(c.window)
+    if (!changed || params.fast) {
+      this.setContext(c)
+      return
+    }
+    audio.sfx(c.brace ? 'stat_up' : 'select')
+    for (let i = 0; i < 2; i++) {
+      this.setContext(c, c.window.length - 1)
+      await wait(this.scene, 70)
+      this.setContext(c)
+      await wait(this.scene, 50)
     }
   }
 

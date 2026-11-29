@@ -25,7 +25,7 @@ const DIST = require('./lib/snapshot.cjs').snapshot(args) // one shared snapshot
 const PORT = Number(arg('--port', '5191'))
 const OUT = path.resolve(arg('--out', path.join(__dirname, 'out', GAME_FAST ? 'run_fast' : FAST ? 'run_quick' : 'run')))
 const UNTIL = arg('--until', null)
-const FROM = arg('--from', null) // 'stage2b': skip the slice, a fresh tab straight into Menlo Park (debug warp); 'gym1': SoMa, straight to the Gradient Gym
+const FROM = arg('--from', null) // 'stage3b': Mountain View by a DEBUG start; 'stage2b': skip the slice, a fresh tab straight into Menlo Park (debug warp); 'gym1': SoMa, straight to the Gradient Gym
 
 function build() {} // the snapshot is resolved (and built if stale) with DIST above
 
@@ -65,6 +65,21 @@ async function main() {
     }
     await g.end()
     if (UNTIL && name === UNTIL) stop = true
+  }
+
+  // Stage 3b on its own (CONTENT-S3B): a DEBUG start in Mountain View (party at the typical arrival
+  // levels) -> the EVAL EXPO -> town -> the Stream Tower -> Ioffe -> NORMALIZE -> the Bay crossing seam
+  if (FROM === 'stage3b') {
+    await require('./segments/stage3b.cjs')({ g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop })
+    return finish()
+  }
+
+  // Stage 3c on its own (CONTENT-S3C): a DEBUG start at Menlo Park's south road -> El Camino Real ->
+  // Route 237 + the culvert -> the Bay crossing -> SFO, the act-break boss, the Act 1 end card, Continue.
+  // Gym 3 / Gym 4 badges and levels are granted by DEBUG where stages 3a / 3b did not run (noted P3).
+  if (FROM === 'stage3c') {
+    await require('./segments/stage3c.cjs')({ g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop, debugStart: true })
+    return finish()
   }
 
   // Stage 2b on its own (CONTENT-S2B): Menlo Park → tour → Bigram Gym → badge → end card

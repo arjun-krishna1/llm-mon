@@ -182,6 +182,16 @@ def run(maps, strict_scripts=False):
                             seen.add(k)
                             q.append(k)
                 continue
+            # Normalize (Normal Badge) rafts across rough water and water in a `raft` zone/map:
+            # counted as reachable, like the Backprop ledge hop above (CONTENT-S3B)
+            if m.solid(nx, ny) and pr.get('water') and (pr.get('rough_water') or m.props.get('raft') or any(
+                    o['type'] == 'zone' and o['props'].get('raft') and (nx, ny) in cells(o) for o in m.objects)) \
+                    and (nx, ny) not in blockers[mid]:
+                k = (mid, nx, ny)
+                if k not in seen:
+                    seen.add(k)
+                    q.append(k)
+                continue
             if m.solid(nx, ny) or (nx, ny) in blockers[mid]:
                 continue
             k = (mid, nx, ny)

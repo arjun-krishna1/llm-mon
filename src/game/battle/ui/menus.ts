@@ -193,6 +193,8 @@ export interface MoveMenuOptions {
   /** Token cost per slot (Token Budget arena). */
   costs?: (number | undefined)[]
   budget?: { remaining: number; max: number }
+  /** Context Window (Gym 3): each slot's kind label ("PHYSICAL") and whether the foe braces for it. */
+  kinds?: { label: string; braced: boolean }[]
   onHover?: (i: number) => void
 }
 
@@ -204,8 +206,8 @@ export function moveMenu(scene: Phaser.Scene, stack: WidgetStack, moves: MoveVie
   const hasCost = !!opts.costs
   const ppLabel = new PxText(scene, info.x + 8, info.y + 8, 'PP').setDepth(DEPTH.menu + 1)
   const ppVal = new PxText(scene, info.x + 30, info.y + 8, '').setDepth(DEPTH.menu + 1)
-  const costText = hasCost ? new PxText(scene, info.x + 8, info.y + 21, '', { font: FONT.mini, shadow: 'none' }).setDepth(DEPTH.menu + 1) : null
-  const chip = scene.add.image(info.x + info.w / 2, info.y + (hasCost ? 35 : 31), 'ui/type_classic').setOrigin(0.5, 0.5).setDepth(DEPTH.menu + 1)
+  const costText = hasCost || opts.kinds ? new PxText(scene, info.x + 8, info.y + 21, '', { font: FONT.mini, shadow: 'none' }).setDepth(DEPTH.menu + 1) : null
+  const chip = scene.add.image(info.x + info.w / 2, info.y + (hasCost || opts.kinds ? 35 : 31), 'ui/type_classic').setOrigin(0.5, 0.5).setDepth(DEPTH.menu + 1)
   const labels = [0, 1, 2, 3].map((i) => opts.shown?.[i] ?? moves[i]?.name ?? '')
   const captions = [0, 1, 2, 3].map((i) => (opts.probe && opts.shown?.[i] && opts.shown[i] !== moves[i]?.name ? moves[i]?.name : undefined))
   const colors = labels.map((_, i) => (moves[i] ? undefined : 'grey') as TextColorName | undefined)
@@ -217,7 +219,10 @@ export function moveMenu(scene: Phaser.Scene, stack: WidgetStack, moves: MoveVie
     const frac = mv.pp / Math.max(1, mv.maxPp)
     ppVal.setColorName(mv.pp === 0 ? 'red' : frac <= 0.25 ? 'accent' : 'default')
     chip.setTexture(`ui/type_${mv.type}`)
-    if (costText) {
+    if (costText && opts.kinds) {
+      const k = opts.kinds[i]
+      costText.setText(k ? (k.braced ? `${k.label}: BRACED` : k.label) : '').setColorName(k?.braced ? 'red' : 'default')
+    } else if (costText) {
       const c = opts.costs?.[i] ?? 0
       const over = !!opts.budget && c > opts.budget.max
       costText.setText(`COST ${c} TOK`).setColorName(over ? 'red' : 'default')
