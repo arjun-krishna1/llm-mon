@@ -399,15 +399,17 @@ function phases(ctx) {
       await g.talkTo('r237_kite', { walk: { run: true } })
       await fight('r237_board', 'r237_kiteboarder', 'Kiteboarder Tai')
       await read(24, 82)
-      await pick(30, 86, 'item_r237_shore_berry', 'berry on the shore')
-      await pick(8, 86, 'item_r237_trail_orb', 'hidden Great Orb by the trail')
       // thread the cyclists' crossing sight lines: row 89, between them
-      await go(19, 87)
+      const lanes = new Set()
+      for (let x = 8; x <= 31; x++) for (const y of [88, 90]) lanes.add(`${x},${y}`)
+      await go(19, 87, { avoid: lanes })
       await step('down'); await step('down')
       let s = await g.snap()
       check(!s.flags.trainer_r237_cyclist_a_defeated && !s.flags.trainer_r237_cyclist_b_defeated && s.info.y === 89, 'row 89 slips between the cyclists unseen', `${s.info.x},${s.info.y}`)
       await step('down'); await step('down')
       await read(18, 87)
+      await pick(30, 86, 'item_r237_shore_berry', 'berry on the shore')
+      await pick(8, 86, 'item_r237_trail_orb', 'hidden Great Orb by the trail')
       await fight('r237_cy_a', 'r237_cyclist_a', 'Cyclist Arlo')
       await fight('r237_cy_b', 'r237_cyclist_b', 'Cyclist Bex')
       await g.talkTo('r237_rumour', { walk: { run: true } })
@@ -506,7 +508,10 @@ function phases(ctx) {
   // ================================================================== SFO
   async function sfo() {
     await seg('s3c_sfo_terminal', async () => {
-      await g.takeWarp('sfo_terminal', { run: true })
+      await simulateGym('embedding', LEVELS.gym3, 'Palo Alto + Gym 3 (stage 3a)')
+      await simulateGym('normal', LEVELS.gym4, 'Mountain View + Gym 4 (stage 3b)')
+      if ((await g.snap()).info.map === 'bay_crossing') await g.takeWarp('sfo_terminal', { run: true })
+      else await warpIfNeeded('sfo_terminal', 'entrance')
       await idle()
       let s = await g.snap()
       check(s.info.map === 'sfo_terminal', 'into the SFO terminal')
@@ -569,7 +574,7 @@ function phases(ctx) {
           if (/RESCHEDULED/.test(t)) await g.shot('sfo_rescheduled', 'The run reschedules itself')
         },
       }
-      await go(32, 2, { run: true })
+      await go(31, 3, { run: true })
       await g.takeWarp('sfo_gate')
       await idle()
       g.handlers = {}
@@ -650,7 +655,7 @@ function phases(ctx) {
   async function backToTarmac() {
     let s = await g.snap()
     if (s.info.map === 'sfo_concourse') {
-      await go(32, 2, { run: true })
+      await go(31, 3, { run: true })
       await g.takeWarp('sfo_gate')
       await go(16, 2)
       await g.takeWarp('sfo_tarmac')
@@ -704,9 +709,13 @@ async function debugStart(ctx) {
 module.exports = async function stage3c(ctx) {
   const P = phases(ctx)
   if (ctx.debugStart) await debugStart(ctx)
-  for (const f of [P.elCamino, P.route237, P.bay, P.sfo]) {
+  // --s3c-phase el|r237|bay|sfo: start at that phase (debug iteration; earlier badges/levels granted)
+  const i = process.argv.indexOf('--s3c-phase')
+  const first = i >= 0 ? ['el', 'r237', 'bay', 'sfo'].indexOf(process.argv[i + 1]) : 0
+  const list = [P.elCamino, P.route237, P.bay, P.sfo]
+  for (let k = Math.max(0, first); k < list.length; k++) {
     if (ctx.getStop()) break
-    await f()
+    await list[k]()
   }
 }
 module.exports.phases = phases

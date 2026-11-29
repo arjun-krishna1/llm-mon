@@ -25,6 +25,12 @@ import { battle_overfit } from './battle_overfit.ts'
 import { proxy_theme } from './proxy_theme.ts'
 import { evolution } from './evolution.ts'
 import { station } from './station.ts'
+import { palo_alto } from './palo_alto.ts'
+import { mountain_view } from './mountain_view.ts'
+import { el_camino } from './el_camino.ts'
+import { route_237 } from './route_237.ts'
+import { bay_crossing } from './bay_crossing.ts'
+import { sfo, sfo_event } from './sfo.ts'
 
 /** Every music id in docs/VERTICAL_SLICE_PLAN.md §4.7, plus round-3 additions. */
 export const SONGS: Record<string, SongDef> = {
@@ -54,4 +60,12 @@ export const SONGS: Record<string, SongDef> = {
   proxy_theme,
   evolution,
   station,
+  // Stage 3
+  palo_alto,
+  mountain_view,
+  el_camino,
+  route_237,
+  bay_crossing,
+  sfo,
+  sfo_event,
 }
