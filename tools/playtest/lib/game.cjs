@@ -392,7 +392,7 @@ class Game {
     const dmg = moves.map((m, i) => ({ ...m, i })).filter((m) => m.power > 0 && m.pp > 0)
     // out of Prompt Orbs: throw Great Orbs; out of both, give up on this one (a story fight is won instead)
     const orb = (s.bag.prompt_orb || 0) > 0 ? 'Prompt Orb' : (s.bag.great_orb || 0) > 0 ? 'Great Orb' : null
-    if (c.plan === 'catch' && !orb) c.plan = b.canRun ? 'run' : 'win'
+    if (c.plan === 'catch' && !orb) c.plan = 'win' // fighting it out beats failed escapes from a fresh starter
     if (c.plan === 'run' && b.canRun) return { action: 'run' }
     if (c.plan === 'lose') { const st = moves.findIndex((m) => !m.power && m.pp > 0); return { action: 'fight', move: st >= 0 ? st : 0 } }
     if (c.plan !== 'lose' && me.hp / me.maxHp < (this.o.smart ? 0.4 : 0.25) && (s.bag.patch || 0) > 0 && (this.o.smart ? (c.healed || 0) < 2 : !c.healed)) { c.healed = (c.healed || 0) + 1; return { action: 'bag', item: 'Patch' } }
