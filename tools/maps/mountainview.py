@@ -686,6 +686,11 @@ def gym4_top():
     S('banner_gym', 4, 0)
     S('banner_gym', 10, 0)
     S('gym_dais', 6, 2)
+    # the whole tower's stream arrives here: two healthy channels from the back wall into the
+    # fountains, a NORMALIZE station drawn on each (gym4.early_top)
+    m.props['onEnterEarly'] = 'gym4.early_top'
+    channel(m, {(2, y) for y in range(2, 5)}, 'healthy')
+    channel(m, {(12, y) for y in range(2, 5)}, 'healthy')
     S('norm_fountain', 1, 5)
     S('norm_fountain', 12, 5)
     S('trophy', 5, 8)
@@ -694,7 +699,9 @@ def gym4_top():
     m.spawn('challenger', 7, 4, facing='up')
     m.npc('g4_ioffe', 7, 2, 'leader_ioffe', script='gym4.ioffe', facing='down')
     m.trigger(6, 6, 3, 1, 'gym4.leader_intro', unlessFlag='gym4_leader_intro')
-    signs(m, [(1, 5), (2, 5), (12, 5), (13, 5)], 'gym4.top_fountain')
+    signs(m, [(2, 5), (12, 5)], 'gym4.top_fountain')
+    for (x, y) in ((2, 3), (12, 3)):
+        m.sign(x, y, script='gym4.top_stream', anySide=True)
     signs(m, [(5, 8), (9, 8)], 'gym4.trophy')
     return m
 

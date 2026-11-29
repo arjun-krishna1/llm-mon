@@ -759,8 +759,10 @@ export class Stage {
         const from = `${LBL[r.stat] ?? r.stat} ${sg(a)}`
         const to = `${LBL[r.stat] ?? r.stat} ${sg(b)}`
         const w = Math.max(measure(this.scene, FONT.mini, from), measure(this.scene, FONT.mini, to)) + 6
-        const x = Math.round(c.x - w / 2)
-        const y = Math.round(c.y - 36 + i * 11)
+        // the foe's chips sit to the right of its sprite (above it is the rule plate, below it your
+        // HUD); yours above your mon
+        const x = Math.min(W - w - 2, Math.round(side === 'enemy' ? c.x + 26 : c.x - w / 2))
+        const y = Math.round(side === 'enemy' ? c.y - 8 + i * 11 : c.y - 36 + i * 11)
         const g = this.scene.add.graphics().setDepth(DEPTH.fxTop)
         const t = new PxText(this.scene, x + 3, y + 2, from, { font: FONT.mini, color: col(a), shadow: 'none' }).setDepth(DEPTH.fxTop + 1)
         objs.push(g, t)

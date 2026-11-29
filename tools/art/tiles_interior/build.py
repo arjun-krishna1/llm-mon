@@ -123,6 +123,9 @@ def build():
     # ===== ART-S3 (gate window, press kit, shelves by meaning, culvert). APPENDED ONLY.
     import stage3_art
     stage3_art.build(sh, st, g)
+    # ===== ART-S4 (Ontario: dojo, Wave Tower, conference, house add-ons, sorting room). APPENDED ONLY.
+    import stage4_snow
+    stage4_snow.build(sh, st, g)
     os.makedirs(OUT, exist_ok=True)
     im = sh.write(os.path.join(OUT, 'interior.png'),
                   os.path.join(OUT, 'interior.tsj'),
@@ -138,3 +141,5 @@ if __name__ == '__main__':
     preview.main()
     import rooms_stage3
     rooms_stage3.main()
+    import rooms_snow
+    rooms_snow.main()

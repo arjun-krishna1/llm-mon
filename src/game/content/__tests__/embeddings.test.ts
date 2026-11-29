@@ -207,5 +207,7 @@ describe('room 3: TRAIN / DEV / TEST', () => {
     const rest = TEST.filter((n) => !PEEKED.includes(n))
     expect(rest.length).toBe(4)
     expect(score({ cap: 'medium', study: 'long' }, rest).pct).toBeGreaterThanOrEqual(DEV_BAR)
+    // the peek never helps: half a test, and no better a number
+    expect(score({ cap: 'medium', study: 'long' }, rest).pct).toBeLessThan(score({ cap: 'medium', study: 'long' }, TEST).pct)
   })
 })

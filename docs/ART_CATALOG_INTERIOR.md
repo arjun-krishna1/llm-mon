@@ -360,3 +360,14 @@ Appended after stage 3; ids 0-1407 are unchanged. The sheet is now 1536 px tall 
 | grate_shaft | 1×2 | O/b | floor grate lit by a shaft of daylight (dashed rays in the over row) |
 | grate_dark | 1×1 | — | the same grate unlit |
 
+
+## ART-S4 additions (appended; `tools/art/tiles_interior/stage4_snow.py`, all drawn in code)
+
+Act 2 (Ontario) interiors, appended after ART-S3 (the sheet grew 1536 -> 1856 px; every older
+id, name and pixel is unchanged). New wall themes `dojo`, `wave` (animated waveform inlay),
+`conference`, `post`; floors `tatami`, `dojo_boards`, `wave`, `conference`, `post_boards`; the
+dojo props, the Wave Tower's dilated stair runs (`wave_stair_d1/d2/d4/d8`, `_v`), speakers,
+oscilloscopes and `cable` autotile, the conference table pieces and the PAUSE console
+(`pause_top*`, `pause_slots_0/1/2`, `pause_lever_up/down`), colour-band banners, Ontario house
+add-ons, and LeNet's post-office sorting room. Full list with sizes, layouts and properties:
+`docs/ART_CATALOG_SNOW.md` §2. Demo rooms: `rooms_snow.py` -> `preview/s4_room_*.png`.

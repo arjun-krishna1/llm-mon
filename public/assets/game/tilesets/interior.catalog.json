@@ -591,7 +591,116 @@
   "culvert_plate_4": 1511,
   "valve_shut": 1512,
   "valve_open": 1513,
-  "grate_dark": 1530
+  "grate_dark": 1530,
+  "wall_dojo_u": 1536,
+  "wall_dojo_l": 1537,
+  "wall_dojo_u_left": 1538,
+  "wall_dojo_l_left": 1539,
+  "wall_dojo_u_right": 1540,
+  "wall_dojo_l_right": 1541,
+  "rim_dojo_l": 1542,
+  "rim_dojo_r": 1543,
+  "rim_dojo_b": 1544,
+  "rim_dojo_bl": 1545,
+  "rim_dojo_br": 1546,
+  "rim_dojo_tl": 1547,
+  "rim_dojo_tr": 1548,
+  "floor_tatami": 1552,
+  "floor_tatami_alt": 1553,
+  "floor_tatami_shadow": 1554,
+  "floor_tatami_alt_shadow": 1555,
+  "floor_dojo_boards": 1556,
+  "floor_dojo_boards_alt": 1557,
+  "floor_dojo_boards_shadow": 1558,
+  "floor_dojo_boards_alt_shadow": 1559,
+  "wall_wave_u": 1616,
+  "wall_wave_l": 1618,
+  "wall_wave_u_left": 1619,
+  "wall_wave_l_left": 1621,
+  "wall_wave_u_right": 1622,
+  "wall_wave_l_right": 1624,
+  "rim_wave_l": 1625,
+  "rim_wave_r": 1626,
+  "rim_wave_b": 1627,
+  "rim_wave_bl": 1628,
+  "rim_wave_br": 1629,
+  "rim_wave_tl": 1630,
+  "rim_wave_tr": 1631,
+  "floor_wave": 1632,
+  "floor_wave_alt": 1633,
+  "floor_wave_shadow": 1634,
+  "floor_wave_alt_shadow": 1635,
+  "cable_plug": 1712,
+  "cable_n": 1713,
+  "cable_e": 1714,
+  "cable_s": 1715,
+  "cable_w": 1716,
+  "cable_ns": 1717,
+  "cable_ew": 1718,
+  "cable_ne": 1719,
+  "cable_es": 1720,
+  "cable_sw": 1721,
+  "cable_nw": 1722,
+  "cable_nes": 1723,
+  "cable_esw": 1724,
+  "cable_nsw": 1725,
+  "cable_new": 1726,
+  "cable_nesw": 1727,
+  "wall_conference_u": 1728,
+  "wall_conference_l": 1729,
+  "wall_conference_u_left": 1730,
+  "wall_conference_l_left": 1731,
+  "wall_conference_u_right": 1732,
+  "wall_conference_l_right": 1733,
+  "rim_conference_l": 1734,
+  "rim_conference_r": 1735,
+  "rim_conference_b": 1736,
+  "rim_conference_bl": 1737,
+  "rim_conference_br": 1738,
+  "rim_conference_tl": 1739,
+  "rim_conference_tr": 1740,
+  "floor_conference": 1744,
+  "floor_conference_alt": 1745,
+  "floor_conference_shadow": 1746,
+  "floor_conference_alt_shadow": 1747,
+  "ctable_l_top": 1748,
+  "ctable_l": 1749,
+  "ctable_m_top": 1750,
+  "ctable_m": 1751,
+  "ctable_r_top": 1752,
+  "ctable_r": 1753,
+  "ctable_m_top_card0": 1754,
+  "ctable_m_top_card1": 1755,
+  "ctable_m_top_card2": 1756,
+  "ctable_m_top_card3": 1757,
+  "ctable_m_top_card4": 1758,
+  "ctable_m_top_card5": 1759,
+  "pause_top": 1760,
+  "pause_top_lit": 1761,
+  "pause_slots_0": 1762,
+  "pause_slots_1": 1763,
+  "pause_slots_2": 1764,
+  "boots_mat": 1795,
+  "wall_post_u": 1808,
+  "wall_post_l": 1809,
+  "wall_post_u_left": 1810,
+  "wall_post_l_left": 1811,
+  "wall_post_u_right": 1812,
+  "wall_post_l_right": 1813,
+  "rim_post_l": 1814,
+  "rim_post_r": 1815,
+  "rim_post_b": 1816,
+  "rim_post_bl": 1817,
+  "rim_post_br": 1818,
+  "rim_post_tl": 1819,
+  "rim_post_tr": 1820,
+  "floor_post_boards": 1824,
+  "floor_post_boards_alt": 1825,
+  "floor_post_boards_shadow": 1826,
+  "floor_post_boards_alt_shadow": 1827,
+  "mail_sack": 1842,
+  "envelopes_floor_1": 1843,
+  "envelopes_floor_2": 1844
  },
  "stamps": {
   "stairs_up": {
@@ -3864,6 +3973,814 @@
     ]
    },
    "note": "Floor grate lit by a shaft of daylight from the street grating above."
+  },
+  "scroll_equation_1": {
+   "w": 1,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1568
+     ],
+     [
+      1569
+     ]
+    ]
+   },
+   "note": "Hanging scroll of brush-mark derivations (abstract, no letters); wall rows 0-1."
+  },
+  "scroll_equation_2": {
+   "w": 1,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1570
+     ],
+     [
+      1571
+     ]
+    ]
+   },
+   "note": "Hanging scroll of brush-mark derivations (abstract, no letters); wall rows 0-1."
+  },
+  "scroll_equation_3": {
+   "w": 1,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1572
+     ],
+     [
+      1573
+     ]
+    ]
+   },
+   "note": "Hanging scroll of brush-mark derivations (abstract, no letters); wall rows 0-1."
+  },
+  "abacus_rack": {
+   "w": 2,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1574,
+      1575
+     ],
+     [
+      1576,
+      1577
+     ]
+    ]
+   },
+   "note": "Rack of two big abaci (weapon-rack stand-in)."
+  },
+  "sliderule_rack": {
+   "w": 2,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1578,
+      1579
+     ],
+     [
+      1580,
+      1581
+     ]
+    ]
+   },
+   "note": "Rack of slide rules on pegs."
+  },
+  "training_dummy": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      1583
+     ]
+    ],
+    "over": [
+     [
+      1582
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Makiwara training post with a chalk arrow pointing back (backward pass)."
+  },
+  "paper_lantern": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      1586
+     ]
+    ],
+    "over": [
+     [
+      1584
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Standing paper lantern, warm flicker."
+  },
+  "hanging_lantern": {
+   "w": 1,
+   "h": 1,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1588
+     ]
+    ]
+   },
+   "note": "Round red paper lantern for wall row 0."
+  },
+  "shoji_door": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1590,
+      1591
+     ],
+     [
+      1592,
+      1593
+     ]
+    ]
+   },
+   "note": "Sliding paper door set into the wall face (closed). Swap with shoji_door_open."
+  },
+  "shoji_door_open": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1594,
+      1595
+     ],
+     [
+      1596,
+      1597
+     ]
+    ]
+   },
+   "note": "The same door slid open (dark doorway). Put a warp/stairs behind as needed."
+  },
+  "dojo_dais": {
+   "w": 4,
+   "h": 3,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1598,
+      1599,
+      1600,
+      1601
+     ],
+     [
+      1602,
+      1603,
+      1604,
+      1605
+     ],
+     [
+      1606,
+      1607,
+      1608,
+      1609
+     ]
+    ]
+   },
+   "note": "Leader dais: folding screen on the wall rows, tatami platform, cushion; the step row is walkable."
+  },
+  "dojo_sign": {
+   "w": 2,
+   "h": 1,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1610,
+      1611
+     ]
+    ]
+   },
+   "note": "Dark motto board (brush marks) with a red backward arrow."
+  },
+  "wave_stair_d1": {
+   "w": 1,
+   "h": 1,
+   "place": "floor",
+   "base_layer": "ground",
+   "layers": {
+    "base": [
+     [
+      1648
+     ]
+    ]
+   },
+   "note": "Dilated stair run, 1 tile(s) long, 4 treads spaced 1 apart, rising west to east. Ground layer."
+  },
+  "wave_stair_d2": {
+   "w": 2,
+   "h": 1,
+   "place": "floor",
+   "base_layer": "ground",
+   "layers": {
+    "base": [
+     [
+      1649,
+      1650
+     ]
+    ]
+   },
+   "note": "Dilated stair run, 2 tile(s) long, 4 treads spaced 2 apart, rising west to east. Ground layer."
+  },
+  "wave_stair_d4": {
+   "w": 4,
+   "h": 1,
+   "place": "floor",
+   "base_layer": "ground",
+   "layers": {
+    "base": [
+     [
+      1651,
+      1652,
+      1652,
+      1653
+     ]
+    ]
+   },
+   "note": "Dilated stair run, 4 tile(s) long, 4 treads spaced 4 apart, rising west to east. Ground layer."
+  },
+  "wave_stair_d8": {
+   "w": 8,
+   "h": 1,
+   "place": "floor",
+   "base_layer": "ground",
+   "layers": {
+    "base": [
+     [
+      1651,
+      1654,
+      1652,
+      1654,
+      1652,
+      1654,
+      1653,
+      1654
+     ]
+    ]
+   },
+   "note": "Dilated stair run, 8 tile(s) long, 4 treads spaced 8 apart, rising west to east. Ground layer."
+  },
+  "wave_stair_d1_v": {
+   "w": 1,
+   "h": 1,
+   "place": "floor",
+   "base_layer": "ground",
+   "layers": {
+    "base": [
+     [
+      1664
+     ]
+    ]
+   },
+   "note": "Same, 1 tile(s) long, rising south to north."
+  },
+  "wave_stair_d2_v": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "ground",
+   "layers": {
+    "base": [
+     [
+      1665
+     ],
+     [
+      1666
+     ]
+    ]
+   },
+   "note": "Same, 2 tile(s) long, rising south to north."
+  },
+  "wave_stair_d4_v": {
+   "w": 1,
+   "h": 4,
+   "place": "floor",
+   "base_layer": "ground",
+   "layers": {
+    "base": [
+     [
+      1667
+     ],
+     [
+      1668
+     ],
+     [
+      1668
+     ],
+     [
+      1669
+     ]
+    ]
+   },
+   "note": "Same, 4 tile(s) long, rising south to north."
+  },
+  "wave_stair_d8_v": {
+   "w": 1,
+   "h": 8,
+   "place": "floor",
+   "base_layer": "ground",
+   "layers": {
+    "base": [
+     [
+      1670
+     ],
+     [
+      1667
+     ],
+     [
+      1670
+     ],
+     [
+      1668
+     ],
+     [
+      1670
+     ],
+     [
+      1668
+     ],
+     [
+      1670
+     ],
+     [
+      1669
+     ]
+    ]
+   },
+   "note": "Same, 8 tile(s) long, rising south to north."
+  },
+  "wave_stairs_up": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "ground",
+   "layers": {
+    "base": [
+     [
+      1680,
+      1681
+     ],
+     [
+      1682,
+      1683
+     ]
+    ]
+   },
+   "note": "Stairs up in violet stone (like stairs_up: ground layer on the wall rows, warp on the lower row)."
+  },
+  "wave_stairs_down": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "ground",
+   "layers": {
+    "base": [
+     [
+      1684,
+      1685
+     ],
+     [
+      1686,
+      1687
+     ]
+    ]
+   },
+   "note": "Stairs down in violet stone (like stairs_down)."
+  },
+  "speaker": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      1689
+     ]
+    ],
+    "over": [
+     [
+      1688
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Floor speaker cabinet, big cone + tweeter."
+  },
+  "oscilloscope": {
+   "w": 2,
+   "h": 1,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1690,
+      1692
+     ]
+    ]
+   },
+   "note": "Wall oscilloscope, green trace changes between 2 frames (wall row 0 or 1)."
+  },
+  "wave_dais": {
+   "w": 4,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1694,
+      1695,
+      1696,
+      1697
+     ],
+     [
+      1698,
+      1699,
+      1700,
+      1701
+     ]
+    ]
+   },
+   "note": "Top-floor dais with a cyan ring and mixing desk."
+  },
+  "pause_lever_up": {
+   "w": 1,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1765
+     ],
+     [
+      1766
+     ]
+    ]
+   },
+   "note": "Big red PAUSE lever, up (armed)."
+  },
+  "pause_lever_down": {
+   "w": 1,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      1767
+     ]
+    ]
+   },
+   "note": "The lever pulled down (pause engaged)."
+  },
+  "banner_band_1": {
+   "w": 1,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1768
+     ],
+     [
+      1769
+     ]
+    ]
+   },
+   "note": "Plain colour-band banner (no symbols, no real flags), wall rows 0-1."
+  },
+  "banner_band_2": {
+   "w": 1,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1770
+     ],
+     [
+      1771
+     ]
+    ]
+   },
+   "note": "Plain colour-band banner (no symbols, no real flags), wall rows 0-1."
+  },
+  "banner_band_3": {
+   "w": 1,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1772
+     ],
+     [
+      1773
+     ]
+    ]
+   },
+   "note": "Plain colour-band banner (no symbols, no real flags), wall rows 0-1."
+  },
+  "banner_band_4": {
+   "w": 1,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1774
+     ],
+     [
+      1775
+     ]
+    ]
+   },
+   "note": "Plain colour-band banner (no symbols, no real flags), wall rows 0-1."
+  },
+  "banner_band_5": {
+   "w": 1,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1776
+     ],
+     [
+      1777
+     ]
+    ]
+   },
+   "note": "Plain colour-band banner (no symbols, no real flags), wall rows 0-1."
+  },
+  "wood_stove": {
+   "w": 1,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1792
+     ],
+     [
+      1793
+     ]
+    ]
+   },
+   "note": "Cast-iron wood stove with a stovepipe into the wall, fire flickers."
+  },
+  "hockey_sticks": {
+   "w": 1,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      1797
+     ]
+    ],
+    "over": [
+     [
+      1796
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Hockey sticks leaning on the wall."
+  },
+  "toque_hooks": {
+   "w": 2,
+   "h": 1,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1798,
+      1799
+     ]
+    ]
+   },
+   "note": "Coat hooks with a toque, scarf and mittens (wall row 1)."
+  },
+  "snow_shovel": {
+   "w": 1,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      1801
+     ]
+    ],
+    "over": [
+     [
+      1800
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Snow shovel leaning in a corner."
+  },
+  "pigeonholes_2x2": {
+   "w": 2,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1828,
+      1829
+     ],
+     [
+      1830,
+      1831
+     ]
+    ]
+   },
+   "note": "Wooden pigeonholes stuffed with envelopes."
+  },
+  "pigeonholes_3x2": {
+   "w": 3,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1832,
+      1833,
+      1834
+     ],
+     [
+      1835,
+      1836,
+      1837
+     ]
+    ]
+   },
+   "note": "Wider pigeonhole unit."
+  },
+  "sorting_table": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1,
+      -1
+     ],
+     [
+      1840,
+      1841
+     ]
+    ],
+    "over": [
+     [
+      1838,
+      1839
+     ],
+     [
+      -1,
+      -1
+     ]
+    ]
+   },
+   "note": "Sorting table heaped with envelopes."
+  },
+  "stamp_machine": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1,
+      -1
+     ],
+     [
+      1849,
+      1851
+     ]
+    ],
+    "over": [
+     [
+      1845,
+      1847
+     ],
+     [
+      -1,
+      -1
+     ]
+    ]
+   },
+   "note": "Zip-code stamping machine: the press comes down every second (2 frames)."
+  },
+  "letter_chute": {
+   "w": 1,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1853
+     ],
+     [
+      1854
+     ]
+    ]
+   },
+   "note": "Brass letter chute in the wall face."
   }
  },
  "autotiles": {
@@ -4173,6 +5090,26 @@
    "sw": 1378,
    "s": 1381,
    "se": 1384
+  },
+  "cable": {
+   "byConnection": {
+    "": 1712,
+    "n": 1713,
+    "e": 1714,
+    "s": 1715,
+    "w": 1716,
+    "ns": 1717,
+    "ew": 1718,
+    "ne": 1719,
+    "es": 1720,
+    "sw": 1721,
+    "nw": 1722,
+    "nes": 1723,
+    "esw": 1724,
+    "nsw": 1725,
+    "new": 1726,
+    "nesw": 1727
+   }
   }
  },
  "walls": {
@@ -4496,6 +5433,74 @@
    "rim_br": 1498,
    "rim_tl": 1499,
    "rim_tr": 1500,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "dojo": {
+   "u": 1536,
+   "l": 1537,
+   "u_left": 1538,
+   "l_left": 1539,
+   "u_right": 1540,
+   "l_right": 1541,
+   "rim_l": 1542,
+   "rim_r": 1543,
+   "rim_b": 1544,
+   "rim_bl": 1545,
+   "rim_br": 1546,
+   "rim_tl": 1547,
+   "rim_tr": 1548,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "wave": {
+   "u": 1616,
+   "l": 1618,
+   "u_left": 1619,
+   "l_left": 1621,
+   "u_right": 1622,
+   "l_right": 1624,
+   "rim_l": 1625,
+   "rim_r": 1626,
+   "rim_b": 1627,
+   "rim_bl": 1628,
+   "rim_br": 1629,
+   "rim_tl": 1630,
+   "rim_tr": 1631,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "conference": {
+   "u": 1728,
+   "l": 1729,
+   "u_left": 1730,
+   "l_left": 1731,
+   "u_right": 1732,
+   "l_right": 1733,
+   "rim_l": 1734,
+   "rim_r": 1735,
+   "rim_b": 1736,
+   "rim_bl": 1737,
+   "rim_br": 1738,
+   "rim_tl": 1739,
+   "rim_tr": 1740,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "post": {
+   "u": 1808,
+   "l": 1809,
+   "u_left": 1810,
+   "l_left": 1811,
+   "u_right": 1812,
+   "l_right": 1813,
+   "rim_l": 1814,
+   "rim_r": 1815,
+   "rim_b": 1816,
+   "rim_bl": 1817,
+   "rim_br": 1818,
+   "rim_tl": 1819,
+   "rim_tr": 1820,
    "void": 96,
    "rim_door_gap": 97
   }

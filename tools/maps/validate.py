@@ -257,6 +257,7 @@ def run(maps, strict_scripts=False):
 
     # ---------------------------------------------------------------- tilesets
     errs += check_exterior2()
+    errs += check_exterior_snow()
 
     for w in warns:
         print('  warn ', w)
@@ -317,6 +318,65 @@ def check_exterior2():
                           if wp[xx, yy][3] == 255 and wp[xx, yy][:3] != gp[xx, yy][:3])
                 if bad:
                     errs.append('exterior2 check: %s cell %d,%d renders %d wrong pixels' % (name, i, j, bad))
+    return errs
+
+
+def check_exterior_snow():
+    """The snow exterior tileset (exterior_snow, ART-S4), same idea as check_exterior2: a
+    tiny map embeds exterior + exterior2 + exterior_snow, places a snow ground tile, a snow
+    stamp and a first-sheet stamp, and the rendered base cells must equal the snow image's
+    own tiles (gids, firstgid offsets, embedded image path, catalog). Also: no tile, stamp
+    or autotile name in more than one exterior catalog, and the sheet stays <= 2048 px tall."""
+    from mapdsl import MapDef, TS_DIR, T
+    errs = []
+    if not os.path.exists(os.path.join(TS_DIR, 'exterior_snow.tsj')):
+        return errs
+    names = ['exterior', 'exterior_snow']
+    if os.path.exists(os.path.join(TS_DIR, 'exterior2.tsj')):
+        names.insert(1, 'exterior2')
+    m = MapDef('_exterior_snow_check', 12, 8, tilesets=names)
+    sheets = [m.ts(n) for n in names]
+    for (a, fa), (b, fb) in zip(sheets, sheets[1:]):
+        if fb != fa + a.count:
+            errs.append('exterior_snow check: %s firstgid %d != %d' % (b.name, fb, fa + a.count))
+    for kind in ('tiles', 'stamps', 'autotiles'):
+        seen = {}
+        for ts, _ in sheets:
+            for n in ts.cat.get(kind, {}):
+                if n in seen:
+                    errs.append('exterior_snow check: %s %r in both %s and %s' % (kind, n, seen[n], ts.name))
+                seen[n] = ts.name
+    snow, fs = m.ts('exterior_snow')
+    if snow.tsj['imageheight'] > 2048:
+        errs.append('exterior_snow check: image is %dpx tall (limit 2048)' % snow.tsj['imageheight'])
+    for y in range(8):
+        for x in range(12):
+            m.tile('ground', x, y, 'snow_a', tileset='exterior_snow')
+    name = 'snowman_a' if 'snowman_a' in snow.cat['stamps'] else next(iter(snow.cat['stamps']))
+    st = m.stamp(name, 2, 2, tileset='exterior_snow')
+    m.stamp('bench', 6, 4, tileset='exterior')
+    img = m.render(sprites=False)
+    tmj = m.to_tmj()
+    images = [t['image'] for t in tmj['tilesets']]
+    if '../tilesets/exterior_snow.png' not in images:
+        errs.append('exterior_snow check: tileset image not embedded (%s)' % images)
+    cells = [('ground', 0, 0, snow.cat['tiles']['snow_a'])]
+    for lname, grid in st['layers'].items():
+        for j, row in enumerate(grid):
+            for i, tid in enumerate(row):
+                if tid is not None and tid >= 0:
+                    cells.append(('over' if lname == 'over' else 'detail', 2 + i, 2 + j, tid))
+    for layer, x, y, tid in cells:
+        g = m.L[layer][y][x]
+        if g != fs + tid:
+            errs.append('exterior_snow check: %s %d,%d has gid %d, want %d' % (layer, x, y, g, fs + tid))
+        if layer == 'over':
+            continue
+        want, got = snow.crop(tid).load(), img.crop((x * T, y * T, x * T + T, y * T + T)).load()
+        bad = sum(1 for yy in range(T) for xx in range(T)
+                  if want[xx, yy][3] == 255 and want[xx, yy][:3] != got[xx, yy][:3])
+        if bad:
+            errs.append('exterior_snow check: %s %d,%d renders %d wrong pixels' % (layer, x, y, bad))
     return errs
 
 

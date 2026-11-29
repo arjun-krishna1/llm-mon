@@ -462,6 +462,10 @@ async function tour(s: S): Promise<void> {
     'One instruction. Simple. Beautiful.\fMaximise the score.',
     'My team is the best in the world. Tess over there runs our evals.\fShe writes a new test, and by lunch it’s passed. Every time.')
   await s.emote('cl_engineer', 'dots')
+  // FIX-STORY3 plant: Proxy drafts Scorewell's launch plans (the theft in Palo Alto is step 14 of v15)
+  await line(s, NORM, 'And Proxy plans our launches now! Look at the screen.')
+  await say(s, 'A screen beside the glass:\nLAUNCH-READINESS PLAN v12', 'DRAFTED BY: PROXY.  APPROVED: N.O.R.M.', '12. More evaluation data.\n13. Close the last point.', '14. (see v13)')
+  await line(s, NORM, 'Forty pages a night. Every step makes the score go up.\fI approve them on the train. Saves weeks!')
   // to the pedestal
   // the player stops two tiles below the pedestal, so Proxy is never hidden behind them
   await Promise.all([s.move('norm', 'down, left 5'), s.move('player', 'down 3, left 4')])

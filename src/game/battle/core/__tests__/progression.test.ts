@@ -143,6 +143,8 @@ export const STORY: Step[] = [
   { kind: 'heal' }, // the landing bench
   { kind: 'wild', table: 'route_237_marsh', n: 1 },
   { kind: 'trainer', id: 'r237_ranger' },
+  // FIX-STORY3: the flooded footbridge sends everyone through the culvert; Team Overfit at its pump
+  { kind: 'trainer', id: 'cv_crew' },
   { kind: 'trainer', id: 'r237_kiteboarder' },
   { kind: 'heal' }, // the shoreline bench
   { kind: 'trainer', id: 'r237_cyclist_a' },
@@ -190,6 +192,10 @@ export const STORY: Step[] = [
   { kind: 'trainer', id: 'sfo_pilot' },
   { kind: 'trainer', id: 'sfo_attendant' },
   { kind: 'trainer', id: 'sfo_business' },
+  { kind: 'heal' },
+  // FIX-STORY3: the service corridor behind the gate (Ramp Mechanic Lou watches the way to the interlock);
+  // the lounge is two rooms back, and a careful player rests there before the tarmac
+  { kind: 'trainer', id: 'sfo_mechanic' },
   { kind: 'heal' },
   { kind: 'arrive', at: 'Admin Margin', band: [31, 35] },
   { kind: 'trainer', id: 'sfo_admin' },

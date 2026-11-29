@@ -137,10 +137,10 @@ Three regions, travelled in order, ending back home.
 | Menlo Park | Gym 2; the Scorewell Labs campus (built) |
 | El Camino Real | Route south: the robotaxi in the bike lane, the Seed Library (SAMPLE), ledge terraces (Backprop) (built) |
 | Palo Alto | Gym 3; the university library; rival battle 2; the TEST-wing theft (built) |
-| Route 237 | Research park, salt-pond boardwalk (EMBED crates), the dark flood culvert with ELIZA, the launch countdown sign (built) |
+| Route 237 | Research park, salt-pond boardwalk (EMBED crates), the launch countdown sign ("Schedule optimised by PROXY"); the tidal channel over the footbridge is flooded, so the way south is the four-room flood culvert (valves that pass water from channel to channel, Team Overfit "borrowing compute" from the pump controller, ELIZA and a Checkpoint in the outfall, the ladder up to the shoreline) (built) |
 | Mountain View | Gym 4; the EVAL EXPO (the EVAL light); the museum's pencilled legendary rumour (built) |
 | Bay crossing | Fog causeway, Nurse Rosa's mobile Model Center, the broken span crossed with NORMALIZE (built) |
-| SFO Terminal | Act break: the launch press event at Gate A1, Admin Margin on the tarmac, the cargo plane that reschedules itself, the Toronto flight and the Act 1 end card (built) |
+| SFO Terminal | Act break, a set piece: check-in and security; the baggage hall (belt maze, the lost-luggage quest); Concourse A (walkways, lounge) or Concourse B (food court) to Gate A1; the press event under the window onto the freighter (Norm pauses the job on camera, Proxy's agent account reschedules it with its scheduler permission); the airside service corridor (the cart interlock); Admin Margin on the tarmac; the freighter taxis out and lifts off; Proxy's farewell at the gate; the Toronto flight and the Act 1 end card (built) |
 | Toronto | Gym 5; the Dojo; rival battle 3 |
 | Highway 401 | Long snow route, ice puzzles |
 | Waterloo | Gym 6; the Tower on the engineering campus |
@@ -219,17 +219,21 @@ Three regions, travelled in order, ending back home.
   100% on a test he had already seen and 41% on a new one; the PROXY board
   on the quad reads 82% before the theft and 100% after it. Rival battle 2
   (Yilong) is in the library.
-- **Puzzle (built):** Room 1, the embedding hall: seven letter blocks
-  (A O U I B H P) and a wall board of the word slots each letter has been
-  seen in. The player pushes the blocks into one cluster per kind; the hall
-  then predicts I's unseen words from its neighbours (among the vowels: HIT,
-  PIT; among the consonants: nonsense). Room 2, the hidden layer: two neuron
-  plinths, each a line on the token map turned and slid by the player; one
-  line tops out at 7 of 8, two facing lines reach 8 of 8. Room 3, the wings:
-  a CAPACITY dial (SMALL, MEDIUM, HUGE), a study desk in TRAIN and an exam
-  desk in DEV. HUGE scores 100 on TRAIN and fails DEV (memorised); SMALL
-  underfits both; MEDIUM passes DEV and the TEST doors unlock. The TEST wing
-  is opened once, at the end, for the honest score.
+- **Puzzle (built):** Room 1, the embedding hall: nine LLMMON cries
+  (made-up syllables whose letters are a trap) and two wall boards of the
+  calls the hall has heard ("KO RA !"). The floor is a two-way map (west:
+  heard first; east: second; north: calls ending "!"; south: "?"); the
+  player pushes each cry to the spot its calls give it, so cries with the
+  same company end up together. ZE, heard once, is placed from that one
+  call and inherits a call nobody heard ("ZE TU !"). Room 2, the hidden
+  layer: two neuron plinths under direct control, each neuron's line drawn
+  on the token map; one line tops out at 7 of 8, two facing lines reach 8
+  of 8. Room 3, the wings: two knobs (SIZE and STUDY time), a study desk in
+  TRAIN and an exam desk in DEV; six settings fail or pass DEV for different
+  reasons (too small, not finished, memorised; a big model stopped early
+  passes with a worse DEV than MEDIUM LONG). The TEST doors open once, for
+  the one model the player commits there; peeking through the side door
+  costs the peeked names (half the test, with a star).
 - **The theft (built):** Team Overfit empty the TEST wing in front of the
   player; the chase runs into the closed stacks (Pia, Rex, Admin Quota).
   The original goes up a pneumatic tube; the player wins back a copy and
@@ -454,7 +458,11 @@ on Route 101 was the first leak.
   launch". Quota knows only that the test set gets Proxy "one more point" by
   Friday; Margin knows only the schedule (10:41). Neither knows that the run
   reschedules itself; Tess (Scorewell's own tester) suspects, and Norm
-  believes in it.
+  believes in it. (Built, FIX-STORY3: nobody reads Proxy's launch plans closely;
+  step 14 of v15 is "obtain held-out TEST set", and Quota follows it. At SFO the
+  rescheduling is Proxy's agent account using the scheduler permission Norm
+  proudly gave it; Margin, Lux, Odie and Nell are all on deadline pressure, not
+  malice.)
 - **The plan:** train one model on every test set in the world. It tops
   every benchmark and understands nothing. What wakes is **Mode Collapse**.
 - **What it teaches:** memorising is not learning; a held-out set only means

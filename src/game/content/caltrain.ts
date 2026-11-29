@@ -169,7 +169,7 @@ def('cal.poster_2', (s) => say(s, ...POSTERS[1][1]))
 def('cal.poster_3', (s) => say(s, ...POSTERS[2][1]))
 def('cal.poster_4', async (s) => {
   await say(s, ...POSTERS[3][1])
-  await say(s, 'At the bottom, small print:\f“Safety review scheduled for after launch.”')
+  await say(s, 'At the bottom, small print:\f“v12 by lunch. Tests to follow.”')
 })
 
 // ============================================================================ route trainers
@@ -322,7 +322,7 @@ def('cal.halt_vc', (s) => rotate(s, 'vc', [
   ['I don’t take the train. I sit at this halt\fbecause founders wait forty minutes with nothing to do but pitch.',
     'You there. Pre-seed? Pre-idea?\fI’ll take pre-idea. Those have the best margins.'],
   ['A founder pitched me a model that ships a new version\fevery morning. I asked who checks each one.',
-    'He said “we’ll check after launch”.\fI invested. I’m not proud of it.'],
+    'He said “we’ll write the tests after the demo”.\fI invested. I’m not proud of it.'],
 ], 'Investor'))
 def('cal.halt_barista', (s) => rotate(s, 'barista', [
   ['Espresso? Your LLMMON can have the foam.\fThat bench over there is the comfiest on the Peninsula.'],
@@ -371,7 +371,7 @@ def('cal.overfit', async (s) => {
   await s.emote(OF, 'note')
   await line(s, AGENT_F,
     'Got it. Every move you made, logged.\fWe retrain on that and Hound comes back better. Today.',
-    'That’s how we ship so fast! Train, test, ship, repeat.\fThe safety review is scheduled for after launch.')
+    'That’s how we ship so fast! Train, test, ship, repeat.\fWell. Train, ship, repeat. Test is a stretch goal.')
   await line(s, AGENT_M, 'The line is gated past here. You’ll have to go through the yard.\fSee you in there! You’ll love v1.4.')
   // into the yard shed (door at 21,98)
   await Promise.all([s.move(OM, 'down 2, right 6, up', { speed: 'run' }), s.move(OF, 'down 2, right 4', { speed: 'run' })])

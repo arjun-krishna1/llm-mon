@@ -22,8 +22,10 @@
 //   s3c_r237_north    Research Park trainers, the countdown sign (ticks down per visit), the Overfit
 //                     patrol with the TEST-set crates; EMBED slides both boardwalk crates to the dock
 //   s3c_r237_marsh    the boardwalk, the egret island (Wren), the salt ponds (Ranger Mo)
-//   s3c_culvert       the dark culvert: valves 1 and 3 open (2 and 4 shut) under the grate's rule, the
-//                     sluice drains, ELIZA's terminal, the way out
+//   s3c_culvert       the four-room flood culvert (main path: the footbridge is flooded): valve 2 first
+//                     (nothing), valve 1 (A drains, the water moves on), the gallery, the Overfit crew at
+//                     the pump controller, back for valve 3 (everything drains), ELIZA and the held item
+//                     in the outfall, the ladder up to the shoreline, the footbridge clear
 //   s3c_r237_south    the shoreline: Tai, the cyclists' crossing sight lines (row 89 threads between
 //                     them), the seam into Mountain View
 //   s3c_bay_west      the shoreline park, Pete on the pier, Lee and Ruth on the causeway
@@ -136,6 +138,7 @@ function phases(ctx) {
     bay_crossing: [{ npc: 'bay_nurse', maxX: 62 }],
     sfo_terminal: [{ sign: [8, 13] }],
     sfo_concourse: [{ npc: 'cc_host', flag: 'trainer_sfo_grunt_a_defeated' }],
+    sfo_concourse_b: [{ sign: [25, 9] }],
   }
   /** progression.ts's careful player: nobody fainted, the team above `min`, the strongest above half (so it can be switched in). */
   const okHp = (s, min) => {
@@ -455,30 +458,86 @@ function phases(ctx) {
     })
 
     await seg('s3c_culvert', async () => {
+      // FIX-STORY3: the four-room flood culvert on the main path (tools/maps/routes3.py CV). The tidal
+      // channel over the footbridge is flooded until the culvert drains; the way on is the pump room's
+      // ladder up to the shoreline. Played the way a player finds the rule: turn valve 2 first (nothing
+      // happens: no water reaches it), then valve 1 (the intake channel drains, the next one fills).
       g.s3cMap = null
       await tidy()
+      let s = await g.snap()
+      check(!s.flags.r237_bridge_clear, 'the footbridge over the tidal channel is flooded before the culvert')
       await g.takeWarp('culvert_237', { run: true })
       await idle()
       g.s3cMap = 'culvert_237'
-      let s = await g.snap()
-      check(s.info.map === 'culvert_237' && s.info.dark, 'the flood culvert is dark', `dark=${s.info.dark}`)
-      await go(5, 2)
-      await g.face('up')
-      await g.interact()
-      await idle()
-      await g.shot('cv_rule', 'The rule under the grate')
-      const avoid = new Set(['6,5', '8,9', '2,3', '2,10'])
-      // valve 1, then valve 3 (2 and 4 stay shut)
-      await go(2, 4, { avoid: new Set(['6,5', '8,9', '2,10', '2,3']) })
-      await step('up')
-      await go(2, 11, { avoid: new Set(['6,5', '8,9', '2,3']) })
-      await step('up')
-      await go(9, 6, { avoid })
       s = await g.snap()
-      check(!!s.flags.cv_drained, 'valves 1 + 3 open (2, 4 shut): the sluice drains', JSON.stringify(await g.page.evaluate(() => { const p = window.__llmmon.game.scene.getScene('Overworld').puzzle; return ['v1', 'v2', 'v3', 'v4'].map((v) => !!p.resolve(v)) })))
-      await g.shot('cv_drained', 'The sluice open')
+      check(s.info.map === 'culvert_237' && s.info.dark, 'the flood culvert is dark', `dark=${s.info.dark}`)
+      await g.shot('cv_intake', 'R1, the intake: channel A full, the lit grates')
+      const valve = async (x, label) => {
+        await go(x, 2)
+        await g.face('up')
+        await g.interact({ choice: async () => 0 })
+        await idle()
+        await g.shot('cv_' + label, label)
+      }
+      const said = (n = 6) => (g.texts || []).slice(-n).map((x) => x.t).join(' ')
+      await valve(7, 'valve2_first')
+      check(/Nothing else happens/.test(said()), 'valve 2 first: no water reaches it yet (nothing changes)', said(3).slice(0, 120))
+      await valve(3, 'valve1')
+      s = await g.snap()
+      check(!!s.flags.cv_v1 && !!s.flags.cv_v2, 'valves 1 and 2 open')
+      check(/drains away to a wet bed/.test(said()), 'valve 1: the intake channel drains beside you', said(3).slice(0, 120))
+      // cross channel A's bed (the walker's map still has the water: step across)
+      await go(10, 6)
+      await step('right'); await step('right')
+      s = await g.snap()
+      check(s.info.x === 12, 'across channel A’s drained bed', `${s.info.x},${s.info.y}`)
+      await pick(20, 12, 'item_cv_east_patch', 'Big Patch by the intake')
+      await go(17, 3)
+      await g.takeWarp('culvert_gallery')
+      g.s3cMap = 'culvert_gallery'
+      s = await g.snap()
+      check(s.info.map === 'culvert_gallery', 'R2, the gallery')
+      await pick(20, 3, 'item_cv_gallery_patch', 'Patch in the gallery')
+      await go(11, 8)
+      await step('left'); await step('left')
+      s = await g.snap()
+      check(s.info.x === 9, 'across channel B’s bed (drained: the water moved on to C)', `${s.info.x},${s.info.y}`)
+      await go(4, 3)
+      await g.takeWarp('culvert_pump')
+      await idle()
+      g.s3cMap = 'culvert_pump'
+      s = await g.snap()
+      if (!s.flags.trainer_cv_crew_defeated) { await g.talkTo('cv_crew_a', { walk: { run: true } }).catch(() => {}); await idle() }
+      await fight('cv_crew_a', 'cv_crew', 'Overfit Agent Nell (the pump controller)')
+      s = await g.snap()
+      check(!!s.flags.cv_pump_on, 'the crew unplug: the pump runs')
+      check(!s.flags.r237_bridge_clear, 'pump running, valve 3 still shut: channel C stays full')
+      await g.shot('cv_pump', 'R3: pump running, channel C still full')
+      await read(12, 10)
+      await pick(20, 14, 'item_cv_pump_berry', 'berry in the pump room')
+      // back to the gallery for valve 3
+      await go(4, 13)
+      await g.takeWarp('culvert_gallery')
+      g.s3cMap = 'culvert_gallery'
+      await go(9, 8)
+      await step('right'); await step('right')
+      await valve(14, 'valve3')
+      s = await g.snap()
+      check(!!s.flags.r237_bridge_clear && !!s.flags.cv_v3, 'valve 3 with the pump running: the whole culvert drains', JSON.stringify(['cv_v1', 'cv_v2', 'cv_v3', 'cv_pump_on'].map((k) => !!s.flags[k])))
+      await go(11, 8)
+      await step('left'); await step('left')
+      await go(4, 3)
+      await g.takeWarp('culvert_pump')
+      g.s3cMap = 'culvert_pump'
+      await go(10, 8)
+      await step('up'); await step('up')
+      s = await g.snap()
+      check(s.info.y === 6, 'across channel C’s bed to the north side', `${s.info.x},${s.info.y}`)
+      await go(4, 3)
+      await g.takeWarp('culvert_outfall')
+      g.s3cMap = 'culvert_outfall'
       g.handlers = { planBattle: () => 'catch', choice: async () => 0 }
-      await go(16, 4, { avoid })
+      await go(13, 4, { avoid: new Set() })
       await g.face('up')
       await g.interact({ choice: async () => 0 })
       await idle()
@@ -486,13 +545,24 @@ function phases(ctx) {
       s = await g.snap()
       check(!!s.flags.cv_eliza, 'ELIZA in the old terminal (met)', JSON.stringify(g.encounters.slice(-1).map((e) => [e.foe && e.foe.name, e.outcome])))
       check((s.bag.frozen_weights || 0) > 0, 'Frozen Weights behind the terminal')
-      await pick(17, 10, 'item_cv_east_patch', 'Big Patch in the culvert')
-      await go(3, 10, { avoid })
-      g.s3cMap = 'route_237'
+      await pick(16, 9, 'item_cv_checkpoint', 'the Checkpoint (held item) in the outfall')
+      await g.shot('cv_outfall', 'R4, the outfall')
+      await go(4, 9)
+      await g.takeWarp('culvert_pump')
+      g.s3cMap = null
+      await go(16, 2)
       await g.takeWarp('route_237')
+      await idle()
       s = await g.snap()
-      check(s.info.map === 'route_237', 'out of the culvert')
-      // a fresh visit to Route 237: the launch countdown has lost a day
+      check(s.info.map === 'route_237' && s.info.y >= 74, 'up the ladder to the shoreline, south of the tidal channel', `${s.info.map} ${s.info.x},${s.info.y}`)
+      g.s3cMap = 'route_237'
+      // the footbridge is clear now: back north over it and south again
+      await go(27, 74)
+      await step('up'); await step('up'); await step('up')
+      s = await g.snap()
+      check(s.info.y === 71, 'the drained footbridge carries you north over the channel', `${s.info.x},${s.info.y}`)
+      await step('down'); await step('down'); await step('down')
+      // a fresh visit to Route 237 (the culvert was a map change): the launch countdown has lost a day
       const d1 = await countdown()
       check(d1 < g.countdown0 || d1 === 1, 'the launch countdown ticks down between visits', `${g.countdown0} → ${d1}`)
     })
@@ -634,7 +704,9 @@ function phases(ctx) {
       check(s.party.every((m) => m.hp === m.max || !m.max) && (await g.page.evaluate(() => window.__llmmon.state.healPoint.map)) === 'sfo_terminal', 'rested on the terminal bench (heal point)')
       await g.talkTo('st_agent_a')
       await g.talkTo('st_claim')
+      check(!!(await g.snap()).flags.sfo_bag_quest, 'the lost-luggage quest: the man at the carousel')
       await g.talkTo('st_overfit').catch(() => {})
+      await baggageHall()
       // the security switchback: walk it and through the detector
       s = await go(16, 3)
       await g.shot('sfo_security', 'The detector')
@@ -699,31 +771,36 @@ function phases(ctx) {
         onText: async (t) => {
           evals.push(await g.page.evaluate(() => window.__llmmon.state.evalLight))
           if (/seventeen times/.test(t)) await g.shot('sfo_press_live', 'Cameras on: the EVAL light')
-          if (/doesn’t turn round/.test(t)) await g.shot('sfo_proxy_off', 'Cameras off: Proxy at the window')
+          if (/One more for the blog/.test(t)) await g.shot('sfo_proxy_off', 'Cameras off: Proxy at the window (back view)')
           if (/RESCHEDULED/.test(t)) await g.shot('sfo_rescheduled', 'The run reschedules itself')
         },
       }
-      await go(31, 3, { run: true })
+      // the other way to the gate: Concourse B (food court, two trainers, a bench), in by the side door
+      await concourseB()
+      g.s3cMap = null
+      await go(28, 3, { run: true })
       await g.takeWarp('sfo_gate')
       await idle()
       g.handlers = {}
       const s = await g.snap()
-      check(!!s.flags.sfo_press_done, 'the press event at Gate A1')
+      check(!!s.flags.sfo_press_done, 'the press event at Gate A1 (in from Concourse B)')
       check(evals.includes(true) && evals.includes(false), 'the EVAL light comes on with the cameras and off without them')
       check(!s.flags.eval_light, 'EVAL light off after the event')
       const said = (g.texts || []).map((x) => x.t).join(' ')
-      check(/PAUSE: ACCEPTED/.test(said) && /RESCHEDULED 10:41/.test(said), 'pause accepted on camera, rescheduled by the run off camera')
+      check(/manages its own training schedule/.test(said), 'planted: Proxy manages its own training schedule (Norm, proud)')
+      check(/PAUSE REQUESTED BY: norm/.test(said) && /RESCHEDULED 10:41/.test(said) && /proxy-agent \(scheduler\)/.test(said), 'Norm pauses the job on camera; Proxy\u2019s agent account reschedules it with its scheduler permission')
       await g.talkTo('gt_tess')
-      await g.readAt(13, 2).catch(() => {})
-      await g.readAt(13, 2).catch(() => {})
+      await g.readAt(19, 1).catch(() => {})
+      await g.readAt(19, 1).catch(() => {})
+      await g.shot('sfo_gate_after', 'Gate A1 after the event: Proxy at the window')
     })
 
     await seg('s3c_sfo_tarmac', async () => {
       g.s3cMap = null
-      await go(16, 2)
+      await serviceCorridor()
       await g.takeWarp('sfo_tarmac')
       await idle()
-      g.handlers = { onText: shotOnce([[/Head of Launch/, 'sfo_margin'], [/RESCHEDULED 10:41/, 'sfo_hold_released'], [/climbs into the fog/, 'sfo_cargo_gone']]) }
+      g.handlers = { onText: shotOnce([[/Head of Launch/, 'sfo_margin'], [/HOLD RELEASED/, 'sfo_hold_released'], [/Clear the stand/, 'sfo_taxi'], [/climbs into the fog/, 'sfo_cargo_gone']]) }
       for (let k = 0; k < 3 && !(await g.snap()).flags.sfo_cargo_gone; k++) {
         await g.talkTo('tm_loader', { walk: { run: true } }).catch((e) => g.note('P2', 'loader: ' + e.message.slice(0, 60)))
         await idle()
@@ -739,8 +816,11 @@ function phases(ctx) {
       check(!!s.flags.trainer_sfo_admin_defeated, 'Admin Margin (act-break boss) beaten')
       check(!!s.flags.sfo_cargo_gone, 'HOLD accepted, released by the run; the cargo plane leaves at 10:41')
       check(!!s.flags.nb_safety_staying_on, 'SAFETY page 7 "Staying switched on" unlocked')
+      await sleep(FAST ? 300 : 2500)
+      check((await g.snap()).music === 'sfo', 'after the freighter leaves: silence, then SFO\u2019s own theme (not the party music)', `music=${(await g.snap()).music}`)
       await g.talkTo('tm_loader')
       await g.talkTo('tm_marshal', { walk: { run: true } })
+      check(((await g.snap()).info.npcs || []).every((n) => n.id !== 'tm_margin' || n.hidden), 'Margin has gone with the freighter')
       await pick(37, 23, 'item_sfo_runway_patch', 'hidden Max Patch by the runway')
       await g.shot('sfo_tarmac_after', 'The empty stand')
     })
@@ -750,8 +830,10 @@ function phases(ctx) {
       await g.takeWarp('sfo_gate', { run: true })
       await idle()
       await g.talkTo('gt_yilong')
+      check(((await g.snap()).bag.max_patch || 0) >= 2, 'Yilong, generous at SFO: two Max Patches and the window seat')
       await g.talkTo('gt_norm')
       g.endSave = null
+      g.handlers = { onText: shotOnce([[/everywhere when you land/, 'sfo_farewell']]) }
       g.handlers = {
         choice: async (p) => { if (/Save/.test(p)) g.endSave = await g.snap(); return 0 },
       }
@@ -767,6 +849,7 @@ function phases(ctx) {
       }
       await g.page.waitForFunction(() => { const s = window.__ptSnap && window.__ptSnap(); return s && (s.title === 'press' || s.title === 'menu') }, null, { timeout: 30000 })
       check(!!g.endSave && !!g.endSave.flags.act1_complete, 'boarded: saved, plane card, end card, back at the title')
+      check(/everywhere when you land/.test((g.texts || []).map((x) => x.t).join(' ')), 'Proxy\u2019s farewell at the gate plays unprompted (cameras on, then off)')
       // Continue: back at Gate A1 with the Bay still playable
       await g.goto('')
       await g.page.waitForFunction(() => window.__ptSnap && window.__ptSnap() && window.__ptSnap().title === 'press', null, { timeout: 20000 })
@@ -784,17 +867,137 @@ function phases(ctx) {
   }
 
   async function backToTarmac() {
-    let s = await g.snap()
+    const s = await g.snap()
     if (s.info.map === 'sfo_concourse') {
       await go(31, 3, { run: true })
       await g.takeWarp('sfo_gate')
-      await go(16, 2)
-      await g.takeWarp('sfo_tarmac')
-    } else if (s.info.map === 'bay_crossing') {
+    } else if (s.info.map === 'sfo_concourse_b') {
+      await go(28, 3, { run: true })
+      await g.takeWarp('sfo_gate')
+    } else if (s.info.map === 'bay_crossing' || s.info.map === 'sfo_terminal') {
       await g.page.evaluate(() => window.__llmmon.warp('sfo_gate', 'stairs'))
       await idle()
-      await g.takeWarp('sfo_tarmac')
     }
+    if ((await g.snap()).info.map === 'sfo_gate') { await go(22, 3); await g.takeWarp('sfo_service') }
+    if ((await g.snap()).info.map === 'sfo_service') { await go(12, 3); await g.takeWarp('sfo_tarmac') }
+  }
+
+  // ================================================================== SFO: the set piece (FIX-STORY3)
+  /** Walk a fixed list of steps with real key presses ('right 3, down 2'). */
+  async function steps(path) {
+    for (const part of path.split(',').map((p) => p.trim()).filter(Boolean)) {
+      const [d, n] = part.split(/\s+/)
+      await step(d, Number(n || 1))
+    }
+  }
+  /** The baggage hall: the river belt west, the sorter, the up-belt, the make-up belt into the pocket. */
+  async function baggageHall() {
+    const belts = new Set()
+    for (let x = 1; x <= 21; x++) belts.add(`${x},9`)
+    for (let y = 4; y <= 10; y++) belts.add(`22,${y}`)
+    for (let y = 5; y <= 7; y++) belts.add(`4,${y}`)
+    for (let x = 7; x <= 21; x++) belts.add(`${x},3`)
+    await go(9, 3, { run: true })
+    await g.takeWarp('sfo_baggage')
+    await idle()
+    let s = await g.snap()
+    check(s.info.map === 'sfo_baggage', 'the baggage hall behind the carousels')
+    g.s3cMap = 'sfo_baggage'
+    await fight('bg_odie', 'sfo_grunt_b', 'Overfit Agent Odie (the crate belt)')
+    // onto the river: it carries you to the west end, the only way north
+    await go(5, 10, { avoid: belts })
+    await step('up')
+    await g.page.waitForFunction(() => !window.__llmmon.info().moving && !window.__llmmon.info().busy, null, { timeout: 15000 }).catch(() => {})
+    await sleep(600)
+    s = await g.snap()
+    check(s.info.x === 1 && s.info.y === 9, 'the river belt carries you west', `${s.info.x},${s.info.y}`)
+    await step('up')
+    await go(12, 6, { avoid: belts })
+    await step('up')                                   // onto the sorter plate (toggle)
+    s = await g.snap()
+    check(await g.page.evaluate(() => !!window.__llmmon.game.scene.getScene('Overworld').puzzle.resolve('bg_sorter')), 'the sorter turns the make-up belt round')
+    await read(12, 4)
+    await go(12, 8, { avoid: belts })
+    await step('down')
+    await g.page.waitForFunction(() => !window.__llmmon.info().moving && !window.__llmmon.info().busy, null, { timeout: 15000 }).catch(() => {})
+    await sleep(600)
+    await step('down')
+    await fight('bg_handler', 'sfo_handler', 'Baggage Handler Ines')
+    await go(22, 11, { avoid: belts })
+    await step('up')                                   // the up-belt to the landing
+    await g.page.waitForFunction(() => !window.__llmmon.info().moving && !window.__llmmon.info().busy, null, { timeout: 15000 }).catch(() => {})
+    await sleep(600)
+    s = await g.snap()
+    check(s.info.x === 22 && s.info.y === 3, 'the up-belt to the landing', `${s.info.x},${s.info.y}`)
+    await pick(24, 2, 'item_sfo_landing_orb', 'Great Orb on the landing')
+    await go(22, 3, { avoid: belts })
+    await step('left')                                 // the make-up belt, now running west, into the pocket
+    await g.page.waitForFunction(() => !window.__llmmon.info().moving && !window.__llmmon.info().busy, null, { timeout: 15000 }).catch(() => {})
+    await sleep(600)
+    s = await g.snap()
+    check(s.info.x <= 6 && s.info.y === 3, 'through the flaps into the bag pocket', `${s.info.x},${s.info.y}`)
+    await g.shot('sfo_pocket', 'The lost bag behind the flaps')
+    await read(3, 3)
+    check(!!(await g.snap()).flags.sfo_bag_found, 'found the green suitcase')
+    await go(4, 4, { avoid: belts })
+    await step('down')                                 // the drain belt, out of the pocket onto row 8
+    await g.page.waitForFunction(() => !window.__llmmon.info().moving && !window.__llmmon.info().busy, null, { timeout: 15000 }).catch(() => {})
+    await sleep(800)
+    s = await g.snap()
+    check(s.info.x === 4 && s.info.y === 8, 'the pocket drains you back out onto the hall floor', `${s.info.x},${s.info.y}`)
+    await step('down')                                 // the river, west, then south
+    await g.page.waitForFunction(() => !window.__llmmon.info().moving && !window.__llmmon.info().busy, null, { timeout: 15000 }).catch(() => {})
+    await sleep(800)
+    await step('down')
+    await go(4, 13, { avoid: belts })
+    g.s3cMap = null
+    await g.takeWarp('sfo_terminal')
+    await g.talkTo('st_claim')
+    s = await g.snap()
+    check(!!s.flags.sfo_bag_returned && (s.bag.edge_case || 0) > 0, 'returned the bag: an Edge Case')
+  }
+  /** Concourse B: the stairs down from A, the food court, Chef Amara and Tomas, the bench. */
+  async function concourseB() {
+    await go(17, 11, { run: true, avoid: g.avoidCells })
+    await g.takeWarp('sfo_concourse_b')
+    await idle()
+    g.s3cMap = 'sfo_concourse_b'
+    const s = await g.snap()
+    check(s.info.map === 'sfo_concourse_b', 'down to Concourse B (the other way to Gate A1)')
+    await fight('cb_chef', 'sfo_chef', 'Chef Amara')
+    await fight('cb_student', 'sfo_student', 'Exchange Student Tomas')
+    await g.talkTo('cb_cook', { walk: { run: true } }).catch(() => {})
+    await pick(1, 10, 'item_sfo_b_orb', 'Great Orb in Concourse B')
+    await tidy(0.9)
+    await read(25, 9, { choice: async () => 0 })
+    await g.shot('sfo_concourse_b', 'Concourse B')
+  }
+  /** The airside service corridor: Lou, then the interlock (two carts into two bays), the blast door. */
+  async function serviceCorridor() {
+    if ((await g.snap()).info.map === 'sfo_gate') { await go(22, 3); await g.takeWarp('sfo_service'); await idle() }
+    g.s3cMap = 'sfo_service'
+    let s = await g.snap()
+    check(s.info.map === 'sfo_service', 'the service corridor behind the gate desk')
+    await fight('sv_mechanic', 'sfo_mechanic', 'Ramp Mechanic Lou')
+    await read(7, 8)
+    s = await g.snap()
+    if (!s.flags.sfo_blast_open) {
+      await go(7, 7)
+      // cart 1: right along the top row, down into the middle, left into bay 1
+      await steps('right, up 3, right 3')
+      await steps('left 3, down 3, right 4, up 2, right, up 2, left, down 2')
+      await steps('right, down, left')
+      // cart 2: left along the top row, down into the middle, right into bay 2
+      await steps('down, right 5, up 3, left 3')
+      await steps('right 3, down 3, left 5, up 4, right, down 2')
+      await steps('left, down, right')
+      await sleep(600)
+      s = await g.snap()
+    }
+    check(!!s.flags.sfo_blast_open, 'both carts parked in their bays: the blast door opens', JSON.stringify(await g.page.evaluate(() => { const p = window.__llmmon.game.scene.getScene('Overworld').puzzle; return ['cart1', 'cart2'].map((id) => { const b = p.ents.find((e) => e.id === id); return b && [b.x, b.y] }) })))
+    await g.shot('sfo_interlock', 'The interlock solved')
+    g.s3cMap = null
+    await go(12, 3)
   }
 
   async function saveContinue(where) {

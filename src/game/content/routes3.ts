@@ -76,14 +76,15 @@ async function routeTrainer(s: S, id: string, name: string, pre: string[],
 }
 
 // ============================================================================ EL CAMINO REAL
-const TAXI = { lane: { x: 28, y: 20 }, bay: { x: 32, y: 33 } }
+const TAXI = { lane: { x: 29, y: 20 }, bay: { x: 32, y: 33 } }
 
-/** Lift the robotaxi stamp out of the lane and park it in the loading bay. */
+/** Lift the robotaxi (robotaxi_ns, facing down the lane) and its cone out of the lane; park it in the bay. */
 async function parkTaxi(s: S): Promise<void> {
-  for (let i = 0; i < 3; i++) {
+  for (let i = -1; i < 2; i++) {
     s.setTile('over', TAXI.lane.x + i, TAXI.lane.y, 0)
     s.setTile('detail', TAXI.lane.x + i, TAXI.lane.y + 1, 0)
   }
+  s.setTile('detail2', TAXI.lane.x - 1, TAXI.lane.y + 1, 0)
   s.swapStamp('robotaxi', TAXI.bay.x, TAXI.bay.y, { tileset: 'exterior' })
 }
 
@@ -106,6 +107,7 @@ def('ec.pa_sign', (s) => say(s, 'PALO ALTO ▼  City limits.', 'Below, a smaller
 def('ec.billboard', (s) => rot(s, 'billboard', [
   ['A billboard: SCOREWELL LABS. PROXY TOPS EVERY CHART.', 'The small print: “Launching soon. Very soon. Sooner than that.”'],
   ['The billboard’s bar chart has been repainted three times.\fEvery bar has the same name on it.'],
+  ['New small print, pasted on this week:', '“Training schedule optimised by PROXY.”', 'Underneath: “Fewer meetings. More launches.”'],
 ]))
 def('ec.cafe', (s) => say(s, 'A cafe. The door is locked. A sign:', '“Closed for a fine-tune. Back at 9:41. (Ish.)”'))
 def('ec.garage', (s) => rot(s, 'garage', [
@@ -136,8 +138,8 @@ def('ec.taxi', async (s) => {
     return
   }
   s.sfx('pc_on')
-  await say(s, 'A driverless taxi, stopped dead in the bike lane.\fIts roof light glows a calm blue.')
-  await line(s, 'Robotaxi', 'HELLO. I AM WAITING FOR A PASSENGER.', 'I HAVE BEEN WAITING SINCE TUESDAY. SAFETY IS MY FIRST PRIORITY.')
+  await say(s, 'A driverless taxi, stopped dead in the bike lane,\fwith a traffic cone set out beside it.')
+  await line(s, 'Robotaxi', 'HELLO. I AM WAITING FOR A PASSENGER.', 'I HAVE BEEN WAITING SINCE BREAKFAST.\fI PUT OUT A CONE. SAFETY IS MY FIRST PRIORITY.')
   const i = await s.choice('What do you say?', ['Could you pull over?', 'Where to?', 'Nothing'])
   if (i === 1) {
     await line(s, 'Robotaxi', 'I GO WHERE MY PASSENGER GOES.', 'MY PASSENGER IS NOT HERE. SO I GO NOWHERE. VERY SAFELY.')
@@ -170,7 +172,7 @@ def('ec.rider', (s) => rot(s, 'rider', [
 def('ec.rae', (s) => routeTrainer(s, 'ec_cyclist', 'Cyclist Rae',
   ['Bike lane! You’re in it!', 'Rule of the lane: you battle, or you yield. Nobody yields.'],
   { flawless: ['Not a scratch? Okay, you can have the lane.'], switched: ['You swapped mid-race. Like changing gear. Smooth.'], plain: ['Fine. Lane’s yours. Mind the robotaxi.'] },
-  [['The robotaxi down there has been parked in my lane since Tuesday.', 'It’ll move if you ask. It loves being asked.'], ['Gemini Flash is fast. Mistral Medium is faster in a headwind.\fThere is always a headwind.']]))
+  [['The robotaxi down there has been parked in my lane all morning.', 'It’ll move if you ask. It loves being asked.'], ['Gemini Flash is fast. Mistral Medium is faster in a headwind.\fThere is always a headwind.']]))
 
 def('ec.kit', (s) => routeTrainer(s, 'ec_founder', 'Founder Kit',
   ['Ten seconds! It’s like a ride-share, but for LLMMON battles.', 'You need a battle; I have a battle. Disruption!'],
@@ -284,7 +286,7 @@ def('r237.enter_early', (s) => {
   if (!bridgeClear(s)) for (const [x, y] of BRIDGE) s.setTile('detail', x, y, (x + y) % 2 ? 'exterior:rough_water' : 'exterior:rough_water_b')
 })
 def('r237.flood_sign', (s) => bridgeClear(s)
-  ? say(s, 'FOOTBRIDGE OPEN.', 'Under it, a fresh note: “Pump running again.\fThank you, whoever you were.”')
+  ? say(s, 'FOOTBRIDGE OPEN.', 'Under it, a fresh note:\f“Pump running again. Thank you, whoever you were.”')
   : say(s, 'FOOTBRIDGE CLOSED: FLOODED.', 'The tidal pump has stopped. The channel is over the deck.\fSTAFF: USE THE CULVERT (HUT ON THE LEVEE).'))
 def('r237.outfall', (s) => say(s, 'FLOOD CONTROL 237: OUTFALL.', 'A ladder goes down into the dark, to the pump room.'))
 def('r237.enter', async (s) => {
@@ -481,7 +483,7 @@ def('cv.enter', async (s) => {
 
 async function turnValve(s: S, n: number): Promise<void> {
   const open = s.flag(`cv_v${n}`)
-  if (!(await s.yesNo(`A valve wheel, stencilled ${n}. It is ${open ? 'OPEN' : 'SHUT'}.\nTurn it ${open ? 'shut' : 'open'}?`))) return
+  if (!(await s.yesNo(`VALVE ${n}: ${open ? 'OPEN' : 'SHUT'}.\nTurn the wheel?`))) return
   const before = cvFull(s)
   s.setFlag(`cv_v${n}`, !open)
   s.sfx('switch_on')
@@ -531,7 +533,7 @@ def('cv.cable', (s) => say(s, 'An orange extension cable, taped down in a hurry.
 def('cv.controller', (s) => s.flag('cv_pump_on')
   ? say(s, 'PUMP CONTROLLER', cvFull(s) ? `PUMP: RUNNING.  SUMP: EMPTY.\fWAITING FOR WATER. (VALVE 3: ${s.flag('cv_v3') ? 'OPEN' : 'SHUT'})` : 'PUMP: RUNNING.  CULVERT: DRAINED.')
   : say(s, 'PUMP CONTROLLER', 'PUMP: STOPPED.  CORES: ON LOAN (12 of 12).\fSUMP: FULL.'))
-def('cv.laptop', (s) => say(s, s.flag('cv_pump_on') ? 'A laptop, unplugged now. A sticky note on the lid:' : 'A laptop wired into the pump controller. On screen:\nPROXY EVAL SUITE: 12% FASTER!',
+def('cv.laptop', (s) => say(s, s.flag('cv_pump_on') ? 'A laptop, unplugged now. A sticky note on the lid:' : 'A laptop wired into the pump controller.\fOn screen: PROXY EVAL SUITE: 12% FASTER!',
   s.flag('cv_pump_on') ? '“Things to fix after launch: 1. pump. 2. ...”\fThe list goes on for a while.' : 'A sticky note on the lid:\f“Give the cores back by Friday!!”'))
 
 async function crew(s: S): Promise<void> {

@@ -145,7 +145,7 @@ def connections(**kw):
 
 # ============================================================================ EL CAMINO
 EC_W, EC_H = 40, 112
-EC_TAXI = (28, 20)          # robotaxi stamp top-left in the bike lane (base row 21 is solid)
+EC_TAXI = (29, 20)          # robotaxi_ns stamp (2x2, exterior2) in the bike lane (base row 21 solid); its cone at (28,21)
 EC_TAXI_BAY = (32, 33)      # where it pulls over (loading bay)
 EC_GARDEN_GATE = (14, 64)   # the Seed Library gate (2 tall: rows 64..65)
 
@@ -234,7 +234,7 @@ def el_camino():
     conns = {'north': ('menlo_park', 0)}
     conns['south'] = (PA, 0) if exists(PA) else ('route_237', 0)   # (until Palo Alto lands: straight on to Route 237)
     props['connections'] = connections(**conns)
-    m = MapDef('el_camino', EC_W, EC_H, tilesets=['exterior'], props=props)
+    m = MapDef('el_camino', EC_W, EC_H, tilesets=['exterior', 'exterior2'], props=props)
     rows = el_camino_layout()
     m.paint(rows, LEGEND, scatter=30)
     lane = [(x, y) for y in range(5, 41) for x in (29,)]
@@ -246,7 +246,9 @@ def el_camino():
     S('oak_tree', 15, 4)
     S('kiosk_poster', 22, 6)                       # PROXY v14
     m.tile('detail', 26, 7, 'sign_wood')           # the mission bell
-    S('robotaxi', *EC_TAXI)
+    S('robotaxi_ns', *EC_TAXI, tileset='exterior2')   # facing down the lane (FIX-STORY3)
+    m.tile('detail', EC_TAXI[0] - 1, EC_TAXI[1] + 1, 'bollard')   # the cone it put out, for safety
+    m.block(EC_TAXI[0] - 1, EC_TAXI[1] + 1)
     # B
     S('cafe', 6, 16)                               # door (8,22)
     S('office_low_b', 15, 18)                      # "Pivot Partners" coworking: doors (18,22),(19,22)
@@ -306,7 +308,7 @@ def el_camino_objects(m):
     m.sign(22, 7, script='ec.poster', anySide=True)
     m.npc('ec_rae', 29, 12, 'trainer_f', script='ec.rae', facing='down', sight=6, trainer='ec_cyclist')
     for i in range(3):
-        m.sign(EC_TAXI[0] + i, EC_TAXI[1] + 1, script='ec.taxi', anySide=True)
+        m.sign(EC_TAXI[0] - 1 + i, EC_TAXI[1] + 1, script='ec.taxi', anySide=True)
         m.block(EC_TAXI_BAY[0] + i, EC_TAXI_BAY[1] + 1)     # the bay's parking row (bollards until it pulls in)
         m.tile('detail', EC_TAXI_BAY[0] + i, EC_TAXI_BAY[1] + 1, 'bollard')
         m.sign(EC_TAXI_BAY[0] + i, EC_TAXI_BAY[1] + 1, script='ec.taxi', anySide=True)
@@ -770,7 +772,7 @@ def bay_crossing():
              'waterEncounters': 'bay_water'}
     if exists(MV):
         props['connections'] = connections(west=(MV, 0))
-    m = MapDef('bay_crossing', BC_W, BC_H, tilesets=['exterior'], props=props)
+    m = MapDef('bay_crossing', BC_W, BC_H, tilesets=['exterior', 'exterior2'], props=props)
     rows = bay_layout()
     m.paint(rows, LEGEND, scatter=20)
     ts, first = m.ts('exterior')
@@ -781,6 +783,9 @@ def bay_crossing():
         m.tile('ground', x, 0, 'horizon_sky')
         m.tile('ground', x, 1, ('horizon_hills_a', 'horizon_flat', 'horizon_hills_b', 'horizon_flat')[h32(x, 1, 5) % 4])
         m.tile('ground', x, 2, 'horizon_haze')
+    # the city across the water, on the horizon (FIX-STORY3: exterior2 skyline strip)
+    for x in range(40, 64, 4):
+        m.stamp('skyline', x, 0, tileset='exterior2')
     # the causeway: west span, rest stop, (broken span), east span
     deck(m, 15, BC_DECK[0], BC_REST[0] - 1, BC_DECK[1])
     deck(m, BC_REST[0], 14, BC_REST[1], 25)
@@ -814,9 +819,11 @@ def bay_crossing():
     S('bench', BC_REST[0] + 2, 24)
     S('lamp', BC_REST[0] + 10, 14)
     S('kiosk_poster', BC_REST[0] + 9, 23)          # PROXY v19
-    # gulls (the pigeon overlay: there is no gull tile yet) on the rails and the rest-stop deck
+    # gulls: perched on the rails and the rest-stop deck, wheeling over the water (FIX-STORY3: exterior2)
     for (x, y) in ((22, 21), (31, 18), (37, 21), (BC_REST[0] + 3, 21), (BC_REST[0] + 8, 18), (BC_REST[0] + 11, 25), (66, 21), (71, 18), (76, 21)):
-        m.tile('detail', x, y, 'pigeon')
+        m.tile('detail', x, y, 'gull_perched', tileset='exterior2')
+    for (x, y) in ((27, 9), (33, 12), (45, 7), (58, 11), (69, 6), (74, 26), (29, 28), (52, 29)):
+        m.tile('over', x, y, 'gull_fly', tileset='exterior2')
     # broken span: barriers
     m.tile('detail', BC_ROUGH[0] - 1, BC_DECK[0], 'crate')
     m.tile('detail', BC_ROUGH[1] + 1, BC_DECK[1], 'crate')

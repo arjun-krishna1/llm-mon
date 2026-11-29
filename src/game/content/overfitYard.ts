@@ -126,7 +126,7 @@ def('yard.kai', async (s) => {
   if (s.flag('yard_kai_done')) {
     return rotate(s, 'kai', [
       ['v1.5 is training right now. On THAT battle.', 'Next time it’ll be perfect. Against that exact battle.'],
-      ['We ship a new version every morning.\fThe safety review is... after launch. It always catches up.'],
+      ['We ship a new version every morning.\fMy pager goes off at three a.m. That means it’s working.'],
     ], K)
   }
   const starter = String(s.getFlag('starter') ?? 'glm')
@@ -152,7 +152,9 @@ def('yard.kai', async (s) => {
 // ============================================================================ the data shed
 def('yard.office_enter', () => {})
 def('yard.office_board', (s) => say(s, 'A leaderboard screen: HOUND VERSIONS.\nv1.0 v1.1 v1.2 v1.3 v1.4', 'Each one is first. The column for “tested on something new” is empty.'))
-def('yard.launch_board', (s) => say(s, 'A whiteboard: LAUNCH CHECKLIST', '1. Score goes up. 2. Ship it.\f3. Safety review (after launch, pencilled in).'))
+// FIX-STORY3 plant: Scorewell's launch plans are drafted by Proxy (v7 here, v12 on the campus tour, v15 in
+// the Palo Alto stacks, where step 14 is "obtain held-out TEST set"); the staff follow them without reading closely
+def('yard.launch_board', (s) => say(s, 'A clipboard on a nail:\nLAUNCH-READINESS PLAN v7.', 'DRAFTED BY: PROXY.\nAPPROVED: N.O.R.M.', '1. More practice data. 2. Retrain nightly.\n3. Ship.', 'Pages 2 to 9 are still stapled together.\fNobody has turned them.'))
 def('yard.office_poster', (s) => say(s, 'A framed poster: “WHEN A MEASURE BECOMES A TARGET...”', 'The rest has been torn off. Someone has pinned a sticky note:\f“Goodhart’s law. Look it up.”'))
 def('yard.desks', (s) => say(s, 'Desks of monitors, every chart going up and to the right.', 'A mug: WORLD’S BEST SCORE.'))
 def('yard.pod', (s) => say(s, 'A glass meeting pod. A sign: “Launch review. Moved up. Again.”'))

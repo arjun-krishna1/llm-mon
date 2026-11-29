@@ -410,12 +410,14 @@ async function drawF2(s: S, upTo?: number): Promise<void> {
   await s.swapStamp(DIALART(F2.notches.length - 1 - dial2(s), F2.notches.length), 1, 8, { tileset: 'interior' })
   const g = group(s, 'f2')
   const gr = gfx(s, g, { depth: DEPTH.over + 1 })
+  // lamps sit on the floor: drawn under characters (the player stands on them)
+  const lamps = gfx(s, g, { depth: DEPTH.shadow - 2 })
   F2.layerX.forEach((lx, i) => {
     const cx = lx * 16 + 8
     const off = i >= depth
     // the layer's own pipe: hand-made, so each is a little different (wider = passes on more)
     const pipe = F2.pipes[i]
-    const pw = Math.max(4, Math.min(10, Math.round(6 + (pipe - 1) * 30)))
+    const pw = Math.max(4, Math.min(12, Math.round(6 + (pipe - 1) * 50)))
     gr.fillStyle(off ? 0x3a3a48 : 0x20303a, 1)
     gr.fillRect(cx - Math.floor(pw / 2), F2Y * 16 + 2, pw, 12)
     gr.fillStyle(off ? 0x585868 : pipe > 1.05 ? 0xf0a040 : pipe < 1 ? BLUE : 0x48bcae)
@@ -426,15 +428,16 @@ async function drawF2(s: S, upTo?: number): Promise<void> {
     const k = i + 1
     const lampY = PADY * 16 + 8
     const lampC = !r || k > reached ? 0x585868 : r.tripped === k ? RED : r.faded === k ? BLUE : k <= r.lastLit ? GOLD : 0x585868
-    gr.fillStyle(0x20222e, 0.9)
-    gr.fillCircle(cx, lampY, 6)
-    gr.fillStyle(lampC, 1)
-    gr.fillCircle(cx, lampY, 4)
-    if (lampC === GOLD) { gr.fillStyle(0xfff8c0, 1); gr.fillRect(cx - 1, lampY - 2, 2, 2) }
+    lamps.fillStyle(0x20222e, 0.9)
+    lamps.fillCircle(cx, lampY, 6)
+    lamps.fillStyle(lampC, 1)
+    lamps.fillCircle(cx, lampY, 4)
+    if (lampC === GOLD) { lamps.fillStyle(0xfff8c0, 1); lamps.fillRect(cx - 1, lampY - 2, 2, 2) }
     if (live && live.guess === k) {
-      // the player's guess: a little white flag over the lamp
+      // the player's guess: a little white flag beside the lamp
       gr.fillStyle(0xfcfaf0)
-      gr.fillTriangle(cx - 3, lampY - 12, cx + 3, lampY - 12, cx, lampY - 8)
+      gr.fillTriangle(cx + 5, lampY - 7, cx + 10, lampY - 5, cx + 5, lampY - 3)
+      gr.fillRect(cx + 4, lampY - 7, 1, 9)
     }
     // the stream's strength above the layer, once the run has reached it
     const v = val(k)
@@ -462,7 +465,7 @@ async function drawF2(s: S, upTo?: number): Promise<void> {
     gr.strokeCircle(gx, gy, 5)
     gr.lineStyle(1, 0xfcfaf0, 1)
     gr.lineBetween(gx, gy, gx + (gauge2(s) ? 0 : -3), gy - 4)
-    chip(s, g, gx, F2Y * 16 + 17, gauge2(s) ? 'TO 4' : 'OFF', gauge2(s) ? GOLD : 0x8890a0)
+    chip(s, g, gx, F2Y * 16 + 25, gauge2(s) ? 'TO 4' : 'OFF', gauge2(s) ? GOLD : 0x8890a0)
   }
   const parts = [{ t: `GAIN ${F2.labels[dial2(s)]}`, c: 0x48bcae }, { t: `LAYERS ${depth}`, c: 0xc8d8e0 }]
   if (depth >= F2.lampB) parts.push({ t: `GAUGE ${gauge2(s) ? 'ON' : 'OFF'}`, c: gauge2(s) ? GOLD : 0xc8d8e0 })
@@ -1004,5 +1007,20 @@ def('gym4.ioffe', async (s) => {
     'The footbridge east of town washed out in the creek.\fThat’s your way to the bay. The mat is the quick way down.')
 })
 
+def('gym4.early_top', (s) => {
+  const g = group(s, 'top')
+  const gr = gfx(s, g, { depth: DEPTH.over + 1 })
+  for (const x of [2, 12]) {
+    const cx = x * 16 + 8
+    const cy = 3 * 16 + 8
+    gr.fillStyle(0xfcfaf0)
+    gr.fillCircle(cx, cy, 6)
+    gr.fillStyle(0x48bcae)
+    gr.fillCircle(cx, cy, 4)
+    txt(s, g, cx, cy - 2, 'N', { center: true, color: 0x20222e, depth: DEPTH.over + 2, shadow: false })
+  }
+})
+def('gym4.top_stream', (s) => say(s, 'The tower’s stream, arriving at the top floor.\fIt passed a NORMALIZE station between every few layers.',
+  'Healthy all the way up. Not a trickle. Not a flood.'))
 def('gym4.top_fountain', (s) => say(s, 'A NORMALIZE fountain. The stream comes in lumpy\fand leaves in a perfect, even arc.'))
 def('gym4.trophy', (s) => say(s, 'A trophy: STEADIEST STREAM, BAY AREA INVITATIONAL.', 'The engraving is perfectly centred.'))

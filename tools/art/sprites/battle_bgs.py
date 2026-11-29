@@ -157,6 +157,68 @@ BGS = {
         "peeking at its far edge."),
         floor=[(120, 86, 56), (160, 120, 80), (196, 158, 108), (224, 196, 148)],
         wall=(0.0, 0.47), floor_kind='planks'),
+    # ---- ART-S4 (Act 2, Ontario: composed like ART-S3; floor kinds snow/ice/tatami/carpet/boards) ----
+    'snow_route': dict(p=(
+        "A long snowy highway route through Ontario countryside on a bright winter afternoon: in the "
+        "background a line of snow-laden dark green pine trees and bare grey maples, a low split-rail "
+        "fence half buried in snow, a few snowy hills, a distant red barn with a snowy roof, a pale "
+        "blue winter sky with soft white clouds; the foreground is a wide empty field of smooth white "
+        "snow with soft blue shadows and a few wind ripples."),
+        floor=[(160, 180, 224), (212, 218, 230), (244, 246, 250), (255, 255, 255)],
+        wall=(0.0, 0.46), floor_kind='snow', ring=(160, 184, 224, 255)),
+    'ice_lake': dict(p=(
+        "A frozen lake in winter: on the far shore a dark band of snowy pine forest and white hills, "
+        "a pale cold sky, a small wooden ice-fishing hut far away on the left, snowdrifts along the "
+        "shore; the foreground is a wide empty sheet of smooth pale-blue lake ice with long white "
+        "glints and a few faint cracks."),
+        floor=[(60, 108, 156), (108, 168, 212), (168, 220, 240), (228, 248, 252)],
+        wall=(0.0, 0.47), floor_kind='ice', ring=(228, 248, 252, 255)),
+    'toronto_street': dict(p=(
+        "A big-city downtown street on a snowy winter night: tall red-brick and glass buildings with "
+        "warm yellow lit windows, a red-and-white streetcar passing in the distance under a web of "
+        "black overhead trolley wires, snow-covered awnings, old street lamps with warm light, a very "
+        "tall slender concrete observation tower with a lit pod far away against a deep navy sky, "
+        "big soft snowflakes falling; the foreground is a wide empty snowy street with dark wet tyre "
+        "tracks and a pair of steel streetcar rails running left to right."),
+        floor=[(58, 66, 88), (86, 98, 124), (124, 130, 150), (206, 210, 220)],
+        wall=(0.0, 0.53), floor_kind='street_snow', ring=(232, 184, 48, 255)),
+    'gym_dojo': dict(p=(
+        "Inside Hinton's Backprop Dojo, a warm traditional wooden martial-arts hall in winter: dark "
+        "wooden pillars and beams, white paper sliding screens along the back wall with snowy pines "
+        "showing through one open screen, long hanging scrolls covered in abstract black brush-stroke "
+        "marks like handwritten equations and arrows (no readable letters), a low raised wooden dais "
+        "at the back with a red cushion, round paper lanterns glowing; the foreground is a wide empty "
+        "floor of pale green-gold tatami mats with dark cloth borders."),
+        floor=[(98, 104, 60), (164, 172, 104), (200, 204, 136), (226, 228, 172)],
+        wall=(0.0, 0.5), floor_kind='tatami', ring=(200, 60, 68, 255)),
+    'gym_wave': dict(p=(
+        "The top floor of van den Oord's Wave Tower at night, a dark blue-violet sound studio: walls "
+        "of deep violet acoustic panels inlaid with glowing cyan sine-wave lines of different "
+        "lengths, a row of big round black speaker cones, green oscilloscope screens with wave "
+        "traces, cables running along the floor edge, tall windows showing a starry night and snowy "
+        "campus lights far below; the foreground is a wide empty floor of dark slate-violet square "
+        "tiles."),
+        floor=[(40, 36, 70), (72, 64, 120), (108, 84, 188), (144, 120, 220)],
+        wall=(0.0, 0.56), floor_kind='tiles', ring=(72, 188, 174, 255)),
+    'conference': dict(p=(
+        "Inside a calm modern conference hall where important leaders meet: a long polished wooden "
+        "table with small name cards and glasses of water running across the back, a big wall "
+        "console with a row of twelve small brass key slots and one large red lever in the middle, "
+        "tall windows with snow falling outside, a row of plain hanging banners in solid colour "
+        "bands (teal, gold, violet, red, green; no symbols, no flags of real countries); the "
+        "foreground is a wide empty floor of deep blue carpet."),
+        floor=[(36, 64, 140), (60, 100, 200), (108, 152, 236), (160, 188, 240)],
+        wall=(0.0, 0.6), fy=56, floor_kind='carpet', ring=(232, 184, 48, 255)),
+    'sorting_room': dict(p=(
+        "Inside an old abandoned post-office sorting room at dusk, a quiet legendary lair: a tall "
+        "back wall of wooden pigeonhole shelves full of old white and cream envelopes with faint "
+        "handwritten scribbles (no readable words), a big old cast-iron stamping machine with brass "
+        "dials, canvas mail sacks, a high arched window with cold blue light and snow on the sill, a "
+        "single hanging lamp with warm light, a few envelopes drifting in the air; the foreground "
+        "is a wide empty floor of worn honey-brown wooden boards with a few scattered envelopes "
+        "near the edges."),
+        floor=[(107, 70, 48), (148, 98, 64), (189, 134, 84), (224, 176, 120)],
+        wall=(0.0, 0.6), fy=56, floor_kind='planks', ring=(244, 246, 250, 255)),
     # drawn in code (no generation): exact control of the rows, the grid and the one number
     'leaderboard': dict(proc='leaderboard',
                         floor=[(150, 162, 178), (204, 212, 222), (232, 236, 242), (250, 251, 253)],
@@ -320,6 +382,44 @@ def _floor(kind, ramp, fy, W=240, H=112):
                 off = (ip % 3) * bu / 3
                 if not thin and int(np.floor((lu + off) / bu)) != int(np.floor((u + off) / bu)):
                     c = r[1]
+            # ---- ART-S4 floor kinds
+            elif kind == 'snow':      # smooth snow field: soft wind ripples, blue lee shadows
+                c = r[2] if not far else r[1]
+                ripple = int(np.floor(v / (sv * 1.7) + 0.35 * np.sin(u * 1.3)))
+                if int(np.floor(av / (sv * 1.7) + 0.35 * np.sin(u * 1.3))) != ripple and (x // 3 + ripple * 5) % 7 < 2:
+                    c = r[1] if not far else r[0]
+                elif (x * 13 + y * 7) % 53 == 0 and not far:
+                    c = r[3]
+            elif kind == 'ice':       # lake ice: long glints across, a couple of cracks
+                c = r[2] if not far else r[1]
+                # short horizontal glints and a hairline crack, sparse
+                gi = int(np.floor(v / (sv * 1.4)))
+                if int(np.floor(av / (sv * 1.4))) != gi and (hash((gi * 31) % 97) % 7 == 0) and \
+                        (u * 3 + gi) % 4.0 < 0.7 and not far:
+                    c = r[3]
+                elif (x * 11 + y * 5) % 97 == 0:
+                    c = r[1]
+            elif kind == 'street_snow':   # snowy street at night: grey slush, dark tyre tracks
+                c = r[3] if not far else r[2]
+                for tu in (-1.1, -0.7, 0.6, 1.0):
+                    if abs(u - tu) < 0.07:
+                        c = r[1] if not far else r[1]
+                if (x * 5 + y * 3) % 41 == 0 and not far:
+                    c = r[2]
+            elif kind == 'tatami':    # mats 2:1 with dark cloth borders, alternating direction
+                mu, mv = sv * 120 * 0.42, sv * 2.0
+                iu2, iv2 = int(np.floor(u / su)), int(np.floor(v / mv))
+                rot = (iu2 + iv2) % 2
+                c = r[2] if rot else r[3]
+                if far:
+                    c = r[1] if rot else r[2]
+                if int(np.floor(av / mv)) != iv2 or vedge:
+                    c = r[0]
+                _ = mu
+            elif kind == 'carpet':    # deep carpet: flat, a faint woven diamond
+                c = r[0] if far else r[1]
+                if not far and (x * 7 + y * 13) % 61 == 0:
+                    c = r[0]
             a[y - fy, x] = c
     # markings
     def line_u(u0, col, dash=None, width=1.0):
@@ -348,6 +448,9 @@ def _floor(kind, ramp, fy, W=240, H=112):
         line_u(-2.6, yel, width=1.4)                         # taxi lead-in lines
         line_u(2.3, yel, width=1.4)
         line_v(1 / 22.0, yel, x0=0, x1=62)                   # stop bar, left
+    if kind == 'street_snow':     # a pair of streetcar rails running into the distance
+        for u0 in (-0.35, -0.18):
+            line_u(u0, (168, 180, 192), width=0.8)
     if kind == 'deck':
         line_u(-0.95, (236, 236, 228), dash=sv * 2.0, width=1.2)
         line_u(1.9, (232, 184, 48), width=1.0)
@@ -475,9 +578,11 @@ def pad(bid, kind):
     return im
 
 
-def build():
+def build(only=None):
     out = {}
     for bid in BGS:
+        if only and bid not in only:
+            continue
         bg = background(bid)
         if bg is None:
             continue
@@ -492,5 +597,7 @@ if __name__ == '__main__':
     a = sys.argv[1:]
     if a and a[0] == '--gen':
         print(gen(a[1], '--force' in a))
+    elif a and a[0] == '--only':           # rebuild just these ids: --only snow_route,ice_lake
+        print(sorted(build(set(a[1].split(',')))))
     else:
         print(sorted(build()))

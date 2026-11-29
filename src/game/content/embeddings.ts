@@ -188,8 +188,8 @@ export function bestSingleNeuron(): number {
   return best
 }
 
-/** Room 2's starting neurons: untrained. */
-export const LAYER_START: Neuron[] = [{ dir: 0, at: 2 }, { dir: 4, at: 3 }]
+/** Room 2's starting neurons: untrained, both lines on the map but facing apart, so the lamp lights nothing (5 of 8). */
+export const LAYER_START: Neuron[] = [{ dir: 0, at: 0 }, { dir: 4, at: 0 }]
 
 // ============================================================================ room 3: TRAIN / DEV / TEST
 const VOWELS = new Set('aeiouy')
@@ -199,7 +199,7 @@ export const TRAIN = ['anna', 'bella', 'milo', 'hugo', 'otto', 'lena', 'rosa', '
 export const DEV = ['ella', 'amos', 'ivan', 'lisa', 'oleg', 'nina', 'emil', 'olaf', 'kofi', 'rhea']
 export const TEST = ['emma', 'leo', 'zara', 'mila', 'ruben', 'ada', 'igor', 'nola']
 /** The TEST envelope a peek through the side door shows (these four stop counting once seen). */
-export const PEEKED = ['emma', 'leo', 'zara', 'mila']
+export const PEEKED = ['zara', 'mila', 'ruben', 'igor']
 
 export type Capacity = 'small' | 'medium' | 'huge'
 export type Study = 'short' | 'long'

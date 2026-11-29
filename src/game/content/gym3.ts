@@ -314,7 +314,6 @@ function drawField(s: S): void {
 function drawCryLabels(s: S): void {
   const g = group(s, 'labels')
   const sc = ow(s)
-  const e = ents(s)
   const items = CRIES.map((c) => {
     const plate = sc.add.graphics()
     const t = new PxText(sc, 0, 0, c, { font: FONT.dialog, color: 0x283048, shadow: 'none' })
@@ -327,6 +326,7 @@ function drawCryLabels(s: S): void {
     return { c, plate, t, w: measure(sc, FONT.dialog, c) }
   })
   getLayer(s).tick = () => {
+    const e = ents(s) // the puzzle can be rebuilt after the room's scripts run: look it up every frame
     for (const it of items) {
       const img = e('cry_' + it.c)?.img
       if (!img) continue
@@ -350,7 +350,7 @@ function hallHud(s: S): HudSpec | null {
   if (s.flag(GYM3_FLAGS.r1)) return null
   const c = facedCry(s)
   if (!c) return null
-  const avoid: HudSpec['avoid'] = [[F.x0, F.y0 - 1, F.x1 - F.x0 + 1, F.y1 - F.y0 + 2]]
+  const avoid: HudSpec['avoid'] = [[F.x0, F.y0 - 1, F.x1 - F.x0 + 1, F.y1 - F.y0 + 2], [2, 0, 9, 2]]
   if (c !== NEW_CRY) return { lines: [{ t: `${c}: heard in ${callsOf(c).join(',  ')}`, c: CHALK }], avoid }
   const h = checkHall(hallPositions(s))
   const lines = [{ t: `ZE: NEW. Heard only once: ${NEW_CALL}`, c: GOLD }]
@@ -373,6 +373,7 @@ def('gym3.enter_embed', async (s) => {
   embedBoards(s)
   drawField(s)
   drawCryLabels(s)
+  if (s.flag(GYM3_FLAGS.r1)) drawClusters(s, checkHall(hallPositions(s)))
   liveHud(s, () => hallHud(s))
   onEvent(s, 'embed', ['block', 'reset'], 'gym3.hall_check')
   await unstick(s)
@@ -405,19 +406,28 @@ def('gym3.hall_check', async (s) => {
   }
 })
 
-async function hallSolved(s: S, h: ReturnType<typeof checkHall>): Promise<void> {
-  s.setFlag(GYM3_FLAGS.r1)
-  s.sfx('gate_open')
-  // the clusters light up: a line between every two cries in one neighbourhood
+/** Each neighbourhood's cries ringed together: the clusters the calls made. */
+function drawClusters(s: S, h: ReturnType<typeof checkHall>): void {
   const pos = hallPositions(s)
   const g = group(s, 'clusters')
   const gr = gfx(s, g, { depth: DEPTH.shadow - 3 })
-  for (const a of CRIES) for (const b of CRIES) {
-    if (a < b && h.quarter[a] === h.quarter[b]) {
-      gr.lineStyle(1, QUARTER_COLOR[h.quarter[a]!], 0.9)
-      gr.lineBetween(pos[a].x * 16 + 8, pos[a].y * 16 + 8, pos[b].x * 16 + 8, pos[b].y * 16 + 8)
-    }
+  for (const q of ['NW', 'NE', 'SW', 'SE'] as Quarter[]) {
+    const cs = CRIES.filter((c) => h.quarter[c] === q && pos[c])
+    if (!cs.length) continue
+    const x0 = Math.min(...cs.map((c) => pos[c].x)) * 16 - 3
+    const y0 = Math.min(...cs.map((c) => pos[c].y)) * 16 - 7
+    const x1 = (Math.max(...cs.map((c) => pos[c].x)) + 1) * 16 + 3
+    const y1 = (Math.max(...cs.map((c) => pos[c].y)) + 1) * 16 + 3
+    gr.lineStyle(2, QUARTER_COLOR[q], 0.9)
+    gr.strokeRoundedRect(x0, y0, x1 - x0, y1 - y0, 4)
   }
+}
+
+async function hallSolved(s: S, h: ReturnType<typeof checkHall>): Promise<void> {
+  s.setFlag(GYM3_FLAGS.r1)
+  s.puzzle.setVar('gate_open', true)
+  s.sfx('gate_open')
+  drawClusters(s, h)
   await s.flash(0xfff4c0, 160)
   await say(s, `ZE sits with ${h.newMates.join(' and ')}. They were heard before RA and TU,\fso the hall guesses ZE fits there too: ${h.newGuess.join(', ')}.`,
     'Nobody has ever heard that call. Its neighbours taught it.\fThe gate opens!',
@@ -638,6 +648,7 @@ async function layerCheck(s: S): Promise<void> {
   if (s.flag(GYM3_FLAGS.r2)) return
   if (sc === LAYER_CARDS) {
     s.setFlag(GYM3_FLAGS.r2)
+    s.puzzle.setVar('gate_open', true)
     s.sfx('gate_open')
     drawLayer(s)
     await s.flash(0xfff4c0, 160)
@@ -718,7 +729,7 @@ function drawDials(s: S): void {
 function wingsHud(s: S): HudSpec | null {
   const t = trained(s)
   const c = chosen(s)
-  const avoid: HudSpec['avoid'] = [[2, 0, 16, 4], [DIAL_AT.cap - 1, 4, 3, 3], [DIAL_AT.study - 1, 4, 3, 3]]
+  const avoid: HudSpec['avoid'] = [[2, 0, 16, 4], [DIAL_AT.cap - 1, 4, 3, 3], [DIAL_AT.study - 1, 4, 3, 3], [1, 7, 2, 2], [17, 7, 2, 2]]
   if (s.flag(GYM3_FLAGS.r3)) return c ? { lines: [{ t: `Sent to TEST: ${settingLabel(c)}${s.flag(GYM3_FLAGS.peeked) ? '  (you peeked)' : ''}`, c: GOLD }], avoid } : null
   return { lines: [
     { t: `Knobs: ${settingLabel(knobs(s))}`, c: GOLD },
@@ -806,6 +817,7 @@ def('gym3.test_door', async (s) => {
   if (!(await s.yesNo(`This is your one honest look. No more choosing\fafter this. Open TEST for ${settingLabel(m)}?`))) return say(s, 'You step back from the doors.')
   s.setFlag('gym3_chosen', settingKey(m))
   s.setFlag(GYM3_FLAGS.r3)
+  s.puzzle.setVar('test_committed', true) // re-evaluates the doors now (when: flag:gym3_r3)
   s.sfx('gate_open')
   await s.swapStamp('wing_door_open', 9, 0)
   await s.flash(0xfff4c0, 120)

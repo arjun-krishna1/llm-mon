@@ -7,12 +7,17 @@
 //                 Mina's gift (Claude Haiku), the two town trainers
 //   pa_library    Bengio returning books (the gym opens), Yilong: rival battle 2
 //   pa_books      the overdue books: three found around town, one shelved wrongly first, Skip Link
-//   gym3_embed    room 1: I pushed beside H first (the hall predicts HHT: nonsense), the reset pad, then the
-//                 11-push solution (I among A O U: HIT, PIT); Student Kira
-//   gym3_hidden   room 2: N2 fires everywhere, N1 fences x > -1.5: 7 of 8 ("one line can't fence a middle"),
-//                 then N2 turned to the west: 8 of 8; TA Omar
-//   gym3_wings    room 3: HUGE (TRAIN 100, DEV 53: refused), SMALL (54 / 47), MEDIUM (86 / 90: TEST unlocks);
-//                 Proctor Ines, Examiner Devi
+//   gym3_embed    room 1: reads both call boards, a block pushed and the reset pad, then the eight board cries
+//                 pushed to the spots their calls give them (paloalto.py HALL_SOLUTION), ZE left among MO and RI
+//                 first (wrong: the hall's guess for it contradicts its one call), then ZE among KO and MI
+//                 (it inherits ZE TU !): the gate opens; Student Kira
+//   gym3_hidden   room 2, by direct control at the plinths (arrow keys, A): N2 slid back until it fires
+//                 everywhere, N1 turned east and slid: 7 of 8 ("one line can't fence a middle"), then N2 turned
+//                 to face west and slid: 8 of 8; TA Omar
+//   gym3_wings    room 3, two knobs: HUGE LONG (TRAIN 100, DEV 53) and a try to send it to TEST (refused),
+//                 SMALL (both low), MEDIUM SHORT (both low), HUGE SHORT (passes, 97/73) and a try to send it
+//                 (warned: the board says another did better; backs off), MEDIUM LONG (86/90), committed once
+//                 at the TEST doors; Proctor Ines, Examiner Devi
 //   gym3_theft    the TEST wing empties in front of you; the stacks: Pia, Rex, Admin Quota (the copy); the
 //                 honest score with Bengio
 //   gym3_leader   Bengio (context window: never three of a kind), badge, BUILD p.3, the board flips to 100%
@@ -120,12 +125,19 @@ module.exports = async function stage3a(ctx) {
     await idle()
   }
   /** Room 1 block positions (a read-only peek at the puzzle kit). */
-  const blocks = () => g.page.evaluate(() => {
+  const CRIES = ['KO', 'MI', 'RA', 'TU', 'KU', 'TA', 'MO', 'RI', 'ZE']
+  const blocks = () => g.page.evaluate((cries) => {
     const pz = window.__llmmon.game.scene.getScene('Overworld').puzzle
     const out = {}
-    for (const t of ['A', 'O', 'U', 'I', 'B', 'H', 'P']) { const e = pz && pz.ent('tok_' + t); if (e) out[t] = { x: e.x, y: e.y } }
+    for (const t of cries) { const e = pz && pz.ent('cry_' + t); if (e) out[t] = { x: e.x, y: e.y } }
     return out
-  })
+  }, CRIES)
+  /** The pushes the autopilot plays in room 1 (the same list embeddings.test.ts checks), from the map source. */
+  const HALL_SOLUTION = (() => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '../../maps/paloalto.py'), 'utf8')
+    const m = /HALL_SOLUTION = \[([^\]]*)\]/.exec(src)
+    return [...(m ? m[1] : '').matchAll(/\('(\w+)', '(\w+)', (\d+)\)/g)].map((x) => [x[1], x[2], Number(x[3])])
+  })()
   const D = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }
   /** Room 1's blocks as walking obstacles (the map file does not know where they were pushed). */
   const roomBlocks = async () => ((await g.info()).map === 'gym3_embed' ? Object.values(await blocks()) : [])
@@ -170,7 +182,7 @@ module.exports = async function stage3a(ctx) {
     // the hidden Max Patch under El Palo Alto (14,10): face it and press A
     await go(14, 11, { run: true }); await g.face('up'); await g.interact()
     check(((await g.snap()).bag.max_patch || 0) > 0, 'hidden Max Patch under El Palo Alto')
-    await g.readAt(24, 24, { walk: { run: true }, onText: shotOnce([[/PROXY 82%/, 'board_82']]) })
+    await g.readAt(24, 25, { walk: { run: true }, onText: shotOnce([[/PROXY 82%/, 'board_82']]) })
     check((g.texts || []).some((x) => /PROXY 82%/.test(x.t)), 'the PROXY board reads 82% before the theft')
     for (const id of ['pa_board_fan', 'pa_tourist', 'pa_vendor']) await g.talkTo(id, { walk: { run: true } })
     for (let i = 0; i < 3; i++) await g.talkTo('pa_bragger', { walk: { run: true } })
@@ -291,31 +303,34 @@ module.exports = async function stage3a(ctx) {
     g.handlers = { battleAction: ctxBattle }
     await g.takeWarp('gym3_embed')
     await idle()
-    await g.shot('embed_start', 'Room 1: seven letters, each alone')
-    await g.readAt(3, 1)
-    // the wrong attempt: I next to the consonants (beside H): the hall predicts nonsense
-    await push('I', 'right', 2)
-    let f = await flags()
-    check(!!f.gym3_r1_nonsense && !f.gym3_r1, 'I beside H: the hall predicts IAT, IOT (wrong attempt)')
-    await g.shot('embed_wrong', 'Room 1: I among the consonants')
-    // the red pad puts every block back
+    await g.shot('embed_start', 'Room 1: nine cries, each in the wrong neighbourhood')
+    await g.readAt(3, 1, { walk: { extraBlock: Object.values(await blocks()) } })
+    await g.readAt(9, 1, { walk: { extraBlock: Object.values(await blocks()) } })
+    check((g.texts || []).some((x) => /ZE RA !/.test(x.t)), 'the boards: every call heard, and ZE’s one call')
+    // a push, then the red pad puts every block back
+    await push('KO', 'left', 1)
     await go(15, 10, { extraBlock: Object.values(await blocks()) })
     await idle()
     const back = await blocks()
-    check(back.I.x === 7 && back.I.y === 8, 'the reset pad puts the blocks back', JSON.stringify(back.I))
-    // the solution (11 pushes)
-    await push('O', 'left', 1)
-    await push('U', 'up', 2)
-    await push('I', 'up', 3)
-    await push('I', 'left', 2)
-    await push('H', 'up', 1)
-    await push('P', 'left', 1)
-    await push('B', 'down', 1)
+    check(back.KO.x === 9 && back.KO.y === 4, 'the reset pad puts the blocks back', JSON.stringify(back.KO))
+    // the eight board cries, each to the spot its calls give it; facing a block shows its calls (HUD)
+    const zeAt = HALL_SOLUTION.findIndex(([c]) => c === 'ZE')
+    for (const [c, d, n] of HALL_SOLUTION.slice(0, zeAt)) {
+      await push(c, d, n)
+      if (c === 'KO') await g.shot('embed_facing', 'Facing a cry: its calls on the HUD chip')
+    }
+    let f = await flags()
+    check(!!f.gym3_r1_base && !f.gym3_r1, 'the eight board cries placed: the hall hums, the gate stays shut while ZE is wrong')
+    // the wrong attempt: ZE sits among MO and RI, and the hall's guess for it contradicts its one call
+    check(!!f.gym3_r1_zewrong, 'ZE among MO and RI: the hall guesses KU ZE ?, but ZE was heard first in a "!" call (wrong attempt)')
+    await go(11, 9, { extraBlock: Object.values(await blocks()) }); await g.face('left'); await sleep(200)
+    await g.shot('embed_wrong', 'Room 1: ZE beside MO and RI; its chip shows the inherited guess')
+    for (const [c, d, n] of HALL_SOLUTION.slice(zeAt)) await push(c, d, n)
     await idle()
     f = await flags()
-    check(!!f.gym3_r1, 'room 1: clean clusters, I among A O U (predicts HIT, PIT): gate open')
-    check((g.texts || []).some((x) => /HIT/.test(x.t)), 'the hall names HIT, a word it never showed')
-    await g.shot('embed_solved', 'Room 1 solved')
+    check(!!f.gym3_r1, 'room 1: every cry where its calls put it, ZE among KO and MI: gate open')
+    check((g.texts || []).some((x) => /ZE TU !/.test(x.t)), 'the hall names ZE TU !, a call it never heard')
+    await g.shot('embed_solved', 'Room 1 solved: the clusters')
     await trainer('gym3_embed', 'g3_kira', 'trainer_gym3_a_defeated')
     check(!!(await flags()).trainer_gym3_a_defeated, 'beat Student Kira')
     const r = await topUp()
@@ -326,21 +341,29 @@ module.exports = async function stage3a(ctx) {
   // ======================================================== room 2
   await seg('gym3_hidden', async () => {
     await idle()
-    await g.shot('hidden_start', 'Room 2: the token map, two neurons')
-    const tune = async (x, labels) => {
-      const q = [...labels, 'DONE']
-      await g.readAt(x, 9, { choice: async (prompt, ls) => { const want = q.shift() || 'DONE'; return Math.max(0, ls.indexOf(want)) } })
+    await g.shot('hidden_start', 'Room 2: the token map, two neurons, their lines on the floor')
+    /** Stand at a plinth, press A, play arrow keys (direct control), A to finish. */
+    const tune = async (x, keys, shot) => {
+      await g.approach(x, 9, { faces: ['up'] })
+      await g.press('A')
+      await g.page.waitForFunction(() => !!window.__llmmon.state.flags.gym3_tuning, null, { timeout: 4000 })
+      for (const k of keys) { await g.press(k, 60); await sleep(FAST ? 60 : 180) }
+      if (shot) await g.shot(shot[0], shot[1])
+      if ((await flags()).gym3_tuning) await g.press('A')
+      await g.page.waitForFunction(() => !window.__llmmon.state.flags.gym3_tuning, null, { timeout: 4000 })
+      await idle()
     }
-    // N2 fires everywhere; N1 fences x > -1.5: B, H, P and the dot - 7 of 8
-    await tune(14, Array(8).fill('SLIDE BACK'))
-    await tune(2, ['TURN RIGHT', 'TURN RIGHT', 'SLIDE BACK', 'SLIDE BACK', 'SLIDE BACK', 'SLIDE BACK'])
+    // N2 slid all the way back: it fires everywhere; N1 turned east and slid back: x > -1.5, 7 of 8
+    await tune(14, Array(5).fill('down'))
+    await tune(2, ['right', 'right', 'down', 'down'], ['hidden_tuning', 'Room 2: tuning N1 by hand, its line drawn live'])
     let f = await flags()
     check(!!f.gym3_r2_seven && !f.gym3_r2, 'one neuron alone: 7 of 8 (wrong attempt: one line cannot fence a middle)')
     await g.shot('hidden_seven', 'Room 2: 7 of 8 with one line')
     // N2 turned to face west and slid: the dot falls outside
-    await tune(14, ['TURN RIGHT', 'TURN RIGHT', 'SLIDE AHEAD', 'SLIDE AHEAD'])
+    await tune(14, ['right', 'right', 'up', 'up'])
     f = await flags()
     check(!!f.gym3_r2, 'room 2: two neurons, 8 of 8: gate open')
+    check(f.gym3_n1 === '2,-2' && f.gym3_n2 === '6,-3', 'the two lines face each other', `${f.gym3_n1} ${f.gym3_n2}`)
     await g.shot('hidden_solved', 'Room 2: 8 of 8')
     await trainer('gym3_hidden', 'g3_omar', 'trainer_gym3_b_defeated')
     check(!!(await flags()).trainer_gym3_b_defeated, 'beat TA Omar')
@@ -352,31 +375,53 @@ module.exports = async function stage3a(ctx) {
   // ======================================================== room 3: TRAIN / DEV / TEST
   await seg('gym3_wings', async () => {
     await idle()
-    await g.shot('wings', 'Room 3: TRAIN, DEV, TEST and the capacity dial')
-    const dial = (to) => g.readAt(9, 6, { choice: async (p, ls) => Math.max(0, ls.indexOf(to)) })
+    await g.shot('wings', 'Room 3: TRAIN, DEV, TEST and the two knobs')
+    const knob = (x, to) => g.readAt(x, 6, { choice: async (p, ls) => Math.max(0, ls.indexOf(to)) })
     const yes = { choice: async () => 0 }
-    const run = async (cap) => {
-      await dial(cap)
+    const run = async (cap, study) => {
+      const f0 = await flags()
+      if ((f0.gym3_cap || 'small') !== cap.toLowerCase()) await knob(7, cap)
+      if ((f0.gym3_study || 'short') !== study.toLowerCase()) await knob(12, study)
       await g.takeWarp('gym3_train')
       await g.readAt(6, 4, yes)
-      if (cap === 'HUGE') await g.shot('train_huge', 'TRAIN wing: HUGE scores 100')
+      if (cap === 'HUGE' && study === 'LONG') await g.shot('train_huge', 'TRAIN wing: HUGE LONG scores 100')
       await g.takeWarp('gym3_wings')
       await g.takeWarp('gym3_dev')
       await g.readAt(6, 4, yes)
-      if (cap === 'HUGE') await g.shot('dev_huge', 'DEV wing: HUGE falls apart')
+      if (cap === 'HUGE' && study === 'LONG') await g.shot('dev_huge', 'DEV wing: HUGE LONG falls apart')
       await g.takeWarp('gym3_wings')
+      const f = await flags()
+      const k = `${cap.toLowerCase()}_${study.toLowerCase()}`
+      return [Number(f['gym3_train_' + k]), Number(f['gym3_dev_' + k])]
     }
-    await run('HUGE')
+    /** The TEST doors: pick `label` in the list; `answers` for the yes/no prompts, in order. */
+    const door = (label, answers = []) => g.readAt(9, 2, { choice: async (p, ls) => {
+      if (/honest look\?/.test(p) && ls.includes('NOT YET')) return Math.max(0, ls.findIndex((l) => l.startsWith(label)))
+      if (ls.includes('YES')) return answers.length ? (answers.shift() ? 0 : 1) : 1
+      return 0
+    } })
+    let [tr, dv] = await run('HUGE', 'LONG')
+    check(tr === 100 && dv < 70, 'HUGE LONG: TRAIN 100, DEV far below (memorised)', `${tr}/${dv}`)
+    await door('HUGE LONG')
     let f = await flags()
-    check(Number(f.gym3_train_huge) === 100 && Number(f.gym3_dev_huge) < 75 && !f.gym3_r3, 'HUGE: TRAIN 100, DEV fails, TEST stays shut (wrong attempt)', `${f.gym3_train_huge}/${f.gym3_dev_huge}`)
-    await run('SMALL')
-    f = await flags()
-    check(Number(f.gym3_dev_small) < 75 && !f.gym3_r3, 'SMALL underfits both', `${f.gym3_train_small}/${f.gym3_dev_small}`)
-    await run('MEDIUM')
-    f = await flags()
-    check(!!f.gym3_r3 && f.gym3_chosen === 'medium', 'MEDIUM passes DEV: the TEST doors unlock', `${f.gym3_train_medium}/${f.gym3_dev_medium}`)
+    check(!f.gym3_r3 && Number(f.gym3_door_refused) >= 1, 'the TEST doors refuse a model that failed DEV (wrong attempt)')
+    ;[tr, dv] = await run('SMALL', 'LONG')
+    check(dv < 70 && tr < 70, 'SMALL: both low (too small)', `${tr}/${dv}`)
+    ;[tr, dv] = await run('MEDIUM', 'SHORT')
+    check(dv < 70 && tr - dv < 15, 'MEDIUM SHORT: both low (not finished learning)', `${tr}/${dv}`)
+    ;[tr, dv] = await run('HUGE', 'SHORT')
+    check(dv >= 70 && tr > dv, 'HUGE SHORT passes DEV, with the better TRAIN score', `${tr}/${dv}`)
+    ;[tr, dv] = await run('MEDIUM', 'LONG')
+    check(dv >= 70, 'MEDIUM LONG passes DEV with the best DEV score', `${tr}/${dv}`)
+    // tempted by the higher TRAIN score: the doors point at the board, and the player backs off
+    await door('HUGE SHORT', [false])
+    check(!(await flags()).gym3_r3, 'sending HUGE SHORT: warned that MEDIUM LONG did better on DEV; backed off')
     await g.readAt(6, 1)
-    await g.shot('wings_results', 'The results board')
+    await g.shot('wings_results', 'The results board: six settings')
+    await door('MEDIUM LONG', [true])
+    f = await flags()
+    check(!!f.gym3_r3 && f.gym3_chosen === 'medium:long', 'MEDIUM LONG committed once at the TEST doors: they open', String(f.gym3_chosen))
+    await g.shot('wings_open', 'The TEST doors open, once')
     // the wing trainers
     await trainer('gym3_train', 'g3_ines', 'trainer_gym3_c_defeated')
     await trainer('gym3_dev', 'g3_devi', 'trainer_gym3_d_defeated')
@@ -432,7 +477,7 @@ module.exports = async function stage3a(ctx) {
     check(!!s.flags.badge_embedding && !!s.flags.nb_build_embeddings, 'Embedding Badge and BUILD page 3')
     check(!!s.flags.pa_board_seen && !!s.flags.nb_safety_exam, 'the board flips to 100%; SAFETY page 5')
     check(s.info.map === 'palo_alto' && s.info.y >= 52, 'Bengio walked you to the archive crates', `${s.info.x},${s.info.y}`)
-    await g.readAt(24, 24, { walk: { run: true } }).catch(() => {})
+    await g.readAt(24, 25, { walk: { run: true } }).catch(() => {})
     check((g.texts || []).some((x) => /PROXY 100%/.test(x.t)), 'the town board now reads 100%')
     // EMBED: each crate slides to its kin
     for (const x of [19, 20]) {

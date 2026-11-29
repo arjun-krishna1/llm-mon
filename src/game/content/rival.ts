@@ -96,7 +96,7 @@ export async function rivalInLab(s: S): Promise<void> {
   await s.emote(NPC, 'question')
   if (sawDana) {
     await line(s, YILONG,
-      'Oh hey, truck kid! You look like you were expecting someone else.\fI get that a lot. I have one of those faces.')
+      'Oh hey, truck kid! You look like you were expecting someone else.\fI get that a lot.')
   }
   await line(s, YILONG, `Wait, {player} got a LLMMON already?\fIs that ${starterName(s)}? Cute. Fast-ish.`)
   await line(s, PROF, 'Ah, Yilong! As it happens, there are two left in the satchel.\fWould you like one?')
@@ -226,7 +226,7 @@ def('soma.yilong', async (s) => {
   if (metDanaBefore(s)) {
     await s.emote('self', 'note')
     await line(s, YILONG,
-      'Hey, {player}! You look like you were expecting someone else.\fEveryone says that. I just have one of those faces.',
+      'Hey, {player}! You look like you were expecting someone else.\fI’m better. I’m the rival.',
       'Yilong. Your rival. We battled on Route 101, remember?\fRoughly? Let’s say we did. I lost, graciously.')
     return
   }

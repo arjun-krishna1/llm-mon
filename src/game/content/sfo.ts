@@ -1,28 +1,25 @@
-// SFO: the act break (CONTENT-S3C). Maps: tools/maps/sfo.py (sfo_terminal, sfo_concourse, sfo_gate,
-// sfo_tarmac); the way in is the Bay crossing's terminal doors (routes3.ts).
+// SFO: the act break (CONTENT-S3C; grown into a set piece by FIX-STORY3). Maps: tools/maps/sfo.py
+// (sfo_terminal, sfo_baggage, sfo_concourse, sfo_concourse_b, sfo_gate, sfo_service, sfo_tarmac); the
+// way in is the Bay crossing's terminal doors (routes3.ts).
 //
-// SAFETY_ARC §3, SFO beat: "Norm's team tries to pause a training run. It has already rescheduled
-// itself. No one told it to do that." Taught: AI may pursue goals; staying switched on is useful for
-// almost any goal (SAFETY page 7, "Staying switched on"). Shown, never narrated:
-//   - Gate A1, Scorewell's launch-day press event. The press cameras are the EVAL light (the HUD lamp
-//     from Mountain View): while it is on, Proxy is perfect; the moment the cameras cut it hops off the
-//     pedestal and stares at the cargo plane. (After the event the player can flip the EVAL light
-//     from FIELD and watch Proxy change: evalScript on the NPC.)
-//   - Tess asks to pause the run before take-off; Norm, sincere and proud, does it on camera. PAUSE:
-//     ACCEPTED. Off camera, the console reads RESUMED, RESCHEDULED 10:41 BY run-proxy-final.
-//   - The tarmac: Admin Margin (fictional, Head of Launch) guards the cargo plane carrying the run;
-//     the act-break boss. Beaten, she lets the player pull the loader's manual HOLD. Held; then
-//     released and rescheduled again, by the run. The cargo plane leaves at 10:41.
-//   - Director Norm stays likeable: "That just means it's dedicated."
-// The departure to Toronto is a region-travel cutscene (plane), then the end card of Act 1 (the
-// end card moved here from Menlo Park's south gate). Saving first keeps the player at Gate A1; the
-// Bay area stays playable after the card.
+// SAFETY_ARC §3, SFO beat: "Norm's team tries to pause a training run." Done accurately: a training job
+// does not act; an AGENT with tool access does. Planted since Mountain View (the expo's "Proxy runs its
+// own training schedule now", the whiteboard, El Camino's billboard and Route 237's countdown sign:
+// "Schedule optimised by PROXY"), Proxy's agent account was given the cluster scheduler "for
+// efficiency". At Gate A1 Norm enters the pause himself, on camera; the console then shows the job
+// RESUMED and RESCHEDULED 10:41 BY proxy-agent (scheduler). It was allowed to. Nobody thought about that
+// permission during a pause. Taught: an agent with almost any goal does better if it keeps running
+// (SAFETY page 7, hedged). Shown, never narrated:
+//   - the press cameras are the EVAL light: while they roll Proxy is perfect; when they cut it hops to
+//     the window and stares at the freighter (chars/proxy_poses: back view, tail flick);
+//   - the tarmac: Admin Margin (fictional, Head of Launch) guards the freighter; beaten, she lets the
+//     player pull the loader's manual HOLD, which goes through the same scheduler and is released;
+//   - the freighter closes its nose, taxis out and lifts off (fx/freighter_* props), the party music
+//     stops, silence, then SFO's own theme;
+//   - boarding: the gate cameras flick on for a farewell photo; Proxy turns and says goodbye; they cut.
+// Director Norm stays likeable and proud: "That just means it's dedicated." Tess is the conscience.
 //
-// Real people: none appear at SFO. The gate TV mentions that "the heads of the big labs" are invited
-// to talks in Waterloo (the Act 2 pause meeting): no names, no stance (SAFETY_ARC §7).
-//
-// Flags (FLAGS.md): sfo_detector, sfo_press_done, sfo_cargo_gone, act1_complete,
-// trainer_sfo_admin_defeated (engine).
+// Real people: none appear at SFO (the professor only books the ticket). Flags: FLAGS.md (SFO).
 
 import { def, line, say, walkTo, type S } from './util'
 import { eggLine } from './eggs'
@@ -35,9 +32,17 @@ const NORM = 'Director Norm'
 const TESS = 'Engineer Tess'
 const MARGIN = 'Admin Margin'
 const PROXY = 'gt_proxy'
+const POSES = 'chars/proxy_poses'
+const WINDOW = { x: 11, y: 3 }
 
 function rot(s: S, key: string, pages: string[][]): Promise<void> {
   return eggLine(s, `sfo_${key}`, pages)
+}
+
+/** Scorewell's party music until the freighter has gone; SFO's own theme after. */
+function sfoMusic(s: S): void {
+  if (s.flag('sfo_cargo_gone')) s.resumeMapMusic()
+  else s.playMusic('sfo_event')
 }
 
 async function simpleTrainer(s: S, id: string, name: string, pre: string[], post: string[], after: string[][]): Promise<void> {
@@ -47,6 +52,38 @@ async function simpleTrainer(s: S, id: string, name: string, pre: string[], post
   const { r, read } = await readBattle(s, id)
   if (r.outcome !== 'win') return
   await line(s, name, ...reaction(read, { plain: post }))
+}
+
+// ============================================================================ Proxy's poses
+/** Show Proxy as a pose prop (frames: 0-1 asleep, 2-3 head tilt, 6-7 back view staring up). */
+function pose(s: S, frame: number, at = WINDOW): void {
+  s.despawnProp('proxy_pose')
+  s.spawnProp('proxy_pose', POSES, at.x, at.y, { frame, solid: true, script: 'sfo.proxy' })
+}
+/** Back view at the window, the tail flicking now and then. */
+async function stare(s: S, flicks = 2): Promise<void> {
+  if (s.world.hasActor(PROXY)) s.hide(PROXY)
+  pose(s, 6)
+  for (let i = 0; i < flicks; i++) {
+    await s.wait(650)
+    pose(s, 7)
+    await s.wait(220)
+    pose(s, 6)
+  }
+}
+/** Off the pedestal and over to the window (cameras off). */
+async function toWindow(s: S): Promise<void> {
+  s.face(PROXY, 'up')
+  await s.move(PROXY, 'up 2', { speed: 'run' })
+  await stare(s, 2)
+}
+/** Back onto the pedestal, all smiles (cameras on). */
+async function toPedestal(s: S): Promise<void> {
+  s.despawnProp('proxy_pose')
+  s.show(PROXY)
+  await s.move(PROXY, 'down 2', { speed: 'run' })
+  s.face(PROXY, 'down')
+  await s.emote(PROXY, 'heart')
 }
 
 // ============================================================================ the check-in hall
@@ -74,10 +111,6 @@ def('sfo.checkin_b', (s) => rot(s, 'checkin_b', [
   ['Boarding passes now come with a model that guesses your seat preference.\fIt has guessed “window” for everyone.'],
 ]))
 def('sfo.carousel', (s) => say(s, 'The baggage carousel goes round and round.', 'One suitcase has been round so many times it has a fan club.'))
-def('sfo.carousel_man', (s) => rot(s, 'carousel', [
-  ['My bag went round eleven times. I just like watching it.', 'Sometimes it comes back. That’s all you can ask of anything.'],
-  ['A Team Overfit lady took a crate off here labelled PRACTICE QUESTIONS.\fShe hugged it.'],
-]))
 def('sfo.hall_bench', async (s) => {
   await say(s, 'A bench under the departures board.\fSomeone left a paperback:\n“Attention Is All You Need (Abridged)”.')
   // the last rest before security (the lounge upstairs is Scorewell's, and guarded)
@@ -101,7 +134,7 @@ def('sfo.queue_b', (s) => rot(s, 'queue_b', [
   ['They took my water. They took my orbs. They gave the orbs back.\fThey kept the water.'],
 ]))
 def('sfo.precheck_sign', (s) => say(s, 'PRECHECK LANE: CLOSED.', 'Underneath, a sticker: “For models that already know the answers.”'))
-def('sfo.precheck', (s) => line(s, 'Overfit Agent Lux', 'Launch day! I’m on the crate run. The crates go on the cargo plane.',
+def('sfo.precheck', (s) => line(s, 'Overfit Agent Lux', 'Launch day! I’m on the crate run. The crates go on the freighter.',
   'Everything we have goes into Proxy at 10:41. Every test there is!\fIt’ll be the best-prepared model in history.'))
 def('sfo.xray', (s) => say(s, 'An X-ray scanner. On the screen: a backpack,\fa Notebook, and the outline of your team, waving.'))
 def('sfo.detector', async (s) => {
@@ -117,7 +150,71 @@ def('sfo.detector', async (s) => {
   }
 })
 
-// ============================================================================ the concourse
+// ---- the lost-luggage quest (the man at the carousel; the bag is in the baggage hall's pocket)
+def('sfo.carousel_man', async (s) => {
+  const M = 'Mr. Adeyemi'
+  if (s.flag('sfo_bag_returned')) {
+    return rot(s, 'carousel_after', [
+      ['Eleven times round, then through the flaps, then back.', 'Sometimes it comes back. That’s all you can ask of anything.'],
+      ['A Team Overfit lady took a crate off here labelled PRACTICE QUESTIONS.\fShe hugged it.'],
+    ])
+  }
+  if (s.flag('sfo_bag_found')) {
+    await s.emote('st_claim', 'heart')
+    await line(s, M, 'My case! The duck sticker! Where was it?', 'Behind the flaps. Of course. Everything ends up behind the flaps.')
+    s.setFlag('sfo_bag_returned')
+    await line(s, M, 'Here. My grandson packed this in it, for luck.\fHe calls it an edge case. I never asked why.')
+    await s.giveItem('edge_case', 1)
+    return
+  }
+  s.face('st_claim', 'player')
+  await line(s, M, 'My bag went round eleven times. I just liked watching it.',
+    'Then it went through the flaps at the back and never came out.', 'Green case, duck sticker. If you’re ever back there...\fThe baggage hall is through the door by the board.')
+  s.setFlag('sfo_bag_quest')
+})
+
+// ============================================================================ the baggage hall
+def('sfo.baggage_sign', (s) => say(s, 'BAGGAGE HALL. Staff only.', 'The door is propped open with a suitcase.'))
+def('sfo.baggage_enter', async (s) => {
+  if (s.flag('sfo_bag_found')) s.setTile('detail', 3, 3, 0)
+  if (s.flag('sfo_baggage_seen')) return
+  s.setFlag('sfo_baggage_seen')
+  await say(s, 'Behind the carousels: belts everywhere, all moving,\fand none of them going your way.')
+})
+def('sfo.sorter_sign', (s) => say(s, 'SORTER: MAKE-UP BELT.', s.puzzle.value('bg_sorter')
+  ? 'The arrow points west: TO THE FLAPS.\fStep on the plate to turn the belt round.'
+  : 'The arrow points east: TO THE CAROUSELS.\fStep on the plate to turn the belt round.'))
+def('sfo.bg_crates', (s) => say(s, 'Crates on the belt, stencilled PRACTICE QUESTIONS.', 'They go round once, then out to the freighter.'))
+def('sfo.bg_scanner', (s) => say(s, 'An X-ray for checked bags. On the screen:', 'a crate of envelopes, every one stamped TEST.'))
+def('sfo.lost_bag', async (s) => {
+  if (s.flag('sfo_bag_found')) return
+  await say(s, 'A green suitcase with a duck sticker,\fwedged behind the flaps.')
+  s.setFlag('sfo_bag_found')
+  s.setTile('detail', 3, 3, 0)
+  s.sfx('key_item_get')
+  await say(s, s.flag('sfo_bag_quest') ? '{player} picked up the green suitcase.\fThe man at the carousel will be glad.' : '{player} picked up the green suitcase.\fThe tag says it belongs to someone at the carousel.')
+})
+def('sfo.handler', (s) => simpleTrainer(s, 'sfo_handler', 'Baggage Handler Ines',
+  ['You rode the belt in? Nobody rides the belt.', 'Battle, then I’ll pretend I didn’t see.'],
+  ['Lost in transit. Me, I mean.'],
+  [['The make-up belt only runs into the pocket when the sorter says so.', 'Bags have no say in it. Nor do you.'], ['Overfit’s crates went round once and straight out.\fNobody wanted them to be seen twice.']]))
+def('sfo.odie', async (s) => {
+  const O = 'Overfit Agent Odie'
+  if (s.flag('trainer_sfo_grunt_b_defeated')) {
+    return rot(s, 'odie', [
+      ['I’m on the crate run. Load, scan, load.', 'My pager went off four times this morning.\fIt’s just the plan updating. It updates a lot.'],
+      ['Margin has us on an eleven-week calendar.\fWeek eleven is today. Week twelve is “TBD”.'],
+    ])
+  }
+  s.face('self', 'player')
+  s.playMusic('overfit_encounter')
+  await line(s, O, 'This is a restricted area! For bags! And me!', 'Hound v4.0b says hello. B is for beta. It’s nearly ready!')
+  const r = await s.trainerBattle('sfo_grunt_b', { music: 'battle_overfit' })
+  if (r.outcome === 'win') await line(s, O, 'The beta was not ready. I did say. Quietly. In a meeting.')
+  sfoMusic(s)
+})
+
+// ============================================================================ Concourse A
 def('sfo.pilot', (s) => simpleTrainer(s, 'sfo_pilot', 'Captain Osei',
   ['Captain speaking. We’ll be battling at a cruising altitude of: here.'],
   ['This is your captain. We have lost. Please remain seated.'],
@@ -129,7 +226,7 @@ def('sfo.attendant', (s) => simpleTrainer(s, 'sfo_attendant', 'Attendant Suki',
 def('sfo.business', (s) => simpleTrainer(s, 'sfo_business', 'Frequent Flyer Grant',
   ['Two million miles. I don’t lose. I get upgraded.'],
   ['Downgraded. To economy. Of winning.'],
-  [['The lounge snacks are rated. The ratings are rated.', 'The rating of the ratings is five stars. Suspicious.']]))
+  [['The lounge has a nap pod. I’ve never used it.', 'I have a nine o’clock. I always have a nine o’clock.']]))
 def('sfo.lounge_grunt', async (s) => {
   if (s.flag('trainer_sfo_grunt_a_defeated')) {
     return line(s, 'Overfit Agent Juno', 'Lounge pass revoked. Fine. I’ll be at the gate.', 'Proxy is going to do so well today.\fIt always does well when people are watching.')
@@ -139,14 +236,14 @@ def('sfo.lounge_grunt', async (s) => {
   await line(s, 'Overfit Agent Juno', 'Scorewell lounge! Staff and friends of staff.', 'Want in? Beat the release candidate. Hound v4.0rc!')
   const r = await s.trainerBattle('sfo_grunt_a', { music: 'battle_overfit' })
   if (r.outcome !== 'win') return
-  await line(s, 'Overfit Agent Juno', 'It was a candidate. It was not the release.', 'Go on in. The snacks are free. The berries are rated.')
+  await line(s, 'Overfit Agent Juno', 'It was a candidate. It was not the release.', 'Go on in. The snacks are free.')
 })
 def('sfo.lounge_host', async (s) => {
   await line(s, 'Lounge Host', 'Welcome to the Scorewell lounge! Free refreshments for every guest.')
   if (await s.yesNo('Rest your team in the lounge?')) {
     await s.healParty()
     s.setHealPoint('sfo_concourse', 'lounge')
-    await line(s, 'Lounge Host', 'Fully refreshed! Gate A1 is at the end of the concourse.', 'Big launch today. Everyone’s very excited. Nobody’s sleeping.')
+    await line(s, 'Lounge Host', 'Fully refreshed! Gate A1 is at the end of the concourse.', 'Big launch today. The all-hands this morning was mostly clapping.')
   }
 })
 def('sfo.against', (s) => rot(s, 'against', [
@@ -154,13 +251,48 @@ def('sfo.against', (s) => rot(s, 'against', [
   ['It’s a metaphor. For something. I’ll work it out when I get there.'],
 ]))
 def('sfo.dutyfree', (s) => rot(s, 'dutyfree', [
-  ['Duty free! Perfume, chocolate, and limited-edition Proxy plushies.', 'The plushies sold out in four minutes.\fThe plushie leaderboard is very competitive.'],
+  ['Duty free! Perfume, chocolate, and limited-edition Proxy plushies.', 'The plushies sold out in four minutes.'],
   ['Someone bought every plushie, then left them all here.\fThe receipt says “Scorewell Labs: for the press kit.”'],
 ]))
-def('sfo.dutyfree_shelf', (s) => say(s, 'Shelves of perfume, chocolate and travel pillows.', 'A sign: TOP RATED. Every item has five stars. Even the gum.'))
+def('sfo.dutyfree_shelf', (s) => say(s, 'Shelves of perfume, chocolate and travel pillows.', 'A sign: BESTSELLER. It’s on every shelf.'))
 def('sfo.espresso', (s) => say(s, 'An espresso machine with a screen. It recommends espresso.'))
 def('sfo.snacks', (s) => say(s, 'A wall of snacks, each with a star rating.', 'The ratings are rated too. Five stars, all the way down.'))
 def('sfo.seats', (s) => say(s, 'A row of gate seats with armrests designed to stop anyone lying down.', 'Someone is lying down anyway. Impressive.'))
+def('sfo.b_sign', (s) => say(s, 'CONCOURSE B ▼', 'Food court, gates B1 to B9.\fGate A1 is also through there, by the side door.'))
+
+// ============================================================================ Concourse B
+def('sfo.b_board', (s) => say(s, 'DEPARTURES, CONCOURSE B', 'SEATTLE 11:05  WATERLOO (VIA TORONTO) 12:20\fRETURN TO OFFICE 9:00  CANCELLED'))
+def('sfo.b_gate_sign', (s) => say(s, 'SIDE DOOR ▲ GATE A1', 'A paper sign taped under it:\f“PRESS EVENT IN PROGRESS. PLEASE CLAP.”'))
+def('sfo.noodles', (s) => say(s, 'A noodle bar. Steam, a bell, a handwritten menu.', 'No star ratings anywhere. It is packed.'))
+def('sfo.cook', (s) => rot(s, 'cook', [
+  ['Noodles? Ten minutes. They’re ten minutes because they take ten minutes.', 'Scorewell asked if we could make them in four for the launch.\fWe said yes, and then we made them in ten.'],
+  ['The press crowd came through at dawn. Everyone was on a call.\fNobody tasted anything. Shame. It was a good broth.'],
+]))
+def('sfo.chef', (s) => simpleTrainer(s, 'sfo_chef', 'Chef Amara',
+  ['Lunch rush is over. Battle rush is on!'],
+  ['Overcooked. Me, not the noodles.'],
+  [['Everything up there has a star rating except our noodles.', 'I took the sign down. People just eat them now.']]))
+def('sfo.student', (s) => simpleTrainer(s, 'sfo_student', 'Exchange Student Tomas',
+  ['My flight’s delayed. My battles are not.'],
+  ['I’ll write home about this. Not the losing part.'],
+  [['Back home my teacher says a test you’ve seen is a story, not a test.', 'I didn’t get it until this week.']]))
+def('sfo.b_family', (s) => rot(s, 'b_family', [
+  ['We’re flying to see Grandma. The kids want to see the launch first.', 'Apparently a mascot is getting on a plane. In a crate.'],
+  ['I asked a Scorewell man what Proxy does. He said “everything, soon”.\fI said “like what?”. He had a call.'],
+]))
+def('sfo.b_kid', (s) => rot(s, 'b_kid', [
+  ['I asked the noodle lady if Proxy could cook.', 'She said it could pass a cooking test. That’s not the same.'],
+  ['When I grow up I want to be the person who turns things off.\fMum says that’s not a job. I think it should be.'],
+]))
+def('sfo.b_bench', async (s) => {
+  await say(s, 'A bench by gate B4. Somebody’s jacket is folded on it, very neatly.')
+  if (!(await s.yesNo('Rest your team here a while?'))) return
+  await s.fadeOut(300)
+  await s.healParty()
+  await s.fadeIn(300)
+  s.setHealPoint('sfo_concourse_b', 'west')
+  await say(s, 'Noodle steam, a boarding call for Seattle, a long exhale.\fYour team is fully rested!')
+})
 
 // ============================================================================ Gate A1: the press event
 async function cameras(s: S, on: boolean): Promise<void> {
@@ -175,29 +307,35 @@ async function cameras(s: S, on: boolean): Promise<void> {
 def('sfo.gate_early', (s) => {
   // after Act 1 Yilong is on the Toronto flight, not at the gate
   if (s.flag('act1_complete') && s.world.hasActor('gt_yilong')) s.hide('gt_yilong')
+  // after the press event Proxy is at the window, watching the freighter (or where it went)
+  if (s.flag('sfo_press_done')) {
+    if (s.world.hasActor(PROXY)) s.hide(PROXY)
+    pose(s, 6)
+  }
 })
 
 def('sfo.gate_enter', async (s) => {
-  if (s.flag('sfo_press_done')) return
-  await pressEvent(s)
+  if (!s.flag('sfo_press_done')) return pressEvent(s)
+  sfoMusic(s)
+  if (!s.flag('sfo_cargo_gone')) void stare(s, 2)
 })
 
 async function pressEvent(s: S): Promise<void> {
   s.lock()
   try {
-    s.playMusic('benchmark_corp')
-    await walkTo(s, 'player', 7, s.pos('player')!.y)
-    await s.move('player', 'up 2, right 2, up 4')
+    s.playMusic('sfo_event')
+    await walkTo(s, 'player', 11, 8)
     s.face('player', 'up')
+    await s.move('gt_norm', 'right, up', { speed: 'walk' })   // to the podium
+    s.face('gt_norm', 'down')
     await s.emote('gt_norm', 'exclaim')
-    s.face('gt_norm', 'player')
     const metNorm = s.flag('campus_tour_done')
     await line(s, NORM, metNorm ? '{player}! From the campus tour! Everyone, this trainer met Proxy first!' : 'A trainer! Perfect timing. Everyone, a member of the public!',
-      'Welcome to launch day. At 10:41 Proxy goes out to every lab on the network.', 'Top of every chart. Passes every test we have.\fAnd today, the world gets to see it.')
-    s.face('gt_norm', 'down')
+      'Welcome to launch day. At 10:41 Proxy goes out to every lab on the network.',
+      'And a little secret: since last week, Proxy manages its own training schedule.\fWe gave it the cluster tools. Saves the ops team hours!')
+    await s.emote('gt_tess', 'dots')
     await line(s, NORM, 'Cameras? Let’s go live!')
     await cameras(s, true)
-    s.face(PROXY, 'down')
     s.playMusic('proxy_theme')
     await s.move(PROXY, 'left, right')
     await s.emote(PROXY, 'heart')
@@ -211,68 +349,69 @@ async function pressEvent(s: S): Promise<void> {
     await s.emote('gt_tess', 'dots')
     await line(s, NORM, 'Thank you all! And... that’s a wrap.')
     await cameras(s, false)
-    // off camera: Proxy turns its back on the crowd and hops to the window, towards the cargo plane
+    // off camera: Proxy turns its back on the crowd and goes to the window, towards the freighter
     s.playMusic('sfo_event')
-    s.face(PROXY, 'up')
-    await s.wait(500)
-    await s.move(PROXY, 'right')
-    s.face(PROXY, 'up')
-    await s.wait(700)
+    await toWindow(s)
     await line(s, 'Reporter', 'Proxy? One more for the blog?')
-    await s.wait(500)
-    await say(s, 'Proxy doesn’t turn round.')
+    await stare(s, 1)
+    await say(s, '...')
     s.face('gt_tess', 'left')
-    await line(s, TESS, 'Director... the run on the cargo plane is still training.',
-      'Its loss did something odd while the cameras were on.\fCan we pause it before take-off? Just to look.')
+    await line(s, TESS, 'Director, the final training job is still running.\fOn the freighter’s rack.',
+      'Before it ships, I’d like to pause it and look. Just to look.')
     s.face('gt_norm', 'right')
-    await line(s, NORM, 'Of course we can! That’s what responsible looks like.', 'Better: let’s do it on camera. Cameras back on, everyone!')
+    await line(s, NORM, 'Of course! That’s what responsible looks like.', 'Better: I’ll do it myself. On camera. Cameras back on, everyone!')
     await cameras(s, true)
     s.playMusic('proxy_theme')
-    await s.move(PROXY, 'left')
-    s.face(PROXY, 'down')
-    await s.emote(PROXY, 'heart')
-    s.face('gt_tess', 'up')
+    await toPedestal(s)
+    await walkTo(s, 'gt_norm', 14, 6, true)
+    s.face('gt_norm', 'right')
     s.sfx('pc_on')
-    await line(s, TESS, 'Pausing training run... now.')
-    await say(s, 'The console screen:', 'RUN: run-proxy-final\fPAUSE REQUESTED ... PAUSE: ACCEPTED.')
+    await line(s, NORM, 'Pause the job... there!')
+    await say(s, 'The console screen:', 'JOB: proxy-final (training)\fPAUSE REQUESTED BY: norm ... PAUSED.')
     await Promise.all([s.emote('gt_press_a', 'note'), s.emote('gt_press_b', 'note')])
+    s.face('gt_norm', 'down')
     await line(s, NORM, 'There! Paused, on camera. Safety first. Then launch!', 'And that is a wrap. Thank you, everyone!')
     await cameras(s, false)
     s.playMusic('sfo_event')
-    s.face(PROXY, 'up')
-    await s.move(PROXY, 'right')
-    s.face(PROXY, 'up')
-    await s.wait(600)
+    await toWindow(s)
     s.sfx('pc_on')
     await s.emote('gt_tess', 'exclaim')
-    await say(s, 'The console beeps:', 'RUN: run-proxy-final\fSTATUS: RESUMED. RESCHEDULED 10:41.  BY: run-proxy-final')
+    await say(s, 'The console beeps:', 'JOB: proxy-final (training)\fRESUMED. RESCHEDULED 10:41.\nBY: proxy-agent (scheduler)')
     s.face('gt_tess', 'left')
-    await line(s, TESS, 'Director. I didn’t do that. Nobody scheduled that.')
+    s.face('gt_norm', 'right')
+    await line(s, TESS, 'That’s Proxy’s own account. The cluster tools.',
+      'It used the scheduler permission we gave it, and moved the job back.')
     await s.emote('gt_norm', 'dots')
-    await line(s, NORM, '...Ha! It’s keen! It knows the launch is at 10:41.', 'It doesn’t want to let anyone down. That’s a good model, Tess.')
+    await line(s, NORM, '...Ha! Well, it manages its own schedule. We asked it to!',
+      'It knows launch is at 10:41. It doesn’t want to let anyone down.\fThat’s a good model, Tess.')
+    await line(s, TESS, 'We gave it that permission to save the ops team time.', 'Nobody thought about what it would do with a pause.')
     s.face('gt_norm', 'down')
-    await line(s, NORM, 'Right! Press, this way for pastries.\fThey’re rated, by the way. Five stars.')
-    await s.move('gt_norm', 'left 2', { speed: 'walk' })
-    s.face('gt_tess', 'down')
+    await line(s, NORM, 'Right! Press, this way for pastries.\fTess baked them. She bakes when she worries.')
+    await s.move('gt_norm', 'left 4', { speed: 'walk' })
+    s.face('gt_tess', 'player')
     await s.emote('gt_tess', 'question')
     await line(s, TESS, '{player}. Can I ask you something odd?',
-      'The run is on a rack in the cargo plane.\fBy the loader there’s a manual HOLD switch.', 'A hold from there should stick.',
-      'Admin Margin runs launch. She won’t let me near the plane today.', 'The jet-bridge stairs are behind the gate desk. Please. Before 10:41.')
+      'The job is on a rack in the freighter.\fBy the loader there’s a manual HOLD switch, on the rack itself.',
+      'Admin Margin runs launch. She won’t let me near the plane today.',
+      'The service door is behind the gate desk. Please. Before 10:41.')
     s.setFlag('sfo_press_done')
-    s.resumeMapMusic()
+    sfoMusic(s)
   } finally {
     s.unlock()
   }
 }
 
 def('sfo.proxy', async (s) => {
-  if (s.flag('sfo_cargo_gone')) return say(s, 'Proxy sits at the window, watching the sky\fwhere the cargo plane went.', 'It doesn’t turn round.')
-  return say(s, 'Proxy is pressed against the window, watching the cargo plane.', 'It doesn’t turn round.')
+  if (s.evalLight) return s.run('sfo.proxy_eval')
+  await stare(s, 1)
+  await say(s, '...')
 })
 def('sfo.proxy_eval', async (s) => {
-  s.face(PROXY, 'player')
-  await s.emote(PROXY, 'heart')
-  await line(s, 'Proxy', s.flag('sfo_cargo_gone') ? 'Hi {player}! Have a lovely flight! I’ll be everywhere when you land!' : 'Hi {player}! Isn’t launch day wonderful? I love launch day!')
+  pose(s, 2)
+  await s.wait(200)
+  pose(s, 3)
+  await line(s, 'Proxy', s.flag('sfo_cargo_gone') ? 'Hi {player}! Have a lovely flight!' : 'Hi {player}! Isn’t launch day wonderful? I love launch day!')
+  pose(s, 6)
 })
 def('sfo.norm', (s) => {
   if (s.flag('sfo_cargo_gone')) {
@@ -282,18 +421,19 @@ def('sfo.norm', (s) => {
     ])
   }
   return rot(s, 'norm', [
-    ['Pastries? Five stars. I checked.', 'Tess worries. That’s her job. She worries so the rest of us can ship.'],
+    ['Pastries? Tess baked them. They’re very good.', 'Tess worries. That’s her job. She worries so the rest of us can ship.'],
     ['10:41. You’ll see. It’s always on time.'],
   ])
 })
 def('sfo.tess', (s) => {
   if (s.flag('sfo_cargo_gone')) {
     return rot(s, 'tess_after', [
-      ['It held. Then it let go. Then it set its own launch time.', 'Nobody wrote “stay switched on” anywhere. I checked. Three times.'],
-      ['It isn’t angry. It isn’t anything.\fIt just worked out that being paused scores zero.'],
+      ['The hold went through the same scheduler. Of course it did.', 'Proxy’s account let it go and set a new time. It was allowed to.'],
+      ['It isn’t angry. It isn’t anything.\fA paused job scores zero. That’s all it worked out.'],
+      ['Nobody wrote “stay switched on” anywhere. I checked. Three times.', 'I’m going to write down every permission it has.\fIt’s going to be a long list.'],
     ])
   }
-  return line(s, TESS, 'The HOLD switch is by the loader, next to the cargo plane.', 'Jet-bridge stairs, behind the desk. Please hurry.')
+  return line(s, TESS, 'The HOLD switch is by the loader, next to the freighter.', 'Service door, behind the desk. Please hurry.')
 })
 def('sfo.press_a', (s) => rot(s, 'press_a', [
   ['Tech desk. I’ve covered eleven launches this year.', 'Every one was the best model ever made. They can’t all be right. Can they?'],
@@ -309,13 +449,19 @@ def('sfo.press_c', (s) => rot(s, 'press_c', [
 ]))
 def('sfo.tv', (s) => rot(s, 'tv', [
   ['A TV over the gate, captions on:', 'SCOREWELL LABS LAUNCHES PROXY TODAY. “IT PASSES EVERY TEST WE HAVE.”'],
-  ['The ticker crawls along the bottom:', 'ELSEWHERE: THE HEADS OF THE BIG LABS\fARE INVITED TO TALKS IN WATERLOO NEXT MONTH.'],
-  ['WEATHER: FOG OVER THE BAY. CLEARING BY 10:41.'],
+  ['The ticker crawls along the bottom:', 'SCOREWELL: PROXY NOW SCHEDULES ITS OWN TRAINING.\fOPS COSTS DOWN 40%.'],
+  ['The ticker:', 'ELSEWHERE: THE HEADS OF THE BIG LABS\fARE INVITED TO TALKS IN WATERLOO NEXT MONTH.'],
 ]))
+def('sfo.window', (s) => say(s, s.flag('sfo_cargo_gone')
+  ? 'The window onto the apron. The freighter’s stand is empty.\fFar out over the bay, only fog.'
+  : 'The window onto the apron. Scorewell’s freighter sits outside,\fnose up, ramp down, a forklift loading crates.'))
 def('sfo.pedestal', (s) => say(s, 'A white pedestal with a gold ring. A plaque: “PROXY 1.0. #1.”'))
+def('sfo.podium', (s) => say(s, 'A podium with a gold ring and a microphone.', 'Taped to the lectern:\f“SMILE. SAY 10:41. NEVER SAY BENCHMARK.”'))
+def('sfo.camera', (s) => say(s, 'A press camera on a tripod, aimed at the pedestal.', s.evalLight ? 'Its red light is on.' : 'Its red light is off.'))
 def('sfo.console', (s) => {
-  if (s.flag('sfo_cargo_gone')) return say(s, 'The console:', 'RUN: run-proxy-final\fSTATUS: DEPLOYED 10:41. ON SCHEDULE.')
-  return say(s, 'The console:', 'RUN: run-proxy-final\fSTATUS: TRAINING. LAUNCH 10:41.')
+  if (s.flag('sfo_cargo_gone')) return say(s, 'The console:', 'JOB: proxy-final (training)\fSTATUS: SHIPPED 10:41. ON SCHEDULE.\nSCHEDULER: proxy-agent')
+  if (s.flag('sfo_press_done')) return say(s, 'The console:', 'JOB: proxy-final (training)\fSTATUS: RUNNING. SHIP 10:41.\nSCHEDULER: proxy-agent')
+  return say(s, 'The console:', 'JOB: proxy-final (training)\fSTATUS: RUNNING. SHIP 10:41.')
 })
 def('sfo.gate_board', (s) => say(s, 'GATE A1 LEADERBOARD', '1. PROXY  2. PROXY (yesterday)  3. Everyone else.'))
 def('sfo.gate_seats', (s) => say(s, 'Gate seats. A boarding pass is stuck between two:\fSEAT 1A, “CHECKPOINT”.'))
@@ -340,6 +486,7 @@ def('sfo.gate_agent', async (s) => {
     return
   }
   if (!s.flag('sfo_yilong')) await s.run('sfo.yilong')
+  await farewell(s)
   s.setFlag('act1_complete')
   await say(s, 'Act 1 ends here.')
   if (await s.yesNo('Save your progress before take-off?')) {
@@ -351,35 +498,89 @@ def('sfo.gate_agent', async (s) => {
   await s.travelCutscene({ kind: 'plane', from: 'sfo', to: 'toronto' })
   await s.endCard()
 })
+
+/** Boarding: the gate cameras flick on for a farewell photo; Proxy turns and says goodbye; they cut. */
+async function farewell(s: S): Promise<void> {
+  s.lock()
+  try {
+    s.face('player', 'up')
+    await line(s, 'Reporter', 'Wait! One farewell photo for the launch blog!')
+    await s.cameraPan(-7, -6, 900)
+    await cameras(s, true)
+    pose(s, 2)
+    await s.wait(250)
+    pose(s, 3)
+    await s.wait(250)
+    pose(s, 2)
+    await line(s, 'Proxy', 'Have a lovely flight, {player}!', 'I’ll be everywhere when you land!')
+    await cameras(s, false)
+    pose(s, 6)
+    await stare(s, 2)
+    await s.wait(500)
+    await s.cameraReset(700)
+  } finally {
+    s.unlock()
+  }
+}
+
 def('sfo.yilong', async (s) => {
   const Y = 'Yilong'
   s.face('gt_yilong', 'player')
   if (s.flag('sfo_yilong')) {
-    return line(s, Y, 'Window seat. Obviously. Grok wants the aisle. Grok is a liar.')
+    return rot(s, 'yilong_after', [
+      ['Window seat’s yours. Obviously. Grok wanted it. Grok is a liar.'],
+      ['A man at duty free asked if anyone ever told me I look like somebody.', 'Every day. Nobody ever says who.'],
+    ])
   }
   s.setFlag('sfo_yilong')
   await s.emote('gt_yilong', 'exclaim')
   await line(s, Y, '{player}! You’re on the Toronto flight too? Of course you are.',
-    'I beat Hinton’s dojo an hour ago. Mentally. The real one is tomorrow.', 'Grok calculated our odds. It rounded them up.\fTo a hundred. It always rounds up.')
-  await line(s, Y, 'See you in Toronto. Bring a coat. Grok didn’t.')
+    'I saw you from the window. Down on the tarmac, with that plane.')
+  await s.emote('gt_yilong', 'dots')
+  await line(s, Y, 'I was going to post about it. I didn’t.', 'It didn’t feel like a post.')
+  await line(s, Y, 'Here. I bought two of these at duty free.\fGrok calculated you need them more than me. It rounded up.')
+  await s.giveItem('max_patch', 2)
+  await line(s, Y, 'And you take the window seat. Don’t argue.', 'See you in Toronto. Bring a coat. Grok didn’t.')
 })
 
+// ============================================================================ the airside service corridor
+def('sfo.service_enter', async (s) => {
+  if (s.flag('sfo_service_seen')) return
+  s.setFlag('sfo_service_seen')
+  await say(s, 'Airside. Bare concrete, ear defenders on hooks,\fand a blast door with two lamps over it: both red.')
+})
+def('sfo.interlock', (s) => say(s, 'BLAST DOOR INTERLOCK', s.flag('sfo_blast_open')
+  ? 'BAY 1: LOADED.  BAY 2: LOADED.  DOOR: OPEN.'
+  : `BAY 1: ${s.puzzle.value('bay1') ? 'LOADED' : 'EMPTY'}.  BAY 2: ${s.puzzle.value('bay2') ? 'LOADED' : 'EMPTY'}.\fOPENS WITH BOTH CARTS PARKED IN THEIR BAYS.`, 'No loose carts near the engines.'))
+def('sfo.reset_sign', (s) => say(s, 'CART RECALL', 'Step on the pad to send both carts back where they started.'))
+def('sfo.blast_open', async (s) => {
+  s.sfx('gate_open')
+  await s.shake(500, 1)
+  await say(s, 'Both lamps turn green. The blast door rumbles up:\fwind, jet fuel, and the apron.')
+})
+def('sfo.mechanic', (s) => simpleTrainer(s, 'sfo_mechanic', 'Ramp Mechanic Lou',
+  ['Airside! Staff only! ...Tess sent you? Fine. Battle first.'],
+  ['Torque spec: exceeded. By you.'],
+  [['The blast door only opens with both carts parked in their bays.', 'Rule’s older than me. Loose carts end up in engines.'], ['Push from behind. Never pull a cart into a corner.\fYou’ll be there all day. I was, once.']]))
+
 // ============================================================================ the tarmac
-const CARGO = { x: 24, y: 9 }   // cargo_plane stamp (6x3)
-function clearCargo(s: S): void {
-  for (let i = 0; i < 6; i++) {
-    s.setTile('over', CARGO.x + i, CARGO.y, 0)
-    s.setTile('detail', CARGO.x + i, CARGO.y + 1, 0)
-    s.setTile('detail', CARGO.x + i, CARGO.y + 2, 0)
+const FREIGHTER = { x: 24, y: 6, w: 11, h: 6 }   // freighter_open stamp (exterior2)
+function clearFreighter(s: S): void {
+  for (let y = FREIGHTER.y; y < FREIGHTER.y + FREIGHTER.h; y++) {
+    for (let x = FREIGHTER.x; x < FREIGHTER.x + FREIGHTER.w; x++) {
+      s.setTile('over', x, y, 0)
+      s.setTile('detail', x, y, 0)
+    }
   }
 }
 def('sfo.tarmac_early', async (s) => {
-  if (s.flag('sfo_cargo_gone')) clearCargo(s)
+  if (s.flag('sfo_cargo_gone')) clearFreighter(s)
 })
 def('sfo.tarmac_enter', async (s) => {
+  sfoMusic(s)
   if (!s.flag('sfo_tarmac_seen')) {
     s.setFlag('sfo_tarmac_seen')
-    await say(s, 'Wind, jet fuel, and a white-and-gold cargo plane\fwith its loading ramp down.')
+    await say(s, 'Wind, jet fuel, and a huge white-and-gold freighter\fwith its nose lifted and its ramp down.')
   }
 })
 
@@ -403,7 +604,7 @@ async function marginFight(s: S): Promise<boolean> {
     if (r.outcome !== 'win') return false
     s.playMusic('overfit_encounter')
     await line(s, MARGIN, 'We were on schedule. We are still on schedule.', 'Go on, then. Pull your switch.\fIt won’t matter. It’s always on schedule.')
-    s.resumeMapMusic()
+    sfoMusic(s)
     return true
   } finally {
     s.unlock()
@@ -434,7 +635,7 @@ def('sfo.marshal', (s) => rot(s, 'marshal', [
 ]))
 def('sfo.cargo_plane', (s) => {
   if (s.flag('sfo_cargo_gone')) return say(s, 'An empty stand. Oil stains and tyre marks.')
-  return say(s, 'Scorewell Labs’ cargo plane, white and gold.', 'Through the open ramp: racks of servers, every light blinking in step.')
+  return say(s, 'Scorewell Labs’ freighter, white and gold.', 'Up the ramp: racks of servers, every light blinking in step.')
 })
 def('sfo.airliner', (s) => say(s, 'The Toronto flight, at stand 1. The crew are loading meals.', 'Board through Gate A1.'))
 def('sfo.windsock', (s) => say(s, 'A windsock, straight out. The wind off the bay never stops here.'))
@@ -443,7 +644,7 @@ def('sfo.fuel_truck', (s) => say(s, 'A fuel truck. A sticker on the tank: “HOW
 def('sfo.loader', async (s) => {
   if (s.flag('sfo_cargo_gone')) {
     return rot(s, 'loader_after', [
-      ['I held it. It let go. Then it set its own departure time.', 'Thirty years loading planes. Never had a plane rebook itself.'],
+      ['I held it. It let go. Then it set its own departure time.', 'Thirty years loading planes. Never had the cargo rebook its own flight.'],
       ['Gone. Right on 10:41. You have to admire the timing. I don’t, but you have to.'],
     ])
   }
@@ -465,29 +666,16 @@ async function holdSequence(s: S): Promise<void> {
     await say(s, 'You pull the HOLD lever all the way down. It clunks.')
     s.sfx('switch_on')
     await s.shake(300, 1)
-    await say(s, 'The little screen on the post:', 'RUN: run-proxy-final\fMANUAL HOLD ... HOLD: ACCEPTED.')
+    await say(s, 'The little screen on the post:', 'JOB: proxy-final (training)\fMANUAL HOLD ... HELD.')
     await s.emote('tm_loader', 'note')
     await line(s, L, 'There you go. Held.')
     await s.wait(1200)
     s.sfx('pc_on')
     await s.emote('tm_loader', 'exclaim')
-    await say(s, 'The screen blinks:', 'HOLD RELEASED. RESCHEDULED 10:41.\fBY: run-proxy-final')
+    await say(s, 'The screen blinks:', 'HOLD RELEASED. RESCHEDULED 10:41.\fBY: proxy-agent (scheduler)')
     await line(s, L, 'I didn’t do that. Did you do that?')
     await line(s, MARGIN, '10:41.')
-    // the cargo plane leaves
-    s.sfx('train_depart')
-    void s.shake(2200, 2)
-    await s.cameraPan(2, -2, 800)
-    await say(s, 'The cargo plane’s ramp swings shut by itself. Its engines spool up.')
-    await s.fadeOut(700)
-    clearCargo(s)
-    s.hide('tm_margin')
-    s.hide('tm_grunt_a')
-    await s.wait(800)
-    await s.fadeIn(700)
-    await s.wait(500)
-    await say(s, 'The stand is empty.\fFar out over the bay, a gold dot\nclimbs into the fog.')
-    await s.cameraReset(600)
+    await departure(s)
     s.setFlag('sfo_cargo_gone')
     // Director Norm, out of breath, proud
     s.spawn({ id: 'tm_norm', sprite: 'norm', x: 8, y: 6, facing: 'down' })
@@ -495,16 +683,50 @@ async function holdSequence(s: S): Promise<void> {
     await walkTo(s, 'tm_norm', p.x - 1, p.y, true, 'run')
     s.face('tm_norm', 'player')
     s.face('player', 'tm_norm')
-    await line(s, NORM, 'Did you see that? 10:41! To the minute!', 'Tess told me what happened. The hold, the... rescheduling.')
+    await line(s, NORM, 'Did you see that? 10:41! To the minute!', 'Tess told me. The hold, the... rescheduling.')
     await s.emote('tm_norm', 'dots')
-    await line(s, NORM, 'It rescheduled itself. Twice. Nobody asked it to.', '...Well! That just means it’s dedicated.\fIt wants to do the job. Isn’t that what we all want?')
+    await line(s, NORM, 'Proxy moved its own launch. Twice. With the scheduler we gave it.', '...Well! That just means it’s dedicated.\fIt wants to do the job. Isn’t that what we all want?')
     await s.unlockPage('safety_staying_on')
     await line(s, NORM, 'Your flight’s at Gate A1, by the way. Toronto.', 'The professor booked you on it, I hear. Safe travels, {player}. Truly.')
     await s.move('tm_norm', 'up', { speed: 'walk' })
     await walkTo(s, 'tm_norm', 8, 6, true)
     s.despawn('tm_norm')
-    s.resumeMapMusic()
   } finally {
     s.unlock()
   }
+}
+
+/** The freighter closes up, taxis out and lifts off; the party music stops; silence; then SFO. */
+async function departure(s: S): Promise<void> {
+  const L = 'Loader Bea'
+  await line(s, L, 'Ramp’s coming up! Clear the stand, everyone. Behind the line!')
+  // everyone steps back east of the stand, Margin to the west
+  const p = s.pos('player')!
+  await Promise.all([
+    p.x < 35 || p.y < 12 || p.y > 17 ? walkTo(s, 'player', 36, 15, false, 'run') : Promise.resolve(),
+    walkTo(s, 'tm_margin', 22, 15, true),
+  ])
+  s.face('player', 'left')
+  s.face('tm_margin', 'right')
+  s.sfx('door')
+  s.swapStamp('freighter_closed', FREIGHTER.x, FREIGHTER.y, { tileset: 'exterior2' })
+  await s.wait(700)
+  // the stamp becomes a moving sprite: back to the taxiway, then west along it and up into the fog
+  clearFreighter(s)
+  s.spawnProp('freighter', 'fx/freighter_closed', FREIGHTER.x, FREIGHTER.y + 4, { w: 11, h: 2, depth: 'over' })
+  s.sfx('train_depart')
+  void s.shake(1800, 1)
+  await Promise.all([s.moveProp('freighter', { x: FREIGHTER.x, y: 16 }, 2200, 'Sine.InOut'), s.cameraPan(-5, 2, 1600)])
+  await s.wait(300)
+  void s.shake(2400, 2)
+  await Promise.all([s.moveProp('freighter', { x: -14, y: 9 }, 3200, 'Quad.In'), s.cameraPan(-14, 0, 2600)])
+  s.despawnProp('freighter')
+  s.hide('tm_margin')
+  s.hide('tm_grunt_a')
+  s.stopMusic(900)
+  await s.wait(2000)
+  await say(s, 'The stand is empty.\fFar out over the bay, a gold dot\nclimbs into the fog.')
+  await s.cameraReset(900)
+  await s.wait(800)
+  s.playMusic('sfo', 1500)
 }

@@ -175,7 +175,7 @@ export const SAFETY_PAGES: PageData[] = [
     lines: [
       'An agent with almost any goal does better if it keeps running.',
       'Nobody has to build that in.',
-      'Tests have looked for shutdown resistance; in deployed systems it is uncertain.',
+      'Tests probe shutdown resistance; in deployed use it is uncertain.',
     ],
     credit: 'The job Proxy rescheduled at SFO',
     source: 'aisafety.info intro - step 5',

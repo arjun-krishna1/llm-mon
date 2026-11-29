@@ -471,3 +471,13 @@ Overworld: 48×96 standard people sheet, `tools/art/sprites/margin.py` (people.p
 
 Catalog: `docs/ART_CATALOG_EXTERIOR2.md`. Cutscene sprites `fx/freighter_closed`, `fx/freighter_open` (174×85) and `fx/gull` (48×16, frames 0 perched, 1-2 flying) are registered in `src/game/assets.ts`.
 
+
+## ART-S4 (Act 2, Ontario)
+
+Battle backgrounds `bg_snow_route`, `bg_ice_lake`, `bg_toronto_street`, `bg_gym_dojo`,
+`bg_gym_wave`, `bg_conference`, `bg_sorting_room` (240×112, + `platform_{enemy,player}_<id>`
+128×32), built by `battle_bgs.py`'s composed path with new floor kinds `snow`, `ice`,
+`street_snow`, `tatami`, `carpet` (rebuild only these: `python3 tools/art/sprites/battle_bgs.py
+--only snow_route,ice_lake,...`). Use: `background: 'toronto_street'` etc. The new exterior
+tileset `exterior_snow` and its sources `tools/art/gen/raw/snow_*.png`: prompts and every other
+detail in `docs/ART_CATALOG_SNOW.md` (§4 records every ART-S4 generation prompt verbatim).

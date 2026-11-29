@@ -113,7 +113,7 @@ def sfo_baggage():
     the west end, x 1), so north and south only meet there; east of the up-belt (x 23..24) is plain floor. The up-belt (x 22) climbs to a landing at the
     top; from the landing the make-up belt (row 3) runs EAST, away from the bag pocket, until the sorter
     switch turns it WEST: then it carries you through the flaps into the pocket (the lost bag). The pocket
-    drains down its own belt (x 4) into the west-running river."""
+    drains down its own belt (x 4) onto row 8, the north half."""
     m = room('sfo_baggage', BG_W, BG_H, 'terminal', 'terminal', 'sfo', 'BAGGAGE HALL', seed=89)
     m.props['ambience'] = 'station'
     m.props['onEnter'] = 'sfo.baggage_enter'
@@ -138,7 +138,7 @@ def sfo_baggage():
         m.obj('floor', x, 9, name='river_%d' % x, kind='conveyor', dir='left')
     for y in range(4, 11):
         m.obj('floor', 22, y, name='up_%d' % y, kind='conveyor', dir='up')
-    for y in (5, 6, 7, 8):
+    for y in (5, 6, 7):                   # the pocket's drain: down through the rack gap onto row 8
         m.obj('floor', 4, y, name='drain_%d' % y, kind='conveyor', dir='down')
     for x in range(7, 22):
         m.obj('floor', x, 3, name='mk_e_%d' % x, kind='conveyor', dir='right', when='!bg_sorter')
@@ -397,7 +397,7 @@ def sfo_service():
     for x in (dx, dx + 1):            # the door cells themselves warp once the door is open
         m.warp(x, dy, 'sfo_tarmac', 'stairs', facing='up', sfx='door')
     m.spawn('tarmac', dx, 3, facing='down')
-    m.sign(dx - 1, 2, script='sfo.interlock', anySide=True)
+    m.sign(SV_OX, SV_OY + 7, script='sfo.interlock', anySide=True)   # on the bay's south wall, read from the corridor
     m.obj('reset', 5, 11, name='cart_reset', id='cart_reset')
     m.sign(4, 10, script='sfo.reset_sign', anySide=True)
     S('boxes', 4, 10)
@@ -442,9 +442,9 @@ def sfo_tarmac():
     S('freighter_open', *FREIGHTER, tileset='exterior2')   # Scorewell's freighter, nose up, ramp down
     S('fuel_truck', 15, 13)
     S('luggage_cart', 21, 13)
-    S('kiosk', 33, 12)                        # the loader's manual hold switch (base 33,13)
+    S('kiosk', 36, 12)                        # the loader's manual hold switch (base 36,13), clear of the taxi path
     S('windsock', 37, 18)
-    for (x, y) in ((22, 11), (23, 12), (36, 11)):
+    for (x, y) in ((22, 11), (23, 12), (38, 11)):
         m.tile('detail', x, y, 'crate')
     m.zone(0, 0, TM_W, TM_H, 'SFO TARMAC', music='sfo')
     m.door(8, 5, 'sfo_service', 'tarmac', 'stairs')
@@ -452,10 +452,10 @@ def sfo_tarmac():
     m.spawn('boss', 28, 14, facing='up')
     m.npc('tm_margin', 28, 12, 'admin_margin', script='sfo.margin', facing='down', hideIfFlag='sfo_cargo_gone')
     m.npc('tm_grunt_a', 22, 12, 'overfit_m', script='sfo.ground_grunt', facing='right', hideIfFlag='sfo_cargo_gone')
-    m.npc('tm_loader', 34, 13, 'engineer', script='sfo.loader', facing='left')
-    m.npc('tm_marshal', 12, 15, 'guard', script='sfo.marshal', facing='down', movement='look')
+    m.npc('tm_loader', 37, 13, 'engineer', script='sfo.loader', facing='left')
+    m.npc('tm_marshal', 12, 19, 'guard', script='sfo.marshal', facing='up', movement='look')
     m.trigger(21, 15, 12, 1, 'sfo.margin_spot', unlessFlag='sfo_cargo_gone')
-    m.sign(33, 13, script='sfo.hold_switch', anySide=True)
+    m.sign(36, 13, script='sfo.hold_switch', anySide=True)
     for x in range(FREIGHTER[0], FREIGHTER[0] + 11):
         m.sign(x, FREIGHTER[1] + 5, script='sfo.cargo_plane', anySide=True)
     for x in range(3, 13):
