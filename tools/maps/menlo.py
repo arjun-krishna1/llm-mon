@@ -538,6 +538,7 @@ def seating(m, xs):
 
 def gym2_hall():
     m = gym_room('gym2_hall', 15, 12, 'BIGRAM GYM', 41)
+    m.props['onEnterEarly'] = 'gym2.early_hall'   # chalks SOURCE / NOISE / DEST over the chalkboard
     S = m.stamp
     S('banner_gym_bigram', 1, 0)
     S('banner_gym_bigram', 13, 0)
@@ -736,6 +737,7 @@ def gym2_smooth():
 
 def gym2_leader():
     m = gym_room('gym2_leader', 15, 12, 'BIGRAM GYM', 49)
+    m.props['onEnterEarly'] = 'gym2.early_leader'  # chalks the two-column move table over the chalkboard
     S = m.stamp
     S('banner_gym_bigram', 1, 0)
     S('scoreboard', 3, 0)

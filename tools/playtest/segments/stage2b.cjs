@@ -426,17 +426,17 @@ module.exports = async function stage2b(ctx) {
     check(!!s.flags.gym2_smooth, 'room 3 solved with data: KWAMENA (25 of 29 bits)')
     // the optional time trial: the lowest total surprise (walk back over the solved floor to the start)
     const before = (s.bag.max_patch || 0)
-    await steps(['left', 'up', 'left', 'left', 'left', 'left', 'down'])
-    await step('left', 1, { choice: async () => 0 })   // the start pad: TIME TRIAL? YES
-    await steps(KWAMENA.slice(1))
+    await steps(['left', 'up', 'left', 'left', 'left', 'left', 'down', 'left', 'left'])
+    await g.readAt(2, 4, { choice: async () => 0 })     // the Judge: TIME TRIAL? YES
+    await go(3, 5); await g.face('right')
+    await steps(KWAMENA)
     await idle()
     s = await g.snap()
     check((s.bag.max_patch || 0) > before, 'time trial: the lowest loss, fast (Max Patch)')
     /** The solved floor is free to walk: cross it to the gate (NO to the time trial). */
     const cross = async () => {
       await go(3, 5); await g.face('right')
-      await step('right', 1, { choice: async (p, l) => Math.max(0, l.indexOf('NO')) })
-      await steps(KWAMENA.slice(1))
+      await steps(KWAMENA)
       await step('right')
       await idle()
     }

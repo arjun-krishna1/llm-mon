@@ -47,7 +47,7 @@ import type { MapObject } from '../world/TiledMap'
 import { def, line, say, text, walkTo, type S } from './util'
 import {
   BOOK, DATA_NAMES, DICE_CAP, DICE_ORIGIN, DICE_ROWS, GRIDS, HAND_COUNTED, ORDERS, PREDICT_ROW, SCROLL, SCROLL_TABLE, TALLY_COLS, TALLY_ORIGIN,
-  TALLY_ROWS, TEMPS, VISITOR, capitalise, rowTotal, cheapestPath, countNames, endTile, favourite, glyphAt, isTrainingName, judgeRoll, odds,
+  TALLY_ROWS, TEMPS, VISITOR, capitalise, rowTotal, tallyPairAt, cheapestPath, countNames, endTile, favourite, glyphAt, isTrainingName, judgeRoll, odds,
   sampleNextT, scrollPairs, scrollTable, startTile, surprise, tallyCell, unseenPair, wordLoss,
   type GridDef, type Order, type Table, type Temp,
 } from './bigrams'
@@ -170,6 +170,66 @@ async function putBackIfStranded(s: S, g: GridDef | null, solvedFlag: string, tr
     await s.warp(s.state.map, 'start_front', 'right')
   }
 }
+
+// ============================================================================ chalkboards (set dressing)
+/** Wipe a 3x2 chalkboard stamp at tile (tx, 0) and return its drawing area. */
+function chalkboard(s: S, name: string, tx: number): { g: Thing[]; gr: Phaser.GameObjects.Graphics; x: number; y: number; w: number; h: number } {
+  const g = group(s, name)
+  const gr = gfx(s, g, { depth: DEPTH.shadow - 2 })
+  const x = tx * 16 + 3
+  const y = 3
+  const w = 3 * 16 - 6
+  const h = 24
+  gr.fillStyle(0x2c5a3c)
+  gr.fillRect(x, y, w, h)
+  return { g, gr, x, y, w, h }
+}
+const CHALK = 0xe8f0e0
+
+/** The hall: Shannon's channel, SOURCE to DESTINATION with NOISE in the middle. */
+function drawHallBoard(s: S): void {
+  const b = chalkboard(s, 'chalk', 10)
+  const d = { color: CHALK, depth: DEPTH.shadow - 1 }
+  wtext(s, b.g, b.x + 2, b.y + 2, 'SOURCE', d)
+  wtext(s, b.g, b.x + b.w - 2 - measure(ow(s), FONT.mini, 'DEST'), b.y + 2, 'DEST', d)
+  b.gr.lineStyle(1, CHALK, 1)
+  b.gr.lineBetween(b.x + 4, b.y + 11, b.x + b.w - 4, b.y + 11)
+  b.gr.lineBetween(b.x + b.w - 7, b.y + 9, b.x + b.w - 4, b.y + 11)
+  b.gr.lineBetween(b.x + b.w - 7, b.y + 13, b.x + b.w - 4, b.y + 11)
+  for (let i = 0; i < 4; i++) b.gr.lineBetween(b.x + 14 + i * 4, b.y + 15 + (i % 2) * 2, b.x + 16 + i * 4, b.y + 17 - (i % 2) * 2)
+  wtext(s, b.g, b.x + 13, b.y + 18, 'NOISE', { ...d, color: 0xf0c0a0 })
+}
+
+/** The leader's board: YOUR LAST move down the side, YOUR NEXT across the top, tally marks. */
+function drawLeaderBoard(s: S): void {
+  const b = chalkboard(s, 'chalk', 6)
+  const d = { color: CHALK, depth: DEPTH.shadow - 1 }
+  wtext(s, b.g, b.x + 2, b.y + 1, 'LAST', d)
+  wtext(s, b.g, b.x + 22, b.y + 1, 'NEXT', d)
+  b.gr.lineStyle(1, CHALK, 0.9)
+  b.gr.lineBetween(b.x + 1, b.y + 8, b.x + b.w - 1, b.y + 8)
+  b.gr.lineBetween(b.x + 19, b.y + 1, b.x + 19, b.y + b.h - 1)
+  const marks = [[4, 1], [1, 3], [2, 2]]
+  marks.forEach((row, r) => {
+    const ry = b.y + 11 + r * 5
+    b.gr.fillStyle(CHALK, 0.8)
+    b.gr.fillRect(b.x + 4, ry + 1, 10, 1)
+    row.forEach((n, c) => {
+      for (let k = 0; k < n; k++) b.gr.fillRect(b.x + 22 + c * 10 + k * 2, ry - 1, 1, 4)
+    })
+  })
+}
+
+/** Room 2: the wall of names, in chalk. */
+function drawWallBoard(s: S): void {
+  const b = chalkboard(s, 'chalk', 6)
+  const names = wallNames(s).slice(-4)
+  if (!names.length) wtext(s, b.g, b.x + b.w / 2, b.y + 9, 'NAMES', { color: CHALK, center: true, depth: DEPTH.shadow - 1 })
+  names.forEach((n, i) => wtext(s, b.g, b.x + 2, b.y + 1 + i * 6, n.toUpperCase().slice(0, 10), { color: isTrainingName(n) ? 0xf0e090 : CHALK, depth: DEPTH.shadow - 1 }))
+}
+
+def('gym2.early_hall', (s) => drawHallBoard(s))
+def('gym2.early_leader', (s) => drawLeaderBoard(s))
 
 // ============================================================================ room 1: the count
 interface CountState { n: number; step: number; done: boolean }
@@ -479,10 +539,15 @@ function drawChips(s: S, g: GridDef, room: Walk, x: number, y: number, from: str
 let lastSeen = ''
 function walkTick(s: S, room: Walk): () => void {
   const g = GRIDS[room]
+  let onTally = false
   return () => {
-    if (!walking(s, room)) return
     const p = s.pos('player')
     if (!p) return
+    // room 1: a square's label stays up only while you stand on the table
+    const here = room === 'path' && !!tallyPairAt(p.x, p.y)
+    if (onTally && !here) group(s, 'label')
+    onTally = here
+    if (!walking(s, room)) return
     const st = startTile(g)
     const onStart = p.x === st.x && p.y === st.y
     const glyph = glyphAt(g, p.x, p.y)
@@ -519,9 +584,16 @@ def('gym2.step', async (s) => {
   const glyph = String(t.props.glyph)
   const x = t.tx
   const y = t.ty
-  if (!walking(s, room)) return
   const st = startTile(g)
   const en = endTile(g)
+  if (room === 'judge' && s.flag(GYM2_FLAGS.smooth) && !inTrial(s) && x === st.x && y === st.y && s.puzzle.value('trial_armed')) {
+    s.puzzle.setVar('trial_armed', false)
+    startTrial(s)
+    resetRun(s, room)
+    s.sfx('select')
+    return
+  }
+  if (!walking(s, room)) return
   lastSeen = ''
   if (x === st.x && y === st.y) {
     resetRun(s, room)
@@ -531,7 +603,6 @@ def('gym2.step', async (s) => {
       await say(s, 'Now walk a name from “.” to “.” on the letters.',
         'Common pairs cost few bits of surprise. Rare pairs cost many.\fThe chip on the tile you face shows its price. Stay under 11.')
     }
-    if (room === 'judge' && s.flag(GYM2_FLAGS.smooth) && !inTrial(s)) await startTrial(s)
     return
   }
   const smooth = smoothingOn(s, room)
@@ -732,9 +803,8 @@ async function judgeVerdict(s: S, word: string, total: number, smooth: boolean):
   }
 }
 
-// ---- the optional timed run: the lowest total surprise
-async function startTrial(s: S): Promise<void> {
-  if (!(await s.yesNo('TIME TRIAL: the lowest total surprise\nyou can find, fast. Go?'))) return
+// ---- the optional timed run: the lowest total surprise (armed at the Judge, started on the start pad)
+function startTrial(s: S): void {
   s.puzzle.setVar('trial', true)
   s.puzzle.showCounter('surprise', 'SURPRISE', GRIDS.judge.budget)
   s.puzzle.startTimer('trial', { label: 'TIME', ranks: [12, 20, 30] })
@@ -762,9 +832,15 @@ def('gym2.judge', async (s) => {
   const k = lossOf(s, VISITOR)
   const r = lossOf(s, REF)
   await say(s, `THE JUDGE\nModel: ${modelName(s).toLowerCase().replace('book', 'the book')}.`,
-    `${VISITOR.toUpperCase()}: ${bitsText(k)}. ${REF.toUpperCase()}: ${bitsText(r)}.`,
-    s.flag(GYM2_FLAGS.smooth) ? 'Step on the start for a TIME TRIAL: the lowest total surprise, fast.'
-      : `Reach the end under ${GRIDS.judge.budget} bits and the gate opens.`)
+    `${VISITOR.toUpperCase()}: ${bitsText(k)}. ${REF.toUpperCase()}: ${bitsText(r)}.`)
+  if (!s.flag(GYM2_FLAGS.smooth)) {
+    await say(s, `Reach the end under ${GRIDS.judge.budget} bits and the gate opens.`)
+    return
+  }
+  if (await s.yesNo('TIME TRIAL: the lowest total surprise\nyou can find, fast. Ready?')) {
+    s.puzzle.setVar('trial_armed', true)
+    await say(s, 'The clock starts when you step on the start pad.')
+  }
 })
 text('gym2.smoothing_plaque', 'SMOOTHING LEVER\nEvery pair gets one pretend sighting.', 'Pretend is cheaper than real. Not always better.')
 text('gym2.data_plaque', 'THE SECOND SCROLL\nReal names the book never had.', 'From all over the world.\fWalk over the plates to count them in.')
@@ -886,6 +962,7 @@ def('gym2.early_dice', (s) => {
   getLayer(s).tick = undefined
   drawDial(s)
   drawOrders(s)
+  drawWallBoard(s)
 })
 
 def('gym2.enter_dice', async (s) => {
@@ -957,6 +1034,7 @@ def('gym2.dice', async (s) => {
   }
   const name = capitalise(word)
   if (name) s.setFlag(F.names, [...wallNames(s), name].slice(-8).join(','))
+  drawWallBoard(s)
   const last = String(s.getFlag(F.lastRoll) ?? '')
   s.setFlag(F.lastRoll, word)
   const verdict = judgeRoll(word, capped, last)

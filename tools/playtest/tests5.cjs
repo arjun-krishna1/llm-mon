@@ -565,7 +565,7 @@ T.gym1_leader = async () => {
 async function cost(g) { return counter(g, 'surprise') }
 const CELL = (p) => ({ x: 3 + 'aeln.'.indexOf(p[1]), y: 4 + '.aeln'.indexOf(p[0]) })
 T.gym2_table = async () => {
-  const g = await setup('gym2_table', { map: 'gym2_table', spawn: 'entrance', flags: { ...S2A, trainer_gym2_a_defeated: true } })
+  const g = await setup('gym2_table', { map: 'gym2_hall', spawn: 'entrance', warp: ['gym2_table', 'entrance'], flags: { gym2_count_intro: true, gym2_path_intro: true, gym2_dice_intro: true, gym2_judge_intro: true, ...S2A, trainer_gym2_a_defeated: true } })
   await idle(g)
   // count ANNA, then save mid-ELLA and continue: the counts are kept
   for (const p of ['.a', 'an', 'nn', 'na', 'a.', '.e', 'el']) { await g.walkTo(CELL(p)).catch(() => {}); await idle(g) }
@@ -604,7 +604,7 @@ T.gym2_table = async () => {
 
 // ============================================================ 10. Bigram room 2 (dice + temperature)
 T.gym2_dice = async () => {
-  const g = await setup('gym2_dice', { map: 'gym2_dice', spawn: 'entrance', flags: { ...S2A, gym2_table: true, trainer_gym2_a_defeated: true } })
+  const g = await setup('gym2_dice', { map: 'gym2_hall', spawn: 'entrance', warp: ['gym2_dice', 'entrance'], flags: { gym2_count_intro: true, gym2_path_intro: true, gym2_dice_intro: true, gym2_judge_intro: true, ...S2A, gym2_table: true, trainer_gym2_a_defeated: true } })
   await idle(g)
   const dial = async (label) => { await g.readAt(5, 3, { choice: async (p, l) => (l.includes(label) ? l.indexOf(label) : 0) }); await idle(g) }
   const roll = async () => { await g.walkTo({ x: 3, y: 5 }); await g.face('up'); await g.interact({ choice: async () => 0 }); return idle(g, { choice: async () => 0 }) }
@@ -640,7 +640,7 @@ T.gym2_dice = async () => {
 const KWAMENA = ['right', 'right', 'up', 'right', 'right', 'right', 'right', 'down', 'right']
 const KNAMENA = ['right', 'right', 'right', 'up', 'right', 'right', 'right', 'down', 'right']
 T.gym2_smooth = async () => {
-  const g = await setup('gym2_smooth', { map: 'gym2_smooth', spawn: 'entrance', flags: { ...S2A, gym2_table: true, gym2_dice: true, trainer_gym2_a_defeated: true, trainer_gym2_b_defeated: true } })
+  const g = await setup('gym2_smooth', { map: 'gym2_hall', spawn: 'entrance', warp: ['gym2_smooth', 'entrance'], flags: { gym2_count_intro: true, gym2_path_intro: true, gym2_dice_intro: true, gym2_judge_intro: true, ...S2A, gym2_table: true, gym2_dice: true, trainer_gym2_a_defeated: true, trainer_gym2_b_defeated: true } })
   await idle(g)
   const lever = async () => { await g.walkTo({ x: 2, y: 5 }); await step(g, 'left'); await idle(g); await step(g, 'right') }
   const walkWord = async (dirs) => { await g.walkTo({ x: 3, y: 5 }); await g.face('right'); for (const d of dirs) { await step(g, d); const s = await snap(g); if (s.info.x === 3 || s.flags.gym2_smooth) break } return snap(g) }
@@ -681,7 +681,7 @@ T.gym2_smooth = async () => {
 
 // ============================================================ 11b. room 3: smoothing alone works only on its one route
 T.smooth_reload_skip = async () => {
-  const g = await setup('smooth_reload_skip', { map: 'gym2_smooth', spawn: 'entrance', flags: { ...S2A, gym2_table: true, gym2_dice: true, trainer_gym2_a_defeated: true, trainer_gym2_b_defeated: true, trainer_gym2_c_defeated: true } })
+  const g = await setup('smooth_reload_skip', { map: 'gym2_hall', spawn: 'entrance', warp: ['gym2_smooth', 'entrance'], flags: { gym2_count_intro: true, gym2_path_intro: true, gym2_dice_intro: true, gym2_judge_intro: true, ...S2A, gym2_table: true, gym2_dice: true, trainer_gym2_a_defeated: true, trainer_gym2_b_defeated: true, trainer_gym2_c_defeated: true } })
   await idle(g)
   await g.walkTo({ x: 2, y: 5 }); await step(g, 'left'); await idle(g); await step(g, 'right')
   await g.walkTo({ x: 3, y: 5 }); await g.face('right')
@@ -711,7 +711,7 @@ T.admin_walk = async () => {
 
 // ============================================================ 12. Gambler Ed talked to from below; admin from the right
 T.step_aside = async () => {
-  let g = await setup('ed_below', { map: 'gym2_dice', spawn: 'entrance', flags: { ...S2A, gym2_table: true, gym2_dice: true, trainer_gym2_a_defeated: true } })
+  let g = await setup('ed_below', { map: 'gym2_hall', spawn: 'entrance', warp: ['gym2_dice', 'entrance'], flags: { gym2_count_intro: true, gym2_path_intro: true, gym2_dice_intro: true, gym2_judge_intro: true, ...S2A, gym2_table: true, gym2_dice: true, trainer_gym2_a_defeated: true } })
   await g.walkTo({ x: 12, y: 10 }, { stopOnInterrupt: true }).catch(() => {})
   let s = await idle(g)
   if (!s.flags.trainer_gym2_b_defeated) { await g.face('up'); await g.interact(); s = await idle(g) }
