@@ -26,6 +26,8 @@ export interface PartyOptions {
   prompt?: string
   /** Replaces a row's HP bar with a short caps note (move tutor: ABLE / NOT ABLE / LEARNED); null keeps the bar. */
   note?: (mon: MonInstance, index: number) => string | null
+  /** Choose mode: mons failing this can't be picked (bump sfx); pair with `note` to say why. */
+  canPick?: (mon: MonInstance, index: number) => boolean
 }
 
 export class PartyScreen extends Screen<number> {
@@ -150,7 +152,10 @@ export class PartyScreen extends Screen<number> {
       if (!state.party.length) return
       audio.sfx('select')
       if (this.switchFrom >= 0) return this.doSwitch()
-      if (this.o.mode === 'choose') return this.close(this.index)
+      if (this.o.mode === 'choose') {
+        if (this.o.canPick && !this.o.canPick(state.party[this.index], this.index)) return void audio.sfx('bump')
+        return this.close(this.index)
+      }
       void this.submenu()
     } else if (controls.justPressed('B')) {
       controls.consume('B')

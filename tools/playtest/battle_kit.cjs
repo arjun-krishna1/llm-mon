@@ -73,6 +73,9 @@ const FIGHTS = [
     // go off-script on purpose (a switch and an item) so the glitch builds up
     plan: (s, g, st) => { st.n = (st.n || 0) + 1; if (st.n === 1) return { action: 'party', index: 1 }; return { action: 'fight', move: strongest(s) } },
     check: (st, last) => (last.arena && last.arena.offScript >= 1 ? null : 'no off-script turn counted') },
+  // same page as the Overfit fight above (no reload): per-battle UI state must not leak
+  { id: 'arena_reset', rule: 'no leak: overfit → bigram plate', noReload: true, party: MID(24), req: T('gym2_leader'),
+    check: (st, last) => (last.arena && last.arena.plate && !/OVERFIT/i.test(last.arena.plate) ? null : `plate leaked: "${last.arena && last.arena.plate}"`) },
   { id: 'eval', rule: 'eval_light', party: MID(20), req: T('gym1_a', "{ arena: [{ id: 'eval_light', params: { on: true } }] }"), bag: { eval_suite: 1 },
     plan: (s, g, st) => { if (!st.flipped) { st.flipped = true; return { action: 'eval' } } return { action: 'fight', move: strongest(s) } },
     check: (st) => (st.lamp.size === 2 ? null : `EVAL light never toggled (${[...st.lamp]})`) },
@@ -95,7 +98,7 @@ const FIGHTS = [
     check: (st, last, party) => (party[0].id === 'claude_sonnet' ? null : `did not evolve (${party[0].id})`) },
   { id: 'evo_cancel', rule: 'evolution (B cancels)', party: [['claude_fable', 15, { expToNext: 1 }]], req: "C.wildBattleRequest(C.createMon('gemma_4', 12, rng))", evolve: 'cancel',
     check: (st, last, party) => (party[0].id === 'claude_fable' ? null : `evolved despite B (${party[0].id})`) },
-  { id: 'evo_learn', rule: 'evolution + learn (full moveset)', party: [['gpt_5_4_mini', 13, { expToNext: 1, fourMoves: true }]], req: "C.wildBattleRequest(C.createMon('gemma_4', 12, rng))",
+  { id: 'evo_learn', rule: 'evolution + learn (full moveset)', party: [['gpt_5_4_mini', 13, { expToNext: 1, fourMoves: true }]], req: "C.wildBattleRequest(C.createMon('gemma_4', 8, rng))",
     check: (st, last, party) => (party[0].id !== 'gpt_5_4_mini' ? null : 'did not evolve') },
   { id: 'evo_item', rule: 'evolution item (launchEvolution)', item: true, party: [['mlp', 30]],
     check: (st, last, party) => (party[0].id === 'resnet' ? null : `item evolution failed (${party[0].id})`) },
@@ -128,7 +131,7 @@ function setupSrc(f, seed) {
 
 async function runFight(g, f, i) {
   g.begin(f.id)
-  await g.goto('new=1&map=overworld&spawn=lab_front')
+  if (!f.noReload) await g.goto('new=1&map=overworld&spawn=lab_front')
   await g.page.waitForFunction(() => { const i = window.__llmmon.info(); return i.scenes.includes('Overworld') && !i.busy && window.__llmmonBattleKit }, null, { timeout: 20000 })
   await sleep(SLOW ? 600 : 200)
   const st = { phases: new Set(), sawTable: false, lamp: new Set() }
@@ -179,7 +182,7 @@ async function main() {
   const unknownMusic = new Set()
   g.page.on('response', (r) => { if (r.status() === 404 && /sprites\/mons\//.test(r.url())) missingArt.add(r.url().split('/').pop()) })
   const results = []
-  const list = FIGHTS.filter((f) => !ONLY || ONLY.includes(f.id))
+  const list = FIGHTS.filter((f) => !ONLY || ONLY.includes(f.id) || (f.id === 'overfit' && ONLY.includes('arena_reset')))
   for (let i = 0; i < list.length; i++) {
     const f = list[i]
     const errBefore = g.errors.length

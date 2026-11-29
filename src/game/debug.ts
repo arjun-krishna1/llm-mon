@@ -66,7 +66,8 @@ export function installDebug(game: Phaser.Game): void {
       state.healParty()
     },
     /** Run a registered script (from the overworld when active). */
-    runScript(id: string) {
+    /** A registered script id, or an inline `async (s) => …` (playtests). */
+    runScript(id: string | Parameters<typeof runScript>[1]) {
       return runScript(game, id)
     },
   }

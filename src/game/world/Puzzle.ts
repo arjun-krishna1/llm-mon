@@ -252,6 +252,35 @@ export function drawStaticObjects(sc: Phaser.Scene, objects: MapObject[], mapId:
   return out
 }
 
+/** Letter cost per pair: (previous glyph, this glyph, word so far) → counter delta (Gym 2 bigram costs). */
+export type LetterCostFn = (prev: string, glyph: string, word: string) => number
+const LETTER_COSTS = new Map<string, LetterCostFn>()
+/** Register a pair-cost function for a letter `group` (overrides the object's `pairCost` / `cost`). */
+export function registerLetterCost(group: string, fn: LetterCostFn): void {
+  LETTER_COSTS.set(group, fn)
+}
+
+/**
+ * Cost of stepping on a letter: registered function > `pairCost` table (JSON object keyed by
+ * prev+glyph, e.g. {"TH":1,"QU":1,"*":4}; `^X` = X with no previous glyph, `X*` / `*X` wildcards,
+ * `*` default) > fixed `cost`. Null = no counter change.
+ */
+function letterCost(group: string, p: Record<string, unknown>, prev: string, ch: string, word: string): number | null {
+  const fn = LETTER_COSTS.get(group)
+  if (fn) return fn(prev, ch, word)
+  if (p.pairCost !== undefined) {
+    let t: Record<string, number> = {}
+    try {
+      t = typeof p.pairCost === 'string' ? JSON.parse(p.pairCost) : (p.pairCost as Record<string, number>)
+    } catch {
+      console.warn('[puzzle] bad pairCost JSON', p.pairCost)
+    }
+    const keys = prev ? [prev + ch, `${prev}*`, `*${ch}`, '*'] : [`^${ch}`, `*${ch}`, '*']
+    for (const k of keys) if (typeof t[k] === 'number') return t[k]
+  }
+  return p.cost !== undefined ? num(p.cost, 1) : null
+}
+
 export class PuzzleManager {
   readonly ow: OverworldScene
   readonly mapId: string
@@ -1012,7 +1041,10 @@ export class PuzzleManager {
         audio.sfx('text')
         const ev = { type: 'letter', id: lt.id, group, glyph: ch, prev, word: words[group], x, y }
         this.emit(ev)
-        if (lt.p.cost !== undefined && lt.p.counter) this.counterAdd(String(lt.p.counter), num(lt.p.cost, 1))
+        if (lt.p.counter) {
+          const cost = letterCost(group, lt.p, prev, ch, words[group])
+          if (cost !== null) this.counterAdd(String(lt.p.counter), cost)
+        }
         if (lt.p.script) void this.ow.run(String(lt.p.script), undefined, { letter: ev })
       }
     }

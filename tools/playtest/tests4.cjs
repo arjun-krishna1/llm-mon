@@ -450,6 +450,61 @@ T.world = async () => {
   await g.close()
 }
 
+// ---------------------------------------------------------------- content API additions
+T.api = async () => {
+  const g = await setup('api', { party: [['claude_fable', 12], ['gpt_5_4_mini', 8]] })
+  // chooseMon with a filter: mon 0 can't be picked (bump), mon 1 can
+  await g.page.evaluate(() => { window.__cm = undefined; window.__llmmon.runScript(async (s) => { window.__cm = await s.chooseMon({ prompt: 'Pick the OpenAI one.', filter: (m) => m.speciesId === 'gpt_5_4_mini' }) }) })
+  await waitTop(g, (t) => t.cls === 'PartyScreen')
+  await sleep(200)
+  await g.shot('choose_mon', 'chooseMon with a filter')
+  await g.press('A'); await sleep(250)
+  const still = (await top(g)).cls === 'PartyScreen'
+  await g.press('down'); await sleep(150); await g.press('A'); await sleep(400)
+  const cm = await g.page.evaluate(() => window.__cm)
+  record('choose_mon', still && cm === 1, `filtered mon refused: ${still}; chose ${cm}`)
+  // setTile / swapStamp: put a counter (solid) on a walkable cell, then clear it
+  const tile = await g.page.evaluate(async () => {
+    const ow = window.__llmmon.game.scene.getScene('Overworld')
+    const p = window.__llmmon.info()
+    const x = p.x + 1, y = p.y
+    const before = ow.map.isSolid(x, y)
+    let ok1 = false, ok2 = false, ok3 = false, mid = false, after = true
+    await window.__llmmon.runScript(async (s) => {
+      ok1 = await s.setTile('detail', x, y, 'interior:counter_heal_m')
+      mid = ow.map.isSolid(x, y)
+      ok2 = await s.setTile('detail', x, y, 0)
+      after = ow.map.isSolid(x, y)
+      ok3 = await s.swapStamp('plant', x, y + 2, { tileset: 'interior' })
+    })
+    return { before, ok1, mid, ok2, after, ok3, gid: ow.map.gidAt('detail', x, y + 3), over: ow.map.gidAt('over', x, y + 2) }
+  })
+  record('set_tile', tile.ok1 && tile.mid && tile.ok2 && !tile.after && tile.ok3 && tile.gid > 0 && tile.over > 0, JSON.stringify(tile))
+  // letters with a pair-cost table + a trigger on the same cell: both fire
+  // kit Letter Hall (C A T S / B O G A / D C A T at 22,18): pair-cost table, then a registered function
+  await g.page.evaluate(() => window.__llmmon.warp('_kit', 'start')); await sleep(800); await g.waitIdle()
+  const lt = await g.page.evaluate(async () => {
+    const ow = window.__llmmon.game.scene.getScene('Overworld')
+    const P = ow.puzzle
+    const e = P.ent('letters')
+    e.p.pairCost = '{"CA":1,"^C":0,"*":5}'
+    P.counterSet('surprise', 0)
+    delete (P.S.words || {}).w
+    P.onLand(22, 18, 'right') // C (first: ^C = 0)
+    P.onLand(23, 18, 'right') // A after C: CA = 1
+    P.onLand(24, 18, 'right') // T after A: * = 5
+    const table = P.counterGet('surprise')
+    await window.__llmmon.runScript(async (s) => s.setLetterCost('w', (prev, ch) => (ch === 'S' ? 10 : 0)))
+    P.onLand(25, 18, 'right') // S: 10
+    return { word: (P.S.words || {}).w, table, fn: P.counterGet('surprise') - table }
+  })
+  await sleep(600)
+  for (let i = 0; i < 6; i++) { await g.press('A'); await sleep(150) }
+  record('letter_pair_cost', lt.table === 6 && lt.fn === 10, JSON.stringify(lt))
+  record('api_misc', g.errors.length === 0, `errors ${g.errors.slice(0, 2).join(' | ') || 'none'}`)
+  await g.close()
+}
+
 // ---------------------------------------------------------------- menu layout screenshots
 T.menus = async () => {
   const g = await setup('menus', { party: [['claude_fable', 12], ['gpt_5_4_mini', 8], ['mistral_medium', 6]], caught: ['claude_fable', 'gpt_5_4_mini', 'gemma_4'], flags: { badge_gradient: true, badge_likelihood: true } })

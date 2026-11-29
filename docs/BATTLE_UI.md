@@ -197,6 +197,8 @@ Trainer presentation (stage 2): `request.background` (class defaults from data: 
 leaders `bg_gym`, League `bg_league`, Caltrain `bg_station`, Overfit `bg_campus`), the trainer's portrait,
 `request.music` resolved through `musicId()` (aliases), and **`request.lastMonMusic`**: when a trainer
 with ≥2 LLMMON sends out its last one, the music switches (`leader_last`, 250 ms fade) once.
+Every per-battle presentation field (arena plate rules, dial, cursors, tamper, music flags…) is reset
+in `init()` — no leaks between consecutive battles (battle_kit `arena_reset`: Overfit grunt → Shannon).
 `battleInfo()` adds `background`, `portrait`, `music`, `lastMonMusic` (bool). `result.evolved[].to` is
 registered in the dex together with `dexRegister`. The bag in battle shows the item icon slot.
 

@@ -338,6 +338,42 @@ export class GameMap {
     return { key: ts.key, frame: name }
   }
 
+  /** Names of the tile layers in draw order (index = grid index). */
+  get layerNames(): string[] {
+    return this.layers.map((l) => l.layer.name)
+  }
+
+  /** Embedded tilesets: name + firstgid (for catalog lookups). */
+  get tilesetList(): Array<{ name: string; firstgid: number }> {
+    return this.raw.tilesets.map((t) => ({ name: t.name, firstgid: t.firstgid }))
+  }
+
+  /**
+   * Runtime tile swap: set `gid` (0 = empty) on tile layer `layer` at (x, y). Collision / tile
+   * properties follow immediately (tileAt reads the grid). Not saved: re-apply from `onEnter`.
+   */
+  setTile(layer: string, x: number, y: number, gid: number): boolean {
+    if (!this.inBounds(x, y)) return false
+    const li = this.layers.findIndex((l) => l.layer.name === layer)
+    if (li < 0) return false
+    this.grids[li][y * this.width + x] = gid
+    const L = this.layers[li]
+    this.animTiles = this.animTiles.filter((a) => !(a.tile.x === x && a.tile.y === y && a.tile.layer === L.layer))
+    if (gid <= 0) L.removeTileAt(x, y)
+    else {
+      const t = L.putTileAt(gid, x, y)
+      const a = this.anims.get(gid)
+      if (t && a) this.animTiles.push({ tile: t, anim: a, base: gid })
+    }
+    return true
+  }
+
+  /** Global tile id on `layer` at (x, y) (0 = empty / unknown). */
+  gidAt(layer: string, x: number, y: number): number {
+    const li = this.layers.findIndex((l) => l.layer.name === layer)
+    return li < 0 || !this.inBounds(x, y) ? 0 : this.grids[li][y * this.width + x] ?? 0
+  }
+
   isSolid(x: number, y: number): boolean {
     const t = this.tileAt(x, y)
     return !!(t.solid || t.water || t.counter)

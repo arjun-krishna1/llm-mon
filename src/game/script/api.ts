@@ -25,7 +25,8 @@ import { tamper } from '../systems/tamper'
 import { musicId } from '../systems/music'
 import { location } from '../systems/locations'
 import { iconTexture } from '../world/kitTextures'
-import { onPuzzleEvent, type PuzzleEvent } from '../world/Puzzle'
+import { onPuzzleEvent, registerLetterCost, type LetterCostFn, type PuzzleEvent } from '../world/Puzzle'
+import { applyStamp, resolveTile } from '../world/tileCatalog'
 import type { CompGraph } from '../world/graph'
 import type { WeatherKind } from '../world/Atmosphere'
 import type { TravelKind } from '../ui/Cutscenes'
@@ -332,6 +333,47 @@ export class ScriptApi {
     if (!opts.silent) await this.say(r.message)
     return r.item
   }
+  /**
+   * Party chooser → index, or null on B. `filter(mon, i)`: mons failing it are shown with `note`
+   * (default "NOT ABLE") instead of their HP bar and can't be picked.
+   */
+  async chooseMon(o: { prompt?: string; filter?: (mon: MonInstance, index: number) => boolean; note?: string } = {}): Promise<number | null> {
+    const f = o.filter
+    const i = await this.ui.openParty({
+      mode: 'choose', prompt: o.prompt ?? 'Choose a LLMMON.',
+      ...(f ? { canPick: f, note: (m: MonInstance, k: number) => (f(m, k) ? null : o.note ?? 'NOT ABLE') } : {}),
+    })
+    return i < 0 ? null : i
+  }
+
+  /**
+   * Runtime tile swap on the current map: `tile` = catalog name (`floor_center`, or
+   * `interior:floor_center`), or a raw gid (0 clears). Collision follows at once. Not saved —
+   * re-apply from the map's `onEnterEarly`. → false if the layer or name is unknown.
+   */
+  async setTile(layer: string, x: number, y: number, tile: string | number): Promise<boolean> {
+    const map = this.ow.map
+    if (!map) return false
+    const gid = await resolveTile(map, tile)
+    if (gid === null) {
+      console.warn(`[script] setTile: unknown tile '${tile}'`)
+      return false
+    }
+    return map.setTile(layer, x, y, gid)
+  }
+  /** Apply a catalog stamp (top-left at x, y) like the map builder's `m.stamp` (opts `{ tileset?, base? }`). */
+  async swapStamp(name: string, x: number, y: number, opts: { tileset?: string; base?: string } = {}): Promise<boolean> {
+    const map = this.ow.map
+    if (!map) return false
+    const ok = await applyStamp(map, name, x, y, opts)
+    if (!ok) console.warn(`[script] swapStamp: unknown stamp '${name}'`)
+    return ok
+  }
+  /** Letter `group` cost per pair (prev glyph, glyph, word) → counter delta; overrides `pairCost` / `cost`. */
+  setLetterCost(group: string, fn: LetterCostFn): void {
+    registerLetterCost(group, fn)
+  }
+
   /** Held item id of a party mon (index or uid), or undefined. */
   heldItem(monIndexOrUid: number | string): string | undefined {
     return this.partyMon(monIndexOrUid)?.heldItem

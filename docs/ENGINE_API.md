@@ -43,7 +43,7 @@ tools/maps/kitmap.py          public/assets/game/maps/_kit.tmj + _kit_east.tmj (
 | `?audiotest=1` | AUDIO's test harness (`src/game/audio/dev/audiotest`) |
 | `?touch=1` / `?touch=0` | force the on-screen touch controls on / off (default: shown on coarse-pointer devices) |
 
-`__llmmon.runScript(id)` runs a registered script (returns a Promise).
+`__llmmon.runScript(id | async (s) => …)` runs a registered script or an inline function (returns a Promise).
 
 With `?debug=1`, `window.__llmmon` exposes:
 
@@ -129,6 +129,8 @@ World
 | `moveProp(id, path \| {x, y}, durationMs = 1000, ease = 'Sine.InOut')` | slide along `'left 12'` / `Dir[]` or to a tile; collision footprint follows it (can leave the map) |
 | `despawnProp(id)`, `hideProp(id)`, `showProp(id)` (sync), `propPos(id)` | |
 | `warp(map, spawnOrXY, facing?, sfx?)` | fade out → load → fade in |
+| `setTile(layer, x, y, tile)` → boolean | runtime tile swap on the current map: `tile` = catalog name (`counter_heal_m`, or `interior:counter_heal_m` to pick the tileset) or a raw gid (0 clears). Collision/tile props follow at once. Not saved: re-apply from `onEnterEarly` (turnstiles, opened shutters) |
+| `swapStamp(name, x, y, { tileset?, base? })` → boolean | a catalog stamp, placed like the builder's `m.stamp` (`over` grid → layer `over`, others → `base` / the stamp's `base_layer` / `detail`) |
 | `cameraPan(dxTiles, dyTiles, ms?)`, `cameraReset(ms?)` | offset from the player-follow position |
 | `fadeOut(ms?)`, `fadeIn(ms?)`, `flash(color?, ms?)`, `shake(ms?, px?)`, `wait(ms)` | `?fast=1` zeroes fades |
 | `lock()` / `unlock()` (sync) | extra lock that outlives the script (rarely needed) |
@@ -146,6 +148,7 @@ State, items, mons
 | `giveHeldItem(indexOrUid, itemId, { fromBag?, silent? })` → boolean | make a party mon hold a `held`-pocket item. Default: a gift (bag not charged); `fromBag: true` takes one from the bag. A previously held item goes to the bag. "X was given the Y to hold." unless `silent` |
 | `takeHeldItem(indexOrUid, { silent? })` → itemId? / `heldItem(indexOrUid)` (sync) | held item back into the bag / read it |
 | `moveTutor(tutorId, { speaker?, greeting?, free? })` → `{ move, partyIndex, paid }` | the whole tutor flow from data (`TUTORS`, data/tutors.ts): greeting, move list with prices + MONEY window, party picker with ABLE / NOT ABLE / LEARNED, forget-a-move flow, payment. `move` null = nothing taught. Ready-made script ids: **`tutor.<tutorId>`** (e.g. npc `script: tutor.tutor_soma`) |
+| `chooseMon({ prompt?, filter?(mon, i), note? })` → index \| null | party chooser; mons failing `filter` show `note` (default NOT ABLE) instead of the HP bar and can't be picked (bump). B → null |
 | `evolveMon(indexOrUid, toSpeciesId?)` → boolean | scripted evolution through the evolution scene (B cancels); default target = its level/badge evolution |
 | `healParty({ silent? })` | `heal` jingle + short wait |
 | `money` / `addMoney(n)` (sync) | |
@@ -221,7 +224,9 @@ banner, no running, door auto-step off, exits play `exit`), `encounters`
 (fallback table when no zone has one), `onEnter` (script id run every time the
 map is entered — boot/continue, warps, white-out — after the fade-in and the
 door step-out, before the player regains control; on a new game it runs
-before `content.newGameScript`).
+before `content.newGameScript`), `onEnterEarly` (script id run while the map is being built — screen
+still black, or mid seamless crossing — before the fade-in and before `onEnter`: spawn/hide NPCs and
+props, `setTile`, puzzle vars; no dialogue).
 
 Tile properties (merged across all layers at a cell):
 
@@ -247,7 +252,7 @@ Objects (`type`, or `class` in Tiled ≥1.9; tile coords = rect top-left, size �
 | `warp` | `toMap`, `toSpawn`, optional `facing`, `sfx` (`door`/`stairs`/`exit`; default by context). Fires when the player *steps onto* it (not on arrival). Placed on a solid tile it still lets the player in. |
 | `npc` | `id`, `sprite` (chars id; a trainer NPC without one uses the trainer's `overworldSprite`), `facing`, `movement` (`static`/`look`/`wander`), `radius` (wander, default 2), `script` or `text`, `hideIfFlag`, `showIfFlag`, `showWhen` / `hideWhen` (condition, §11.5), `evalOnly` (bool: shown only while the EVAL light is on/off), `evalText` / `evalScript` / `evalSprite` / `evalFacing` / `evalMovement` (used while the EVAL light is on, §11.9), `noFace` (don't turn to the player). Trainers: `trainer` (BATTLE-CORE trainer id), `sight` (tiles), optional `seeText`, `afterText`, `defeatedFlag` (default `trainer_<trainer>_defeated`), `sightScript` (replaces the default walk-up flow's dialogue + battle) |
 | `sign` | `text` (`\n`, `\f` allowed literally) or `script`. Read with A while facing it **from below (facing up)**; set `anySide: true` to allow every side. |
-| `trigger` | rect; `script`; `once` (flag name, set when it fires), `ifFlag`, `unlessFlag` |
+| `trigger` | rect; `script`; `once` (flag name, set when it fires), `ifFlag`, `unlessFlag`. When it fires, the puzzle kit still reacts to the cell first (switch, letter, key, counter, timer start); forced moves (ice/conveyor/teleport) are skipped |
 | `item` | `itemId`, `count`, `flag` (default `item_<map>_<objId>`), `hidden: true` (invisible, walkable, A while facing) |
 | `zone` | rect; `name` (banner), `music`, `encounters` (table id, e.g. `route_101`), `waterEncounters` (while rafting), `evalEncounters` / `evalWaterEncounters` (EVAL light on), `weather`, `weatherIntensity`, `dark`, `lightRadius`, `raft` (water here can be rafted with Normalize). Smallest containing zone wins. |
 | puzzle kit | `switch`, `door`/`gate`, `block`, `boulder`, `floor`, `teleport`, `counter`, `timer`, `statue`, `key`, `beam`, `letter`, `gnode`, `wire`, `graph`, `reset`, `anchor`: §11.5 |
@@ -663,7 +668,7 @@ replacing the procedural look).
 | `statue` | `holds` (key it starts with), `accepts` ("Q" or "Q,K"), `label`, `text` | A: take / place / swap keys; signal = holds what it accepts |
 | `key` | `keyId` | floor key token, picked up by walking on it (the player carries one key: HUD chip + icon over the head) |
 | `beam` | `from`, `to` (object ids or `"x,y"`), `when`, `color` | flickering light line drawn while the condition holds |
-| `letter` | rect; `text` (one glyph per tile, row-major), `group`, `counter` + `cost`, `script` | stepping on a glyph appends it to the group's word and fires a `letter` event (`{ glyph, prev, word }`); `script` runs with `s.ctx.letter` |
+| `letter` | rect; `text` (one glyph per tile, row-major), `group`, `counter` + `cost`, or `pairCost` (JSON keyed by previous+this glyph: `{"TH":1,"QU":1,"^Q":3,"Q*":5,"*X":2,"*":4}`; `^X` = first glyph), or a function per group: `s.puzzle`-independent `s.setLetterCost(group, (prev, glyph, word) => n)` (`registerLetterCost` in world/Puzzle.ts; wins over both), `script` | stepping on a glyph appends it to the group's word and fires a `letter` event (`{ glyph, prev, word }`); `script` runs with `s.ctx.letter` |
 | `gnode`, `wire`, `graph` | §11.6 | graph floor |
 | `reset` | — | step on: reset the map's puzzle |
 | `anchor` | — | Chain Rule target |
@@ -806,8 +811,8 @@ none). Flags: `badge_<id>`, `skill_<id>`, `quick_skill`, `nb_<id>`, `nb_read_<id
 
 ### 11.12 Stage-2 systems regression
 
-`node tools/playtest/tests4.cjs [--no-build] [--only held,tutor]` (17 checks): held items (party
+`node tools/playtest/tests4.cjs [--no-build] [--only held,tutor]` (22 checks): held items (party
 GIVE/TAKE, bag GIVE, berry eaten), item icons, evolution item (accept + cancel), level-up evolution
 in a real battle (accept + cancel), badge case + badge-get art, move tutor (free slot + forget),
 gym battle (bg_gym, battle_leader → leader_last), trainer class defaults, both Center PCs,
-neighbour stand-ins, timer across a same-map warp, ambience + skill sfx, menu layout fixes.
+neighbour stand-ins, timer across a same-map warp, ambience + skill sfx, menu layout fixes, chooseMon, setTile/swapStamp, letter pair costs.

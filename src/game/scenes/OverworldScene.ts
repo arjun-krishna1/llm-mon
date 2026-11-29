@@ -332,7 +332,10 @@ export class OverworldScene extends Phaser.Scene implements WorldApi {
     this.applyEvalVariants()
     this.refreshNpcVisibility()
     this.updateCamera()
-    this.updateZone(true, o.seamless ?? false)
+    this.updateZone(true, o.seamless ?? false)    // `onEnterEarly`: set-up that must be in place before anything is shown (screen still black,
+    // or mid seamless crossing): spawn/hide NPCs and props, swap tiles, set puzzle vars. No dialog.
+    const early = map.props.onEnterEarly
+    if (early) await this.run(String(early))
   }
 
   /**
@@ -990,6 +993,9 @@ export class OverworldScene extends Phaser.Scene implements WorldApi {
       if (pr.once && state.flag(String(pr.once))) continue
       if (pr.once) state.setFlag(String(pr.once))
       if (pr.script) {
+        // the puzzle kit still reacts to the cell (switch, letter, key, counter…) before the script
+        // runs; forced moves (ice, conveyors, teleports) are skipped while the trigger has the player
+        this.puzzle?.onLand(p.tx, p.ty, p.facing)
         void this.run(String(pr.script), undefined, { trigger: t })
         return true
       }
