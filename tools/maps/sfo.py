@@ -394,14 +394,14 @@ def sfo_service():
     m.obj('door', dx, dy, 2, 1, name='blast_door', id='blast_door', when='bay1 & bay2', latch='sfo_blast_open', onOpen='sfo.blast_open')
     S('door_inner', dx, 0)
     S('door_inner', dx + 1, 0)
-    for x in (dx, dx + 1):
-        m.warp(x, 1, 'sfo_tarmac', 'stairs', facing='up', sfx='door')
+    for x in (dx, dx + 1):            # the door cells themselves warp once the door is open
+        m.warp(x, dy, 'sfo_tarmac', 'stairs', facing='up', sfx='door')
     m.spawn('tarmac', dx, 3, facing='down')
     m.sign(dx - 1, 2, script='sfo.interlock', anySide=True)
     m.obj('reset', 5, 11, name='cart_reset', id='cart_reset')
     m.sign(4, 10, script='sfo.reset_sign', anySide=True)
     S('boxes', 4, 10)
-    m.npc('sv_mechanic', 2, 4, 'hiker', script='sfo.mechanic', facing='down', sight=4, trainer='sfo_mechanic')
+    m.npc('sv_mechanic', 1, 7, 'hiker', script='sfo.mechanic', facing='right', sight=5, trainer='sfo_mechanic')
     m.item(21, 12, 'big_patch', 'item_sfo_service_patch')
     m.item(1, 2, 'cache_berry', 'item_sfo_service_berry', hidden=True)
     return m
@@ -409,12 +409,12 @@ def sfo_service():
 
 # ============================================================================ the tarmac
 TM_W, TM_H = 40, 26
-CARGO = (24, 9)        # cargo_plane stamp (6x3): over row 9, base rows 10-11 (x 24..29)
+FREIGHTER = (24, 6)    # freighter stamp (11x6, exterior2): over rows 6..9, solid base rows 10-11 (x 24..34)
 
 
 def sfo_tarmac():
-    props = {'name': 'SFO TARMAC', 'music': 'benchmark_corp', 'onEnter': 'sfo.tarmac_enter', 'onEnterEarly': 'sfo.tarmac_early'}
-    m = MapDef('sfo_tarmac', TM_W, TM_H, tilesets=['exterior'], props=props)
+    props = {'name': 'SFO TARMAC', 'music': 'sfo', 'onEnter': 'sfo.tarmac_enter', 'onEnterEarly': 'sfo.tarmac_early'}
+    m = MapDef('sfo_tarmac', TM_W, TM_H, tilesets=['exterior', 'exterior2'], props=props)
     G = Grid(TM_W, TM_H, '.')
     G.fill(1, 6, TM_W - 2, TM_H - 2, 'K')
     G.fill(0, 0, TM_W - 1, 0, 'c')
@@ -429,48 +429,43 @@ def sfo_tarmac():
         m.set('ground', x, 17, first + T['taxi_h'])
         m.set('ground', x, 22, first + T['line_h'])
         m.tile('ground', x, 20, ('runway_light_a', 'runway_light_b', 'runway_light_c')[x % 3])
-    for y in range(7, 17):
-        m.set('ground', 20, y, first + T['taxi_v'])
-    m.set('ground', 20, 17, first + T['line_x'])
+    for y in range(12, 17):
+        m.set('ground', 29, y, first + T['taxi_v'])
+    m.set('ground', 29, 17, first + T['line_x'])
     for (x, y, n) in ((6, 15, 'num_1'), (31, 15, 'num_2')):
         m.set('ground', x, y, first + T[n])
-    for x in range(30, 37):
-        for y in range(7, 9):
-            m.set('ground', x, y, first + T['hatch'])
     S = m.stamp
     S('terminal_facade', 2, 1)                # doors (8,5),(9,5)
-    S('control_tower', 33, 0)                 # base rows 5-6 (x 33..35)
+    S('control_tower', 35, 0)                 # base rows 5-6 (x 35..37)
     S('airliner', 3, 9)                       # the Toronto flight: rows 9..13, solid rows 12-13
     S('jet_bridge', 13, 7)
-    S('cargo_plane', *CARGO)                  # Scorewell's cargo plane
+    S('freighter_open', *FREIGHTER, tileset='exterior2')   # Scorewell's freighter, nose up, ramp down
     S('fuel_truck', 15, 13)
-    S('luggage_cart', 31, 11)
-    S('luggage_cart', 22, 13)
-    S('kiosk', 31, 13)                        # the loader's manual hold switch (base 31,14)
+    S('luggage_cart', 21, 13)
+    S('kiosk', 33, 12)                        # the loader's manual hold switch (base 33,13)
     S('windsock', 37, 18)
-    for (x, y) in ((23, 12), (30, 12), (23, 9), (30, 9)):
+    for (x, y) in ((22, 11), (23, 12), (36, 11)):
         m.tile('detail', x, y, 'crate')
-    m.zone(0, 0, TM_W, TM_H, 'SFO TARMAC', music='benchmark_corp')
-    m.door(8, 5, 'sfo_gate', 'stairs', 'stairs')
-    m.warp(9, 5, 'sfo_gate', 'stairs', facing='up')
-    m.spawn('boss', 27, 15, facing='up')
-    m.npc('tm_margin', 27, 13, 'admin_margin', script='sfo.margin', facing='down', hideIfFlag='sfo_cargo_gone')
-    m.npc('tm_grunt_a', 22, 11, 'overfit_m', script='sfo.ground_grunt', facing='right', hideIfFlag='sfo_cargo_gone')
-    m.npc('tm_loader', 32, 14, 'engineer', script='sfo.loader', facing='left')
+    m.zone(0, 0, TM_W, TM_H, 'SFO TARMAC', music='sfo')
+    m.door(8, 5, 'sfo_service', 'tarmac', 'stairs')
+    m.warp(9, 5, 'sfo_service', 'tarmac', facing='up')
+    m.spawn('boss', 28, 14, facing='up')
+    m.npc('tm_margin', 28, 12, 'admin_margin', script='sfo.margin', facing='down', hideIfFlag='sfo_cargo_gone')
+    m.npc('tm_grunt_a', 22, 12, 'overfit_m', script='sfo.ground_grunt', facing='right', hideIfFlag='sfo_cargo_gone')
+    m.npc('tm_loader', 34, 13, 'engineer', script='sfo.loader', facing='left')
     m.npc('tm_marshal', 12, 15, 'guard', script='sfo.marshal', facing='down', movement='look')
     m.trigger(21, 15, 12, 1, 'sfo.margin_spot', unlessFlag='sfo_cargo_gone')
-    m.sign(31, 14, script='sfo.hold_switch', anySide=True)
-    for x in range(CARGO[0], CARGO[0] + 6):
-        m.sign(x, CARGO[1] + 2, script='sfo.cargo_plane', anySide=True)
+    m.sign(33, 13, script='sfo.hold_switch', anySide=True)
+    for x in range(FREIGHTER[0], FREIGHTER[0] + 11):
+        m.sign(x, FREIGHTER[1] + 5, script='sfo.cargo_plane', anySide=True)
     for x in range(3, 13):
         m.sign(x, 13, script='sfo.airliner', anySide=True)
     m.sign(37, 19, script='sfo.windsock', anySide=True)
-    m.sign(15, 14, script='sfo.fuel_truck', anySide=True)
-    m.sign(16, 14, script='sfo.fuel_truck', anySide=True)
-    m.sign(17, 14, script='sfo.fuel_truck', anySide=True)
+    for x in (15, 16, 17):
+        m.sign(x, 14, script='sfo.fuel_truck', anySide=True)
     m.item(37, 23, 'max_patch', 'item_sfo_runway_patch', hidden=True)
     return m
 
 
 def build_all():
-    return [sfo_terminal(), sfo_concourse(), sfo_gate(), sfo_tarmac()]
+    return [sfo_terminal(), sfo_baggage(), sfo_concourse(), sfo_concourse_b(), sfo_gate(), sfo_service(), sfo_tarmac()]

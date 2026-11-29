@@ -320,9 +320,9 @@ function drawCryLabels(s: S): void {
     const t = new PxText(sc, 0, 0, c, { font: FONT.dialog, color: 0x283048, shadow: 'none' })
     g.push(plate, t)
     plate.fillStyle(c === NEW_CRY ? 0xfff0a8 : 0xfcf4dc)
-    plate.fillRect(0, 0, 14, 10)
+    plate.fillRect(0, 0, 14, 12)
     plate.fillStyle(0x806040)
-    plate.fillRect(0, 10, 14, 1)
+    plate.fillRect(0, 12, 14, 1)
     if (c === NEW_CRY) { plate.fillStyle(GOLD); plate.fillRect(11, 0, 3, 3) }
     return { c, plate, t, w: measure(sc, FONT.dialog, c) }
   })
@@ -332,7 +332,7 @@ function drawCryLabels(s: S): void {
       if (!img) continue
       const top = img.y - 20
       it.plate.setPosition(img.x + 1, top + 1).setDepth(img.depth + 0.2).setVisible(img.visible)
-      it.t.setPosition(img.x + 8 - Math.ceil(it.w / 2), top - 1).setDepth(img.depth + 0.3).setVisible(img.visible)
+      it.t.setPosition(img.x + 8 - Math.ceil(it.w / 2), top + 1).setDepth(img.depth + 0.3).setVisible(img.visible)
     }
   }
   getLayer(s).tick!()
