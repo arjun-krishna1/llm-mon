@@ -180,6 +180,11 @@ module.exports = async function stage3b(ctx) {
     await g.shot('mv_plaza', 'The tower plaza: the flooding fountain, the dry ones')
     await heal()
     check((await g.snap()).flags.mv_nurse_talk === true, 'Model Center: healed (heal point mv_center)')
+    // a careful player stocks up for the tower (progression.test.ts: Big Patches from the Token Mart)
+    await g.takeWarp('mv_mart', { run: true })
+    const bought = await require('./menu.cjs').buy(g, 'mvm_clerk', 'Big Patch', 5)
+    g.note('INFO', `bought ${bought} Big Patches in Mountain View (bag ${JSON.stringify((await g.snap()).bag.big_patch || 0)})`)
+    await g.takeWarp('mountain_view')
     await g.talkTo('mv_jensen', { walk: { run: true } })
     // the museum
     await g.takeWarp('mv_museum', { run: true })
@@ -367,6 +372,9 @@ module.exports = async function stage3b(ctx) {
 
   await seg('gym4_leader', async () => {
     await heal()
+    // top the Big Patches back up for the leader (the Token Mart is beside the tower)
+    const have = (await g.snap()).bag.big_patch || 0
+    if (have < 4) { await g.takeWarp('mv_mart', { run: true }); await require('./menu.cjs').buy(g, 'mvm_clerk', 'Big Patch', 4 - have); await g.takeWarp('mountain_view') }
     await toFloor('gym4_top')
     for (let k = 0; k < 4 && !(await flags()).badge_normal; k++) {
       await go(7, 3)

@@ -248,7 +248,7 @@ def sfo_tarmac():
     m.door(8, 5, 'sfo_gate', 'stairs', 'stairs')
     m.warp(9, 5, 'sfo_gate', 'stairs', facing='up')
     m.spawn('boss', 27, 15, facing='up')
-    m.npc('tm_margin', 27, 13, 'overfit_admin', script='sfo.margin', facing='down', hideIfFlag='sfo_cargo_gone')
+    m.npc('tm_margin', 27, 13, 'admin_margin', script='sfo.margin', facing='down', hideIfFlag='sfo_cargo_gone')
     m.npc('tm_grunt_a', 22, 11, 'overfit_m', script='sfo.ground_grunt', facing='right', hideIfFlag='sfo_cargo_gone')
     m.npc('tm_loader', 32, 14, 'engineer', script='sfo.loader', facing='left')
     m.npc('tm_marshal', 12, 15, 'guard', script='sfo.marshal', facing='down', movement='look')

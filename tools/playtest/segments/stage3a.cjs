@@ -200,6 +200,9 @@ module.exports = async function stage3a(ctx) {
       widget: async () => { await g.press('A') },
     })
     check(((await g.snap()).bag.big_patch || 0) > (before.bag.big_patch || 0), 'bought a Big Patch')
+    // and a few more for the gym and the routes ahead (progression.test.ts: big_patch 2, patch 2)
+    await require('./menu.cjs').buy(g, 'pm_clerk', 'Big Patch', 3)
+    await require('./menu.cjs').buy(g, 'pm_clerk', 'Patch', 2)
     await g.takeWarp('palo_alto')
     // Mina's gift
     await g.takeWarp('pa_dorm', { run: true })

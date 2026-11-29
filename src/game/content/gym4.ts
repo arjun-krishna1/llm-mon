@@ -786,7 +786,7 @@ async function gymTrainer(s: S, id: string, name: string, pre: string[], post: s
   }
   if (s.self) s.face('self', 'player')
   await line(s, name, ...pre)
-  const r = await s.trainerBattle(id, { background: 'gym' })
+  const r = await s.trainerBattle(id, { background: 'gym_tower' })
   if (r.outcome !== 'win') return
   await line(s, name, ...post)
 }

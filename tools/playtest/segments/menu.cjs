@@ -210,3 +210,26 @@ async function useMedicine(g, { sleep, FAST, min = 0.7, max = 8 }) {
 }
 
 module.exports = { fullMenu, notebookAndMap, save, openStart, waitTop, isStart, useMedicine }
+
+/** Buy `n` of `item` (its shop label, e.g. 'Big Patch') from the clerk `clerkId`, one at a time (INTEG-S3). */
+async function buy(g, clerkId, item, n = 1) {
+  let got = 0
+  for (let k = 0; k < n; k++) {
+    let bought = false
+    const before = (await g.snap()).money
+    await g.talkTo(clerkId, {
+      choice: async (prompt, labels) => {
+        if (labels.includes('BUY')) return bought ? Math.max(0, labels.findIndex((l) => /SEE YA|QUIT|BYE|EXIT/.test(l))) : 0
+        if (labels.includes('CANCEL')) { const i = labels.findIndex((l) => l.startsWith(item)); return bought || i < 0 ? labels.indexOf('CANCEL') : i }
+        if (labels.includes('YES')) { bought = true; return 0 }
+        return 0
+      },
+      widget: async () => { await g.press('A') },
+    }).catch(() => {})
+    if ((await g.snap()).money < before) got++
+    else break
+  }
+  return got
+}
+
+module.exports.buy = buy

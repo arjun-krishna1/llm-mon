@@ -597,7 +597,7 @@ def('gym3.ines', async (s) => {
   if (s.flag('trainer_gym3_c_defeated')) {
     await line(s, I, 'The practice exam again? Same questions every time.\fYou’ll get them all right eventually. Ask me why that’s worrying.')
     if (!(await s.yesNo('Take the practice battle again?', { speaker: I }))) return
-    await s.trainerBattle('gym3_c', { background: 'library' })
+    await s.trainerBattle('gym3_c', { background: 'gym_embed' })
     return
   }
   await gymTrainer(s, 'gym3_c', I, ['Welcome to the TRAIN wing. I give the practice exams.', 'They never change. Battle me as often as you like.'],
@@ -751,7 +751,7 @@ async function gymTrainer(s: S, id: string, name: string, pre: string[], post: (
   if (s.flag(`trainer_${id}_defeated`)) return line(s, name, ...post())
   if (s.self) s.face('self', 'player')
   await line(s, name, ...pre)
-  const r = await s.trainerBattle(id, { background: 'library' })
+  const r = await s.trainerBattle(id, { background: 'gym_embed' })
   if (r.outcome !== 'win') return
   await line(s, name, ...post(r.context))
 }
@@ -798,7 +798,7 @@ def('gym3.bengio', async (s) => {
       'Shannon’s team remembered your one last move.\fMine reads your last three, and only their kind:\fphysical, special or status. Similar moves sit together.',
       'Two of a kind in the window, and we brace for it.\fSo don’t be a pair. Shall we?')
   }
-  const r = await s.trainerBattle('gym3_leader', { scriptWhiteOut: true, background: 'library' })
+  const r = await s.trainerBattle('gym3_leader', { scriptWhiteOut: true, background: 'gym_embed' })
   if (r.outcome !== 'win') {
     s.setFlag(GYM3_FLAGS.lost)
     await line(s, BENGIO, 'Ah. That one went my way. Rest, and look at the window again.\fWhat were you giving it to read?')
