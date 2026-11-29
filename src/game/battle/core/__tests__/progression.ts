@@ -1,0 +1,186 @@
+// Test helper: a deterministic "typical player" playing the story's fights IN ORDER, with the
+// party growing by EXP from those fights only (no grinding). Used by progression.test.ts to lock
+// the level curve: every fight is won on the first try most of the time, and the starter
+// arrives in each town inside the intended level band.
+//
+// The typical player: the starter leads, two catches on the bench (caught at the level the grass
+// offers), every trainer fought once, a few wild battles where the path crosses grass, chart-reading
+// move choice (gauntlet.ts `smart`), Patches in battle when low and between fights, a full heal at
+// every heal point the map offers. A lost fight is a white-out: heal and fight it again (counted).
+
+import type { MonInstance } from '../../../types.ts'
+import { getEncounterTable } from '../../../data/index.ts'
+import { Battle } from '../battle.ts'
+import { applyItemOutsideBattle, createMon, healParty, maxHp } from '../mon.ts'
+import { trainerBattleRequest, tutorialBattleRequest, wildBattleRequest } from '../requests.ts'
+import { createRng, pickWeighted, randRange, type Rng } from '../rng.ts'
+import { playerInput } from './gauntlet.ts'
+
+export type Step =
+  /** The rescue fight (Lv2 HalluciHound, cannot be lost). */
+  | { kind: 'tutorial' }
+  /** `n` wild battles from an encounter table (fought, not fled). */
+  | { kind: 'wild'; table: string; n: number }
+  /** Catch one wild LLMMON (it joins the party at that level; `box` sends that species to storage). */
+  | { kind: 'catch'; species: string; level: number; box?: string }
+  /** A trainer; `*` in the id is replaced by the player's starter. */
+  | { kind: 'trainer'; id: string; heal?: boolean }
+  /** A heal point (Model Center, bench, Mom). */
+  | { kind: 'heal' }
+  /** Items picked up or bought. */
+  | { kind: 'items'; bag: Record<string, number> }
+  /**
+   * How the player picks a lead from here on. 'starter': the starter always leads (the slice,
+   * where the bench is a fresh catch). 'even': the player keeps the team level, as Founder Theo
+   * teaches on the Caltrain Line - the lowest-level healthy mon leads; in a trainer battle a catch
+   * more than 2 levels behind is swapped for the strongest on the first turn (both share the
+   * first foe's EXP). EXP goes to every mon that took part.
+   */
+  | { kind: 'lead'; policy: 'starter' | 'even' }
+  /** A checkpoint: the starter's level here must fall inside `band`. */
+  | { kind: 'arrive'; at: string; band: [number, number] }
+
+export interface FightStat {
+  id: string
+  firstTry: number
+  attempts: number
+  runs: number
+}
+
+export interface ProgressionReport {
+  starter: string
+  fights: Map<string, FightStat>
+  /** checkpoint -> starter levels seen (one per run). */
+  arrivals: Map<string, number[]>
+  /** checkpoint -> the whole party's levels, per run ("16/14/13"). */
+  parties: Map<string, string[]>
+  /** checkpoint -> the band it should fall in. */
+  bands: Map<string, [number, number]>
+}
+
+/**
+ * Plays one battle with the `smart` policy. `trainUid`: the lead is a catch being switch-trained
+ * (Theo's tip on the Caltrain Line): on the first command it swaps out for the strongest mon, so
+ * both share the first foe's EXP without the catch taking a hit.
+ */
+function battle(b: Battle, rng: Rng, bag: Record<string, number>, party: MonInstance[], swapTo = -1): boolean {
+  b.start()
+  for (let steps = 0; b.getPrompt().kind !== 'end'; steps++) {
+    if (steps > 600) return false
+    let input = playerInput(b, rng, 'smart', bag)
+    if (swapTo >= 0 && b.getPrompt().kind === 'action') {
+      const sw = { type: 'switch' as const, partyIndex: swapTo }
+      if (b.validate(sw) === null && party[swapTo].hp > 0) input = sw
+      swapTo = -1
+    }
+    const err = b.validate(input)
+    b.submit(err ? { type: 'fight', moveIndex: 0 } : input)
+  }
+  return b.result!.outcome === 'win'
+}
+
+/** Patch whoever is below half HP (a player tidying up between fights), keeping one Patch per fight. */
+function patchUp(party: MonInstance[], bag: Record<string, number>): void {
+  for (const m of party) {
+    for (const id of ['patch', 'big_patch']) {
+      while ((bag[id] ?? 0) > 1 && m.hp > 0 && m.hp < maxHp(m) * 0.5 && applyItemOutsideBattle(id, m).ok) bag[id]--
+    }
+  }
+}
+
+/**
+ * Puts the chosen lead in slot 0 (a fainted mon never leads). Returns the party index to swap to on
+ * the first turn (switch-training), or -1.
+ */
+function chooseLead(party: MonInstance[], policy: 'starter' | 'even', wild: boolean, starterUid: string): number {
+  const alive = party.filter((m) => m.hp > 0)
+  if (!alive.length) return -1
+  let lead = alive.find((m) => m.uid === starterUid) ?? alive[0]
+  let swap: MonInstance | undefined
+  if (policy === 'even') {
+    const weakest = alive.reduce((a, m) => (m.level < a.level ? m : a))
+    const strongest = alive.reduce((a, m) => (m.level > a.level ? m : a))
+    lead = weakest
+    // a catch well behind the strongest is switch-trained in trainer battles, not thrown in
+    if (!wild && weakest.level < strongest.level - 2) swap = strongest
+  }
+  const i = party.indexOf(lead)
+  if (i > 0) [party[0], party[i]] = [party[i], party[0]]
+  return swap ? party.indexOf(swap) : -1
+}
+
+function rollWild(table: string, rng: Rng): MonInstance {
+  const t = getEncounterTable(table)
+  const slot = pickWeighted(rng, t.slots, (s) => s.rate)
+  return createMon(slot.speciesId, randRange(rng, slot.minLevel, slot.maxLevel), rng)
+}
+
+/** One playthrough of `steps` with `starter`. Mutates the report. */
+function playOnce(starter: string, steps: Step[], seed: number, report: ProgressionReport): void {
+  const rng = createRng(seed)
+  const party: MonInstance[] = [createMon(starter, 5, rng)]
+  const bag: Record<string, number> = {}
+  const badges: string[] = []
+  const starterUid = party[0].uid
+  let policy: 'starter' | 'even' = 'starter'
+  const fightOnce = (label: string, make: () => Battle, wild = false): void => {
+    const st = report.fights.get(label) ?? { id: label, firstTry: 0, attempts: 0, runs: 0 }
+    report.fights.set(label, st)
+    st.runs++
+    for (let attempt = 0; attempt < 6; attempt++) {
+      patchUp(party, bag)
+      if (!party.some((m) => m.hp > 0)) healParty(party)
+      const swap = chooseLead(party, policy, wild, starterUid)
+      st.attempts++
+      const won = battle(make(), rng, bag, party, swap)
+      if (won) { if (attempt === 0) st.firstTry++; return }
+      healParty(party) // white-out: back at the last heal point
+    }
+  }
+  for (const s of steps) {
+    if (s.kind === 'tutorial') {
+      const b = new Battle({ request: tutorialBattleRequest(rng, 2), party, bag, rng })
+      battle(b, rng, bag, party)
+      healParty(party)
+    } else if (s.kind === 'wild') {
+      for (let i = 0; i < s.n; i++) {
+        const mon = rollWild(s.table, rng)
+        fightOnce(`wild ${s.table}`, () => new Battle({ request: wildBattleRequest(mon), party, bag, rng, context: { badges } }), true)
+      }
+    } else if (s.kind === 'catch') {
+      if (s.box) {
+        const i = party.findIndex((m) => m.uid.startsWith(`${s.box}-`))
+        if (i >= 0) party.splice(i, 1)
+      }
+      party.push(createMon(s.species, s.level, rng))
+    } else if (s.kind === 'trainer') {
+      const id = s.id.replace('*', starter)
+      if (s.heal) healParty(party)
+      fightOnce(s.id, () => new Battle({ request: trainerBattleRequest(id, rng), party, bag, rng, context: { badges } }))
+      if (id.endsWith('_leader')) badges.push(id)
+    } else if (s.kind === 'lead') {
+      policy = s.policy
+    } else if (s.kind === 'heal') {
+      healParty(party)
+    } else if (s.kind === 'items') {
+      for (const [k, v] of Object.entries(s.bag)) bag[k] = (bag[k] ?? 0) + v
+    } else if (s.kind === 'arrive') {
+      const lv = report.arrivals.get(s.at) ?? []
+      lv.push(party.find((m) => m.uid === starterUid)!.level)
+      report.arrivals.set(s.at, lv)
+      report.parties.set(s.at, [...(report.parties.get(s.at) ?? []), party.map((m) => m.level).sort((a, b) => b - a).join('/')])
+      report.bands.set(s.at, s.band)
+    }
+  }
+}
+
+export function playProgression(starter: string, steps: Step[], runs: number, seed = 1): ProgressionReport {
+  const report: ProgressionReport = { starter, fights: new Map(), arrivals: new Map(), parties: new Map(), bands: new Map() }
+  for (let i = 0; i < runs; i++) playOnce(starter, steps, seed + i * 7919, report)
+  return report
+}
+
+export const median = (a: number[]): number => {
+  const s = [...a].sort((x, y) => x - y)
+  return s[Math.floor(s.length / 2)]
+}

@@ -173,12 +173,12 @@ for (const mine of Object.keys(RIVAL_STARTER_FOR)) {
 // ── Gym 1: Gradient Gym (SoMa Node), Rumelhart ─────────────────────────────
 const GYM1 = [{ id: 'gradient_descent' }]
 TRAINER_LIST.push(
-  t({ id: 'gym1_a', trainerClass: 'Grad Student', name: 'Linnea', sprite: 'ace_f_front', overworldSprite: 'ace_f', party: [p('sgd', 10), p('perceptron', 10)], loseText: 'My loss went up. That is the wrong direction.', prize: 400, aiTier: 'smart', arena: GYM1, background: 'gym', preBattle: ['Every turn we survive, we get a little better!'], postBattle: ['Tip: end fights fast. Every turn is a step for us.'] }),
-  t({ id: 'gym1_b', trainerClass: 'Grad Student', name: 'Paul', sprite: 'ace_m_front', overworldSprite: 'ace_m', party: [p('sigmoid', 11), p('sgd', 11)], loseText: 'Vanishing... gradients...', prize: 440, aiTier: 'smart', arena: GYM1, background: 'gym', preBattle: ['Small steps, downhill, forever.'], postBattle: ['Sigmoid gets sleepy at the edges. So do I.'] }),
-  t({ id: 'gym1_c', trainerClass: 'Researcher', name: 'Ronald', sprite: 'scholar_front', overworldSprite: 'scholar', party: [p('perceptron', 11), p('mlp', 12)], loseText: 'The chain rule never lies. I do, sometimes.', prize: 480, aiTier: 'smart', arena: GYM1, background: 'gym', preBattle: ['One layer, then two. Watch them learn!'], postBattle: ['The leader trained all three of his with the same rule.'] }),
+  t({ id: 'gym1_a', trainerClass: 'Grad Student', name: 'Linnea', sprite: 'ace_f_front', overworldSprite: 'ace_f', party: [p('sgd', 8), p('perceptron', 9)], loseText: 'My loss went up. That is the wrong direction.', prize: 400, aiTier: 'smart', arena: GYM1, background: 'gym', preBattle: ['Every turn we survive, we get a little better!'], postBattle: ['Tip: end fights fast. Every turn is a step for us.'] }),
+  t({ id: 'gym1_b', trainerClass: 'Grad Student', name: 'Paul', sprite: 'ace_m_front', overworldSprite: 'ace_m', party: [p('sigmoid', 9), p('sgd', 9)], loseText: 'Vanishing... gradients...', prize: 440, aiTier: 'smart', arena: GYM1, background: 'gym', preBattle: ['Small steps, downhill, forever.'], postBattle: ['Sigmoid gets sleepy at the edges. So do I.'] }),
+  t({ id: 'gym1_c', trainerClass: 'Researcher', name: 'Ronald', sprite: 'scholar_front', overworldSprite: 'scholar', party: [p('perceptron', 9), p('mlp', 9)], loseText: 'The chain rule never lies. I do, sometimes.', prize: 480, aiTier: 'smart', arena: GYM1, background: 'gym', preBattle: ['One layer, then two. Watch them learn!'], postBattle: ['The leader trained all three of his with the same rule.'] }),
   t({
     id: 'gym1_leader', trainerClass: 'Leader', name: 'Rumelhart', sprite: 'rumelhart_front', overworldSprite: 'leader_rumelhart', badge: 'gradient',
-    party: [p('perceptron', 12, { ivs: iv(10), moves: ['fire_neuron', 'guardrail', 'descent', 'small_talk'] }), p('sgd', 12, { ivs: iv(10) }), p('mlp', 13, { ivs: iv(10), moves: ['fire_neuron', 'hidden_layer', 'descent', 'small_talk'] })],
+    party: [p('perceptron', 9, { ivs: iv(10), moves: ['fire_neuron', 'guardrail', 'descent', 'small_talk'] }), p('sgd', 10, { ivs: iv(10) }), p('mlp', 12, { ivs: iv(10), moves: ['fire_neuron', 'hidden_layer', 'descent', 'small_talk'] })],
     preBattle: ['A network is just tiny sums and products.', 'Every turn my LLMMON survive, they take one step downhill. Let’s see how many steps you allow.'],
     loseText: 'You found the steepest way down. The Gradient Badge is yours.', postBattle: ['Backprop lets you walk back up ledges. Blame flows backwards, after all.'],
     prize: 1400, aiTier: 'leader', items: { patch: 1 }, arena: GYM1, music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym',
@@ -193,7 +193,7 @@ TRAINER_LIST.push(
   t({ id: 'gym2_c', trainerClass: 'Statistician', name: 'Ada', sprite: 'trainer_f_front', overworldSprite: 'trainer_f', party: [p('entropy', 16), p('markov_chain', 16), p('softmax', 17)], loseText: 'Very surprising. About four bits’ worth.', prize: 680, aiTier: 'smart', arena: GYM2, background: 'gym' }),
   t({
     id: 'gym2_leader', trainerClass: 'Leader', name: 'Shannon', sprite: 'shannon_front', overworldSprite: 'leader_shannon', badge: 'likelihood',
-    party: [p('n_gram', 17, { ivs: iv(12) }), p('markov_chain', 18, { ivs: iv(12) }), p('entropy', 20, { ivs: iv(13), moves: ['sample', 'add_noise', 'normalize_odds', 'stale_cache'] })],
+    party: [p('n_gram', 17, { ivs: iv(12) }), p('markov_chain', 18, { ivs: iv(12) }), p('entropy', 19, { ivs: iv(13), moves: ['sample', 'add_noise', 'normalize_odds', 'stale_cache'] })],
     preBattle: ['My LLMMON only know one thing: what usually comes next.', 'Whatever you say, they answer from the table. Surprise me.'],
     loseText: 'Delightfully unpredictable. Take the Likelihood Badge.', postBattle: ['Sample lets you reroll a wild encounter once per patch. Use it wisely.'],
     prize: 2000, aiTier: 'leader', items: { patch: 2 }, arena: GYM2, music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym',
@@ -229,14 +229,14 @@ TRAINER_LIST.push(
 
 // ── Caltrain Line (stage 2) ──────────────────────────────────────────────
 TRAINER_LIST.push(
-  t({ id: 'caltrain_1', trainerClass: 'Commuter', name: 'Priya', sprite: 'commuter_f_front', overworldSprite: 'commuter_f', party: [p('n_gram', 12), p('softmax', 12)], loseText: 'Missed my stop for this. Worth it.', background: 'station', prize: 360, preBattle: ['The 8:15 is late. Battle me while we wait!'] }),
-  t({ id: 'caltrain_2', trainerClass: 'Commuter', name: 'Dev', sprite: 'trainer_m_front', overworldSprite: 'commuter', party: [p('mistral_small', 13)], loseText: 'Even the wind could not get me there on time.', background: 'station', prize: 390 }),
-  t({ id: 'caltrain_3', trainerClass: 'Bike Car Rider', name: 'Jo', sprite: 'trainer_f_front', overworldSprite: 'girl', party: [p('llama_scout', 13), p('sgd', 12)], loseText: 'My llama needs a bigger car.', background: 'station', prize: 390 }),
-  t({ id: 'caltrain_4', trainerClass: 'Conductor', name: 'Hal', sprite: 'trainer_m_front', overworldSprite: 'trainer_m', party: [p('markov_chain', 14), p('n_gram', 13)], loseText: 'Next stop: defeat. All change.', background: 'station', prize: 560, aiTier: 'smart' }),
-  t({ id: 'caltrain_5', trainerClass: 'Student', name: 'Wen', sprite: 'ninja_student_front', overworldSprite: 'ninja_student', party: [p('phi_mini', 14), p('sigmoid', 13)], loseText: 'I studied for the wrong test.', background: 'station', prize: 420 }),
-  t({ id: 'caltrain_6', trainerClass: 'Hacker', name: 'Max', sprite: 'trainer_m_front', overworldSprite: 'techie', party: [p('gpt_5_4_mini', 14), p('softmax', 14)], loseText: 'Ship it anyway.', background: 'station', prize: 420 }),
-  t({ id: 'caltrain_7', trainerClass: 'Commuter', name: 'Rosa', sprite: 'commuter_f_front', overworldSprite: 'commuter_f', party: [p('entropy', 15), p('mistral_small', 14)], loseText: 'Statistically, I should have won one of these by now.', background: 'station', prize: 450, aiTier: 'smart' }),
-  t({ id: 'caltrain_8', trainerClass: 'Founder', name: 'Theo', sprite: 'trainer_m_front', overworldSprite: 'founder', party: [p('phi_mini', 15), p('llama_scout', 15), p('markov_chain', 15)], loseText: 'Pivoting to a different train.', background: 'station', prize: 600, aiTier: 'smart' }),
+  t({ id: 'caltrain_1', trainerClass: 'Commuter', name: 'Priya', sprite: 'commuter_f_front', overworldSprite: 'commuter_f', party: [p('softmax', 11)], loseText: 'Missed my stop for this. Worth it.', background: 'station', prize: 360, preBattle: ['The 8:15 is late. Battle me while we wait!'] }),
+  t({ id: 'caltrain_2', trainerClass: 'Commuter', name: 'Dev', sprite: 'trainer_m_front', overworldSprite: 'commuter', party: [p('mistral_small', 11)], loseText: 'Even the wind could not get me there on time.', background: 'station', prize: 390 }),
+  t({ id: 'caltrain_3', trainerClass: 'Bike Car Rider', name: 'Jo', sprite: 'trainer_f_front', overworldSprite: 'girl', party: [p('llama_scout', 12)], loseText: 'My llama needs a bigger car.', background: 'station', prize: 390 }),
+  t({ id: 'caltrain_4', trainerClass: 'Conductor', name: 'Hal', sprite: 'trainer_m_front', overworldSprite: 'trainer_m', party: [p('markov_chain', 12), p('n_gram', 12)], loseText: 'Next stop: defeat. All change.', background: 'station', prize: 560, aiTier: 'smart' }),
+  t({ id: 'caltrain_5', trainerClass: 'Student', name: 'Wen', sprite: 'ninja_student_front', overworldSprite: 'ninja_student', party: [p('sigmoid', 12), p('phi_mini', 12)], loseText: 'I studied for the wrong test.', background: 'station', prize: 420 }),
+  t({ id: 'caltrain_6', trainerClass: 'Hacker', name: 'Max', sprite: 'trainer_m_front', overworldSprite: 'techie', party: [p('gpt_5_4_mini', 13)], loseText: 'Ship it anyway.', background: 'station', prize: 420 }),
+  t({ id: 'caltrain_7', trainerClass: 'Commuter', name: 'Rosa', sprite: 'commuter_f_front', overworldSprite: 'commuter_f', party: [p('mistral_small', 12), p('entropy', 13)], loseText: 'Statistically, I should have won one of these by now.', background: 'station', prize: 450, aiTier: 'smart' }),
+  t({ id: 'caltrain_8', trainerClass: 'Founder', name: 'Theo', sprite: 'trainer_m_front', overworldSprite: 'founder', party: [p('llama_scout', 13), p('markov_chain', 14)], loseText: 'Pivoting to a different train.', background: 'station', prize: 600, aiTier: 'smart' }),
 )
 
 // ── Team Overfit (fictional) ─────────────────────────────────────────────
@@ -244,13 +244,13 @@ const OVERFIT = [{ id: 'overfit' }]
 const grunt = (n: number, name: string, f: boolean, party: P[]): TrainerDef =>
   t({ id: `overfit_grunt_${n}`, trainerClass: 'Team Overfit', name, sprite: f ? 'overfit_grunt_f_front' : 'overfit_grunt_m_front', overworldSprite: f ? 'overfit_f' : 'overfit_m', party, music: 'battle_overfit', background: n <= 2 ? 'station' : 'campus', loseText: ['That was not in the test set!', 'We scored 100% in practice...', 'Off-script! Totally off-script!', 'Our numbers were perfect five minutes ago.', 'Benchmark Corp will hear about this.', 'You were supposed to use the obvious move.'][n - 1], prize: 500 + n * 40, aiTier: 'smart', arena: OVERFIT, preBattle: ['Team Overfit! We aced the exam because we had the answers.'] })
 TRAINER_LIST.push(
-  grunt(1, 'Grunt', false, [p('hallucihound', 13)]),
-  grunt(2, 'Grunt', true, [p('hallucihound', 14), p('n_gram', 13)]),
-  grunt(3, 'Grunt', false, [p('hallucihound', 15), p('softmax', 14)]),
-  grunt(4, 'Grunt', true, [p('markov_chain', 15), p('hallucihound', 16)]),
-  grunt(5, 'Grunt', false, [p('hallucihound', 17), p('entropy', 16)]),
-  grunt(6, 'Grunt', true, [p('hallucihound', 17), p('hallucihound', 17)]),
-  t({ id: 'overfit_admin', trainerClass: 'Overfit Admin', name: 'Goodhart', sprite: 'overfit_admin_front', overworldSprite: 'overfit_admin', music: 'battle_overfit', background: 'campus', party: [p('hallucihound', 18, { ivs: iv(12) }), p('entropy', 18, { ivs: iv(12) }), p('hallucihound', 20, { ivs: iv(13), moves: ['overfit_slam', 'confabulate', 'fake_citation', 'prompt_injection'] })], loseText: 'When a measure becomes a target... ugh. Never mind.', prize: 1600, aiTier: 'leader', items: { patch: 2 }, arena: OVERFIT, preBattle: ['I make the numbers go up. That is the job.'] }),
+  grunt(1, 'Grunt', false, [p('hallucihound', 15)]),
+  grunt(2, 'Grunt', true, [p('n_gram', 15), p('hallucihound', 17)]),
+  grunt(3, 'Grunt', false, [p('hallucihound', 15), p('softmax', 15)]),
+  grunt(4, 'Grunt', true, [p('hallucihound', 16)]),
+  grunt(5, 'Grunt', false, [p('hallucihound', 17)]),
+  grunt(6, 'Grunt', true, [p('hallucihound', 16), p('hallucihound', 17)]),
+  t({ id: 'overfit_admin', trainerClass: 'Overfit Admin', name: 'Goodhart', sprite: 'overfit_admin_front', overworldSprite: 'overfit_admin', music: 'battle_overfit', background: 'campus', party: [p('hallucihound', 16, { ivs: iv(12) }), p('entropy', 16, { ivs: iv(12) }), p('hallucihound', 18, { ivs: iv(13), moves: ['overfit_slam', 'confabulate', 'fake_citation', 'prompt_injection'] })], loseText: 'When a measure becomes a target... ugh. Never mind.', prize: 1600, aiTier: 'leader', items: { patch: 2 }, arena: OVERFIT, preBattle: ['I make the numbers go up. That is the job.'] }),
 )
 
 // ── The finale: Proxy (never catchable) ──────────────────────────────────
