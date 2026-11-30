@@ -219,7 +219,7 @@ def town():
     conn(m, {(x, TRACK_Y) for x in range(9, 42)}, 'tram_track')
     for x in range(9, 42):
         m.tile('over', x, 22, 'trolley_wire')
-    for x in (12, 24, 30, 40):
+    for x in (12, 24, 30, 41):
         S('trolley_pole', x, 25)   # poles on the stops' side of King St (base on row 26)
     # the ravine bridge is out (gap floor x 4..7); a snowbank closes the far end until the 401 exists
     for y in range(21, 25):
@@ -229,6 +229,9 @@ def town():
         for y in range(21, 25):
             m.tile('detail', 0, y, 'snowdrift')
             m.block(1, y)
+    else:
+        for y in (21, 22):   # King St narrows to the 401's two lanes (rows 23..24) at the city limit
+            m.tile('detail', 0, y, 'snowdrift')
     S('sign_401', 2, 19)                         # route shield by the closed bridge
     m.tile('detail', 8, 20, 'sign_wood_snow')   # BRIDGE CLOSED
     m.tile('detail', 3, 20, 'snowdrift')
@@ -355,7 +358,7 @@ def town_objects(m):
     m.item(10, 44, 'great_orb', 'item_to_rock')
     # ---------------------------------------------------------------- townsfolk
     m.npc('to_commuter', 39, 25, 'commuter', script='to.commuter', facing='up', movement='look')
-    m.npc('to_commuter2', 12, 25, 'commuter_f', script='to.commuter2', facing='up', movement='look')
+    m.npc('to_commuter2', 16, 25, 'commuter_f', script='to.commuter2', facing='up', movement='look')
     m.npc('to_kid', 23, 38, 'boy', script='to.kid', facing='left', movement='look')
     m.npc('to_elder', 14, 37, 'elder', script='to.elder', facing='up', movement='look')
     m.npc('to_jogger', 26, 11, 'ace_m', script='to.jogger', facing='right', movement='wander', radius=2)
@@ -644,10 +647,25 @@ def to_path():
     solid |= rect(24, 10, 28, 13)    # block SE
     for (x, y) in solid:
         m.block(x, y)
-    # decor on the blocks' faces (south faces visible)
-    for x in range(5, 10):
-        m.tile('detail', x, 6, 'shelf_1x2' if False else 'boxes') if False else None
-    for (x, y) in ((6, 6), (23, 6), (17, 13), (25, 13), (8, 13)):
+    # the blocks drawn as pillars of shop-fronts: dark ceiling on top, a wall face on the bottom two rows
+    ts, fst = m.ts('interior')
+    wl = ts.cat['walls']['terminal']
+    for (x0, y0, x1, y1) in ((5, 2, 9, 6), (13, 2, 18, 4), (22, 2, 26, 6), (5, 10, 12, 13), (16, 9, 20, 13), (24, 10, 28, 13)):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                if y <= y1 - 2:
+                    key = 'void'
+                elif y == y1 - 1:
+                    key = 'u_left' if x == x0 else 'u_right' if x == x1 else 'u'
+                else:
+                    key = 'l_left' if x == x0 else 'l_right' if x == x1 else 'l'
+                m.set('ground', x, y, fst + wl[key])
+    for (x, y) in ((6, 5), (23, 5), (6, 12), (25, 12), (17, 12)):
+        m.stamp('window_blue', x, y)       # lit shop windows on the faces
+    m.stamp('tv_terminal', 10, 12)
+    m.stamp('poster_frame', 19, 12)
+    m.stamp('poster_frame', 27, 12)
+    for (x, y) in ((9, 7), (22, 7), (13, 14), (29, 14), (4, 14)):
         S('plant', x, y)
     S('bench_row', 13, 7)
     S('bench_row', 22, 8)

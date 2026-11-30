@@ -472,6 +472,12 @@ def('sfo.gate_seats', (s) => say(s, 'Gate seats. A boarding pass is stuck betwee
 def('sfo.gate_agent', async (s) => {
   const A = 'Gate Agent'
   if (s.flag('act1_complete')) {
+    // Stage 4c (CONTENT-S4C): after the Act 1 card, the same ticket flies on to Toronto (highway401.ts)
+    if (!s.flag('s4c_flown')) {
+      await line(s, A, '{player}! Toronto, the 10:40. Your seat’s still held.', 'Window seat. Someone was very insistent about that.')
+      if (await s.yesNo('Board the flight to Toronto?')) return s.run('flight.board')
+      return line(s, A, 'We’ll hold it. Not forever. It’s an airport.')
+    }
     return rot(s, 'agent_after', [
       ['The Toronto flight has left, I’m afraid.', 'The next one boards as soon as Ontario is ready for you. Soon, I’m told.'],
       ['Until then: the Bay, the fog, the pastries. Fly safe when it’s time.'],
@@ -497,7 +503,7 @@ def('sfo.gate_agent', async (s) => {
       await s.say('{player} saved the game.')
     }
   }
-  await s.travelCutscene({ kind: 'plane', from: 'sfo', to: 'toronto' })
+  // the Act 1 card; after it (Continue) the gate agent boards the same flight on to Toronto
   await s.endCard()
 })
 

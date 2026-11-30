@@ -54,7 +54,8 @@ function netAnswers(n) {
   const de = [r1(n.W1[0] * da), r1(n.W1[1] * da)]
   return { dz1: dz[0], dz2: dz[1], dz3: dz[2], dh, da, dW1a: r1(da * e[0]), dW1b: r1(da * e[1]), de1: de[0], de2: de[1], dCA1: r1(nA * de[0]), dCA2: r1(nA * de[1]), dCB1: r1((3 - nA) * de[0]), dCB2: r1((3 - nA) * de[1]) }
 }
-const RINK_GLIDES = ['down', 'right', 'right', 'up', 'left', 'down', 'left', 'up', 'up', 'right', 'up'] // tools/maps/toronto.py rink_solvable()
+// tools/maps/toronto.py rink_solvable(): each glide and where it stops
+const RINK_GLIDES = [['down', 34, 35], ['right', 39, 35], ['right', 40, 35], ['up', 40, 28], ['left', 33, 28], ['down', 33, 35], ['left', 30, 35], ['up', 30, 34], ['up', 30, 30], ['right', 35, 30], ['up', 35, 27]]
 
 module.exports = async function stage4a(ctx) {
   const { g, seg, check, musicIs, shootOn, FAST, sleep } = ctx
@@ -356,12 +357,18 @@ module.exports = async function stage4a(ctx) {
     await g.talkTo('to_coach', { walk: { run: true } })
     check(!!(await flags()).to_drill, 'Coach Mel’s drill started')
     await go(34, 27)
-    for (const d of RINK_GLIDES) {
-      await idle()
-      await g.press(d, 120)
-      await g.page.waitForFunction(() => !window.__llmmon.info().moving, null, { timeout: 8000 }).catch(() => {})
-      await sleep(FAST ? 60 : 200)
-      await idle()
+    for (const [d, ex, ey] of RINK_GLIDES) {
+      for (let k = 0; k < 4; k++) {
+        await idle()
+        await g.face(d)
+        await g.press(d, 120)
+        await g.page.waitForFunction(() => !window.__llmmon.info().moving, null, { timeout: 8000 }).catch(() => {})
+        await sleep(FAST ? 80 : 200)
+        await idle()
+        const i = await g.info()
+        if (i.x === ex && i.y === ey) break
+        if (k === 3) g.note('P2', `rink glide ${d} ended at ${i.x},${i.y}, expected ${ex},${ey}`)
+      }
     }
     let s = await g.snap()
     check(Number(s.flags.to_pucks) === 7, 'eleven glides: all three pucks', `pucks ${s.flags.to_pucks} at ${s.info.x},${s.info.y}`)
@@ -574,5 +581,12 @@ module.exports = async function stage4a(ctx) {
     await idle()
     s = await g.snap()
     check(!!s.flags.to_chain_done, 'the lesson ends on the far side (the west road, Highway 401)')
+    // the seam (S4C): the road leaves the west edge at y 23..24 into highway_401
+    if (require('fs').existsSync(require('path').join(__dirname, '../../../public/assets/game/maps/highway_401.tmj'))) {
+      for (let k = 0; k < 4 && (await g.info()).map === 'toronto'; k++) await step('left')
+      s = await g.snap()
+      check(s.info.map === 'highway_401' && s.info.y === 23, 'seam: King St (y 23..24) into Highway 401 west', `${s.info.map} ${s.info.x},${s.info.y}`)
+      await g.shot('seam_401', 'Onto Highway 401')
+    } else g.note('INFO', 'highway_401 not built yet: the west edge is closed by a snowbank')
   })
 }

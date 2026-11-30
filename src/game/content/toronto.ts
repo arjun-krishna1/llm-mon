@@ -543,7 +543,7 @@ def('to.crossed', async (s) => {
   s.setFlag(TO_FLAGS.chainDone)
   await s.wait(params.fast ? 10 : 200)
   await line(s, 'Hinton', '(From across the ravine) Link by link! Exactly.',
-    'Waterloo is west, along the 401. Tell them what you saw in the printout.\fI’ll see you there.')
+    'Waterloo is west, along the 401. Safe travels, {player}.')
   s.hide('to_hinton_out')
 })
 

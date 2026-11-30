@@ -255,10 +255,10 @@ const TABLE_LIST: EncounterTable[] = [
     id: 'h401_fields',
     stepChance: 0.1,
     slots: [
-      { speciesId: 'rnn', rate: 35, minLevel: 33, maxLevel: 35 },
-      { speciesId: 'cnn', rate: 35, minLevel: 33, maxLevel: 35 },
-      { speciesId: 'gru', rate: 20, minLevel: 34, maxLevel: 35 },
-      { speciesId: 'deepseek_flash', rate: 10, minLevel: 33, maxLevel: 35 },
+      { speciesId: 'rnn', rate: 35, minLevel: 30, maxLevel: 32 },
+      { speciesId: 'cnn', rate: 35, minLevel: 30, maxLevel: 32 },
+      { speciesId: 'gru', rate: 20, minLevel: 31, maxLevel: 33 },
+      { speciesId: 'deepseek_flash', rate: 10, minLevel: 30, maxLevel: 32 },
     ],
   },
   {
@@ -275,28 +275,28 @@ const TABLE_LIST: EncounterTable[] = [
     id: 'h401_hollow',
     stepChance: 0.1,
     slots: [
-      { speciesId: 'lstm', rate: 25, minLevel: 36, maxLevel: 38 },
-      { speciesId: 'cnn', rate: 25, minLevel: 36, maxLevel: 38 },
-      { speciesId: 'pixelcnn', rate: 20, minLevel: 36, maxLevel: 38 },
-      { speciesId: 'vq_vae', rate: 15, minLevel: 37, maxLevel: 38 },
-      { speciesId: 'mistral_large', rate: 10, minLevel: 38, maxLevel: 38 },
-      { speciesId: 'wavenet', rate: 5, minLevel: 38, maxLevel: 38 },
+      { speciesId: 'lstm', rate: 25, minLevel: 33, maxLevel: 35 },
+      { speciesId: 'cnn', rate: 25, minLevel: 33, maxLevel: 35 },
+      { speciesId: 'pixelcnn', rate: 20, minLevel: 33, maxLevel: 35 },
+      { speciesId: 'vq_vae', rate: 15, minLevel: 34, maxLevel: 35 },
+      { speciesId: 'mistral_large', rate: 10, minLevel: 35, maxLevel: 35 },
+      { speciesId: 'wavenet', rate: 5, minLevel: 35, maxLevel: 35 },
     ],
   },
   {
     id: 'h401_ice_hole',
     stepChance: 1,
     slots: [
-      { speciesId: 'deepseek_flash', rate: 55, minLevel: 35, maxLevel: 37 },
-      { speciesId: 'gru', rate: 25, minLevel: 35, maxLevel: 37 },
-      { speciesId: 'rnn', rate: 20, minLevel: 35, maxLevel: 36 },
+      { speciesId: 'deepseek_flash', rate: 55, minLevel: 33, maxLevel: 35 },
+      { speciesId: 'gru', rate: 25, minLevel: 33, maxLevel: 35 },
+      { speciesId: 'rnn', rate: 20, minLevel: 33, maxLevel: 34 },
     ],
   },
   {
     id: 'ontario_snowfields',
     stepChance: 1,
     slots: [
-      { speciesId: 'lenet', rate: 100, minLevel: 42, maxLevel: 42 },
+      { speciesId: 'lenet', rate: 100, minLevel: 34, maxLevel: 34 },
     ],
   },
 ]

@@ -520,7 +520,8 @@ combination; `TrainerDef.arena` is copied into the request). Each rule is announ
 | `stage_reset` | Normalization | Batch-normalised stats: at the end of each turn every stat re-centres across the two active mons (mean 0, the gap kept). +2 vs 0 becomes +1 vs -1. | — |
 | `hidden_numbers` | No Autograd | No numbers, no hints. Read the fight from the HP bars. (Planned for Gym 5; unused: Hinton uses `cross_entropy`.) | — |
 | `cross_entropy` | Probs Minus One | They guess your move as odds: a move they bet on lands softer, one they doubt lands harder. After each turn the odds step by probs minus the one-hot answer. | lr?: 0.8 |
-| `history_damage` | Receptive Field | The longer the fight runs, the harder the leader's LLMMON hit. | perTurn?: number (0.06), max?: number (1.5) |
+| `history_damage` | (unused; was the planned Gym 6 rule) | The longer the fight runs, the harder the leader's LLMMON hit. | perTurn?: number (0.06), max?: number (1.5) |
+| `receptive_field` | Receptive Field | Gym 6 (built): hit with one type turn after turn and the hits fuse: 2 in a row x1.2, 4 x1.35, 8 x1.5. Both sides. A switch, a status move or another type starts over. | mults?: [1, 1.2, 1.35, 1.5] |
 | `smart_targeting` | Attention | The leader's LLMMON attack whichever of yours matters most, even on the bench. | — |
 | `copy_best_move` | Copy Head | The lead copies the best move it has seen this battle. | — |
 | `token_budget` | Token Budget | Every move spends tokens from a shared budget; long names cost more. | budget?: number per turn (24) |
@@ -578,6 +579,7 @@ Details:
 - `token_budget`: shared per-turn budget; a move costs `tokenCost(name)` = letters+digits. A move that
   costs more than what is left is cut off: power scales with what was left, status moves fail,
   and once the budget is 0 the remaining actor loses its move.
+- `receptive_field` (Gym 6, CONTENT-S4B): per side, `run` = consecutive turns the active mon hit with a damaging move of one (effective) type; level 1/2/3 at 2/4/8 in a row multiplies that side's damage (also in the AI's expected damage, so the foe keeps its chain unless a status move tempts it). A status move, a turn without a hit, a switch or a faint ends the run ("X's field broke."); another type restarts it at 1. `arena_field {field: {player, enemy: {run, type, level, mult}}, fused?, broke?}`, `view.arena.field`; texts "X's hits fused into a pair! (x1.2)" / "a pair of pairs" / "the whole wave".
 - `warmup`, `history_damage`, `overfit`: enemy damage multipliers (see params). `overfit` also treats
   any switch, item or status move by you as off-script: −0.15 multiplier and the enemy hallucinates.
 - `base_model`: while the lead is the base form it uses **your last move**; at `turn` or `hpFraction`
@@ -707,7 +709,9 @@ the Yilong ids.
 | `gym5_a` / `gym5_b` / `gym5_c` | Dojo Student Ilse / Dojo Student Ravi / Black Belt Mei | Momentum 30 + RMSProp 30 / Capsule 30 + Boltzmann Machine 29 / Kimi 28 + Command A 29 | smart | cross_entropy | 1300-1400 |
 | `rival_yilong3_<yours>` | Rival Yilong | Llama Maverick 28, counter-starter (middle stage, lab move) 29, Grok Heavy 30 | smart |  | 3000 |
 | `to_skater_a` / `to_skater_b` / `path_commuter` / `path_coder` | Toronto rink and PATH | Momentum 30 + Command R 30 / Boltzmann Machine 29 + Kimi 29 / RMSProp 30 + DeepSeek Flash 30 / Capsule 31 |  |  | 1200-1240 |
-| `gym6_leader` | Leader van den Oord | PixelCNN 40, VQ-VAE 41, LSTM 41, WaveNet 42 | leader | history_damage | 4300 |
+| `gym6_leader` | Leader van den Oord | PixelCNN 32, VQ-VAE 33, LSTM 33, WaveNet 34 (IVs 10; one Big Patch) (CONTENT-S4B: at the Act 2 curve, starter Lv37-39) | leader | receptive_field | 4300 |
+| `gym6_a` / `gym6_b` / `gym6_c` | Sound Tech Ines / Grad Student Oskar / Ace Rhea | RNN 33 + PixelCNN 33 / CNN 33 + LSTM 34 / VQ-VAE 34 + RNN 33 + CNN 33 | smart | receptive_field | 1500-1620 |
+| `wl_hockey` / `wl_founder` / `wl_student` / `wl_mathie` | Waterloo: Rink Rat Marc / Founder Ashok / Engineering Student Priyanka / Math Student Wen | RNN 33 + CNN 33 / VGG 33 + Qwen 34 / CNN 32 + RNN 33 / PixelCNN 34 | basic (Ashok smart) | | 1300-1400 |
 | `gym7_leader` | Leader Vaswani | Attention Head 45, BERT 46, T5 46, Adam 47, Transformer (base) 48 | leader | smart_targeting, copy_best_move | 4800 |
 | `gym8_leader` | Leader Sennrich | Byte 50, WordPiece 51, SentencePiece 51, BPE 53 | leader | token_budget | 5300 |
 | `league_radford` | Frontier Four Radford | DCGAN 55, GPT-1 55, Whisper 56, CLIP 56, GPT-2 57 | champion | warmup | 6000 |
@@ -783,7 +787,7 @@ lower, starter + one catch, no items, random moves. 60 runs per starter:
 | Gym 3 Bengio (Lv22-24; team 26/23) | 100 / 85 / 98 | ≤2 |
 | Gym 4 Ioffe (Lv29-32) | 100 / 100 / 100 | 0 |
 | Gym 5 Hinton (Lv28-29, cross_entropy; team 33/30, CONTENT-S4A) | 100 / 100 / 100 | ≤48 |
-| Gym 6 van den Oord (Lv40-42) | 98 / 78 / 87 | ≤5 |
+| Gym 6 van den Oord (Lv32-34; typical team: starter 38, LSTM, ReLU, Haiku) | 100 / 97 / 100 | 0 |
 | Gym 7 Vaswani (Lv45-48) | 90 / 93 / 92 | ≤7 |
 | Gym 8 Sennrich (Lv50-53) | 100 / 100 / 100 | ≤18 |
 | Radford / Howard / Li / Russell | 90-100 | ≤47 |

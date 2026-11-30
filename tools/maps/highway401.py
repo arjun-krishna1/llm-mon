@@ -1122,7 +1122,7 @@ def wl_conference():
     m.spawn('seat', 12, 9, facing='up')
     # the cast (pauseMeeting.ts moves them; flags decide who is here)
     cast = [
-        ('pm_roy', 12, 4, 'elder', 'up'),
+        ('pm_roy', 17, 3, 'elder', 'down'),
         ('pm_dario', 7, 5, 'man', 'down'), ('pm_sam', 9, 5, 'techie', 'down'), ('pm_demis', 11, 5, 'labhead_c', 'down'),
         ('pm_arthur', 14, 5, 'labhead_e', 'down'), ('pm_satya', 16, 5, 'labhead_f', 'down'),
         ('pm_tess', 18, 5, 'engineer', 'down'),
@@ -1133,7 +1133,7 @@ def wl_conference():
     for (id, x, y, sp, f) in cast:
         m.npc(id, x, y, sp, script='pm.talk', facing=f, hideIfFlag='pm_gone_' + id.split('_')[1])
     m.npc('pm_tess_lobby', 13, 13, 'engineer', script='pm.tess_lobby', facing='down', showIfFlag='pause_meeting_done')
-    m.trigger(10, 12, 6, 1, 'pm.start', unlessFlag='pause_meeting_done')
+    m.trigger(9, 10, 8, 1, 'pm.start', unlessFlag='pause_meeting_done')
     return m
 
 

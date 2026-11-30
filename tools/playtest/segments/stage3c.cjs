@@ -866,7 +866,7 @@ function phases(ctx) {
       await idle()
       const s = await g.snap()
       check(s.info.map === 'sfo_gate' && !!s.flags.act1_complete, 'Continue: at Gate A1 after the end card', `${s.info.map} ${s.info.x},${s.info.y}`)
-      await g.talkTo('gt_agent')
+      await g.talkTo('gt_agent', { choice: async (p, labels) => Math.max(0, labels.findIndex((l) => /^NO/.test(l))) }) // Stage 4c: the agent offers the flight on; not yet (stage4c.cjs boards it)
       await g.shot('after_act1', 'After Act 1: still at SFO')
     })
   }

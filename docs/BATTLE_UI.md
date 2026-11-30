@@ -173,6 +173,7 @@ run / lose. SFX: `orb_throw`, `hit`, `hit_super`, `hit_weak`, `faint`, `stat_up`
 | `form_change` | squash-stretch white flash, sprite swap, cry, plate redrawn |
 | `stages_reset` | grey sweep wipes over the affected sprites |
 | `stages_recentred` | Gym 4 (`stage_reset`, NORMALIZATION): over each mon, one chip per changed stat (max 3) shows its stage; a teal bar sweeps across and both numbers step by the same amount ("ATK +2"→"ATK +1" over yours, "ATK 0"→"ATK -1" over the foe), `counter_tick`, then the text line. Plate hint `STAGES RE-CENTRE EACH TURN` |
+| `arena_field` | Gym 6 (`receptive_field`, RECEPTIVE FIELD): a panel on the left under the foe's plate, FOE and YOU rows of eight cells; each hit in a row lights a cell, fused groups join (pairs cyan, quads gold, all eight pink) with the multiplier; a fuse flashes the group (`stat_up`), a break flashes red (`stat_down`). The move menu labels each move KEEPS FIELD / BREAKS FIELD (red). Plate hint `SAME TYPE IN A ROW FUSES` |
 | `damage.bench` / bench `faint` | player pips slide in above the plate and the slot flashes red / greys |
 | `damage.hidden` (`hideNumbers`) | no HP numbers on the player plate, no super-effective flash/shake/sfx (bars only) |
 | `arena_rule` | persistent plate top centre (rule names; "C: TABLE" hint). First time ever (flag `arena_seen_<id>`) an ARENA RULE card drops in while the explanation waits for A; afterwards the explanation is skipped (terse) |

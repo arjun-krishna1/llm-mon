@@ -151,6 +151,11 @@ module.exports = async function stage4b(ctx) {
     check(!!(await flags())[`trainer_${id}_defeated`], `${id} beaten`)
   }
 
+  // the typical player of Act 2 (as in Stage 3 from El Camino on): reads the chart, heals in battle, keeps the
+  // team level (the weakest healthy LLMMON leads and is switch-trained)
+  g.o.smart = true
+  if (!process.argv.includes('--carry')) g.o.evenLead = true
+
   // ======================================================== arrival
   await seg('wl_arrive', async () => {
     let s = await g.snap()
@@ -168,7 +173,7 @@ module.exports = async function stage4b(ctx) {
           'nb_build_gradients', 'nb_build_bigrams', 'nb_build_embeddings', 'nb_build_norm', 'nb_build_by_hand']
         for (const k of f) L.setFlag(k, true)
         L.setFlag('starter', starter)
-        L.giveItem('notebook', 1); L.giveItem('town_map', 1); L.giveItem('big_patch', 4); L.giveItem('great_orb', 3)
+        L.giveItem('notebook', 1); L.giveItem('town_map', 1); L.giveItem('big_patch', 4); L.giveItem('patch', 4); L.giveItem('great_orb', 3)
         L.state.money = 12000
         L.state.healPoint = { map: 'waterloo', spawn: 'center_door' }
       }, g.o.starter || 'glm')
@@ -216,24 +221,26 @@ module.exports = async function stage4b(ctx) {
     await go(28, 31, { run: true })
     await idle()
     check(!!(await flags()).wl_pond_hint, 'the ice hint at the footpath')
+    // each press must land where the solver says (a press eaten by a closing menu is pressed again)
+    const slide = async (dir, x, y) => { for (let k = 0; k < 3 && !(await at(x, y)); k++) await step(dir) }
     // pond 1 (top-left 23,32; in at 28,32): D to (28,35); a wrong slide R to (31,35); L to (25,35); D off at (25,38)
-    await step('down') // onto the way in
-    await step('down')
+    await slide('down', 28, 32)
+    await slide('down', 28, 35)
     check(await at(28, 35), 'pond 1: slid down onto the rock', JSON.stringify(await g.info().then((i) => [i.x, i.y])))
-    await step('right')
+    await slide('right', 31, 35)
     check(await at(31, 35), 'pond 1: a wrong slide east (no way out there)')
     await g.shot('wl_pond1', 'Pond 1: a wrong slide')
-    await step('left')
-    await step('down')
+    await slide('left', 25, 35)
+    await slide('down', 25, 38)
     check(await at(25, 38), 'pond 1 crossed', JSON.stringify(await g.info().then((i) => [i.x, i.y])))
     await go(31, 39)
     // pond 2 (top-left 25,40; in at 31,40): D L U L D L
-    for (const d of ['down', 'down', 'left', 'up', 'left', 'down', 'left']) await step(d)
+    for (const [d, x, y] of [['down', 31, 40], ['down', 31, 43], ['left', 30, 43], ['up', 30, 42], ['left', 28, 42], ['down', 28, 45], ['left', 25, 45]]) await slide(d, x, y)
     check(await at(25, 45), 'pond 2 crossed: at the covered bridge', JSON.stringify(await g.info().then((i) => [i.x, i.y])))
-    for (let k = 0; k < 7; k++) await step('left')
+    for (let x = 24; x >= 18; x--) await slide('left', x, 45)
     await g.shot('wl_bridge', 'Through the covered bridge')
     // pond 3 (top-left 8,41; in at 18,45): L U L D L U R U
-    for (const d of ['left', 'up', 'left', 'down', 'left', 'up', 'right', 'up']) await step(d)
+    for (const [d, x, y] of [['left', 14, 45], ['up', 14, 42], ['left', 13, 42], ['down', 13, 44], ['left', 10, 44], ['up', 10, 42], ['right', 11, 42], ['up', 11, 41]]) await slide(d, x, y)
     check(await at(11, 41), 'pond 3 crossed', JSON.stringify(await g.info().then((i) => [i.x, i.y])))
     await step('up')
     await idle()
