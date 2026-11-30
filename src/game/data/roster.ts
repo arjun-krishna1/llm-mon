@@ -108,6 +108,7 @@ export const ROSTER: RosterEntry[] = [
     areas: ['evolve'], ability: 'constitutional',
     // FIX-S4A: growth matches the rest of the starter line (was 'slow': after evolving at 36 its EXP sat ~18k short
     // of Lv37 on the slow curve, so this starter stalled at 36 behind GLM Max through Act 2)
+    // INTEG-S4: HP/Def/SpD 92/85/100 -> 90/82/94 (the Claude line was the strongest starter in every long fight)
     baseStats: S(90, 68, 82, 112, 94, 55), catchRate: 25, expYield: 220, growth: 'medium_slow',
     concept: 'The flagship Claude: slow, bulky, deep.',
     brief: 'Existing sprite (keep): a great bronze-shelled tortoise-kirin carrying a library of rune tablets on its shell. Evolution line link: the cream flame now smoulders along the shell rim and the gold spirals are engraved on the plates.',
@@ -137,6 +138,7 @@ export const ROSTER: RosterEntry[] = [
     // FIX-S4A: HP/Def/SpD 64/62/62 -> 72/70/70. The GPT line was the weakest starter in every leader table and
     // has no recovery (Claude Sonnet drains with Knowledge Transfer, GLM Plus learns Summarize): at Hinton it won
     // ~15% where Claude won ~95% with the same team. Offence unchanged.
+    // INTEG-S4: Def/SpA/SpD 70/74/70 -> 72/68/74 (its moves are physical: the Sp. Atk went unused)
     baseStats: S(72, 82, 72, 68, 74, 68), catchRate: 45, expYield: 142, growth: 'medium_slow', firstBatch: true,
     concept: 'GPT that pauses to reason before it answers.',
     brief: 'The teal-and-white fox-dragon, now dog-sized and sitting upright in a thinking pose, chin on one paw. Small teal wings folded; a ring of rotating rune-gears (abstract glyph wheels, not machinery) orbits its head like a halo of thought. Ribbon tail curls into a question-mark. Gold accents begin at the wing tips, foreshadowing GPT 5.5 xhigh.',
@@ -147,6 +149,8 @@ export const ROSTER: RosterEntry[] = [
     areas: ['evolve'], ability: 'tool_use',
     // FIX-S4A: growth matches the rest of the starter line (was 'slow': after evolving at 36 its EXP sat ~18k short
     // of Lv37 on the slow curve, so this starter stalled at 36 behind GLM Max through Act 2)
+    // INTEG-S4: 86/110/76/106/84/45 -> 90/112/82/86/92/60: bulkier and faster, its unused Sp. Atk moved into what it uses
+    // (slower than every Act 2 leader's team and the frailest third stage, it won ~20% at van den Oord where GLM won ~50%)
     baseStats: S(90, 112, 82, 86, 92, 60), catchRate: 25, expYield: 230, growth: 'medium_slow',
     concept: 'Reasoning effort turned all the way up.',
     brief: 'Existing sprite (keep): a teal-and-gold winged dragon in a wide-wing pose. The halo of glyph wheels from GPT 5.5 Thinking is now a crown of gold runes.',

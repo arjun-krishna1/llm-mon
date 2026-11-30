@@ -10,6 +10,7 @@ export const LEARNSETS: Record<string, L> = {
   // ── Anthropic ──
   claude_fable: [[1, 'warm_nudge'], [1, 'guardrail'], [7, 'artifact'], [10, 'extended_thinking'], [15, 'summarize'], [19, 'constitution'], [25, 'quick_reply']],
   claude_haiku: [[1, 'warm_nudge'], [1, 'quick_reply'], [4, 'artifact'], [9, 'constitution'], [14, 'extended_thinking'], [20, 'summarize']],
+  // INTEG-S4: Embed at 24 (was Knowledge Transfer: a drain that kept the Claude line above every Act 2 leader gate; still a Palo Alto tutor move)
   claude_sonnet: [[1, 'warm_nudge'], [1, 'guardrail'], [1, 'artifact'], [16, 'self_critique'], [19, 'extended_thinking'], [24, 'embed'], [29, 'summarize'], [33, 'polite_refusal']],
   claude_opus: [[1, 'warm_nudge'], [1, 'guardrail'], [1, 'artifact'], [1, 'constitution'], [34, 'extended_thinking'], [38, 'self_critique'], [40, 'summarize'], [46, 'reward_model']],
   // ── OpenAI ──

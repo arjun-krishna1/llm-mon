@@ -101,6 +101,7 @@ const MOVE_LIST: MoveDef[] = [
 
   // ── anthropic ──────────────────────────────────────────────────────────
   m({ id: 'artifact', name: 'Artifact', type: 'anthropic', category: 'special', power: 40, accuracy: 100, pp: 25, anim: 'wave', description: 'Builds a little interactive page and drops it on the foe.' }),
+  // INTEG-S4: the Sp. Atk raise 20% -> 10% (it snowballed the Claude line through long leader fights)
   m({ id: 'extended_thinking', name: 'Extended Thinking', type: 'anthropic', category: 'special', power: 70, accuracy: 100, pp: 15, anim: 'burst', description: 'Signature. Thinks it all through first. May raise Sp. Atk.', effect: { chance: 10, self: { spa: 1 } } }),
   m({ id: 'constitution', name: 'Constitution', type: 'anthropic', category: 'status', power: 0, accuracy: null, pp: 20, anim: 'buff', description: 'Recites its principles. Raises Sp. Atk and Sp. Def.', effect: { self: { spa: 1, spd: 1 } } }),
 
