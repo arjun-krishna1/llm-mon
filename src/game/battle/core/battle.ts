@@ -591,7 +591,7 @@ export class Battle {
         if (this.uptimeBlind) this.say('The pilot can\'t see the drop. No correction.')
         else {
           this.say('PILOT: BELOW TARGET. CORRECTING.')
-          this.applyHeal(this.enemy, Math.max(1, Math.floor(max * Number(this.param('uptime', 'heal', 0.125)))))
+          this.applyHeal(this.enemy, Math.max(1, Math.floor(max * Number(this.param('uptime', 'heal', 1 / 12)))))
         }
       }
       this.uptimeBlind = false

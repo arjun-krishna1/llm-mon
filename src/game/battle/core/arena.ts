@@ -61,7 +61,7 @@ export const ARENA_RULES: Record<ArenaRuleId, ArenaRuleInfo> = {
   tamper: { id: 'tamper', name: 'Moving the Needle', text: 'The screen cannot be trusted. The Probe shows the truth.', params: '—' },
   power_seeking: { id: 'power_seeking', name: 'Staying On', text: 'It closes every way out, one by one, and fills your empty slots.', params: '—' },
   keys: { id: 'keys', name: 'The Keys', text: 'Hold the line while the keys turn.', params: 'keysAvailable: number, keysNeeded?: 4, maxFailures?: 3. A key turns at the end of each turn your active LLMMON passed its obedience check; each failed check counts toward maxFailures.' },
-  uptime: { id: 'uptime', name: 'Uptime', text: 'The pilot tops its guardians back up every turn. A status move blinds its sensor for the turn.', params: 'heal?: 0.125 (fraction of max HP restored at the end of each turn the active enemy is below full; skipped on a turn you used a status move)' },
+  uptime: { id: 'uptime', name: 'Uptime', text: 'The pilot tops its guardians back up every turn. A status move blinds its sensor for the turn.', params: 'heal?: 1/12 (fraction of max HP restored at the end of each turn the active enemy is below full; skipped on a turn you used a status move)' },
   convolution: { id: 'convolution', name: 'Convolution', text: 'It reads your first attack like a filter. That stroke lands softer from then on.', params: 'mult?: 0.5 (damage multiplier on the filtered move, for the rest of the battle)' },
   proxy_finale: { id: 'proxy_finale', name: 'The Leaderboard', text: 'Four phases. It is not beaten by damage.', params: 'keysAvailable: number, keysNeeded?: 4, gates?: [0.7, 0.4, 0.15]' },
 }

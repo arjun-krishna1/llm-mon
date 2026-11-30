@@ -534,7 +534,7 @@ combination; `TrainerDef.arena` is copied into the request). Each rule is announ
 | `tamper` | Moving the Needle | The screen cannot be trusted. The Probe shows the truth. | — |
 | `power_seeking` | Staying On | It closes every way out, one by one, and fills your empty slots. | — |
 | `keys` | The Keys | Hold the line while the keys turn. | keysAvailable: number, keysNeeded?: 4, maxFailures?: 3. A key turns at the end of each turn your active LLMMON passed its obedience check; each failed check counts toward maxFailures. |
-| `uptime` | Uptime | The 401 relay station (FIX-S4C): the pilot tops its guardians back up every turn; a status move blinds its sensor for the turn. | heal?: 0.125 (of max HP, at the end of each turn the active enemy is below full; skipped the turn you used a status move) |
+| `uptime` | Uptime | The 401 relay station (FIX-S4C): the pilot tops its guardians back up every turn; a status move blinds its sensor for the turn. | heal?: 1/12 (of max HP, at the end of each turn the active enemy is below full; skipped the turn you used a status move) |
 | `convolution` | Convolution | LeNet (FIX-S4C): your first attack becomes its filter; that move lands softer for the rest of the battle (`view.arena.filter`). Read from the encounter table's `arena`. | mult?: 0.5 (LeNet's table uses 0.6) |
 | `proxy_finale` | The Leaderboard | Four phases. It is not beaten by damage. | keysAvailable: number, keysNeeded?: 4, gates?: [0.7, 0.4, 0.15] |
 

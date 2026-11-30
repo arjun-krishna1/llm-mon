@@ -723,6 +723,9 @@ function phases(ctx) {
 
 /** `--from stage4c`: DEBUG start at --s4c-phase, then every phase to the end. */
 module.exports = async function stage4c(ctx) {
+  // FIX-S4C: stand-alone, play as carefully as the full chain does (run.cjs sets o.careful there): tidy the
+  // team up between fights with Patches and the heal points, like the progression sim's typical player
+  if (!process.argv.includes('--carry')) ctx.g.o.careful = true
   const P = phases(ctx)
   const i = process.argv.indexOf('--s4c-phase')
   const at = i >= 0 ? process.argv[i + 1] : 'flight'
