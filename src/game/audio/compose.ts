@@ -229,6 +229,7 @@ export type CompStyle =
   | 'guide' // held guide tone (3rd/7th), smooth voice leading
   | 'waltz' // 3/4: rest on 1, chord on 2 and 3
   | 'roll68' // 6/8: root, fifth, tenth eighths per dotted-quarter beat
+  | 'dilate' // WaveNet dilations: step doubles bar by bar (16th, 8th, 4th, half) as the span widens by octaves
 
 /** Accompaniment from a chart. `center` is the register (MIDI pitch name). */
 /**
@@ -321,6 +322,18 @@ function compRaw(chart: string, style: CompStyle, opts: CompOpts): string {
           n(third + 12, 24)
         }
         break
+      case 'dilate': {
+        // a 4-bar cycle: dilation 1, 2, 4, 8 (in 16ths); each layer reaches an octave further
+        const k = s.bar % 4
+        const figs = [
+          [root, third, fifth, third],
+          [root, fifth, root + 12, fifth],
+          [root, fifth, root + 12, third + 12],
+          [root, root + 12],
+        ]
+        fill([12, 24, 48, 96][k], (j) => figs[k][j % figs[k].length])
+        break
+      }
       case 'waltz':
         if (s.ticks === 144) {
           out.push('-:4')

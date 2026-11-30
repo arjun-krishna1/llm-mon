@@ -10,6 +10,9 @@ const STRICT = [
   'overfit_encounter', 'battle_overfit', 'proxy_theme', 'evolution', 'station',
   // Stage 3
   'palo_alto', 'mountain_view', 'el_camino', 'route_237', 'bay_crossing', 'sfo', 'sfo_event', 'gym_tower',
+  // Stage 4
+  'toronto', 'highway_401', 'waterloo', 'gym_dojo', 'gym_wave', 'ice_lake', 'pause_meeting', 'legend_lenet',
+  'battle_legend', 'air_travel',
 ]
 
 describe('music harmony audit', () => {
@@ -47,5 +50,39 @@ describe('Stage 3 soundtrack', () => {
   it('each new theme has its own key/tempo/metre', () => {
     const sigs = IDS.map((id) => `${SONGS[id].key}|${SONGS[id].bpm}|${(SONGS[id].sig ?? [4, 4]).join('/')}`)
     expect(new Set(sigs).size).toBe(IDS.length)
+  })
+})
+
+describe('Stage 4 soundtrack', () => {
+  // ids the Stage 4 (Act 2, Ontario) maps and content ask for
+  const IDS = ['toronto', 'highway_401', 'waterloo', 'gym_dojo', 'gym_wave', 'ice_lake', 'pause_meeting', 'legend_lenet', 'battle_legend', 'air_travel']
+  const sig = (id: string) => `${SONGS[id].key}|${SONGS[id].bpm}|${(SONGS[id].sig ?? [4, 4]).join('/')}`
+  it('registers every Stage 4 id under its own name', () => {
+    for (const id of IDS) expect(SONGS[id]?.id).toBe(id)
+  })
+  it('area themes are full loops, the battle theme GBA-length, the flight cue 10-15 s', () => {
+    for (const id of IDS) {
+      const { intro, loop } = songLengths(compileSong(SONGS[id]))
+      if (id === 'air_travel') {
+        expect(intro + loop).toBeGreaterThanOrEqual(10)
+        expect(intro + loop).toBeLessThanOrEqual(15)
+      } else if (id === 'battle_legend') expect(loop).toBeGreaterThan(40)
+      else expect(loop).toBeGreaterThan(50)
+    }
+  })
+  it('each new theme has its own key, and a key/tempo/metre no other track uses', () => {
+    expect(new Set(IDS.map((id) => SONGS[id].key)).size).toBe(IDS.length)
+    const others = new Set(Object.keys(SONGS).filter((id) => !IDS.includes(id)).map(sig))
+    for (const id of IDS) expect(others.has(sig(id)), `${id} ${sig(id)}`).toBe(false)
+  })
+  it('the dilate accompaniment doubles its step bar by bar (gym_wave)', () => {
+    const c = compileSong(SONGS.gym_wave)
+    const barTicks = c.barTicks
+    // B section (loop bars 9-12): note lengths 16th, 8th, quarter, half
+    const lens = [8, 9, 10, 11].map((b) => {
+      const ev = c.loop.filter((e) => e.ch === 'p2' && e.midi >= 0 && e.tick >= b * barTicks && e.tick < (b + 1) * barTicks)
+      return Math.min(...ev.map((e) => e.dur))
+    })
+    expect(lens).toEqual([12, 24, 48, 96])
   })
 })

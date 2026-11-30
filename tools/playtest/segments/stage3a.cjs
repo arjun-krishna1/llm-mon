@@ -466,7 +466,7 @@ module.exports = async function stage3a(ctx) {
     await g.takeWarp('gym3_leader')
     await idle()
     await g.shot('leader_room', 'Bengio’s dais')
-    g.handlers = { battleAction: ctxBattle, onText: shotOnce([[/read your last three moves/, 'bengio_rule'], [/Embedding Badge is yours/, 'badge'], [/LOOK AT THE BOARD/, 'board_flip'], [/Face the crate/, 'embed_lesson']]) }
+    g.handlers = { battleAction: ctxBattle, onText: shotOnce([[/context of three/, 'bengio_rule'], [/Embedding Badge is yours/, 'badge'], [/LOOK AT THE BOARD/, 'board_flip'], [/Face the crate/, 'embed_lesson']]) }
     for (let attempt = 0; attempt < 3 && !(await flags()).badge_embedding; attempt++) {
       if (attempt) { g.note('P2', 'lost to Bengio: heal and retry'); await heal(); await g.takeWarp('gym3_hall', { run: true }); for (const m of ['gym3_embed', 'gym3_hidden', 'gym3_wings', 'gym3_test', 'gym3_leader']) await g.takeWarp(m, { extraBlock: await roomBlocks() }) }
       await g.talkTo('g3_bengio')

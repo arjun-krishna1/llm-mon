@@ -827,8 +827,11 @@ function phases(ctx) {
 
     await seg('s3c_sfo_board', async () => {
       g.s3cMap = null
-      await g.takeWarp('sfo_gate', { run: true })
+      await g.takeWarp('sfo_service', { run: true })   // back through the service corridor
       await idle()
+      await g.takeWarp('sfo_gate')
+      await idle()
+      await g.shot('sfo_gate_window', 'Gate A1 after the departure: Proxy at the window')
       await g.talkTo('gt_yilong')
       check(((await g.snap()).bag.max_patch || 0) >= 2, 'Yilong, generous at SFO: two Max Patches and the window seat')
       await g.talkTo('gt_norm')

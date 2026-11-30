@@ -122,4 +122,16 @@ export const DRUMS: Record<string, DrumDef> = {
   // train chug (caltrain_line): accented and soft steam-ish puffs, band-limited
   ch: { noise: { type: 'long', rate: 0.55, rateEnd: 0.4, gain: 0.11, decay: 0.07, bp: 1400 } },
   chs: { noise: { type: 'long', rate: 0.5, gain: 0.05, decay: 0.045, bp: 1700 } },
+  // --- stage 4 (Act 2, winter Ontario) ----------------------------------------
+  // sleigh-bell shake (toronto): a bright metallic jingle, accented / soft
+  sb: { noise: { type: 'short', rate: 4.5, gain: 0.045, decay: 0.07, bp: 7800 } },
+  sbs: { noise: { type: 'short', rate: 4.5, gain: 0.026, decay: 0.05, bp: 8400 } },
+  // taiko (gym_dojo): a deep drum with a long body, and a dry rim "ka"
+  tk: { tone: { wave: 'tri', from: 118, to: 56, time: 0.12, gain: 0.6, decay: 0.34 }, noise: { type: 'long', rate: 0.28, gain: 0.07, decay: 0.05, lp: 900 } },
+  tkh: { tone: { wave: 'tri', from: 200, to: 132, time: 0.06, gain: 0.4, decay: 0.14 }, noise: { type: 'long', rate: 0.5, gain: 0.05, decay: 0.03, lp: 1800 } },
+  ka: { noise: { type: 'long', rate: 1.2, gain: 0.075, decay: 0.022, bp: 3400 } },
+  // wind gust (highway_401, ice_lake): slow swell of low-passed noise, well under the music
+  wd: { noise: { type: 'long', rate: 0.22, gain: 0.05, decay: 1.7, attack: 0.55, lp: 1300 } },
+  // glass tick (waterloo clockwork, ice_lake crystals): a tiny unpitched high tick
+  gl: { noise: { type: 'short', rate: 7, gain: 0.04, decay: 0.03, bp: 9500 } },
 }

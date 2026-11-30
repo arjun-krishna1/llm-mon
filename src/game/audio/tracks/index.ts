@@ -32,6 +32,16 @@ import { route_237 } from './route_237.ts'
 import { bay_crossing } from './bay_crossing.ts'
 import { sfo, sfo_event } from './sfo.ts'
 import { gym_tower } from './gym_tower.ts'
+import { toronto } from './toronto.ts'
+import { highway_401 } from './highway_401.ts'
+import { waterloo } from './waterloo.ts'
+import { gym_dojo } from './gym_dojo.ts'
+import { gym_wave } from './gym_wave.ts'
+import { ice_lake } from './ice_lake.ts'
+import { pause_meeting } from './pause_meeting.ts'
+import { legend_lenet } from './legend_lenet.ts'
+import { battle_legend } from './battle_legend.ts'
+import { air_travel } from './air_travel.ts'
 
 /** Every music id in docs/VERTICAL_SLICE_PLAN.md §4.7, plus round-3 additions. */
 export const SONGS: Record<string, SongDef> = {
@@ -70,4 +80,15 @@ export const SONGS: Record<string, SongDef> = {
   sfo,
   sfo_event,
   gym_tower,
+  // Stage 4
+  toronto,
+  highway_401,
+  waterloo,
+  gym_dojo,
+  gym_wave,
+  ice_lake,
+  pause_meeting,
+  legend_lenet,
+  battle_legend,
+  air_travel,
 }
