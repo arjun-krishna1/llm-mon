@@ -155,6 +155,8 @@ export class Battle {
   private copiedMove = false
   /** Gym 7 (attention, CONTENT-S5A): recency-weighted counts of the moves you used: the keys his heads read. */
   private attnCounts = new Map<string, number>()
+  /** Gym 7: the focus his heads had on the move you are using now (0 if they were looking elsewhere). */
+  private attnBrace = 0
   private baseModelSwapped = false
   private phase = 0
   private tamperQuiet = 0
@@ -170,6 +172,9 @@ export class Battle {
   private uptimeBlind = false
   /** LeNet `convolution` (FIX-S4C): the player's first attack, read like a filter. */
   private convFilter: string | null = null
+  /** AlexNet `dropout` (CONTENT-S5C): the move each side's active mon can't use this turn. */
+  private dropped: { player: string | null; enemy: string | null } = { player: null, enemy: null }
+  private droppedTurn: { player: number; enemy: number } = { player: -1, enemy: -1 }
   /** Gym 1 `gradient_descent`: each mon's LOSS (by uid) and the mons that took noise this turn. */
   private gdLoss = new Map<string, number>()
   private gdNoisy = new Set<string>()
@@ -321,6 +326,7 @@ export class Battle {
         if (input.moveIndex < 0 || input.moveIndex >= active.moves.length) return 'Pick a move.'
         if (this.mustStruggle()) return null
         if (active.moves[input.moveIndex].pp <= 0) return "There's no PP left for this move!"
+        if (this.rule('dropout') && this.dropped.player === active.moves[input.moveIndex].id) return `${getMove(active.moves[input.moveIndex].id).name} dropped out this turn! Pick another move.`
         return null
       }
       case 'switch':
@@ -392,6 +398,7 @@ export class Battle {
       if (this.rule('receptive_field')) a.field = this.fieldView()
       if (this.rule('cross_entropy')) a.odds = this.oddsView()
       if (this.rule('attention')) a.attention = this.attentionView()
+      if (this.rule('dropout')) a.dropped = { ...this.dropped }
       if (this.rule('convolution') && this.convFilter) a.filter = { moveId: this.convFilter, mult: Number(this.param('convolution', 'mult', 0.5)) }
       if (this.rule('token_budget')) {
         a.tokenBudget = { remaining: this.budgetLeft, max: this.budgetMax() }
@@ -510,6 +517,7 @@ export class Battle {
     this.phaseTick()
     if (this.ended()) return
     this.resolveReplacements()
+    if (this.rule('dropout') && !this.ended()) for (const c of [this.player, this.enemy]) if (this.droppedTurn[c.side as 'player' | 'enemy'] !== this.turn) this.rollDropout(c)
   }
 
   private orderPlans(plans: PlannedMove[]): void {
@@ -825,6 +833,12 @@ export class Battle {
       budgetScale *= this.oddsMult(p, probs.length)
     }
 
+    // Gym 7 (attention): a move his heads were already focused on is one he braced for: it lands softer.
+    if (actor.side === 'player' && move.category !== 'status' && this.rule('attention') && this.attnBrace > 0.3) {
+      const brace = Number(this.param('attention', 'brace', 0.4))
+      budgetScale *= 1 - brace * this.attnBrace * this.attnBrace
+      if (this.activeMon(foe).hp > 0) this.say(`${this.nameOf(foe)}'s heads saw ${move.name} coming!`)
+    }
     // Relay station (uptime): a status move blinds the pilot's sensor for the turn. LeNet (convolution):
     // the first attack it sees becomes its filter; that stroke lands softer from then on.
     if (actor.side === 'player' && move.category === 'status' && this.rule('uptime')) this.uptimeBlind = true
@@ -962,7 +976,12 @@ export class Battle {
     if (c.side === 'player') {
       this.playerMoveHistory.push(move.id)
       if (move.category !== 'status') this.seenPlayerMoves.add(move.id)
-      if (this.rule('attention')) this.attnNote(move.id)
+      if (this.rule('attention')) {
+        // before this use is counted: was it the move his heads already focused on? (then he braced for it)
+        const pre = this.attentionView()
+        this.attnBrace = pre.moves[0]?.moveId === move.id && move.category !== 'status' ? pre.focus : 0
+        this.attnNote(move.id)
+      }
     }
   }
 
@@ -1515,9 +1534,22 @@ export class Battle {
   }
 
   /** Entry abilities and arena entry effects. */
+  /** AlexNet `dropout`: pick the move `c`'s active mon can't use next turn (none while it has fewer than two with PP). */
+  private rollDropout(c: Combatant): void {
+    const mon = this.activeMon(c)
+    const usable = mon.moves.filter((m) => m.pp > 0)
+    const side = c.side as 'player' | 'enemy'
+    if (mon.hp <= 0 || usable.length < 2) { this.dropped[side] = null; return }
+    const m = usable[Math.floor(this.rng.next() * usable.length)]
+    this.dropped[side] = m.id
+    this.droppedTurn[side] = this.turn
+    if (side === 'player') this.say(`Dropout! ${this.nameOf(c)}'s ${getMove(m.id).name} drops out this turn.`)
+  }
+
   private onSwitchIn(c: Combatant): void {
     const mon = this.activeMon(c)
     if (mon.hp <= 0) return
+    if (this.rule('dropout')) this.rollDropout(c)
     // Gym 5: a new mon of yours on the field: its own row of odds (even, the first time)
     if (c.side === 'player' && this.rule('cross_entropy') && this.started) this.emit({ type: 'arena_odds', odds: this.oddsView() })
     // Gym 1: a fresh network starts untrained (LOSS at max, attack below normal); a mon coming
@@ -1857,6 +1889,7 @@ export class Battle {
     const options: AiMoveOption[] = []
     self.moves.forEach((slot, index) => {
       if (slot.pp <= 0) return
+      if (this.rule('dropout') && this.dropped.enemy === slot.id) return
       const move = getMove(slot.id)
       let expectedDamage = 0
       if (move.category !== 'status') {
@@ -2009,17 +2042,20 @@ export class Battle {
   // confident lookup (x cap), a mix spreads his attention thin.
 
   private attnNote(moveId: string): void {
-    const decay = Number(this.param('attention', 'decay', 0.6))
+    const decay = Number(this.param('attention', 'decay', 0.5))
     for (const [k, c] of this.attnCounts) this.attnCounts.set(k, c * decay)
     this.attnCounts.set(moveId, (this.attnCounts.get(moveId) ?? 0) + 1)
   }
 
   private attentionView(): AttentionView {
-    const sharp = Number(this.param('attention', 'sharp', 3))
+    const sharp = Number(this.param('attention', 'sharp', 2))
     const floor = Number(this.param('attention', 'floor', 0.8))
-    const cap = Number(this.param('attention', 'cap', 1.8))
-    const keys = [...this.attnCounts.entries()]
-    if (!keys.length) return { moves: [], focus: 0, mult: 1 }
+    const cap = Number(this.param('attention', 'cap', 2))
+    if (!this.attnCounts.size) return { moves: [], focus: 0, mult: 1 }
+    // the keys: every move your active LLMMON knows (unused ones at 0) and every move it has seen you use
+    const counts = new Map(this.attnCounts)
+    for (const m of this.activeMon(this.player).moves) if (!counts.has(m.id)) counts.set(m.id, 0)
+    const keys = [...counts.entries()]
     const top = Math.max(...keys.map(([, c]) => c))
     const ex = keys.map(([moveId, c]) => ({ moveId, e: Math.exp(sharp * (c - top)), count: c }))
     const sum = ex.reduce((a, o) => a + o.e, 0)

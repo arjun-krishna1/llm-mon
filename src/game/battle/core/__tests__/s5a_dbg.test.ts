@@ -11,7 +11,7 @@ it('dbg', () => {
   playProgression(process.env.S ?? 'glm', STORY.slice(0, lastI + 1), 1, 101, (id, at) => {
     if (id !== 'gym7_leader' || done) return
     done = true
-    const rng = createRng(77)
+    const rng = createRng(Number(process.env.SEED ?? 77))
     const party = at.party.map((m) => structuredClone(m))
     const bag = { ...at.bag }
     console.log(JSON.stringify(party.map((m) => [m.speciesId, m.level, m.hp, m.moves.map((x) => x.id)])), JSON.stringify(bag))

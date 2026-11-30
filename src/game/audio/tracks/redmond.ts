@@ -35,7 +35,7 @@ export const redmond: SongDef = {
   mood: 'tidy, mechanical, busy: office parks and a print shop at full tilt',
   key: 'G major',
   bpm: 126,
-  gain: 0.86,
+  gain: 1.35,
   echo: { beats: 0.5, feedback: 0.12, wet: 0.14 },
   channels: { p1: { inst: 'stac' }, p2: { inst: 'pluck12' }, w: { inst: 'bassstac' }, n: { gain: 0.8 } },
   chords: { intro: I, loop: `${A} | ${B} | ${A} | ${C}` },

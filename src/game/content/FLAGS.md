@@ -326,3 +326,54 @@ into `route_237` (offset 0). Debug entries: spawns `north_gate` (19,2), `center_
 | `ln_post_seen`, `ln_sort_seen`, `ln_letter` (0..3), `ln_stamp` (V/H/D), `ln_lit_<letter>_<stamp>` (bitmask), `ln_awake`, `ln_wrong`, `ln_sorted` | `lenet.ts` | The sorting room: the stamp carried, the cells lit, letter 1 by hand then the machine, posted letters. |
 | `lenet_met`, `lenet_beaten`, `lenet_caught` | `sort.lenet` | LeNet (table `ontario_snowfields`): knocked out = it melts back into the pigeonholes (`sort.pigeon` meets it again). |
 | `item_h401_*`, `item_relay_*`, `item_tunnel_*` | engine | Hidden: Great Orb (139,16), Retry Berry (136,16), Max Patch (81,4), Big Patch (80,36), Great Orb (61,45), Max Patch (51,28), Great Orb (31,29), Great Orb (37,37), Great Orb (3,4); relay lobby Big Patch, hall Max Patch, cooling Great Orb, control Max Patch; tunnel Max Patch, Great Orb, the dead letter. Visible: Big Patch (117,4), Great Orb (89,19), Retry Berry (51,19), Checkpoint + Max Patch (upper pond alcove), Big Patch (45,42); hall Cache Berry; cooling Heat Sink. |
+
+## Stage 5c (CONTENT-S5C): the Cascade pass, Cascade Data Centre, AlexNet, the end of Act 3
+
+Scripts: `cascade.ts` (pass, data centre, climax, act end), `alexnet.ts` (Pod Zero, the 2012 room). Maps: `tools/maps/cascade.py`.
+
+| flag | set by | meaning |
+| --- | --- | --- |
+| `gym8_badge` (read) | S5B (Gym 8) | The ranger at the trailhead lets a Merge Badge holder through (`badge_merge` also counts). `--from stage5c` sets it. |
+| `s5c_pass_open`, `s5c_pass_seen`, `visited_cascade_pass` | `cp.ranger_gate` / `cp.enter` | Through the trailhead gate; the first look at the pass. |
+| `s5c_washout_crossed`, `s5c_spillway_crossed` | triggers east of the washout / the spillway | MERGE bridged the washout (stones at (19,50),(19,51)); CHAIN RULE over the spillway (anchors (61,9),(67,9)). |
+| `s5c_lodge_seen`, `s5c_lodge_tess`, `s5c_hydro_seen`, `s5c_haldis_gift`, `s5c_dc_seen` | `lodge.*`, `hydro.*`, `cp.dc_first` | Pass Lodge (the stove is the heal point), Tess there; the powerhouse (Haldis's tea heals); the first look at the data centre. |
+| `s5c_dock_open` | `cdc.dock_arrive` | Tess badges the dock door (`dock_open` gate var). |
+| `s5c_slot_<x>_<y>`, `s5c_slot_hint`, `s5c_aisles_ok`, `s5c_okafor_met` | `cdc.slot_filled` (kit `block_fill`) | Blanking panels in the five empty rack slots; all five: 22C, the hot-aisle doors (`aisles_ok`). The aisle's reset pad clears the slot flags until solved. |
+| `s5c_tess_power` | `cdc.enter` (power room) | Tess's field kit in the power room (heals on talk). |
+| `s5c_tray_<map>_<x>_<y>` | `cdc.cable_tray` | A cable tray searched (one wild from `cdc_cables` each). |
+| `s5c_deletes`, `s5c_priti_met`, `s5c_replicas` (1..3), `s5c_net_ok` | `net.*` | Deleting a copy re-replicates; after Admin Latency the policy is set down; the door log writes (`net_ok`). |
+| `s5c_norm_here` | `ops.norm_arrives` | Norm arrives on the operations floor (`ops_ok`). |
+| `s5c_hall_norm`, `s5c_pod_<A-F>_off`, `s5c_job_pod` (A-F), `s5c_hops`, `s5c_paused`, `s5c_resuming`, `s5c_paused_once`, `s5c_resume_said`, `s5c_queued`, `s5c_norm_key`, `s5c_rv_sched`, `s5c_rv_power`, `s5c_rv_copy`, `s5c_revoked`, `s5c_revoked_said`, `s5c_job_stopped`, `nb_safety_off_switch` | `hall.*` | The compute hall: the audit camera on (the EVAL light: a shut pod "pauses for review"), off (the job moves; `hall.resume`); two moves and Norm hands over the tenant key; revoke SCHEDULE JOBS (or disable the account), then shut the job's pod: STOPPED (`vault_ok`), SAFETY "Turn off the ability". |
+| `s5c_vault_norm`, `s5c_proxy_battle` (outcome), `s5c_climax_done`, `nb_safety_copies`, `nb_safety_no_ceiling` | `vault.climax` | The egress board (four copies out at 02:13), Proxy on the vault console (scripted battle: safety on, it leaves when knocked out), Norm, the calls, The Summit. |
+| `act3_done` | `cdc.act_end` (Tess at the dock) | Flew to San Francisco: the Act 3 end card. Continue: the dock, the Northwest still playable. Stage 6 starts from here. |
+| `s5c_ax_data` (0/1), `s5c_ax_chip` (0/1/2), `s5c_ax_act` (0/1), `s5c_ax_drop` (0/1), `s5c_ax_runs`, `s5c_ax_solved`, `s5c_ax_seen` | `alexnet.ts` | The 2012 room's recipe bays and runs; solved = the full 2012 recipe (15.3%). |
+| `alexnet_met`, `alexnet_beaten`, `alexnet_caught` | `ax.alexnet` | AlexNet (table `cascade_alexnet`, arena `dropout`): knocked out = it settles back into the rig (TRAIN or the rig meets it again). |
+| `item_cp_*`, `item_hydro_*`, `item_cdc_*`, `item_pz_*` | engine | Pass and data-centre items (see cascade.py). |
+
+## Stage 5a: the red-eye, Seattle, the Probe quest, the Attention Gym (CONTENT-S5A: `seattle.ts`, `gym7.ts`, `attentionMath.ts`; maps `tools/maps/seattle.py`)
+
+Seattle is reached only by the red-eye (`travelArrival: arrival`, the light-rail platform). FERRY HAND-OFF (S5B):
+spawn `seattle_ferry_pier` (3,50) on the pier; the trigger at the pier's end (1..2, 50..51) runs `sea.ferry_gate`,
+which needs `gym7_badge` and the Probe, then runs S5B's `s5b.ferry` (until it exists: "Ferry's still docking").
+
+| flag | set by | meaning |
+| --- | --- | --- |
+| `s5a_boarding` | `s5a.flight` (Tess in the Waterloo lobby, `pm.tess_lobby` once `act2_complete`) | Boarded the red-eye: the cabin (`sea_cabin`), the plane card, `sea.arrive`. |
+| `s5a_arrived`, `visited_seattle`, `s5a_tess_at_lab` | `sea.arrive` | Landed; heal point `sea_center/counter`; Tess waits at Lantern Lab. |
+| `sea_nurse_talk`, `sea_cart_cup`, `sea_coffee_cup`, `sea_yilong_met`, `cameo_mark`, `s5a_lab_seen` | townsfolk | One-time lines: the nurse; the cart barista's and Drip & Diff's free heals; Yilong's Max Patch; Mark Zuckerberg's bench (2 Great Orbs). |
+| `s5a_rig` | `probe.osei` | Dr. Osei clipped the probe rig on the lead: recordings can be made. |
+| `s5a_rec_spar`, `_needle`, `_market`, `_pier` | `probe.sparring` (battle `probe_spar`), `sea.needle_guide`, `sea.fishmonger`, `sea.deckhand` | The first four recordings (watched indoors x2, unwatched outdoors x2). |
+| `s5a_trained`, `s5a_train_set` | `probe.train` | Trained on the first four (leans on C); the set of recordings chosen for training (ids, comma list). |
+| `s5a_probe_failed` | `probe.test` | The held-out test (watched, outdoors) failed; Tess waits at Seattle Center (`sea_tess_lamp`). |
+| `s5a_rec_cafe`, `s5a_rec_park` | `sea.barista` (Drip & Diff), `probe.tess_lamp` | The two pattern-breakers (unwatched indoors, watched outdoors). |
+| `s5a_probe_done`, item `probe`, `nb_safety_loop`, `nb_safety_probe` | `probe.test` (retrained with both) | The Probe (key item, used in the finale); SAFETY pages 11 and 18. |
+| `gym7_guide`, `gym7_r1_intro` .. `gym7_r4_intro`, `gym7_leader_intro` | gym scripts | One-time lines (the guide gives 2 Big Patches). |
+| `gym7_carry` | `gym7.rack` / `gym7.plaque_rack` / `gym7.token` | The key plate (`ANIMAL`...) or position plaque (`1`..`3`) being carried. |
+| `gym7_r1_keys`, `gym7_r2_keys` (comma lists per token), `gym7_r2_split`, `gym7_r3_by` ("10110"), `gym7_r4_pl` ("1,2,3") | rooms 1-4 | Room state (saved): plates on tokens, the head split, the highway bypasses, the plaques. |
+| `gym7_r1`, `gym7_r2`, `gym7_r3`, `gym7_r4a`, `gym7_r4` | the statues / `gym7.bypass` / `gym7.meter_r3` | Rooms solved (latch the stairs); `gym7_r4a` = the first sentence read (the board flips). |
+| `trainer_gym7_a..h_defeated` | engine | The eight heads, Amara to Hana (two per room). |
+| `gym7_lost`, `gym7_vaswani_line` | `gym7.vaswani` | Lost once (rematch line; scripted white-out); post-badge rotation. |
+| `badge_attention`, `gym7_badge`, `nb_build_attention` | `gym7.vaswani` | Attention Badge (ATTEND: fly to visited towns; Seattle registered with `center_door`), the S5B hand-off flag, BUILD page 7. |
+| `trainer_sea_*_defeated`, `trainer_probe_spar_defeated` | engine | Kofi, Noemi, Bruce, Luz, Orrin, Pilar, Morgan; Tamsin. |
+| `item_sea_*` | engine | Hidden: Max Patch (16,5), Great Orb (54,4), Big Patch (27,30), Max Patch (12,51), Great Orb (55,40), Checkpoint (39,51). Visible: Max Patch (30,3), Big Patch (55,24), Great Orb (11,41). |
+| `egg_sea_<key>` | `rot()` | Line rotations. |

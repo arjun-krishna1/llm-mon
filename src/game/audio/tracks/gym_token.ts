@@ -44,7 +44,7 @@ export const gym_token: SongDef = {
   mood: 'percussive: single tokens merging into pairs, runs and whole phrases',
   key: 'G dorian',
   bpm: 132,
-  gain: 0.86,
+  gain: 1.15,
   echo: { beats: 0.5, feedback: 0.12, wet: 0.14 },
   channels: { p1: { inst: 'lead' }, p2: { inst: 'arpfast' }, w: { inst: 'bassstac' }, n: { gain: 0.85 } },
   chords: { intro: I, loop: `${A} | ${B} | ${A} | ${C}` },

@@ -142,6 +142,8 @@ export interface ArenaView {
   attention?: AttentionView
   /** LeNet (convolution): the move it read as its filter, and how soft that stroke lands now. */
   filter?: { moveId: string; mult: number }
+  /** AlexNet (dropout, CONTENT-S5C): the move each side can't use this turn. */
+  dropped?: { player: string | null; enemy: string | null }
   disabled?: InputKind[]
 }
 

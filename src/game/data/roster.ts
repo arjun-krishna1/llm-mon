@@ -925,7 +925,8 @@ export const ROSTER: RosterEntry[] = [
   {
     id: 'alexnet', name: 'AlexNet', family: 'legendary', type: 'classic', role: 'vision', stage: 1,
     areas: ['cascade_dc'], ability: 'pioneer',
-    baseStats: S(100, 120, 90, 100, 90, 100), catchRate: 3, expYield: 290, growth: 'slow',
+    // catchRate 12 (CONTENT-S5C, as LeNet's FIX-S4C): low but not miserable
+    baseStats: S(100, 120, 90, 100, 90, 100), catchRate: 12, expYield: 290, growth: 'slow',
     concept: 'Ancestor 3: the 2012 network that started the boom.',
     brief: 'A huge twin-tailed lion whose body is split down the middle into two mirrored halves (two GPUs), linked by bright rune bridges at a few points. Mane of stacked filter-grid plates. Roaring head-on pose. Deep red-orange and gold.',
     dex: { category: 'Ancestor', lines: ['Won one contest by so much that', 'the whole field changed course.'], stats: paper('2012', 'Krizhevsky, Sutskever & Hinton') },

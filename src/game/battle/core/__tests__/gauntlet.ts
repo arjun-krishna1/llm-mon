@@ -85,7 +85,23 @@ function matchup(b: Battle, i: number, withHp = true): number {
 
 const lastHealTurn = new WeakMap<Battle, number>()
 
+/**
+ * AlexNet's `dropout` (CONTENT-S5C): a move that dropped out this turn can't be chosen (the menu greys it), so every
+ * policy picks again among the rest: the sensible one its next best, a careless one at random.
+ */
 export function playerInput(b: Battle, rng: Rng, policy: PlayerPolicy, bag: Record<string, number>): BattleInput {
+  const inp = playerInputRaw(b, rng, policy, bag)
+  const drop = b.getView().arena?.dropped?.player
+  if (!drop || inp.type !== 'fight') return inp
+  const moves = b.getView().player.moves
+  if (moves[inp.moveIndex]?.id !== drop) return inp
+  const others = moves.map((m, i) => ({ m, i })).filter(({ m }) => m.id !== drop && m.pp > 0)
+  if (!others.length) return inp
+  if (policy === 'careless') return { type: 'fight', moveIndex: others[randInt(rng, others.length)].i }
+  return { type: 'fight', moveIndex: others.reduce((a, c) => (moveScore(b, c.i) > moveScore(b, a.i) ? c : a)).i }
+}
+
+function playerInputRaw(b: Battle, rng: Rng, policy: PlayerPolicy, bag: Record<string, number>): BattleInput {
   const p = b.getPrompt()
   const v = b.getView()
   if (p.kind === 'learn_move') {
@@ -315,7 +331,7 @@ export function typeOf(id: string): string {
 }
 
 /** Attention (Gym 7): his hits land x(floor + (cap - floor) focus); pick the move with the best damage per that. */
-export function attentionAfter(counts: Map<string, number>, used: string, sharp = 3, decay = 0.6, floor = 0.8, cap = 1.8): number {
+export function attentionAfter(counts: Map<string, number>, used: string, sharp = 2, decay = 0.5, floor = 0.8, cap = 2): number {
   const c = new Map<string, number>()
   for (const [k, n] of counts) c.set(k, n * decay)
   c.set(used, (c.get(used) ?? 0) + 1)
@@ -328,14 +344,23 @@ export function attentionAfter(counts: Map<string, number>, used: string, sharp 
   return floor + (cap - floor) * focus * focus
 }
 function attentiveMove(b: Battle): number {
-  // keep his focus spread: the strongest move whose use keeps his reply at x1.15 or less; else the one that spreads it most
+  // read the panel: a move his heads already focus on lands softer (he braced), and every use sharpens his focus
+  // (his reply lands harder): weigh each move's damage by both
   const v = b.getView()
-  const counts = new Map<string, number>(v.arena!.attention!.moves.map((m) => [m.moveId, m.count]))
-  const opts = v.player.moves.map((m, i) => ({ i, sc: moveScore(b, i), mult: attentionAfter(counts, m.id) })).filter((o) => o.sc > 0.5)
-  if (!opts.length) return bestMove(b)
-  const top = Math.max(...opts.map((o) => o.sc))
-  const good = opts.filter((o) => o.sc >= 0.5 * top)
-  const calm = good.filter((o) => o.mult <= 1.15)
-  if (calm.length) return calm.reduce((a, o) => (o.sc > a.sc ? o : a)).i
-  return good.reduce((a, o) => (o.mult < a.mult || (o.mult === a.mult && o.sc > a.sc) ? o : a)).i
+  const a = v.arena!.attention!
+  const counts = new Map<string, number>(a.moves.map((m) => [m.moveId, m.count]))
+  const top = a.moves[0]?.moveId
+  let pick = bestMove(b)
+  let best = -Infinity
+  v.player.moves.forEach((m, i) => {
+    const sc = moveScore(b, i)
+    if (sc <= 0.5) return
+    const braced = m.id === top && a.focus > 0.3 ? 1 - 0.4 * a.focus * a.focus : 1
+    const s = (sc * braced) / Math.pow(attentionAfter(counts, m.id), 1.5)
+    if (s > best) {
+      best = s
+      pick = i
+    }
+  })
+  return pick
 }

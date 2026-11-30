@@ -27,7 +27,14 @@ import './gym5'      // Stage 4a (CONTENT-S4A): the Backprop Dojo
 import './highway401'  // Stage 4c (CONTENT-S4C): the flight, Highway 401, the relay station
 import './pauseMeeting' // Stage 4c (CONTENT-S4C): the labs' pause meeting (delegates from every lab), the end of Act 2
 import './lenet'     // Stage 4c (CONTENT-S4C): Maple Hollow post office, LeNet
+import './seattle'   // Stage 5a (CONTENT-S5A): the red-eye, Seattle, the Probe quest (Lantern Lab)
+import './gym7'      // Stage 5a (CONTENT-S5A): the Attention Gym (Gym 7)
+import './cascade'   // Stage 5c (CONTENT-S5C): the Cascade pass, Cascade Data Centre, Proxy's escape, the end of Act 3
+import './alexnet'   // Stage 5c (CONTENT-S5C): Pod Zero, the 2012 room, AlexNet
 
+import './ferry'     // Stage 5b (CONTENT-S5B): the Seattle ferry, rival battle 4
+import './redmond'   // Stage 5b (CONTENT-S5B): the lake crossing, Redmond
+import './gym8'      // Stage 5b (CONTENT-S5B): the Token Works (Gym 8)
 import { CREDITS, DISCLAIMER } from './credits'
 
 export { chooseStarter } from './story'

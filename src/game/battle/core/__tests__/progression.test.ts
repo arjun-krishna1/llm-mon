@@ -12,7 +12,7 @@ import type { PlayerPolicy } from './gauntlet.ts'
 
 const RUNS = 60
 /** Legendary encounters (fight ids as the report names them): a band instead of the 85% floor. */
-const LEGENDARY = new Set(['wild ontario_snowfields'])
+const LEGENDARY = new Set(['wild ontario_snowfields', 'wild cascade_alexnet'])
 /**
  * Act 2+ leaders and leader-class fights (docs/BATTLE_API.md "Leader balance (Act 2+)"). Not held to the
  * typical player's 85% floor: each is replayed at the real no-grind arrival party (the probe below) and must
@@ -383,6 +383,61 @@ export const STORY: Step[] = [
   { kind: 'heal' },
   { kind: 'trainer', id: 'sea_sailor' }, // on the boardwalk, on the way to the ferry
 ]
+
+// ── Stage 5c (CONTENT-S5C): the Cascade pass and Cascade Data Centre. Pushed after the literal so that stages 5a/5b
+// keep appending their steps inside it (above these). Until Redmond's steps (Gym 8) are in, a placeholder bridges
+// the ferry and Redmond. The typical path: Gunnar and Marisol on the logging road (a wild in its ferns), Kenji,
+// Opal and Wendell on the switchbacks (a wild on the landing), Bao, the powerhouse (Ilka; Haldis's tea heals),
+// Fen and Lark on the dam, Dot on the crest, Mott by the lodge; Pass Lodge's stove; then the data centre: Wes and
+// Ash at the dock, Mika, Rowan and Pip in the aisles, Ty in the power room (Tess's field kit heals from here on),
+// Admin Latency at the storage controller, Imani and Nova on the ops floor, Basil in the hall, Admin Margin at the
+// vault. AlexNet (optional, legendary band) last.
+if (!STORY.some((s) => s.kind === 'trainer' && s.id === 'gym8_leader')) STORY.push({ kind: 'levels', n: 3 })
+STORY.push(
+  { kind: 'heal' },
+  { kind: 'healpoint', near: true }, // rest spots all the way up: the ranger's heater, the trail crew's thermos, Haldis's tea, the lodge
+  { kind: 'arrive', at: 'Cascade Pass', band: [50, 54] },
+  { kind: 'trainer', id: 'cp_logger' },
+  { kind: 'trainer', id: 'cp_hiker' },
+  { kind: 'wild', table: 'cascade_road', n: 1 },
+  { kind: 'items', bag: { max_patch: 1, big_patch: 1 } }, // the lot and the road's hidden items
+  { kind: 'trainer', id: 'cp_runner' },
+  { kind: 'trainer', id: 'cp_birder' },
+  { kind: 'trainer', id: 'cp_forager' },
+  { kind: 'wild', table: 'cascade_forest', n: 1 },
+  { kind: 'trainer', id: 'cp_climber' },
+  { kind: 'heal' }, // Operator Haldis's tea in the powerhouse
+  { kind: 'trainer', id: 'cp_hydro' },
+  { kind: 'trainer', id: 'cp_grunt_a' },
+  { kind: 'trainer', id: 'cp_grunt_b' },
+  { kind: 'trainer', id: 'cp_angler' },
+  { kind: 'heal' }, // Pass Lodge's stove, beside Mott's van
+  { kind: 'trainer', id: 'cp_driver' },
+  { kind: 'items', bag: { max_patch: 2, big_patch: 2 } }, // the lodge's shelf, the pass's hidden Max Patches
+  { kind: 'healpoint', near: true }, // the lodge, then Tess's field kit in the power room
+  { kind: 'arrive', at: 'Cascade Data Centre', band: [52, 56] },
+  { kind: 'trainer', id: 'cd_tech_a' },
+  { kind: 'trainer', id: 'cd_grunt_a' },
+  { kind: 'trainer', id: 'cd_grunt_b' },
+  { kind: 'trainer', id: 'cd_tech_b' },
+  { kind: 'trainer', id: 'cd_grunt_e' },
+  { kind: 'heal' }, // Tess in the power room
+  { kind: 'trainer', id: 'cd_grunt_c' },
+  { kind: 'heal' },
+  { kind: 'arrive', at: 'Admin Latency', band: [53, 57] },
+  { kind: 'trainer', id: 'cd_admin_a' },
+  { kind: 'trainer', id: 'cd_tech_c' },
+  { kind: 'trainer', id: 'cd_grunt_d' },
+  { kind: 'heal' },
+  { kind: 'trainer', id: 'cd_tech_d' },
+  { kind: 'heal' },
+  { kind: 'arrive', at: 'Admin Margin (vault)', band: [54, 58] },
+  { kind: 'trainer', id: 'cd_admin_b' },
+  { kind: 'arrive', at: 'the end of Act 3', band: [55, 58] },
+  { kind: 'heal' },
+  { kind: 'items', bag: { great_orb: 2 } },
+  { kind: 'wild', table: 'cascade_alexnet', n: 1 },
+)
 
 describe('progression: a typical player, no grinding', () => {
   for (const starter of STARTER_IDS) {

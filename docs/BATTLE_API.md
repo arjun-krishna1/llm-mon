@@ -536,6 +536,7 @@ combination; `TrainerDef.arena` is copied into the request). Each rule is announ
 | `keys` | The Keys | Hold the line while the keys turn. | keysAvailable: number, keysNeeded?: 4, maxFailures?: 3. A key turns at the end of each turn your active LLMMON passed its obedience check; each failed check counts toward maxFailures. |
 | `uptime` | Uptime | The 401 relay station (FIX-S4C): the pilot tops its guardians back up every turn; a status move blinds its sensor for the turn. | heal?: 1/12 (of max HP, at the end of each turn the active enemy is below full; skipped the turn you used a status move) |
 | `convolution` | Convolution | LeNet (FIX-S4C): your first attack becomes its filter; that move lands softer for the rest of the battle (`view.arena.filter`). Read from the encounter table's `arena`. | mult?: 0.5 (LeNet's table uses 0.6) |
+| `attention` | Attention | Gym 7 (CONTENT-S5A): his heads attend to the moves you show. Repeat one and their focus sharpens: his hits land harder, and a move they already focus on is braced for. | sharp?: 2, decay?: 0.5, floor?: 0.8, cap?: 2, brace?: 0.4 (his hits x(floor + (cap - floor) focus²); yours x(1 - brace focus²) when the move is his top key) |
 | `proxy_finale` | The Leaderboard | Four phases. It is not beaten by damage. | keysAvailable: number, keysNeeded?: 4, gates?: [0.7, 0.4, 0.15] |
 
 Details:
@@ -580,6 +581,16 @@ Details:
   leaders"), `gyms.test.ts` (gym5_leader, rival_yilong3_*).
 - `hidden_numbers`: UI hint flag (`damage.hidden`, `view.arena.hideNumbers`); the engine drops
   effectiveness and critical-hit text.
+- `attention` (Gym 7, CONTENT-S5A): the keys are the moves your active LLMMON knows (0 until used) plus every move it
+  has seen you use, each with a recency-weighted count (every use multiplies the others by `decay` and adds 1 to it).
+  Softmax(`sharp` x count) gives his heads' weights, which sum to 1. Focus = how far the top weight sits above an
+  even split (0..1). His damaging moves land x(floor + (cap - floor) focus²) ("Foe X's heads lock onto Y! (x1.8)" at
+  1.25+, "attention is spread thin" at 0.9 or less); your move that was already his top key (focus > 0.3) lands
+  x(1 - brace focus²) ("Foe X's heads saw Y coming!"). Spam one move: x2.0 on you, x0.6 on him by the third turn;
+  alternate two good moves: about x1.0. `view.arena.attention` / `arena_attention` = `{ moves: [{ moveId, w, count }],
+  focus, mult }` (after every turn); the panel (four weight bars and HIS FOCUS) sits where the odds panel does and
+  the move menu shows "HIS ATTN n%". The gym's trainers use `{ floor: 0.8, cap: 1.5 }`; Vaswani the defaults plus
+  `copy_best_move`. Sensible play: `gauntlet.ts` attentiveMove. Unit test: `__tests__/arena.test.ts` ("attention").
 - `smart_targeting`: when a benched mon is ≥1.25× as dangerous to the attacker as your active one,
   damaging moves hit it instead (`damage.bench`, bench `faint`).
 - `token_budget`: shared per-turn budget; a move costs `tokenCost(name)` = letters+digits. A move that
@@ -731,7 +742,9 @@ the Yilong ids.
 | `gym6_leader` | Leader van den Oord | PixelCNN 37 (Cache Berry), LSTM 38 (Cache Berry), VQ-VAE 40 (Heat Sink), WaveNet 42 (Checkpoint), IVs 4, one Big Patch (INTEG-S4: was 33/34/35/37 and two Big Patches; gated in progression.test.ts "Act 2+ leaders") | leader | receptive_field x1.1 / x3.5 / x5 | 4300 |
 | `gym6_a` / `gym6_b` / `gym6_c` | Sound Tech Ines / Grad Student Oskar / Ace Rhea | RNN 33 + PixelCNN 33 / CNN 32 + LSTM 33 (no drain) / VQ-VAE 34 + RNN 33 + CNN 33 | smart | receptive_field | 1500-1620 |
 | `wl_hockey` / `wl_founder` / `wl_student` / `wl_mathie` | Waterloo: Rink Rat Marc / Founder Ashok / Engineering Student Priyanka / Math Student Wen | RNN 33 + CNN 33 / VGG 33 + Qwen 34 / CNN 32 + RNN 33 / PixelCNN 34 | basic (Ashok smart) | | 1300-1400 |
-| `gym7_leader` | Leader Vaswani | Attention Head 45, BERT 46, T5 46, Adam 47, Transformer (base) 48 | leader | smart_targeting, copy_best_move | 4800 |
+| `gym7_leader` | Leader Vaswani | Attention Head 37, BERT 38 (Cache Berry), T5 38, Transformer (base) 42 (Checkpoint, IVs 12); IVs 9, Speed IV 0, fixed movesets with no boosting or hallucinating moves; one Big Patch (CONTENT-S5A, Leader balance; was 45-48 and five LLMMON: 0% for every policy at the real Lv47-48 arrival, whose bench is Lv31-34) | leader | attention, copy_best_move | 4800 |
+| `gym7_a`..`gym7_h` | Head Amara / Bo / Cyrus / Dita / Emeka / Freya / Goran / Hana (the eight heads) | two each, Lv40-42: Attention Head, Positional Encoding, BERT, LayerNorm, T5, GELU, Adam, Transformer (base) | smart | attention (floor 0.8, cap 1.5) | 1760-1900 |
+| `sea_*`, `probe_spar` | Seattle: Cyclist Noemi, Developer Kofi, Angler Bruce, Barista Luz, Hiker Orrin, Grad Student Pilar, Sailor Morgan; Research Engineer Tamsin (Lantern Lab) | Lv38-42: LayerNorm, Qwen, Attention Head, Phi, Positional Encoding, GELU, Command A, Llama Maverick, BERT, Mistral Large, T5, Adam | basic | | 1640-1800 |
 | `gym8_leader` | Leader Sennrich | Byte 50, WordPiece 51, SentencePiece 51, BPE 53 | leader | token_budget | 5300 |
 | `league_radford` | Frontier Four Radford | DCGAN 55, GPT-1 55, Whisper 56, CLIP 56, GPT-2 57 | champion | warmup | 6000 |
 | `league_howard` | Frontier Four Howard | minGPT 56, AWD-LSTM 56, LoRA 56, ULMFiT 58 | champion | base_model | 6000 |
@@ -779,6 +792,7 @@ Encounter tables (call `rollEncounter(tableId, ...)` once per grass step):
 - (Stage 3) `route_237` (10%/step): Word2Vec 25% Lv21-23, GloVe 25% Lv21-23, Tanh 20% Lv21-24, Phi mini 15% Lv22-24, MLP 15% Lv22-24
 - (Stage 3) `route_237_marsh` (10%/step): Residual 30% Lv22-24, Dropout 25% Lv22-24, BatchNorm 25% Lv22-24, Gemini Flash 20% Lv23-24
 - (Stage 3) `bay_shore` (10%/step): ReLU 25% Lv27-29, BatchNorm 20% Lv27-29, Residual 20% Lv27-29, Dropout 15% Lv27-29, Inception 15% Lv28-30, Gemini Flash 5% Lv27-27
+- (Stage 5a) `seattle_shore` (Positional Encoding 35%, LayerNorm 30% Lv40-42, Attention Head 25% Lv41-42, GELU 10% Lv42), `seattle_park` (Attention Head 35%, GELU 25%, LayerNorm 25%, Positional Encoding 10% Lv41-43, BERT 5% Lv43), `seattle_sound` (LayerNorm 35%, Positional Encoding 30% Lv41-43, Attention Head 25%, GELU 10% Lv42-43); all 10%/step, ferns
 - (Stage 4c) `h401_fields` 10% (RNN, CNN 35% Lv30-32, GRU 20% Lv31-33, DeepSeek Flash 10%), `h401_drifts` 10% (GRU 40%, CNN 25% Lv35-37, RNN 20%, DeepSeek Flash 15% Lv35-36), `h401_hollow` 10% (LSTM, CNN 25%, PixelCNN 20% Lv32-34, VQ-VAE 15%, Mistral Large 10%, WaveNet 5% Lv34), `h401_ice_hole` (script: DeepSeek Flash 55%, GRU 25%, RNN 20% Lv33-35), `ontario_snowfields` (LeNet Lv34, the sorting room)
 - (Stage 3) `bay_water` (8%/step): Residual 30% Lv28-30, BatchNorm 30% Lv28-30, Dropout 25% Lv28-30, Inception 15% Lv29-30
 
@@ -847,6 +861,7 @@ that end a dungeon when the lead says so). Route and gym trainers keep the typic
 | Rival 3 Yilong (per starter, no arena rule) | 73 / 78 / 80 | 75 / 75 / 87 | 40 / 7 / 43 | 98 / 88 / 75 |
 | Hinton (31/32/33/36, cross_entropy) | 70 / 87 / 88 | 7 / 0 / 0 | 17 / 13 / 18 | 0 / 0 / 0 |
 | van den Oord (37/38/40/42, receptive_field x1.1 / x3.5 / x5) | 80 / 83 / 70 | 18 / 18 / 20 | 0 / 0 / 0 | 7 / 5 / 3 |
+| Vaswani (37/38/38/42, attention + copy_best_move; CONTENT-S5A, seed 101, 60 runs) | 70 / 87 / 85 | 18 / 3 / 0 | 20 / 23 / 23 | (see progression.test) |
 
 No per-starter exceptions (INTEG-S4 removed the FIX-S4A / FIX-S4B ones: Claude at Hinton and Yilong, GLM and
 Claude at van den Oord, and van den Oord's missing spam gate). A second seed (5003, 120 runs) gives the same picture:

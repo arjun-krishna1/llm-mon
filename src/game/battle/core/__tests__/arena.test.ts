@@ -352,6 +352,22 @@ describe('League rules', () => {
     const varied = run([0, 1])
     expect(texts(varied[1]).some((t) => /filter matched/.test(t))).toBe(false)
   })
+
+  it('dropout (AlexNet, CONTENT-S5C): each turn one move of yours drops out; it is refused, the rest still work', () => {
+    const { battle, intro } = setup([mon('claude_opus', 40, ['autocomplete', 'quick_reply', 'small_talk'])], [mon('alexnet', 60, ['small_talk', 'brute_force'])], [{ id: 'dropout' }])
+    let drop = battle.getView().arena?.dropped?.player
+    expect(drop).toBeTruthy()
+    expect(texts(intro).some((t) => /drops out this turn/.test(t))).toBe(true)
+    for (let k = 0; k < 4 && battle.getPrompt().kind === 'action'; k++) {
+      const moves = battle.getView().player.moves
+      const i = moves.findIndex((m) => m.id === drop)
+      expect(battle.validate({ type: 'fight', moveIndex: i })).toMatch(/dropped out/)
+      const ok = moves.findIndex((m) => m.id !== drop)
+      expect(battle.validate({ type: 'fight', moveIndex: ok })).toBeNull()
+      battle.submit({ type: 'fight', moveIndex: ok })
+      drop = battle.getView().arena?.dropped?.player
+    }
+  })
 })
 
 describe('finale rules', () => {
@@ -452,7 +468,23 @@ describe('finale rules', () => {
 
 describe('rule ids', () => {
   it('every rule in ARENA_RULES is exercised above', () => {
-    const covered: ArenaRuleId[] = ['gradient_descent', 'bigram_table', 'context_window', 'stage_reset', 'hidden_numbers', 'history_damage', 'receptive_field', 'cross_entropy', 'smart_targeting', 'copy_best_move', 'token_budget', 'warmup', 'base_model', 'temperature', 'refusal', 'overfit', 'eval_light', 'tamper', 'power_seeking', 'keys', 'proxy_finale', 'uptime', 'convolution']
+    const covered: ArenaRuleId[] = ['gradient_descent', 'bigram_table', 'context_window', 'stage_reset', 'hidden_numbers', 'history_damage', 'receptive_field', 'cross_entropy', 'smart_targeting', 'copy_best_move', 'token_budget', 'warmup', 'base_model', 'temperature', 'refusal', 'overfit', 'eval_light', 'tamper', 'power_seeking', 'keys', 'proxy_finale', 'uptime', 'convolution', 'dropout', 'attention']
     expect(Object.keys(ARENA_RULES).sort()).toEqual([...covered].sort())
+  })
+})
+
+describe('attention (Gym 7, CONTENT-S5A)', () => {
+  it('one move spammed sharpens his focus (his hits x2, yours braced); alternating keeps it near x1', () => {
+    const spam = setup([mon('glm', 60, ['analogy', 'embed'])], [mon('transformer_base', 60)], [{ id: 'attention' }])
+    const ev = play(spam.battle, 3, () => ({ type: 'fight', moveIndex: 0 }))
+    const a = spam.battle.getView().arena!.attention!
+    expect(a.moves[0].moveId).toBe('analogy')
+    expect(a.mult).toBeGreaterThanOrEqual(1.7)
+    expect(a.moves.reduce((x, m) => x + m.w, 0)).toBeCloseTo(1, 6)
+    expect(texts(ev).some((t) => /saw Analogy coming/.test(t))).toBe(true)
+    const mix = setup([mon('glm', 60, ['analogy', 'embed'])], [mon('transformer_base', 60)], [{ id: 'attention' }])
+    let k = 0
+    play(mix.battle, 4, () => ({ type: 'fight', moveIndex: k++ % 2 }))
+    expect(mix.battle.getView().arena!.attention!.mult).toBeLessThan(1.15)
   })
 })

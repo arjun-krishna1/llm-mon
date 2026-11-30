@@ -40,8 +40,8 @@ STONES = ((19, 50), (19, 51))
 CREST_Y = (9, 10)
 SPILL = (62, 66)           # the spillway gap x range (rows 9..12)
 ANCHORS = ((61, 9), (67, 9))
-LODGE = (84, 20)           # bungalow stamp (5 x 4), door (86, 23)
-DC = (85, 2)               # office_low stamp (8 x 5), doors (88, 6) (89, 6)
+LODGE = (84, 18)           # ranger_station stamp (5 x 8), door (86, 25)
+DC = (83, 2)               # datacentre_hall stamp (12 x 4), door (89, 5)
 
 LEGEND = dict(LEGEND3)
 LEGEND.update({
@@ -71,6 +71,8 @@ def pass_layout():
     G.fill(WASH[0], 38, WASH[1], PH - 2, 'g')
     G.fill(19, 44, 19, 57, '.')
     G.fill(23, 44, 23, 57, '.')
+    G.fill(19, 50, 19, 51, ':')
+    G.fill(23, 50, 23, 51, ':')
     # ---------------------------------------------------------------- the logging road, east of the gully
     G.fill(24, 44, 45, 57, '.')
     G.fill(24, 50, 47, 51, ':')
@@ -107,52 +109,130 @@ def pass_layout():
     G.fill(61, 13, 67, 16, '~')                  # the stilling basin below the spillway
     G.puts([(50, 17, 'x'), (51, 17, 'x'), (60, 11, 'o'), (46, 11, 'b'), (47, 11, 'b')])
     # ---------------------------------------------------------------- the ridge, the lodge, the data centre
-    G.fill(81, 11, 82, 24, ':')                  # the road down from the crest
-    G.fill(76, 18, 94, 30, '.')                  # the lodge clearing
-    G.fill(81, 24, 91, 25, ':')
-    G.fill(90, 11, 91, 25, ':')                  # the road north to the data centre
-    G.fill(83, 1, 95, 10, ',')                   # the compound
-    G.fill(84, 10, 95, 10, 'F')                  # its fence (the gate at x 90..91)
-    G.fill(84, 1, 84, 10, 'F')
+    G.fill(76, 17, 94, 30, '.')                  # the lodge clearing
+    G.fill(81, 11, 82, 27, ':')                  # the road down from the crest
+    G.fill(81, 26, 91, 27, ':')
+    G.fill(90, 11, 91, 27, ':')                  # the road north to the data centre
+    G.fill(82, 1, 94, 10, ',')                   # the compound
+    G.fill(82, 10, 95, 10, 'F')                  # its fence (the gate at x 90..91)
+    G.fill(95, 1, 95, 10, 'F')
+    G.fill(82, 1, 82, 10, 'F')
     G.put(90, 10, ':')
     G.put(91, 10, ':')
-    G.fill(86, 7, 93, 9, '_')                    # the apron in front of the doors
-    G.fill(76, 25, 80, 29, '"')                  # ridge grass (the vents' leaks)
+    G.fill(83, 6, 94, 9, '_')                    # the apron in front of the hall
+    G.fill(76, 19, 80, 23, '"')                  # ridge grass (the vents' leaks)
     G.fill(92, 13, 94, 19, '"')
-    G.puts([(77, 19, 'n'), (93, 27, 'o'), (79, 22, 'x'), (78, 22, 'x'), (88, 28, 'b')])
+    G.puts([(77, 25, 'n'), (93, 29, 'o'), (77, 29, 'x'), (78, 29, 'x'), (88, 29, 'b')])
     return G.rows()
+
+
+def rain_forest(m, cells):
+    """The fir-forest lattice (exterior_rain `forest_rain`, 2x3 trees); leftover cells become fern bushes."""
+    from mapdsl import Tileset
+    F = Tileset.get('exterior_rain').cat['autotiles']['forest_rain']
+    first = m.ts('exterior_rain')[1]
+    cells = set(cells)
+
+    def inside(x, y):
+        return (x, y) in cells or not (0 <= x < m.w and 0 <= y < m.h)
+    anchors = set()
+    for ax in range(-2, m.w + 2, 2):
+        for ay in range(-3, m.h + 2, 2):
+            if all(inside(ax + i, ay + j) for i in (0, 1) for j in (0, 1, 2)):
+                anchors.add((ax, ay))
+    covered = set()
+    for (ax, ay) in anchors:
+        for i in (0, 1):
+            for j in (0, 1, 2):
+                covered.add((ax + i, ay + j))
+    for (ax, ay) in sorted(anchors, key=lambda a: a[1]):
+        for dy, kind in ((0, 'top'), (1, 'mid'), (2, 'bottom')):
+            y = ay + dy
+            if kind == 'top' and (ax, ay - 2) in anchors:
+                kind = 'join'
+            if kind == 'bottom' and (ax, ay + 2) in anchors:
+                continue
+            lk = 'l_in' if (ax - 2, ay) in anchors else 'l_out'
+            rk = 'r_in' if (ax + 2, ay) in anchors else 'r_out'
+            if 0 <= y < m.h:
+                if 0 <= ax < m.w:
+                    m.set('detail', ax, y, first + F[kind + '_' + lk])
+                if 0 <= ax + 1 < m.w:
+                    m.set('detail', ax + 1, y, first + F[kind + '_' + rk])
+    for (x, y) in sorted(c for c in cells if c not in covered and 0 <= c[0] < m.w and 0 <= c[1] < m.h):
+        m.tile('detail', x, y, 'bush')
+
+
+def paint_pass(m, rows):
+    from highway401 import blob
+    from mapdsl import h32
+    at = {}
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            at.setdefault(ch, set()).add((x, y))
+    for y in range(m.h):
+        for x in range(m.w):
+            hv = h32(x, y, 23) % 100
+            m.tile('ground', x, y, 'moss_' + ('a' if hv < 40 else 'b' if hv < 60 else 'c' if hv < 80 else 'd'))
+    blob(m, at.get(':', set()) | at.get('=', set()), 'gravel_road', ts='exterior_rain')
+    blob(m, at.get('~', set()), 'lake_shore', ts='exterior_rain')
+    ferns = at.get('"', set())
+    for (x, y) in ferns:
+        m.tile('ground', x, y, 'fern' if (x, y - 1) in ferns else 'fern_top')
+    for (x, y) in at.get('_', set()):
+        m.tile('ground', x, y, 'concrete_a' if (x + y) % 3 else 'concrete_b')
+    m.ledges(at.get('v', set()))
+    for ch, name, layer in (('o', 'rock_moss', 'detail'), ('n', 'stump_moss', 'detail'), ('b', 'bush', 'detail'),
+                            ('x', 'crate', 'detail'), ('w', 'flower_white', 'ground')):
+        for (x, y) in at.get(ch, set()):
+            m.tile(layer, x, y, name)
+    m.fence('chainlink', at.get('F', set()))
+    rain_forest(m, at.get('T', set()))
+    # the dam's downstream face under the crest, the spillway falling through it
+    for x in range(50, 81):
+        if SPILL[0] <= x <= SPILL[1]:
+            m.tile('ground', x, 11, 'spillway')
+            m.tile('ground', x, 12, 'spillway_foot')
+        elif not (50 <= x <= 61):
+            m.tile('ground', x, 11, 'dam_face_top')
+            m.tile('ground', x, 12, 'dam_face_a' if x % 2 else 'dam_face_b')
 
 
 def cascade_pass():
     props = {'name': 'CASCADE PASS', 'music': 'cascade_pass', 'weather': 'rain', 'weatherIntensity': 2,
              'onEnterEarly': 'cp.early', 'onEnter': 'cp.enter'}
-    m = MapDef('cascade_pass', PW, PH, tilesets=['exterior', 'exterior2'], props=props)
-    m.paint(pass_layout(), LEGEND, scatter=20)
+    m = MapDef('cascade_pass', PW, PH, tilesets=['exterior', 'exterior2', 'exterior_rain'], props=props)
+    paint_pass(m, pass_layout())
     S = m.stamp
     # the trailhead
     S('security_booth', 7, 44)                   # the ranger's booth
     S('shuttle_bus', 3, 53)                      # Redmond's trail shuttle, parked
-    S('sign_town', 14, 46)                       # the trail map
-    S('tree', 10, 38)
-    S('tree_b', 2, 40)
+    S('sign_pass', 14, 46)                       # the trail map
+    S('cedar', 10, 39)
+    S('fir', 2, 40)
+    S('maple_moss', 15, 52)
+    S('boulder_moss', 25, 52)
     # the road
-    S('rock_big', 25, 52)
-    S('tree', 36, 47)
-    S('tree_b', 42, 51)
+    S('fir', 36, 46)
+    S('cedar', 42, 51)
+    S('log_moss', 31, 56)
+    S('maple_moss', 26, 39)
+    # the switchbacks
+    S('boulder_moss', 52, 37)
+    S('log_moss', 55, 29)
     # the dam
-    S('lab', 52, 12)                             # the powerhouse (door 55,16)
-    for x in (70, 74, 78):
-        S('power_pole', x, 12)
-    S('power_pole', 83, 13)
+    S('hydro_house', 53, 13)                     # the powerhouse (door 56,16)
+    S('sluice_gate', 72, 11)
     S('power_pole', 83, 17)
+    S('power_pole', 83, 22)
     # the lodge, the data centre
-    S('bungalow', *LODGE)
-    S('fuel_truck', 78, 26)                      # a Scorewell courier van
-    S('office_low_b', *DC)
-    S('signal_tower', 93, 2)
-    S('security_booth', 92, 7)
-    S('lamp', 87, 8)
-    S('lamp', 92, 11)
+    S('ranger_station', *LODGE)                  # Pass Lodge (door 86,25)
+    S('fuel_truck', 77, 27)                      # a Scorewell courier van
+    S('datacentre_hall', *DC)                    # Cascade Data Centre (door 89,5)
+    S('cooling_tower', 84, 7)
+    S('signal_tower', 93, 6)
+    S('streetlamp_rain', 88, 7)
+    S('streetlamp_rain', 92, 11)
     pass_objects(m)
     return m
 
@@ -168,14 +248,19 @@ def pass_objects(m):
     m.zone(83, 0, 13, 11, 'CASCADE DATA CENTRE', music='data_centre')
     # ---------------------------------------------------------------- the west end: Redmond
     m.spawn('redmond_gate', 1, 50, facing='right')
-    for y in (49, 50, 51):
-        m.warp(0, y, 'redmond', 'pass_gate', facing='left')
+    if exists('redmond') or os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'redmond.py')):
+        for y in (49, 50, 51):
+            m.warp(0, y, 'redmond', 'pass_gate', facing='left')
+    else:
+        # until S5B's Redmond lands, the pass is its own root for the validator (and the west edge is fenced)
+        m.props['travelArrival'] = 'redmond_gate'
+        for y in (49, 50, 51):
+            m.block(0, y)
     m.trigger(3, 49, 1, 3, 'cp.ranger_gate', unlessFlag='s5c_pass_open')
     m.npc('cp_ranger', 9, 48, 'guard', script='cp.ranger', facing='left')
     m.sign(7, 46, script='cp.booth', anySide=True)
     m.sign(8, 46, script='cp.booth', anySide=True)
     m.sign(14, 47, script='cp.trailmap', anySide=True)
-    m.sign(15, 47, script='cp.trailmap', anySide=True)
     for x in range(3, 8):
         m.sign(x, 55, script='cp.shuttle', anySide=True)
     m.npc('cp_hikers', 12, 44, 'hiker', script='cp.hikers', facing='down', movement='look')
@@ -213,7 +298,7 @@ def pass_objects(m):
     m.sign(70, 16, script='cp.lookout', anySide=True)
     m.sign(71, 16, script='cp.lookout', anySide=True)
     # ---------------------------------------------------------------- Sitka Dam
-    m.door(55, 16, 'cascade_hydro', 'entrance', 'hydro_door')
+    m.door(56, 16, 'cascade_hydro', 'entrance', 'hydro_door')
     m.sign(53, 17, script='cp.powerhouse_sign', anySide=True)
     m.npc('cp_fen', 48, 13, 'overfit_m', script='cp.fen', facing='down', trainer='cp_grunt_a', sight=3)
     m.npc('cp_lark', 58, 10, 'overfit_f', script='cp.lark', facing='left', trainer='cp_grunt_b', sight=5)
@@ -226,22 +311,21 @@ def pass_objects(m):
     m.npc('cp_dot', 74, 10, 'woman', script='cp.dot', facing='left', trainer='cp_angler', sight=3)
     m.item(80, 9, 'big_patch', 'item_cp_crest_patch', hidden=True)
     # ---------------------------------------------------------------- the ridge, the lodge
-    m.door(86, 23, 'cascade_lodge', 'entrance', 'lodge_door')
-    m.sign(85, 24, script='cp.lodge_sign', anySide=True)
-    m.npc('cp_mott', 80, 27, 'commuter', script='cp.mott', facing='left', trainer='cp_driver', sight=2)
-    for x in (78, 79, 80):
-        m.sign(x, 26, script='cp.van', anySide=True)
+    m.door(86, 25, 'cascade_lodge', 'entrance', 'lodge_door')
+    m.sign(85, 26, script='cp.lodge_sign', anySide=True)
+    m.npc('cp_mott', 83, 29, 'commuter', script='cp.mott', facing='up', trainer='cp_driver', sight=2)
+    for x in (77, 78, 79):
+        m.sign(x, 28, script='cp.van', anySide=True)
     m.item(94, 28, 'max_patch', 'item_cp_ridge_patch', hidden=True)
-    m.item(77, 30, 'great_orb', 'item_cp_ridge_orb')
-    m.sign(78, 22, script='cp.crates', anySide=True)
-    m.sign(79, 22, script='cp.crates', anySide=True)
+    m.item(76, 30, 'great_orb', 'item_cp_ridge_orb')
+    m.sign(77, 29, script='cp.crates', anySide=True)
+    m.sign(78, 29, script='cp.crates', anySide=True)
     # ---------------------------------------------------------------- the data centre
-    m.door(88, 6, 'cdc_dock', 'entrance', 'dc_door')
-    m.door(89, 6, 'cdc_dock', 'entrance', 'dc_door_b')
-    m.sign(86, 7, script='cp.dc_sign', anySide=True)
-    m.npc('cp_guard', 91, 8, 'guard', script='cp.gate_guard', facing='left')
+    m.door(89, 5, 'cdc_dock', 'entrance', 'dc_door')
+    m.sign(87, 6, script='cp.dc_sign', anySide=True)
+    m.npc('cp_guard', 91, 7, 'guard', script='cp.gate_guard', facing='left')
     m.trigger(90, 10, 2, 1, 'cp.dc_first', once='s5c_dc_seen')
-    m.sign(85, 9, script='cp.vents', anySide=True)
+    m.sign(86, 9, script='cp.vents', anySide=True)
     m.spawn('dc_gate', 90, 11, facing='up')
 
 
@@ -264,7 +348,7 @@ def cascade_lodge():
     m.stamp('sofa', 10, 7)
     m.stamp('plant', 16, 7)
     rug(m, 'rug_red', 5, 3, 5, 1)
-    m.npc('lodge_tess', 9, 5, 'engineer', script='lodge.tess', facing='down', hideIfFlag='s5c_dock_open')
+    m.npc('lodge_tess', 9, 5, 'tess', script='lodge.tess', facing='down', hideIfFlag='s5c_dock_open')
     m.npc('lodge_trucker', 11, 8, 'hiker', script='lodge.trucker', facing='up')
     m.npc('lodge_ranger', 3, 7, 'guard', script='lodge.ranger', facing='right', movement='look')
     m.npc('lodge_kid', 15, 8, 'girl', script='lodge.kid', facing='left', movement='wander', radius=1)
@@ -314,7 +398,7 @@ def cascade_hydro():
 
 
 # ============================================================================ the data centre
-def dc_room(id, w, h, name, seed, theme='lab', floor='lab'):
+def dc_room(id, w, h, name, seed, theme='datacentre', floor='raised'):
     m = room(id, w, h, theme, floor, 'data_centre', name, seed=seed)
     m.props['onEnterEarly'] = 'cdc.early'
     m.props['onEnter'] = 'cdc.enter'
@@ -369,7 +453,8 @@ def cdc_dock():
     m.sign(9, 6, script='cdc.scanner', anySide=True)
     m.npc('cd_wes', 7, 4, 'scholar', script='cdc.wes', facing='right', trainer='cd_tech_a', sight=3)
     m.npc('cd_ash', 20, 4, 'overfit_m', script='cdc.ash', facing='left', trainer='cd_grunt_a', sight=3)
-    m.npc('cd_tess', 13, 10, 'engineer', script='cdc.tess_dock', facing='up', showIfFlag='s5c_dock_open', hideIfFlag='s5c_tess_power')
+    m.npc('cd_tess', 13, 10, 'tess', script='cdc.tess_dock', facing='up', showIfFlag='s5c_dock_open', hideIfFlag='s5c_tess_power')
+    m.npc('cd_tess_end', 14, 9, 'tess', script='cdc.act_end', facing='down', showIfFlag='s5c_climax_done')
     m.trigger(10, 11, 5, 1, 'cdc.dock_arrive', unlessFlag='s5c_dock_open')
     m.item(22, 12, 'big_patch', 'item_cdc_dock_patch', hidden=True)
     return m
@@ -396,10 +481,10 @@ def cdc_aisles():
     # rack rows: lab racks one unit wide (top in over); the backs are solid (invisible blockers under the tops)
     for x in range(x0, x1 + 1):
         if x not in GAPS_A:
-            m.stamp('lab_rack', x, 5)
+            m.stamp('rack_cold_lit', x, 5)
         m.block(x, 5)
         if x not in GAPS_B:
-            m.stamp('lab_rack', x, 10)
+            m.stamp('rack_hot_lit', x, 10)
             m.block(x, 10)
         m.block(x, 11)
     for x in range(x0, x1 + 1):
@@ -420,8 +505,15 @@ def cdc_aisles():
     m.obj('door', 4, 2, 1, 3, name='hot_a', id='hot_a', when='var:aisles_ok')
     m.obj('door', 4, 12, 1, 3, name='hot_b', id='hot_b', when='var:aisles_ok')
     # the cooling unit (east end of the cold aisle) and the cold-aisle thermometer
-    m.stamp('lab_core', 25, 6)
-    signs(m, ((25, 7), (26, 7), (25, 8), (26, 8)), 'cdc.crac')
+    m.stamp('crac_unit', 25, 7)
+    signs(m, ((25, 7), (25, 8)), 'cdc.crac')
+    # the aisles' floors: blue vented tiles in the cold aisle, amber in the hot ones
+    for x in range(4, 27):
+        for y in (7, 8, 9):
+            m.tile('ground', x, y, 'floor_raised_cold')
+        for y in (3, 4, 12, 13, 14):
+            if x >= 5:
+                m.tile('ground', x, y, 'floor_raised_hot')
     m.stamp('clock', 2, 0)
     m.sign(2, 1, script='cdc.thermo', anySide=True)
     m.stamp('poster', 3, 0)
@@ -450,8 +542,8 @@ def cdc_power():
     m.obj('floor', TRENCH[0], 2, TRENCH[1] - TRENCH[0] + 1, 11, name='trench', kind='gap')
     m.obj('anchor', 10, 7, name='pw_anchor_e', id='pw_anchor_e')
     m.obj('anchor', 4, 7, name='pw_anchor_w', id='pw_anchor_w')
-    m.stamp('lab_console', 11, 1)                # the switchgear
-    m.stamp('lab_console', 18, 1)
+    m.stamp('switchgear_on', 11, 1)              # the switchgear
+    m.stamp('switchgear_on', 18, 1)
     signs(m, ((11, 2), (12, 2), (18, 2), (19, 2)), 'cdc.switchgear')
     for y in (5, 8, 11):
         for x in (19, 21):
@@ -461,7 +553,7 @@ def cdc_power():
     signs(m, ((12, 9), (13, 9), (12, 10), (13, 10)), 'cdc.generator')
     m.npc('cd_abebe', 14, 5, 'engineer', script='cdc.electrician', facing='down', movement='look')
     m.npc('cd_ty', 18, 9, 'overfit_m', script='cdc.ty', facing='left', trainer='cd_grunt_c', sight=3)
-    m.npc('cd_tess_power', 17, 7, 'engineer', script='cdc.tess_power', facing='left', showIfFlag='s5c_tess_power', hideIfFlag='s5c_norm_here')
+    m.npc('cd_tess_power', 17, 7, 'tess', script='cdc.tess_power', facing='left', showIfFlag='s5c_tess_power', hideIfFlag='s5c_norm_here')
     m.sign(11, 12, script='cdc.cable_tray', anySide=True)
     m.tile('detail', 11, 12, 'grate_dark')
     m.sign(2, 11, script='cdc.cable_tray', anySide=True)
@@ -484,7 +576,7 @@ def cdc_podzero():
              (13, 5), (13, 6), (13, 7), (16, 5), (16, 6), (16, 7), (16, 8), (16, 9), (8, 2), (11, 9), (19, 8),
              (7, 9), (7, 10), (14, 9), (14, 10)]
     for (x, y) in racks:
-        m.stamp('lab_rack', x, y - 1)
+        m.stamp('rack_cold_dark', x, y - 1)
         m.block(x, y)
     signs(m, ((5, 6), (13, 7), (16, 9), (9, 9)), 'pz.rack')
     m.stamp('statue_plaque', 3, 4)
@@ -558,7 +650,7 @@ def cdc_network():
     m.stamp('oscilloscope', 2, 1)
     m.stamp('oscilloscope', 7, 1)
     signs(m, ((2, 1), (3, 1), (7, 1), (8, 1)), 'net.patch')
-    m.stamp('leaderboard_wall', 15, 0)           # the egress board
+    m.stamp('monitor_wall', 15, 0)               # the egress board
     signs(m, ((15, 1), (16, 1), (17, 1), (18, 1)), 'net.egress')
     m.stamp('terminal_free', 21, 8)              # the storage controller
     signs(m, ((21, 9),), 'net.controller')
@@ -579,7 +671,7 @@ def cdc_ops():
     mat(m, 13, 'cdc_network', 'north')
     north_door(m, 12, 'cdc_hall', 'south', 'north', gate='ops_ok')
     for x in (2, 7, 17):
-        m.stamp('leaderboard_wall', x, 0)
+        m.stamp('monitor_wall', x, 0)
     signs(m, [(x, 1) for x in (2, 3, 4, 5)], 'ops.monitor_a')
     signs(m, [(x, 1) for x in (7, 8, 9, 10)], 'ops.monitor_b')
     signs(m, [(x, 1) for x in (17, 18, 19, 20)], 'ops.monitor_c')
@@ -587,14 +679,14 @@ def cdc_ops():
     signs(m, ((22, 1), (23, 1)), 'ops.tv')
     for (x, y) in ((3, 6), (8, 6), (16, 6), (3, 10), (8, 10), (16, 10), (20, 10)):
         m.stamp('lab_table', x, y)
-        signs(m, ((x, y + 1), (x + 1, y + 1), (x + 2, y + 1)), 'ops.desk')
+        signs(m, [c for c in ((x, y + 1), (x + 1, y + 1), (x + 2, y + 1)) if c not in ((4, 7), (17, 11))], 'ops.desk')
     m.npc('ops_lead', 14, 9, 'woman', script='ops.lead', facing='down', movement='look')
     m.npc('ops_op_a', 4, 8, 'techie', script='ops.op_a', facing='up')
     m.npc('ops_op_b', 17, 12, 'commuter', script='ops.op_b', facing='up')
     m.npc('cd_imani', 22, 7, 'scholar', script='ops.imani', facing='left', trainer='cd_tech_c', sight=3)
     m.npc('cd_nova', 6, 13, 'overfit_f', script='ops.nova', facing='right', trainer='cd_grunt_d', sight=6)
     m.npc('ops_norm', 13, 4, 'norm', script='ops.norm', facing='down', showIfFlag='s5c_norm_here', hideIfFlag='s5c_hall_norm')
-    m.npc('ops_tess', 11, 4, 'engineer', script='ops.tess', facing='down', showIfFlag='s5c_norm_here', hideIfFlag='s5c_hall_norm')
+    m.npc('ops_tess', 11, 4, 'tess', script='ops.tess', facing='down', showIfFlag='s5c_norm_here', hideIfFlag='s5c_hall_norm')
     m.trigger(12, 13, 3, 1, 'ops.norm_arrives', ifFlag='s5c_net_ok', unlessFlag='s5c_norm_here')
     m.item(24, 14, 'big_patch', 'item_cdc_ops_patch', hidden=True)
     return m
@@ -611,20 +703,21 @@ def cdc_hall():
     m = dc_room('cdc_hall', 28, 17, 'COMPUTE HALL', 518)
     mat(m, 14, 'cdc_ops', 'north')
     north_door(m, 13, 'cdc_vault', 'south', 'north', gate='vault_ok')
+    m.stamp('vault_door_closed', 13, 0)          # cascade.ts swaps it open once the job is stopped
     for k, (x, y) in PODS.items():
         m.stamp('server_glass', x, y)
         m.stamp('server_glass', x + 2, y)
         signs(m, [(x + i, y + 1) for i in range(4)], 'hall.pod')
         for i in range(4):
             m.sign(x + i, y, script='hall.pod', anySide=True)
-    m.stamp('leaderboard_wall', 2, 0)            # the scheduler board
+    m.stamp('monitor_wall', 2, 0)                # the scheduler board
     signs(m, [(x, 1) for x in (2, 3, 4, 5)], 'hall.board')
     m.stamp('lab_console', 22, 1)                # the tenant console
     signs(m, ((22, 2), (23, 2)), 'hall.console')
     m.stamp('camera_tripod', 25, 4)              # the tenant audit camera
     m.sign(25, 5, script='hall.camera', anySide=True)
     m.npc('hall_norm', 24, 3, 'norm', script='hall.norm', facing='left', showIfFlag='s5c_hall_norm', hideIfFlag='s5c_vault_norm')
-    m.npc('hall_tess', 20, 4, 'engineer', script='hall.tess', facing='down', showIfFlag='s5c_hall_norm', hideIfFlag='s5c_vault_norm')
+    m.npc('hall_tess', 20, 4, 'tess', script='hall.tess', facing='down', showIfFlag='s5c_hall_norm', hideIfFlag='s5c_vault_norm')
     m.npc('cd_basil', 9, 9, 'scholar', script='hall.basil', facing='right', trainer='cd_tech_d', sight=8)
     m.trigger(13, 14, 3, 1, 'hall.arrive', ifFlag='s5c_norm_here', unlessFlag='s5c_hall_norm')
     m.item(26, 15, 'max_patch', 'item_cdc_hall_patch', hidden=True)
@@ -643,16 +736,16 @@ def cdc_vault():
     signs(m, ((8, 3), (9, 3), (10, 3), (11, 3)), 'vault.pod')
     m.stamp('lab_console', 14, 1)                # the vault console
     signs(m, ((14, 2), (15, 2)), 'vault.console')
-    m.stamp('leaderboard_wall', 2, 0)            # the egress board
+    m.stamp('monitor_wall', 2, 0)                # the egress board
     signs(m, [(x, 1) for x in (2, 3, 4, 5)], 'vault.egress')
     # the cage: a rope line with a gap at x 9..10 (the cage door)
     for x in range(1, 19):
         if x in (9, 10):
             continue
         m.tile('detail', x, 6, 'rope_velvet_post' if x in (8, 11) else 'rope_velvet_m')
-    m.npc('vault_margin', 10, 8, 'admin_margin', script='vault.margin', facing='down', trainer='cd_admin_b', sight=3)
+    m.npc('vault_margin', 11, 9, 'admin_margin', script='vault.margin', facing='left', trainer='cd_admin_b', sight=3)
     m.npc('vault_norm', 8, 10, 'norm', script='vault.norm', facing='up', showIfFlag='s5c_vault_norm')
-    m.npc('vault_tess', 12, 10, 'engineer', script='vault.tess', facing='up', showIfFlag='s5c_vault_norm')
+    m.npc('vault_tess', 12, 10, 'tess', script='vault.tess', facing='up', showIfFlag='s5c_vault_norm')
     m.trigger(9, 5, 2, 1, 'vault.climax', unlessFlag='s5c_climax_done')
     m.item(18, 12, 'max_patch', 'item_cdc_vault_patch', hidden=True)
     return m

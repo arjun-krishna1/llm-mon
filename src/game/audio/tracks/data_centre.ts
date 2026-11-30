@@ -34,7 +34,7 @@ export const data_centre: SongDef = {
   mood: 'cold, pulsing dungeon: humming racks, blinking lights, quiet dread',
   key: 'B minor',
   bpm: 96,
-  gain: 0.9,
+  gain: 1.2,
   echo: { beats: 0.75, feedback: 0.17, wet: 0.19 },
   channels: { p1: { inst: 'lead12' }, p2: { inst: 'tine' }, w: { inst: 'bassstac' }, n: { gain: 0.75 } },
   chords: { intro: I, loop: `${A} | ${B} | ${A}` },

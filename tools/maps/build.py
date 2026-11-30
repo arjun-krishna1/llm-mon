@@ -51,6 +51,8 @@ def all_maps():
     out += seattle.build_all()
     import cascade     # Stage 5c (CONTENT-S5C): the Cascade pass, Cascade Data Centre, AlexNet
     out += cascade.build_all()
+    import redmond     # Stage 5b (CONTENT-S5B): the ferry, the lake crossing, Redmond, the Token Works (Gym 8)
+    out += redmond.build_all()
     return out
 
 

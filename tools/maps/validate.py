@@ -147,6 +147,22 @@ def run(maps, strict_scripts=False):
         if tp and (tm.id,) + tp not in seen:
             seen.add((tm.id,) + tp)
             q.append((tm.id,) + tp)
+    # CONTENT-S5B: MERGE (Merge Badge) fuses a pair of same-kind boulders into a bridge over the straight run of
+    # water / gap beside them (Puzzle.findBridgeRun): those cells count as reachable, like the ledge hop and the raft
+    merge_ok = {}
+    for m in maps:
+        bs = [o for o in m.objects if o['type'] == 'boulder']
+        for b in bs:
+            kind = b['props'].get('kind', 'stone')
+            if not any(o is not b and o['props'].get('kind', 'stone') == kind and abs(o['x'] - b['x']) + abs(o['y'] - b['y']) == 1 for o in bs):
+                continue
+            for (dx, dy) in DIRS.values():
+                run, x, y = [], b['x'] + dx, b['y'] + dy
+                while 0 <= x < m.w and 0 <= y < m.h and m.props_at(x, y).get('water') and len(run) < 8:
+                    run.append((x, y))
+                    x, y = x + dx, y + dy
+                if run and 0 <= x < m.w and 0 <= y < m.h and not m.solid(x, y):
+                    merge_ok.setdefault(m.id, set()).update(run)
     warps_hit = set()
     while q:
         mid, x, y = q.popleft()
@@ -200,6 +216,12 @@ def run(maps, strict_scripts=False):
                     seen.add(k)
                     q.append(k)
                 continue
+            if (nx, ny) in merge_ok.get(mid, ()) and (nx, ny) not in blockers[mid]:
+                k = (mid, nx, ny)
+                if k not in seen:
+                    seen.add(k)
+                    q.append(k)
+                continue
             if m.solid(nx, ny) or (nx, ny) in blockers[mid]:
                 continue
             k = (mid, nx, ny)
@@ -226,7 +248,7 @@ def run(maps, strict_scripts=False):
                 out = [(-1, y)] * (x == 0) + [(m.w, y)] * (x == m.w - 1) + [(x, -1)] * (y == 0) + [(x, m.h)] * (y == m.h - 1)
                 if not any(across(m.id, ox, oy) for ox, oy in out):
                     E(m, 'reachable cell %d,%d on the map border' % (x, y))
-        if not m.props.get('indoor') and m.id not in conns:
+        if not m.props.get('indoor') and m.id not in conns and any(mid == m.id for (mid, _x, _y) in seen):
             pad = min(min(x for (mid, x, y) in seen if mid == m.id), min(y for (mid, x, y) in seen if mid == m.id),
                       min(m.w - 1 - x for (mid, x, y) in seen if mid == m.id),
                       min(m.h - 1 - y for (mid, x, y) in seen if mid == m.id))

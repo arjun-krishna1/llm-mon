@@ -53,18 +53,83 @@ def conn_fill(m, name, cells, layer='ground'):
 
 
 # ============================================================================ the city
+NB8 = [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)]
+KEYS8 = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
+
+
+def blob(m, cells, name, ts='exterior_rain', layer='ground', variants=None):
+    """47-piece blob autotile from `ts` (harbour, wet_road ...); cells beyond the edge count as material."""
+    at = m.ts(ts)[0].cat['autotiles'][name]
+    first = m.ts(ts)[1]
+    for (x, y) in cells:
+        nb = {}
+        for k, (dx, dy) in zip(KEYS8, NB8):
+            xx, yy = x + dx, y + dy
+            nb[k] = ((xx, yy) in cells) if (0 <= xx < m.w and 0 <= yy < m.h) else True
+        for d, (a, b) in {'ne': ('n', 'e'), 'se': ('s', 'e'), 'sw': ('s', 'w'), 'nw': ('n', 'w')}.items():
+            if not (nb[a] and nb[b]):
+                nb[d] = False
+        key = ''.join('1' if nb[k] else '0' for k in KEYS8)
+        tid = at['blob'][key]
+        if key == '11111111' and variants and 'c_variants' in at:
+            tid = at['c_variants'][variants(x, y) % len(at['c_variants'])]
+        m.set(layer, x, y, first + tid)
+
+
+def forest_rain(m, cells):
+    """The fir forest lattice (forest_rain: the keys of `forest`); leftovers become fern bushes."""
+    F = m.ts('exterior_rain')[0].cat['autotiles']['forest_rain']
+    first = m.ts('exterior_rain')[1]
+    cells = set(cells)
+
+    def inside(x, y):
+        return (x, y) in cells or not (0 <= x < m.w and 0 <= y < m.h)
+    anchors = set()
+    for ax in range(-2, m.w + 2, 2):
+        for ay in range(-2, m.h + 2, 2):
+            if all(inside(ax + i, ay + j) for i in (0, 1) for j in (0, 1, 2)):
+                anchors.add((ax, ay))
+    covered = {(ax + i, ay + j) for (ax, ay) in anchors for i in (0, 1) for j in (0, 1, 2)}
+    for (ax, ay) in sorted(anchors, key=lambda a: a[1]):
+        for dy, kind in ((0, 'top'), (1, 'mid'), (2, 'bottom')):
+            if kind == 'top' and (ax, ay - 2) in anchors:
+                kind = 'join'
+            if kind == 'bottom' and (ax, ay + 2) in anchors:
+                continue
+            lk = 'l_in' if (ax - 2, ay) in anchors else 'l_out'
+            rk = 'r_in' if (ax + 2, ay) in anchors else 'r_out'
+            m.set('detail', ax, ay + dy, first + F[kind + '_' + lk])
+            m.set('detail', ax + 1, ay + dy, first + F[kind + '_' + rk])
+    for (x, y) in sorted(c for c in cells if c not in covered and 0 <= c[0] < m.w and 0 <= c[1] < m.h):
+        m.tile('detail', x, y, 'fern_bush')
+
+
+def ferns(m, cells):
+    for (x, y) in cells:
+        m.tile('ground', x, y, 'fern' if (x, y - 1) in cells else 'fern_top')
+
+
+def moss(m, cells):
+    for (x, y) in cells:
+        m.tile('ground', x, y, 'moss_' + 'abcd'[h32(x, y, 5) % 4])
+
+
+# ============================================================================ the city
 def city():
     props = {'name': 'SEATTLE', 'music': 'seattle', 'weather': 'rain', 'onEnter': 'sea.enter', 'onEnterEarly': 'sea.early',
              'travelArrival': 'arrival'}
-    m = MapDef('seattle', W, H, tilesets=['exterior', 'exterior2'], props=props)
+    m = MapDef('seattle', W, H, tilesets=['exterior', 'exterior2', 'exterior_rain'], props=props)
     S = m.stamp
-    m.grass({(x, y) for x in range(W) for y in range(H)}, calm=True)
+    for y in range(H):
+        for x in range(W):
+            hv = h32(x, y, 3) % 100
+            m.tile('ground', x, y, 'wet_pave_' + ('a' if hv < 45 else 'b' if hv < 70 else 'c' if hv < 88 else 'd'))
 
     # ---------------------------------------------------------------- the Sound (west), the piers
     pier = rect(*PIER)
     fish_pier = rect(3, 23, 7, 24)
     water = rect(0, 0, 7, H - 1) - pier - fish_pier
-    m.area('water', water)
+    blob(m, water, 'harbour')
     conn_fill(m, 'pier', pier | fish_pier)
     for (x, y) in ((2, 52), (6, 52), (2, 22), (6, 22)):
         m.tile('detail', x, y, 'pier_post')
@@ -72,118 +137,116 @@ def city():
         m.tile('detail', x, y, 'buoy')
     conn_fill(m, 'boardwalk', rect(8, 3, 10, 51))
 
-    # ---------------------------------------------------------------- borders: forest (north, east, south)
+    # ---------------------------------------------------------------- borders: fir forest on moss (north, east, south)
     border = rect(8, 0, W - 1, 2) | rect(W - 4, 0, W - 1, H - 1) | rect(8, H - 4, W - 1, H - 1)
-    m.forest(border, yparity=0)
+    moss(m, border)
+    forest_rain(m, border)
 
-    # ---------------------------------------------------------------- streets
+    # ---------------------------------------------------------------- streets (wet asphalt), plazas (wet cobbles)
     roads = rect(AVE_X[0], 3, AVE_X[1], 51) | rect(11, MAIN_Y[0], W - 5, MAIN_Y[1]) | rect(11, LOW_Y[0], W - 5, LOW_Y[1]) \
         | rect(11, 18, 27, 19)
-    m.area('pavement', roads)
+    blob(m, roads, 'wet_road', variants=lambda x, y: 0)
     for y in MAIN_Y + LOW_Y:
         for x in (27, 30):
             m.tile('detail', x, y, 'crosswalk')
-    walks = rect(30, 24, W - 5, 25) | rect(11, 49, 27, 51) | rect(30, 39, W - 5, 40) | rect(11, 34, 27, 40) \
-        | rect(44, 48, W - 5, 48) | rect(11, 3, 27, 3)
-    m.area('sidewalk', walks)
+    for (x0, y0, x1, y1) in ((16, 4, 27, 17), (31, 13, 38, 14), (11, 20, 27, 30)):
+        for (x, y) in rect(x0, y0, x1, y1):
+            m.tile('ground', x, y, 'cobble_wet_' + 'ab'[h32(x, y, 9) % 2])
+    for (x, y) in ((13, 33 - 1), (36, 40), (45, 24), (20, 50), (39, 47)):
+        m.tile('ground', x, y, 'puddle')
 
     # ---------------------------------------------------------------- SEATTLE CENTER and THE NEEDLE (north-west)
-    m.area('plaza', rect(16, 4, 27, 17))
-    S('control_tower', 18, 4)                    # THE NEEDLE (until ART-S5 draws one): its lift (19,11)
+    S('sky_needle', 18, 4)                       # THE NEEDLE: base (18..20, 11..12) solid; the lift (19,13)
     S('museum', 22, 5, tileset='exterior2')     # SCIENCE CENTRE: doors (24,9),(25,9), closed (signs)
-    S('fountain', 18, 13)
-    S('bench', 23, 13)
-    S('lamp', 16, 11)
-    S('lamp', 26, 15)
+    S('fountain', 22, 12)
+    S('bench', 16, 15)
+    S('streetlamp_rain', 16, 11)
+    S('streetlamp_rain', 26, 15)
     m.tile('detail', 22, 16, 'sign_wood')        # SEATTLE CENTER
-    # MYRTLE SHORE: tall grass by the boardwalk
-    tall_n = rect(11, 5, 15, 10)
-    for (x, y) in tall_n:
-        m.tile('ground', x, y, 'tall_grass' if (x, y - 1) in tall_n else 'tall_grass_top')
-    S('tree', 11, 12)
-    S('tree', 13, 13)
+    # MYRTLE SHORE: ferns by the boardwalk
+    moss(m, rect(11, 4, 15, 15))
+    ferns(m, rect(11, 5, 15, 10))
+    S('cedar', 11, 12)
+    S('maple_moss', 13, 13)
 
     # ---------------------------------------------------------------- the ATTENTION GYM (north, east of the avenue)
-    S('gym', 31, 5)                              # door (34,12)
-    m.area('plaza', rect(31, 13, 38, 14))
+    S('gym_attention', 31, 7)                    # door (34,12)
     S('banner_pole', 30, 10)
     S('banner_pole', 38, 10)
     m.tile('detail', 39, 13, 'sign_wood')        # ATTENTION GYM
-    S('tree_b', 40, 4)
-    S('tree_b', 40, 8)
+    S('cedar', 40, 4)
+    S('fir', 40, 8)
 
-    # ---------------------------------------------------------------- HILLTOP PARK (north-east): grass, the bench
+    # ---------------------------------------------------------------- HILLTOP PARK (north-east): ferns, the bench
+    moss(m, rect(42, 3, 55, 15))
     m.area('path', rect(43, 12, 54, 13) | rect(43, 4, 43, 13))
-    tall_e = rect(45, 4, 54, 10) - rect(49, 7, 50, 8)
-    for (x, y) in tall_e:
-        m.tile('ground', x, y, 'tall_grass' if (x, y - 1) in tall_e else 'tall_grass_top')
-    S('oak_tree', 49, 6)                         # the old oak in the middle of the grass (3x4: 49..51, 6..9)
+    ferns(m, rect(45, 4, 54, 10) - rect(49, 6, 51, 9))
+    S('oak_tree', 49, 6)                         # the old oak in the middle of the ferns (3x4: 49..51, 6..9)
     S('bench', 47, 14)                           # the bench Mark Zuckerberg built (47..48,14)
-    S('lamp', 52, 14)
+    S('streetlamp_rain', 52, 14)
     m.tile('detail', 44, 14, 'sign_wood')        # HILLTOP PARK
     # the hill's houses (the lane at row 24 runs in front of them)
-    S('house_green', 44, 17)                     # door (46,23) -> sea_house
-    S('house_orange', 50, 17)                    # door (52,23) (locked)
-    S('apartment', 31, 16)                       # doors (33,24),(34,24) (locked: a sign)
-    S('tree', 38, 18)
-    S('tree', 40, 20)
+    S('house_foursquare', 44, 17)                # door (46,23) -> sea_house
+    S('house_craftsman', 50, 19)                 # door (52,23) (locked)
+    S('glass_tower', 32, 16)                     # flats: doors (33,24),(34,24) (locked: a sign)
+    S('fir', 38, 18)
+    S('maple_moss', 40, 20)
     m.tile('detail', 42, 22, 'mailbox')
-    m.tile('detail', 43, 22, 'planter')
+    m.tile('detail', 43, 22, 'rain_barrel')
 
     # ---------------------------------------------------------------- PIKE MARKET (west, between the streets)
-    m.area('plaza', rect(11, 20, 27, 30))
-    for x in (13, 15, 17):
-        S('kiosk', x, 21)
-    for (x, y) in ((19, 23), (20, 23), (19, 24)):
-        m.tile('detail', x, y, 'crate')         # the fish stall's crates (on ice)
-    S('food_truck', 22, 27)
-    S('coffee_cart', 12, 26)
-    S('billboard', 23, 20)                       # PIKE MARKET (the big sign)
-    S('lamp', 16, 28)
+    S('waterfront_market', 17, 20)               # the market hall: door (21,24) (a sign: the stalls are outside today)
+    S('market_stall_flowers', 12, 22)            # (12..14, 22..23)
+    S('market_stall_fish', 12, 26)               # (12..14, 26..27): the fish-throwing stall
+    S('coffee_cart', 24, 26)                     # (24..25, 26..28)
+    for x in (19, 21):
+        S('kiosk', x, 27)
+    m.tile('detail', 11, 27, 'fish_crate')
+    m.tile('detail', 16, 29, 'cafe_table')
+    m.tile('detail', 18, 29, 'cafe_table')
+    S('streetlamp_rain', 16, 25)
     for (x, y) in ((14, 29), (26, 25)):
         m.tile('detail', x, y, 'pigeon')
 
     # ---------------------------------------------------------------- the coffee district, the Centre, the Mart
     S('model_center', 31, 26)                    # doors (33,31),(34,31)
     S('token_mart', 38, 25)                      # door (40,31)
-    S('cafe', 44, 25)                            # DRIP & DIFF: door (46,31)
-    S('bookshop', 50, 25)                        # a second cafe: SOLD OUT (sign), door (52,31)
-    S('lamp', 37, 30)
-    S('lamp', 49, 30)
+    S('coffee_shop', 44, 25)                     # DRIP & DIFF: door (46,31)
+    S('coffee_roaster', 50, 26)                  # the roaster: SOLD OUT (sign), door (52,31)
+    S('streetlamp_rain', 37, 30)
+    S('streetlamp_rain', 49, 30)
     m.tile('detail', 43, 31, 'bike_colourful')
+    m.tile('detail', 54, 31, 'newspaper_box')
 
     # ---------------------------------------------------------------- the waterfront (south-west)
     S('museum', 20, 34, tileset='exterior2')     # THE AQUARIUM: doors (22,38),(23,38), closed (signs)
     S('food_truck', 13, 35)                      # fish and chips
     S('bench', 15, 39)
     m.tile('detail', 26, 36, 'sign_wood')        # the wall of gum
-    S('office_low', 12, 44)                      # FERRY TERMINAL: doors (15,48),(16,48) -> sea_terminal
-    S('lamp', 21, 46)
+    S('ferry_terminal', 12, 45)                  # FERRY TERMINAL: door (16,48) -> sea_terminal
+    S('streetlamp_rain', 21, 46)
     S('bench', 23, 49)
-    m.tile('detail', 11, 50, 'sign_wood')        # FERRIES: REDMOND (pier sign)
-    for (x, y) in ((25, 50), (18, 51)):
+    S('sign_ferry', 11, 49)                      # FERRIES: REDMOND (the pier sign, (11,50))
+    for (x, y) in ((25, 50), (18, 51), (9, 20), (9, 43)):
         m.tile('detail', x, y, 'gull_perched', tileset='exterior2')
-    for (x, y) in ((9, 20), (9, 43)):
-        m.tile('detail', x, y, 'gull_perched', tileset='exterior2')
+    m.tile('detail', 26, 44, 'trash_bin')
 
     # ---------------------------------------------------------------- startups and LANTERN LAB (south-east)
-    S('office_low_b', 31, 34)                    # a startup: doors (34,38),(35,38) -> sea_startup
-    S('vc_office', 40, 34)                       # RAINY DAY VENTURES: doors (42,38),(43,38) (locked)
+    S('warehouse_loft', 32, 35)                  # a startup: door (35,38) -> sea_startup
+    S('warehouse_brick', 39, 35)                 # RAINY DAY VENTURES: door (42,38) (locked)
     S('lab', 47, 34)                             # LANTERN LAB: door (50,38) -> sea_lab
-    S('streetlight_modern', 46, 37)
+    S('streetlamp_rain', 46, 37)
     S('bike_rack', 38, 39)
-    # SOUND VIEW PARK (grass)
+    # SOUND VIEW PARK (ferns)
+    moss(m, rect(30, 43, 43, 51))
     m.area('path', rect(31, 43, 42, 43))
-    tall_s = rect(32, 45, 40, 50)
-    for (x, y) in tall_s:
-        m.tile('ground', x, y, 'tall_grass' if (x, y - 1) in tall_s else 'tall_grass_top')
-    S('tree', 41, 45)
-    S('tree', 41, 48)
-    S('tree', 30, 46)
+    ferns(m, rect(32, 45, 40, 50))
+    S('fir', 41, 45)
+    S('cedar', 41, 48)
+    S('maple_moss', 30, 46)
     m.tile('detail', 31, 44, 'sign_wood')        # SOUND VIEW PARK
     # the light-rail station (the arrival)
     S('station_shelter', 47, 44)                 # (47..50, 44..46)
-    m.area('sidewalk', rect(44, 47, W - 5, 47))
     conn_fill(m, 'rail', rect(44, 50, W - 5, 50))
     S('ticket_machine', 52, 45)
     m.tile('detail', 45, 45, 'sign_wood')        # LINK LIGHT RAIL
@@ -206,17 +269,15 @@ def town_objects(m):
     m.door(40, 31, 'sea_mart', 'entrance', 'mart_door')
     m.door(46, 31, 'sea_coffee', 'entrance', 'coffee_door')
     m.door(46, 23, 'sea_house', 'entrance', 'house_door')
-    m.door(34, 38, 'sea_startup', 'entrance', 'startup_door')
-    m.warp(35, 38, 'sea_startup', 'entrance', facing='up')
+    m.door(35, 38, 'sea_startup', 'entrance', 'startup_door')
     m.door(50, 38, 'sea_lab', 'entrance', 'lab_door')
-    m.door(15, 48, 'sea_terminal', 'entrance', 'terminal_door')
-    m.warp(16, 48, 'sea_terminal', 'entrance', facing='up')
-    m.warp(19, 11, 'sea_needle', 'entrance', facing='up', sfx='door')
-    m.spawn('needle_door', 19, 12, facing='down')
+    m.door(16, 48, 'sea_terminal', 'entrance', 'terminal_door')
+    m.warp(19, 13, 'sea_needle', 'entrance', facing='up', sfx='door')
+    m.spawn('needle_door', 19, 14, facing='down')
     # locked doors read as signs
     for (x, y, sc) in ((24, 9, 'sea.science_door'), (25, 9, 'sea.science_door'), (52, 23, 'sea.house_locked'),
                        (33, 24, 'sea.apartment_door'), (34, 24, 'sea.apartment_door'), (52, 31, 'sea.sold_out'),
-                       (42, 38, 'sea.vc_door'), (43, 38, 'sea.vc_door'), (22, 38, 'sea.aquarium_door'), (23, 38, 'sea.aquarium_door')):
+                       (42, 38, 'sea.vc_door'), (21, 24, 'sea.market_sign'), (22, 38, 'sea.aquarium_door'), (23, 38, 'sea.aquarium_door')):
         m.block(x, y)
         m.sign(x, y, script=sc, anySide=True, name='door%d_%d' % (x, y))
     # ---------------------------------------------------------------- the ferry pier (S5B hand-off)
@@ -232,27 +293,24 @@ def town_objects(m):
     m.sign(31, 44, script='sea.sound_sign', anySide=True)
     m.sign(45, 45, script='sea.rail_sign', anySide=True)
     m.sign(52, 46, script='sea.ticket_machine', anySide=True)
-    for x in (18, 19, 20):
-        m.sign(x, 10, script='sea.needle_base', anySide=True, name='needle%d' % x)
-    for x in (23, 24, 25):
-        m.sign(x, 21, script='sea.market_sign', anySide=True, name='mkt%d' % x)
-    for x in (13, 15, 17):
-        m.sign(x, 22, script='sea.market_kiosk', anySide=True, name='kiosk%d' % x)
-    for (x, y) in ((19, 23), (20, 23), (19, 24)):
-        m.sign(x, y, script='sea.fish_crates', anySide=True, name='crate%d_%d' % (x, y))
-    for x in range(22, 26):
-        m.sign(x, 29, script='sea.food_truck', anySide=True, name='truck%d' % x)
+    for x in (18, 20):
+        m.sign(x, 12, script='sea.needle_base', anySide=True, name='needle%d' % x)
+    for x in (19, 21):
+        m.sign(x, 28, script='sea.market_kiosk', anySide=True, name='kiosk%d' % x)
+    for x in (12, 13, 14):
+        m.sign(x, 27, script='sea.fish_crates', anySide=True, name='fish%d' % x)
+        m.sign(x, 23, script='sea.flower_stall', anySide=True, name='flower%d' % x)
     for x in range(13, 17):
         m.sign(x, 37, script='sea.chips_truck', anySide=True, name='chips%d' % x)
-    m.sign(12, 28, script='sea.coffee_cart', anySide=True)
-    m.sign(13, 28, script='sea.coffee_cart', anySide=True, name='cart2')
+    m.sign(24, 28, script='sea.coffee_cart', anySide=True)
+    m.sign(25, 28, script='sea.coffee_cart', anySide=True, name='cart2')
     for (x, y) in ((47, 14), (48, 14)):
         m.sign(x, y, script='sea.zuck_bench', anySide=True, name='zbench%d' % x)
-    for (x, y) in ((23, 13), (24, 13)):
+    for (x, y) in ((16, 15), (17, 15)):
         m.sign(x, y, script='sea.center_bench', anySide=True, name='cbench%d' % x)
     for (x, y) in ((15, 39), (16, 39), (23, 49), (24, 49)):
         m.sign(x, y, script='sea.rain_bench', anySide=True, name='rbench%d_%d' % (x, y))
-    for (x, y) in ((18, 15), (19, 15), (20, 15)):
+    for (x, y) in ((22, 14), (23, 14), (24, 14)):
         m.sign(x, y, script='sea.fountain', anySide=True, name='fount%d' % x)
     for x in (31, 37):
         m.sign(x, 31, script='sea.center_facade', anySide=True, name='cfac%d' % x)
@@ -267,12 +325,12 @@ def town_objects(m):
     m.item(55, 24, 'big_patch', 'item_sea_hill_patch')                    # the end of the hill lane
     m.item(11, 41, 'great_orb', 'item_sea_low_orb')
     # ---------------------------------------------------------------- people
-    m.npc('sea_tess', 47, 48, 'woman', script='sea.tess', facing='right', hideIfFlag='s5a_tess_at_lab')
-    m.npc('sea_fishmonger', 21, 24, 'hiker', script='sea.fishmonger', facing='left')
-    m.npc('sea_fish_catcher', 18, 25, 'man', script='sea.fish_catcher', facing='right', movement='look')
-    m.npc('sea_market_kid', 14, 23, 'boy', script='sea.market_kid', facing='up', movement='look')
-    m.npc('sea_flower', 17, 23, 'woman', script='sea.flower_seller', facing='up', movement='look')
-    m.npc('sea_barista_cart', 12, 25, 'barista', script='sea.cart_barista', facing='down')
+    m.npc('sea_tess', 47, 48, 'tess', script='sea.tess', facing='right', hideIfFlag='s5a_tess_at_lab')
+    m.npc('sea_fishmonger', 15, 26, 'hiker', script='sea.fishmonger', facing='left')
+    m.npc('sea_fish_catcher', 18, 26, 'man', script='sea.fish_catcher', facing='left', movement='look')
+    m.npc('sea_market_kid', 21, 26, 'boy', script='sea.market_kid', facing='up', movement='look')
+    m.npc('sea_flower', 15, 23, 'woman', script='sea.flower_seller', facing='left')
+    m.npc('sea_barista_cart', 24, 25, 'barista', script='sea.cart_barista', facing='down')
     m.npc('sea_tourist', 21, 13, 'commuter_f', script='sea.tourist', facing='up', movement='look')
     m.npc('sea_umbrella', 25, 12, 'man', script='sea.umbrella_man', facing='left', movement='wander', radius=2)
     m.npc('sea_rain_kid', 36, 15, 'girl', script='sea.rain_kid', facing='down', movement='look')
@@ -283,13 +341,14 @@ def town_objects(m):
     m.npc('sea_jogger', 9, 30, 'ace_f', script='sea.jogger', facing='down', movement='wander', radius=3)
     m.npc('sea_resident', 48, 24, 'mom', script='sea.resident', facing='down', movement='look')
     m.npc('sea_commuter', 53, 48, 'commuter', script='sea.commuter', facing='left', movement='look')
-    m.npc('sea_zuck', 49, 14, 'labhead_d', script='sea.zuck', facing='left')
+    m.npc('sea_zuck', 49, 14, 'cameo_mark', script='sea.zuck', facing='left')
+    m.npc('sea_tess_lamp', 21, 16, 'tess', script='probe.tess_lamp', facing='down', showIfFlag='s5a_probe_failed', hideIfFlag='s5a_rec_park')
     m.npc('sea_yilong', 35, 14, 'yilong', script='sea.yilong', facing='down', hideIfFlag='gym7_badge')
     # trainers (Lv41-44): the Act 3 route between the station and the gym
     m.npc('sea_t_cyclist', 29, 36, 'trainer_f', script=None, facing='up', sight=3, trainer='sea_cyclist')
     m.npc('sea_t_dev', 38, 33, 'techie', script=None, facing='left', sight=4, trainer='sea_dev')
     m.npc('sea_t_fisher', 5, 23, 'hiker', script=None, facing='right', sight=2, trainer='sea_fisher')
-    m.npc('sea_t_barista', 26, 26, 'barista', script=None, facing='left', sight=3, trainer='sea_barista')
+    m.npc('sea_t_barista', 26, 29, 'barista', script=None, facing='left', sight=3, trainer='sea_barista')
     m.npc('sea_t_hiker', 46, 11, 'hiker', script=None, facing='down', sight=3, trainer='sea_hiker')
     m.npc('sea_t_student', 13, 17, 'kid_scientist', script=None, facing='right', sight=4, trainer='sea_student')
     m.npc('sea_t_sailor', 9, 46, 'trainer_m', script=None, facing='down', sight=3, trainer='sea_sailor')
@@ -325,7 +384,7 @@ def sea_cabin():
     m.stamp('window', 2, 0)
     m.spawn('seat', 2, 5, facing='up')
     m.sign(2, 3, script='s5a.cabin_screen', anySide=True)
-    m.npc('cb_tess', 9, 5, 'woman', script='s5a.cabin_tess', facing='left')
+    m.npc('cb_tess', 9, 5, 'tess', script='s5a.cabin_tess', facing='left')
     m.npc('cb_crew', 7, 8, 'barista', script='s5a.cabin_crew', facing='up')
     m.npc('cb_coder', 10, 7, 'techie', script='s5a.cabin_coder', facing='up')
     m.npc('cb_yilong', 3, 9, 'yilong', script='s5a.cabin_yilong', facing='up', showIfFlag='pm_yilong_asked')
@@ -445,7 +504,7 @@ def sea_lab():
     m.spawn('rig_door', 13, 3, facing='down')
     mat(m, 7, 'seattle', 'lab_door', 'teal')
     m.npc('lb_osei', 8, 4, 'scholar', script='probe.osei', facing='down')
-    m.npc('lb_tess', 11, 6, 'woman', script='probe.tess', facing='left', showIfFlag='s5a_tess_at_lab')
+    m.npc('lb_tess', 11, 6, 'tess', script='probe.tess', facing='left', showIfFlag='s5a_tess_at_lab', hideWhen='flag:s5a_probe_failed & !flag:s5a_rec_park')
     m.npc('lb_researcher', 3, 7, 'kid_scientist', script='probe.researcher', facing='right', movement='look')
     m.npc('lb_spar', 12, 8, 'engineer', script='probe.sparring', facing='left')
     signs(m, [(4, 1), (5, 1)], 'probe.board_seen')
@@ -547,7 +606,7 @@ R3_LAYERS = (5, 9, 13, 17, 21)
 
 
 def hall(id, w, h, name, seed):
-    m = room(id, w, h, 'library', 'library', 'gym_attention', name, seed=seed)
+    m = room(id, w, h, 'attention', 'attention', 'gym_attention', name, seed=seed)
     m.props['hideEval'] = True
     return m
 
@@ -564,7 +623,7 @@ def up_stairs(m, x, to_map, gate=None, latch=None, spawn='stairs'):
 
 def tokens(m, cells, room_no):
     for k, (x, y) in enumerate(cells):
-        m.stamp('pedestal', x, y)
+        m.stamp('statue_pedestal', x, y - 1)
         m.block(x, y)
         m.obj('sign', x, y, name='tok%d_%d' % (room_no, k), script='gym7.token', anySide=True, room=room_no, idx=k)
 
@@ -576,9 +635,9 @@ def gym7_lobby():
     up_stairs(m, 6, 'gym7_r1', spawn='stairs')
     S('statue_bird_gold', 2, 3)
     S('statue_fox_cyan', 12, 3)
-    S('gym_statue', 3, 7)
+    S('statue_bust', 3, 7)
     S('statue_plaque', 4, 8)
-    S('gym_statue', 11, 7)
+    S('statue_bust', 11, 7)
     S('statue_plaque', 10, 8)
     rug(m, 'rug_violet', 5, 4, 5, 3)
     mat(m, 6, 'seattle', 'gym_door', 'violet')
@@ -600,7 +659,7 @@ def gym7_r1():
     m.props['onEnter'] = 'gym7.enter_r1'
     S = m.stamp
     up_stairs(m, 14, 'gym7_r2', gate='r1_gate', latch='gym7_r1')
-    S('statue_robot_gold', 8, 2)
+    S('statue_bust_lit', 8, 2)
     m.obj('sign', 8, 3, name='statue1', script='gym7.statue_ask', anySide=True, room=1, head='gold')
     S('shelf_2x2', 1, 9)
     signs(m, [(1, 10), (2, 10)], 'gym7.rack')
@@ -621,11 +680,11 @@ def gym7_r2():
     m.props['onEnter'] = 'gym7.enter_r2'
     S = m.stamp
     up_stairs(m, 14, 'gym7_r3', gate='r2_gate', latch='gym7_r2')
-    S('statue_robot_gold', 8, 2)
+    S('statue_bust_lit', 8, 2)
     m.obj('sign', 8, 3, name='statue2g', script='gym7.statue_ask', anySide=True, room=2, head='gold')
-    S('statue_bird_rose', 5, 2)
+    S('statue_bust_lit', 5, 2)
     m.obj('sign', 5, 3, name='statue2r', script='gym7.statue_ask', anySide=True, room=2, head='rose')
-    S('statue_fish_cyan', 11, 2)
+    S('statue_bust_lit', 11, 2)
     m.obj('sign', 11, 3, name='statue2c', script='gym7.statue_ask', anySide=True, room=2, head='cyan')
     S('statue_plaque', 2, 3)
     m.sign(2, 3, script='gym7.split_lever', anySide=True)
@@ -655,6 +714,8 @@ def gym7_r3():
         m.set('ground', x, 7, void)
     for k, x in enumerate(R3_LAYERS):
         m.obj('door', x, 4, 1, 3, name='layer%d' % k, id='layer%d' % k, when='var:g%d' % k)
+        m.block(x, 2)
+        m.block(x, 3)
         S('statue_plaque', x - 1, 3)
         m.obj('sign', x - 1, 3, name='lever%d' % k, script='gym7.bypass', anySide=True, idx=k)
     m.sign(2, 1, script='gym7.board_r3')
@@ -677,7 +738,7 @@ def gym7_r4():
     m.props['onEnter'] = 'gym7.enter_r4'
     S = m.stamp
     up_stairs(m, 14, 'gym7_top', gate='r4_gate', latch='gym7_r4')
-    S('statue_serpent_rose', 8, 2)
+    S('statue_bust_lit', 8, 2)
     m.obj('sign', 8, 3, name='statue4', script='gym7.statue_ask', anySide=True, room=4, head='rose')
     S('shelf_2x2', 1, 9)
     signs(m, [(1, 10), (2, 10)], 'gym7.plaque_rack')

@@ -28,6 +28,7 @@
 
 import type Phaser from 'phaser'
 import { def, line, say, walkTo, type S } from './util'
+import { hasScript } from '../script/registry'
 import { eggLine } from './eggs'
 import { CREDITS_ACT2 } from './credits4c'
 import { DEPTH, FONT, TILE } from '../config'
@@ -584,6 +585,8 @@ def('pm.yilong_lobby', async (s) => {
 // ============================================================================ the end of Act 2
 def('pm.tess_lobby', async (s) => {
   if (s.flag(PM.act2)) {
+    // CONTENT-S5A: the red-eye to Seattle (Act 3) once it exists
+    if (hasScript('s5a.flight')) return s.run('s5a.flight')
     return eggLine(s, 'pm_tess_after', [
       ['The next flight to Seattle boards as soon as the Northwest is ready for us.', 'Soon, I’m told. Until then, Ontario’s yours.'],
       ['Cascade’s operators say they “can’t see a run like that”.', 'Neither could we. That’s the point of the move.'],

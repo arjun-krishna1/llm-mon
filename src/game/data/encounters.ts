@@ -328,10 +328,10 @@ const TABLE_LIST: EncounterTable[] = [
     id: 'lake_water',
     stepChance: 0.08,
     slots: [
-      { speciesId: 'layernorm', rate: 35, minLevel: 44, maxLevel: 46 },
-      { speciesId: 'kimi', rate: 25, minLevel: 44, maxLevel: 46 },
-      { speciesId: 'positional_encoding', rate: 25, minLevel: 44, maxLevel: 46 },
-      { speciesId: 'gemini_pro', rate: 15, minLevel: 45, maxLevel: 46 },
+      { speciesId: 'layernorm', rate: 35, minLevel: 43, maxLevel: 45 },
+      { speciesId: 'kimi', rate: 25, minLevel: 43, maxLevel: 45 },
+      { speciesId: 'positional_encoding', rate: 25, minLevel: 43, maxLevel: 45 },
+      { speciesId: 'gemini_pro', rate: 15, minLevel: 44, maxLevel: 45 },
     ],
   },
   {
@@ -381,5 +381,59 @@ const TABLE_LIST: EncounterTable[] = [
     ],
   },
 ]
+
+// ── Stage 5c (CONTENT-S5C): the Cascade pass, Cascade Data Centre's cable trays, AlexNet ─────────────────────
+TABLE_LIST.push(
+  {
+    id: 'cascade_road', // the logging road's grass (a no-grind team arrives at about Lv52-54)
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'gelu', rate: 30, minLevel: 41, maxLevel: 43 },
+      { speciesId: 'layernorm', rate: 25, minLevel: 41, maxLevel: 43 },
+      { speciesId: 'llama_maverick', rate: 20, minLevel: 42, maxLevel: 43 },
+      { speciesId: 'bpe', rate: 15, minLevel: 41, maxLevel: 43 },
+      { speciesId: 'phi', rate: 10, minLevel: 42, maxLevel: 43 },
+    ],
+  },
+  {
+    id: 'cascade_forest', // the switchbacks' landing and pocket
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'positional_encoding', rate: 25, minLevel: 42, maxLevel: 44 },
+      { speciesId: 'layernorm', rate: 20, minLevel: 42, maxLevel: 44 },
+      { speciesId: 'mistral_large', rate: 20, minLevel: 42, maxLevel: 44 },
+      { speciesId: 'gemini_pro', rate: 15, minLevel: 43, maxLevel: 44 },
+      { speciesId: 'byte', rate: 10, minLevel: 42, maxLevel: 44 },
+      { speciesId: 'lora', rate: 10, minLevel: 43, maxLevel: 44 },
+    ],
+  },
+  {
+    id: 'cascade_ridge', // the ridge by the data centre's vents: efficiency creatures leak out
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'lora', rate: 35, minLevel: 43, maxLevel: 45 },
+      { speciesId: 'quantizer', rate: 30, minLevel: 43, maxLevel: 45 },
+      { speciesId: 'distiller', rate: 25, minLevel: 43, maxLevel: 45 },
+      { speciesId: 'qwen_max', rate: 10, minLevel: 44, maxLevel: 45 },
+    ],
+  },
+  {
+    id: 'cdc_cables', // scripted: the cable trays under the data centre's floor grates
+    stepChance: 1,
+    slots: [
+      { speciesId: 'quantizer', rate: 40, minLevel: 48, maxLevel: 50 },
+      { speciesId: 'lora', rate: 30, minLevel: 48, maxLevel: 50 },
+      { speciesId: 'distiller', rate: 30, minLevel: 48, maxLevel: 50 },
+    ],
+  },
+  {
+    id: 'cascade_alexnet', // scripted: the 2012 room. Tuned in progression.test.ts (legendary: hard but fair)
+    stepChance: 1,
+    slots: [
+      { speciesId: 'alexnet', rate: 100, minLevel: 45, maxLevel: 45 },
+    ],
+    arena: [{ id: 'dropout' }],
+  },
+)
 
 export const ENCOUNTER_TABLES: Record<string, EncounterTable> = Object.fromEntries(TABLE_LIST.map((t) => [t.id, t]))

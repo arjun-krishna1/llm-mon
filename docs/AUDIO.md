@@ -295,6 +295,135 @@ pause meeting `playMusic('pause_meeting')`; LeNet `playMusic('legend_lenet')` fo
 approach, then `playMusic('battle_legend', { fadeMs: 0 })` when the battle starts (and the
 usual `victory` after).
 
+## Stage 5 ids
+
+Act 3 (the Pacific Northwest: rain, ferries, coffee, then dread at the data centre).
+Registered under exactly these ids, so a map's `music` property or `playMusic(id)` plays
+them by name (any `registerMusicAlias` stand-in is bypassed automatically).
+
+| id | use | key, tempo | intro + loop |
+| --- | --- | --- | --- |
+| `seattle` | Seattle city + its houses, shops, cafes | Db major, 118 (swung) | 2 + 32 bars (65 s) |
+| `ferry` | the Seattle ferry (deck, cabin; rival battle 4 keeps `battle_rival`) | A major 6/8, 102 | 2 + 32 bars (57 s) |
+| `lake_crossing` | the lake crossing route to Redmond | Bb major, 148 | 2 + 32 bars (52 s) |
+| `redmond` | Redmond town + its houses/shops | G major, 126 | 2 + 32 bars (61 s) |
+| `gym_attention` | Gym 7, Vaswani's Attention gym (puzzle floors) | A minor, 116 | 2 + 32 bars (66 s) |
+| `gym_token` | Gym 8, Sennrich's Token gym / type foundry | G dorian, 132 | 2 + 32 bars (58 s) |
+| `cascade_pass` | the mountain pass route (rain) | E minor, 134 | 2 + 32 bars (57 s) |
+| `data_centre` | Cascade Data Centre dungeon floors | B minor, 96 | 2 + 24 bars (60 s) |
+| `proxy_escape` | Proxy's escape, the Act 3 climax (event cue) | G minor 3/4, 168 | 2 + 48 bars (51 s) |
+| `legend_alexnet` | AlexNet appears / legendary encounter scene | D minor, 84 | 2 + 24 bars (69 s) |
+| `battle_admin` | Team Overfit admin battles (Act 3 on). Use `{ fadeMs: 0 }` | C minor, 164 | 2 + 32 bars (47 s) |
+| `act3_end` | the Act 3 end card | Eb major, 84 | 2 + 8 bars (29 s for one pass; loops) |
+
+No new leader, rival or legendary battle themes: the gym leaders keep `battle_leader`
+(+ `leader_last`), rival battle 4 `battle_rival`, AlexNet `battle_legend`. `battle_admin` is
+new because no admin theme existed (admins used `battle_overfit`); grunts keep
+`overfit_encounter` / `battle_overfit`.
+
+Plans (every section 8 bars):
+
+- **seattle** (rainy, warm, jazzy). Every off-beat is swung (`:6` + `:12`, the last third of
+  a triplet), with a swung shaker and glass drips (`gl`) for rain. The chart carries the
+  colour (`Db6`, `Bbm7`, `Ebm7`, `Ab7`); the tune leans on the sixth and the sevenths, the
+  accompaniment stays on triads and guide tones, and the melody never sits a semitone from
+  the bass (so no maj7 against its root). Intro `Gb6 Ab7`. A `Db6 Bbm7 Ebm7 Ab7 | Db6 Fm7-Bbm7
+  Ebm7-Ab7 Db6`: the hook climbs the Db6 chord to its sixth, off-beat stabs, root-5th bass.
+  B `Gb6 Fm7 Ebm7 Db6 | Gb6 Fm7-Bbm7 Ebm7 Ab7`: the coffee-shop bridge over held guide tones,
+  dotted bass, half cadence. A' on `flute`. C `Bbm7 Fm7 Gb6 Db6 | Bbm7 Fm7 Gb6 Ab7`: the rainy
+  walk, a syncopated tune over a walking bass, Ab7 -> Db6 at the seam.
+- **ferry** (gentle, lilting; 6/8). Intro: the horn (held bass `D E`) under a flute call.
+  A `A F#m D E | A C#m D-E A`, B `F#m D A E | F#m D Bm E` (half cadence): a quarter-eighth tune
+  over `roll68` broken chords and a `lilt` bass. A' on `flute` over held guide tones. C `D A Bm
+  F#m | D A Bm E`: the open water, long notes on `musicbox` tines over tine rolls and a held
+  bass. Kit: soft kick per dotted beat, shaker, a wind swell (`wd`) per phrase.
+- **lake_crossing** (forward motion). Intro `Eb F`: a fanfare up both triads over a running
+  bass. A `Bb F Gm Eb | Bb F Eb-F Bb`: the hook lands on the "and" of 2 and rides over beat 3
+  (always a chord tone), stride 8th bass. B `Gm Dm Eb Bb | Gm Dm Cm F` (half cadence): the
+  wide-open stretch over chip-chord 8ths and driving bass. A' on `brass` over off-beat stabs.
+  C `Eb F Dm Gm | Eb F Cm F`: the bridge segments, one up-and-back figure climbing, galloping
+  bass, F -> Bb at the seam. A wind swell opens B and C.
+- **redmond** (tidy, mechanical, print-shop bustle). Intro `C D`: two "print head" 16th runs.
+  A `G Em C D | G Bm C-D G`: a staccato tune that stamps each note twice over plucked 16ths
+  and a staccato stride bass; a `bell` "carriage return" ding ends the phrase. B `C D Bm Em |
+  C D Am D` (half cadence): the presses rolling, legato. A' over chip-chord pulses, octave
+  bass. C `Em C G D | Em C Am D`: the sorting machine, a turning 8th figure on `pluck` over a
+  walking bass, D -> G at the seam. Kit: kick, typewriter keys (`m`), dry rim (`ka`).
+- **gym_attention** (many voices answering one another). Intro `Am E7`: the call and its
+  answer. A `Am F Dm E7 | Am F Dm-E7 Am`: call and answer, the lead asks a two-beat figure
+  and holds, a plucked second voice answers below on beats 3-4, upside down. B `F G C Am |
+  Dm Am F E`: a strict canon, the second voice repeats the lead one beat later an octave
+  down; every note is a tone of the bar's chord, so the voices only meet in consonances
+  (`songs.test.ts` checks the canon note for note). A' with the answer on `musicbox`. C `Am
+  Dm G C | F Dm Am-E E7`: the bass takes the rising figure (root, 3rd, 5th, octave) under
+  long flute notes and 16th broken chords, E7 -> Am at the seam.
+- **gym_token** (percussive; short motifs merging into longer phrases, the way byte-pair
+  encoding builds a vocabulary). G dorian: the C major chord's E natural is the colour. Intro
+  `Gm Dm`: tokens, then pairs. A `Gm C Gm F | Gm C Dm-C Gm` (C -> Gm is plagal): bar 1 is
+  single 16th tokens with gaps, bar 2 merges them into pairs, bar 3 into runs of four, bar
+  4 is a whole phrase, twice; chip-chord 8ths, a gapped staccato bass riff. B `Bb F C Gm | Bb
+  F C Dm` (half cadence on Dm): what the merges built, long legato lines. A' on `lead50`
+  over plucked 16ths. C `Gm Gm C C | Gm Bb C Dm`: cell X (up a triad) and cell Y (down a
+  step and a third) each alone, then merged into one figure. Kit: taiko (`tk`/`tkh`), dry
+  rim, metal ticks.
+- **cascade_pass** (mountain route, minor, rain). Intro `C B`. A `Em C D Bm | Em C Am-B Em`:
+  the switchback hook (a dotted climb up the triad, a held top note, a step back) over 16th
+  arpeggios. B `C D G Em | C D Am B` (half cadence): the climb. A' on `flute` over Alberti
+  8ths. C `Am Em C G | Am Em C B`: the ridge, repeated-note pulses tied over beat 3, octave
+  bass. Kit: busy 16th shaker rain, glass drips, a wind swell per phrase. B always carries
+  D#.
+- **data_centre** (cold, pulsing dungeon; tension without grind). The dread comes from the
+  pulse (an 8th/16th bass that never rests, a tine 16th glimmer, a slow heartbeat kick),
+  two bars per chord and a thin high lead, not from clashing notes. Intro `Bm F#`: the hum
+  and a two-note signal. A `Bm Bm G G | Em Em F# F#` (half cadence). B `G A Bm Bm | G A F#
+  F#7`: the alarm lights, repeated-note calls over chip-chord pulses, F#7 -> Bm. A' on
+  `musicbox` an octave up over plucked 16ths. F# always carries A#.
+- **proxy_escape** (the climax; unsettling but musical). Proxy's own waltz (`PROXY_MOTIF`) in
+  G minor as its theme planned, exported as `PROXY_MOTIF_MINOR` (G Bb A G | D Bb | C Eb D
+  C | A), at a run (3/4, one in a bar). Unsettling by what happens to the tune: it jumps an
+  octave, breaks into its first bar alone and sequences it, slides down i-bVII-bVI-V,
+  slows to half speed over racing 8ths. Intro: the music box's falling run, now minor.
+  A `Gm Gm Cm D | Gm Gm Cm-D Gm` on `musicbox` over waltz chords. B `Eb Cm Eb Cm | Bb Gm Cm D`
+  (fragments, half cadence). C `Gm F Eb D | Gm F Eb D` (the chase, quarter bass). D `Gm Gm
+  Bb Bb | Cm Cm D D` (half speed, `brass`). A' (square lead, an octave up), C' (into A).
+- **legend_alexnet** (LeNet's sibling, bigger). Same processional brass, chip-chord flicker
+  and glass-tick lights as `legend_lenet`, plus heavy kick, timpani rolls and a fan
+  spin-up swell. Intro `Dm A`: the boot chime across two octaves of the Dm triad. A `Dm Bb
+  Gm A | Dm Dm Bb-Gm A`: `LENET_MOTIF` quoted a tritone lower (A D E | F D), then answered by
+  `ALEXNET_MOTIF` (exported): the same rising 4th and step, then on up the triad to the
+  octave; half cadence. B `F C Bb F | Gm Dm Bb A`: the relative-major lift over Alberti
+  8ths, octave bass. A' `Dm Bb Gm A | Dm Bb Gm-A7 Dm` on `lead50` over tine 16ths. A / A7
+  always carry C#.
+- **battle_admin** (Team Overfit admin). The grunts' `battle_overfit` run (four 16ths up, a
+  breath, three more) in C minor and heavier, and it never goes off-script. Sting `Ab G`:
+  unison stabs. A `Cm Ab Bb G | Cm Ab Fm-G Cm`, B `Fm Cm Ab Eb | Fm Cm Ab G` (the taunt, tied
+  over beat 3, galloping bass), C `Ab Bb G Cm | Ab Bb G G` (the grind, long brass notes over
+  driving 8ths), A' on `lead12` over 16ths. G always carries B natural.
+- **act3_end** (end card). Intro `Cm Bb`: Proxy's music box alone in C minor (it got away).
+  Loop `Eb Ab-Cm Eb Bb | Cm Ab Fm-Bb Eb`: the title motif a semitone up on `flute` (its last
+  8th bent to G so the bar implies Cm), then Proxy's motif slowed and settled on `musicbox`,
+  Bb -> Eb. Plays about 29 s for intro + one pass; loops cleanly.
+
+All twelve pass `auditSong()` with 0 errors and 0 warnings and keep the bass on roots/5ths
+on 100 % of strong beats (`songs.test.ts`: the STRICT list plus a "Stage 5 soundtrack" block
+that checks the ids, loop lengths (40-70 s, the end card 15-35 s), that every key is new to
+Stage 5 and every key/tempo/metre is new to the whole soundtrack, and the gym_attention
+canon).
+
+Offline render check (harness `songReport`, same method as Stages 3-4, `palo_alto` re-rendered
+as the reference at −21.9 dBFS): loop RMS −21.1 to −22.8 dBFS (`data_centre` the quietest on
+purpose; `redmond`, `gym_token` and `data_centre` had their `gain` raised after a first pass
+at −26.0 / −24.5 / −25.3), peak ≤ 0.65, loop-envelope correlation 0.96-1.0, seam jump ratios
+0.03-1.18 (the ~1.0-1.2 in `legend_alexnet` and `battle_admin` is the crash on loop bar 1).
+
+Routing (maps and content are not AUDIO's files): Seattle maps `music: 'seattle'` (the Seattle
+map already names it), Gym 7 floors `gym_attention` (already named), the ferry `ferry`, the
+lake route `lake_crossing`, Redmond `redmond`, Gym 8 floors `gym_token`, the pass
+`cascade_pass`, the data centre floors `data_centre`; `playMusic('proxy_escape')` for the
+escape event; `playMusic('legend_alexnet')` for AlexNet's approach, then
+`playMusic('battle_legend', { fadeMs: 0 })`; admin fights `trainerBattle(id, { music:
+'battle_admin', lastMonMusic: 'leader_last' })`; the end card `playMusic('act3_end')`.
+
 ## Pattern format
 
 Each channel of a section is one string of whitespace-separated tokens:
