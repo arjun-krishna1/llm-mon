@@ -112,7 +112,12 @@ module.exports = async function stage3a(ctx) {
       if (m.pp <= 0) return
       let v = m.power > 0 ? m.power * stab(m) : 1
       const fills = w.length >= 2 && w[w.length - 1] === m.category && w[w.length - 2] === m.category
-      if (ctxv.brace === m.category || fills) v = 0.1
+      // INTEG-S4: a braced (or window-filling) move still counts at what it would land for (the sim's unbracedMove:
+      // x3/4, x2/3 when all three alike; a braced status move fizzles). It was a flat 0.1, so a team whose attacks
+      // are all special (the Claude and GLM lines) fell back to move slot 0 (Warm Nudge, Graph Paw) every turn
+      // and lost to Bengio and his trainers
+      if (ctxv.brace === m.category) v *= m.category === 'status' ? 0 : ctxv.hard ? 2 / 3 : 3 / 4
+      else if (fills) v *= m.category === 'status' ? 0.5 : 0.95
       else if (ctxv.brace && m.category !== 'status') v *= 4 / 3
       if (v > bv) { bv = v; bi = i }
     })

@@ -409,7 +409,20 @@ class Game {
     const orb = (s.bag.prompt_orb || 0) > 0 ? 'Prompt Orb' : (s.bag.great_orb || 0) > 0 ? 'Great Orb' : null
     if (c.plan === 'catch' && !orb) c.plan = 'win' // fighting it out beats failed escapes from a fresh starter
     if (c.plan === 'run' && b.canRun) return { action: 'run' }
-    if (c.plan === 'lose') { const st = moves.findIndex((m) => !m.power && m.pp > 0); return { action: 'fight', move: st >= 0 ? st : 0 } }
+    if (c.plan === 'lose') {
+      // a scripted loss (Shannon's first fight): no damage at all. INTEG-S4: a status move that does not sharpen this
+      // LLMMON's own attack (a bulky starter that stacked Focus Token for 30 turns then swept with the first attack);
+      // when no status move has PP left, the weakest attack
+      // a much weaker teammate goes in to take the hits (once each)
+      c.loseSent = c.loseSent || []
+      const weaker = s.party.map((m, i) => ({ m, i })).filter(({ m, i }) => m.hp > 0 && i !== me.partyIndex && m.lv < (me.lv || 0) - 2 && !c.loseSent.includes(i))
+      if (weaker.length && !(b.disabled || []).includes('switch')) { c.loseSent.push(weaker[0].i); return { action: 'party', index: weaker[0].i } }
+      const st = moves.map((m, i) => ({ m, i })).filter(({ m }) => !m.power && m.pp > 0)
+      const calm = st.find(({ m }) => !/focus_token|custom_instruction|thinking_mode|fun_mode|distill|self_critique|constitution|long_memory|augment/.test(m.id || ''))
+      if (calm || st.length) return { action: 'fight', move: (calm || st[0]).i }
+      const weak = moves.map((m, i) => ({ m, i })).filter(({ m }) => m.pp > 0).sort((a, b2) => (a.m.power || 0) - (b2.m.power || 0))[0]
+      return { action: 'fight', move: weak ? weak.i : 0 }
+    }
     const adv = b.advice
     // FIX-CHAIN: o.careful (run.cjs, the whole chain): the progression sim's 'smart' player from the first battle
     const reads = (this.o.evenLead || this.o.careful) && adv && !adv.err && c.plan === 'win'

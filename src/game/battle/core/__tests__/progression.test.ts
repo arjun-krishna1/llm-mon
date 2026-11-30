@@ -10,8 +10,7 @@ import { STARTER_IDS } from '../../../data/index.ts'
 import { median, playProgression, replayFight, type Step } from './progression.ts'
 import type { PlayerPolicy } from './gauntlet.ts'
 
-const RUNS = Number(process.env.PROG_RUNS ?? 60) // TMPDIAG
-const SEED = Number(process.env.PROG_SEED ?? 101) // TMPDIAG
+const RUNS = 60
 /** Legendary encounters (fight ids as the report names them): a band instead of the 85% floor. */
 const LEGENDARY = new Set(['wild ontario_snowfields'])
 /**
@@ -344,7 +343,7 @@ export const STORY: Step[] = [
 describe('progression: a typical player, no grinding', () => {
   for (const starter of STARTER_IDS) {
     it(`${starter}: every fight won first try >= 85%, arrival levels in band`, () => {
-      const r = playProgression(starter, STORY, RUNS, SEED)
+      const r = playProgression(starter, STORY, RUNS, 101)
       const lines: string[] = []
       for (const [at, lv] of r.arrivals) lines.push(`  arrive ${at}: Lv${median(lv)} (${Math.min(...lv)}-${Math.max(...lv)}) band ${r.bands.get(at)!.join('-')}, party e.g. ${r.parties.get(at)![0]}`)
       for (const f of r.fights.values()) lines.push(`  ${f.id}: ${Math.round((100 * f.firstTry) / f.runs)}% first try (${f.attempts}/${f.runs} attempts)`)
@@ -376,7 +375,7 @@ describe('Act 2+ leaders: a sensible player wins 70-90% first try, a spammer and
     it(`${starter}: every leader at the real no-grind arrival party`, () => {
       const wins: Record<string, Record<string, number>> = {}
       const seen: Record<string, number> = {}
-      playProgression(starter, STORY.slice(0, last + 1), RUNS, SEED, (id, at) => {
+      playProgression(starter, STORY.slice(0, last + 1), RUNS, 101, (id, at) => {
         if (!LEADERS[id]) return
         seen[id] = (seen[id] ?? 0) + 1
         wins[id] ??= {}

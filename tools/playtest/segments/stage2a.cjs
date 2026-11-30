@@ -560,14 +560,43 @@ module.exports = async function stage2a(ctx) {
     await restIfHurt(0.9)
   })
 
+  /**
+   * INTEG-S4: the yard's sheds are fought back to back (Lin, Kai's retrained hound, Sol, Bree, Tally). A careful player
+   * patches up first (progression.ts patchUp) and walks back to the halt bench when someone has fainted, the team is
+   * below half or the strongest is below half (the white-outs here were the autopilot fighting on with a spent team).
+   */
+  async function yardReady(who) {
+    const map = (await g.snap()).info.map
+    const q = await g.snap()
+    if (q.party.some((m) => m.hp > 0 && m.hp < m.max * 0.6)) await require('./menu.cjs').useMedicine(g, { sleep, FAST, min: 0.6, keep: 0 }).catch((e) => g.note('P3', `yard: useMedicine: ${e.message.slice(0, 80)}`))
+    const r = await g.snap()
+    const frac = r.party.reduce((a, m) => a + Math.max(0, m.hp), 0) / r.party.reduce((a, m) => a + m.max, 0)
+    const top = r.party.reduce((a, m) => (m.lv > a.lv ? m : a))
+    if (r.party.some((m) => m.hp <= 0) || frac < 0.5 || top.hp < top.max * 0.5 || (g.ppLow ? g.ppLow(r) : false)) {
+      // the Bayshore Halt bench (a sign, not a nurse: Game.healAtPoint only knows nurses) is the yard's rest point
+      const T = require('../lib/travel.cjs')
+      g.recovering = true
+      try {
+        await T.travel(g, 'caltrain_line', { puzzle: true })
+        await g.readAt(11, 68, { choice: async () => 0 })
+        await idle()
+        await T.travel(g, map, { puzzle: true })
+      } catch (e) { g.note('P3', `yard: bench trip: ${e.message.slice(0, 80)}`) } finally { g.recovering = false }
+      const a = await g.snap()
+      g.note('INFO', `yard: rested at the halt bench before ${who}: ${a.party.every((m) => m.hp >= m.max) ? 'healed' : 'not healed'} (${a.info.map})`)
+    }
+  }
+
   await seg('caltrain_yard', async () => {
     // practice shed: Lin, then the answer key works (5 pushes)
+    await yardReady('the yard')
     await g.takeWarp('yard_shed')
     let s = await g.snap()
     check(s.info.map === 'yard_shed', 'into the practice shed', String(s.music))
     await g.shot('yard_practice', 'Practice shed')
     await g.readAt(6, 10).catch(() => {})
     await step('up')
+    await yardReady('Lin')
     await g.talkTo('yd_lin')
     await idle()
     check(!!(await g.snap()).flags.trainer_overfit_yard_1_defeated, 'Agent Lin beaten')
@@ -592,18 +621,7 @@ module.exports = async function stage2a(ctx) {
     // INTEG-S4: Sol waits to be talked to, right after Kai's retrained hound. A careful player patches up first
     // (progression.ts patchUp), and walks back to the halt bench when someone has fainted (the white-out here was
     // the autopilot talking to Sol with a fainted lead and a spent team, not a game bug)
-    {
-      const q = await g.snap()
-      const hurt = q.party.some((m) => m.hp < m.max * 0.6)
-      if (hurt) await require('./menu.cjs').useMedicine(g, { sleep, FAST, min: 0.6, keep: 0 }).catch((e) => g.note('P3', `yard: useMedicine: ${e.message.slice(0, 80)}`))
-      const r = await g.snap()
-      const frac = r.party.reduce((a, m) => a + Math.max(0, m.hp), 0) / r.party.reduce((a, m) => a + m.max, 0)
-      if (r.party.some((m) => m.hp <= 0) || frac < 0.5) {
-        const ok = await g.healAtPoint(6)
-        g.note('INFO', `yard: back to the heal point before Sol: ${ok ? 'healed' : 'no'}`)
-        if ((await g.snap()).info.map !== 'yard_test') await g.takeWarp('yard_test').catch(() => {})
-      }
-    }
+    await yardReady('Sol')
     await g.talkTo('yd_sol')
     await idle()
     check(!!(await g.snap()).flags.trainer_overfit_yard_2_defeated, 'Agent Sol beaten')
@@ -616,6 +634,7 @@ module.exports = async function stage2a(ctx) {
     await step('up'); await step('up')
     s = await g.snap()
     check(s.info.map === 'yard_office', 'into the data shed', s.info.map)
+    await yardReady('Bree')
     await go(7, 4)
     await idle({ choice: async () => 0 })
     check(!!(await g.snap()).flags.trainer_overfit_grunt_2_defeated, 'Agent Bree beaten')

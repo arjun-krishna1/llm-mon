@@ -21,13 +21,13 @@ function edgesOf(g, id) {
   for (const [dir, c] of Object.entries(connections(map))) out.push({ to: c.map, kind: 'edge', dir })
   return out
 }
-function route(g, from, to) {
+function route(g, from, to, banned = new Set()) {
   const prev = new Map([[from, null]])
   const q = [from]
   while (q.length) {
     const id = q.shift()
     if (id === to) break
-    for (const e of edgesOf(g, id)) if (!prev.has(e.to)) { prev.set(e.to, { id, e }); q.push(e.to) }
+    for (const e of edgesOf(g, id)) if (!prev.has(e.to) && !banned.has(`${id}>${e.to}`)) { prev.set(e.to, { id, e }); q.push(e.to) }
   }
   if (!prev.has(to)) return null
   const steps = []
@@ -56,12 +56,24 @@ async function crossEdge(g, dir, opts = {}) {
 }
 /** Travel to map `to` (throws when there is no known way). */
 async function travel(g, to, opts = {}) {
+  // INTEG-S4: a door that is on the map but shut for now (the rail yard's south exit before the yard is cleared)
+  // is banned and the trip re-routed (through the sheds) instead of throwing "no path"
+  const banned = new Set()
   for (let hop = 0; hop < 16; hop++) {
     const s = await g.snap()
     if (s.info.map === to) return true
-    const steps = route(g, s.info.map, to)
+    const steps = route(g, s.info.map, to, banned)
     if (!steps || !steps.length) throw new Error(`travel: no route ${s.info.map} -> ${to}`)
     const e = steps[0]
+    if (e.kind === 'warp') {
+      try { await g.takeWarp(e.to, { run: true, ...opts }) } catch (err) {
+        if (!/no path|too many attempts/.test(err.message)) throw err
+        banned.add(`${s.info.map}>${e.to}`)
+        continue
+      }
+      await g.waitIdle()
+      continue
+    }
     // INTEG-S4: Toronto's west road is past the closed ravine bridge: back over it the way a player does, with
     // CHAIN RULE from the east anchor (8,23 facing left), e.g. after a white-out on Highway 401 heals in Toronto
     if (e.kind === 'edge' && e.dir === 'west' && s.info.map === 'toronto' && s.info.x > 3 && s.flags.badge_chain) {
