@@ -45,6 +45,12 @@ node tools/playtest/run.cjs --fast --resume tools/playtest/out/run_fast/checkpoi
 # and levels are granted by DEBUG when stages 3a/3b did not run. --s3c-phase el|r237|bay|sfo starts later.
 node tools/playtest/run.cjs --fast --from stage3c [--starter glm|claude_fable|gpt_5_5] [--s3c-phase sfo]
 
+# Stage 4a on its own (CONTENT-S4A): DEBUG start at Pearson Arrivals (toronto/arrivals; the map's onEnter plays
+# `toronto.arrive`, the script S4C calls from the flight) -> the first evening (Model Center, department store, Kimi,
+# the PATH, the transit desk) -> Yilong at the rink at night -> morning (Tess) -> the streetcar, the city -> the rink
+# drill -> the Backprop Dojo (every kata with one deliberate wrong attempt) -> Hinton -> CHAIN RULE -> the 401 seam.
+node tools/playtest/run.cjs --fast --from stage4a [--starter glm|claude_fable|gpt_5_5]
+
 # targeted tests (white-out, level-up/learn, full party, Hayes escape/edges, mashing,
 # NPC-walk menu/talk, resize, reload mid-cutscene, animation strips)
 node tools/playtest/tests.cjs [--only whiteout,levelup,fullparty,escape,mash,npcwalk,resize,reload,anims,saves,menus,grass4]

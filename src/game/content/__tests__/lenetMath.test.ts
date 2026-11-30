@@ -18,7 +18,7 @@ describe('LeNet sorting room', () => {
     const cards = DIGITS.map((d) => card(d))
     expect(new Set(cards).size).toBe(10)
   })
-  it('smudges never line up: each letter fires exactly what its clean digit fires, anywhere on the sheet', () => {
+  it('smudges never line up: each letter fires what its clean digit fires', () => {
     for (const L of LETTERS) {
       expect(card(L.rows)).toBe(card(DIGITS[L.digit]))
       const clean = DIGITS[L.digit].map((r) => r.replace(/\*/g, '.'))

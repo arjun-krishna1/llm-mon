@@ -173,6 +173,7 @@ const PLOUGH = [[784, 0, 0], [785, 16, 0], [786, 0, 16], [787, 16, 16], [788, 0,
 
 // ============================================================================ map entry
 def('h401.early', async (s) => {
+  s.setDark(null)
   // the ice blocks wear the snow sheet's ice-block look (the kit draws kind "ice" from this texture)
   tileTexture(s, 'kit/block_ice', SNOW_PNG, 16, 20, [[ICE_BLOCK, 0, 4]])
   // the jack-knife, towed away once the plough's out
@@ -190,7 +191,64 @@ def('h401.early', async (s) => {
   // the Grand River bridge: the barrier lifts once someone has crossed on the ice
   if (s.flag(H401.river)) for (const x of BARRIER_X) for (let y = 22; y <= 25; y++) await s.setTile('detail', x, y, 'exterior:chainlink_gate_open')
   drawWhiteout(s)
+  drawGorge(s)
 })
+
+/** The Credit gorge (gap floor, x 91..96): rock walls, a frozen river far below, the trestle's stubs. */
+const GORGE = { x0: 91, x1: 96, spans: [[3, 20], [27, 32]] as Array<[number, number]>, trestleY: 5 }
+function drawGorge(s: S): void {
+  const g = group(s, 'gorge')
+  const gr = gfx(s, g, DEPTH.shadow - 12)
+  const X0 = GORGE.x0 * TILE
+  const X1 = (GORGE.x1 + 1) * TILE
+  for (const [y0, y1] of GORGE.spans) {
+    const Y0 = y0 * TILE
+    const Y1 = (y1 + 1) * TILE
+    gr.fillStyle(0x1c2230)
+    gr.fillRect(X0, Y0, X1 - X0, Y1 - Y0)
+    for (let y = Y0; y < Y1; y += 2) {
+      // the walls: rock ledges stepping down, snow on their lips, darker towards the floor
+      const k = Math.floor(y / 6)
+      const wl = 10 + ((k * 7) % 9)
+      const wr = 10 + ((k * 5 + 3) % 9)
+      gr.fillStyle(0x4a5268)
+      gr.fillRect(X0, y, wl, 2)
+      gr.fillRect(X1 - wr, y, wr, 2)
+      gr.fillStyle(0x6a7288)
+      gr.fillRect(X0, y, wl - 4, 2)
+      gr.fillRect(X1 - wr + 4, y, wr - 4, 2)
+      if (y % 12 === 0) {
+        gr.fillStyle(0xe4ecf8)
+        gr.fillRect(X0 + wl - 5, y, 4, 1)
+        gr.fillRect(X1 - wr + 1, y, 4, 1)
+      }
+      // the river: a pale ribbon of ice meandering along the bottom
+      const cx = (X0 + X1) / 2 + Math.round(Math.sin(y / 14) * 9)
+      gr.fillStyle(0x9cc8e8)
+      gr.fillRect(cx - 4, y, 9, 2)
+      gr.fillStyle(0xd4ecf8)
+      gr.fillRect(cx - 2, y, 3, 1)
+    }
+    // the lip of the gorge at both ends
+    gr.fillStyle(0xf4f6fa)
+    gr.fillRect(X0, Y0, X1 - X0, 2)
+    gr.fillStyle(0x0c0e16)
+    gr.fillRect(X0, Y1 - 2, X1 - X0, 2)
+  }
+  // the old trestle: two broken stubs of deck and the iron rings the chain catches on
+  const ty = GORGE.trestleY * TILE
+  gr.fillStyle(0x6b4630)
+  gr.fillRect(X0, ty + 5, 18, 6)
+  gr.fillRect(X1 - 14, ty + 5, 14, 6)
+  gr.fillStyle(0xbd8654)
+  for (let i = 0; i < 4; i++) {
+    gr.fillRect(X0 + 1 + i * 4, ty + 6, 2, 4)
+    if (i < 3) gr.fillRect(X1 - 13 + i * 4, ty + 6, 2, 4)
+  }
+  gr.fillStyle(0x30303c)
+  gr.fillRect(X0 + 20, ty + 7, 1, 18)
+  gr.fillRect(X1 - 18, ty + 9, 1, 12)
+}
 
 def('h401.enter', async (s) => {
   s.setFlag('visited_highway_401')
@@ -339,11 +397,19 @@ def('h401.dale', async (s) => {
 })
 
 // ============================================================================ the sugar bush
-def('h401.sugarer', (s) => rot(s, 'sugarer', [
+def('h401.sugarer', async (s) => {
+  const N = 'Sugarer'
+  await line(s, N, s.flag('h401_taffy') ? 'Back for more? Hot syrup on clean snow, roll it on a stick.' : 'You look frozen. Here: maple taffy. Hot syrup poured on clean snow.')
+  s.setFlag('h401_taffy')
+  await s.healParty()
+  await say(s, 'Your team shares the taffy, very seriously. They look warmer!')
+  await sugarerLines(s)
+})
+const sugarerLines = (s: S): Promise<void> => rot(s, 'sugarer', [
   ['Sap won’t run till March. Too cold. The trees are holding on to it.', 'Come back in spring. Forty litres of sap for one of syrup.\fYou boil it a little at a time, or it burns.'],
   ['The snowmobile trail runs right to the millpond.', 'From there it’s the old rail line, west. What’s left of it.'],
   ['A transport full of my cousin’s syrup is lying on the 401.\fShe’s taking it very calmly. She’s not.'],
-]))
+])
 def('h401.shack_door', (s) => say(s, 'The sugar shack. Padlocked.', 'A card in the window: “BACK IN MARCH. THE TREES KNOW WHY.”'))
 def('h401.bush_sign', (s) => say(s, 'SNOWMOBILE TRAIL: THE MILLPOND, THE OLD RAIL LINE.'))
 def('h401.pond_sign', (s) => say(s, 'MILLPOND. GLARE ICE.', 'Once you push off you slide until something stops you.\fPick what stops you.'))
@@ -512,7 +578,7 @@ def('h401.tunnel_mouth', async (s) => {
   await say(s, 'The tunnel is pitch black. Two steps in, you can’t see your hands.', 'You’d need some way to see in the dark. Not today.')
   await s.move('player', 'down')
 })
-def('tunnel.early', () => undefined)
+def('tunnel.early', (s) => { s.setDark(null) })
 def('tunnel.enter', async (s) => {
   if (s.flag('h401_tunnel_in')) return
   s.setFlag('h401_tunnel_in')
@@ -534,7 +600,13 @@ def('h401.walt', (s) => routeTrainer(s, 'h401_fisher_a', 'Ice Fisher Walt', ['Sh
 def('h401.marie', (s) => routeTrainer(s, 'h401_fisher_b', 'Ice Fisher Marie', ['Nothing biting since dawn. Something has to. You!'],
   { plain: ['Bah. Skunked twice in one day.'] },
   [['Things come up through the hole that have no business in a lake.', 'Last week, a DeepSeek. It said it was from the deep end.'], ['Careful on the clear ice. You’ll slide clean across the lake.']]))
-def('h401.hut', (s) => say(s, 'An ice-fishing hut. Inside: a stool, a heater, a radio playing the hockey.', 'Nobody home. The radio says it’s a tie.'))
+def('h401.hut', async (s) => {
+  await say(s, 'An ice-fishing hut. Inside: a stool, a heater, a radio playing the hockey.')
+  if (!(await s.yesNo('The heater’s on. Warm up a while?'))) return
+  await s.healParty()
+  s.setHealPoint('highway_401', 'lake_rest')
+  await say(s, 'You thaw out to the sound of the hockey. It’s still a tie.\fYour team is fully rested!')
+})
 def('h401.ice_hole', async (s) => {
   const k = `h401_hole_${s.pos('player')?.x ?? 0}`
   if (s.flag(k)) return say(s, 'The hole has a skin of new ice on it already.', 'Give it a while.')
@@ -667,8 +739,10 @@ function relayDraw(s: S): void {
   }
   if (m === 'h401_relay_cooling') s.puzzle.setVar('r3_door', man || s.flag(RF.r3Door))
   // lights: the lobby is dark until its lights breaker (or manual); the hall goes dark when its camera's lights are cut
-  if (m === 'h401_relay_lobby') s.setDark(!(man || s.flag(RF.r1Lights)))
-  if (m === 'h401_relay_hall') s.setDark(!man && s.flag(RF.r2Dark))
+  // (a script's dark override outlives the map, so every room sets its own: null = the map's own prop)
+  if (m === 'h401_relay_lobby') s.setDark(man || s.flag(RF.r1Lights) ? false : null)
+  else if (m === 'h401_relay_hall') s.setDark(!man && s.flag(RF.r2Dark) ? true : null)
+  else s.setDark(null)
   if (m === 'h401_relay_cooling' && s.flag(RF.r3Louvre)) void s.setTile('ground', 3, 1, 'interior:valve_open')
   // the board chip and the panel's link lamp
   const g = group(s, 'board')
@@ -997,23 +1071,36 @@ const TICKER = [
 ]
 function drawScreen(s: S): void {
   const g = group(s, 'screen')
-  const x0 = 2 * TILE + 1
+  // the seat-back screen in front of the window seat (world), and an inset of it (top right, HUD)
+  const x0 = 2 * TILE + 3
   const y0 = 3 * TILE + 2
   const gr = gfx(s, g, DEPTH.over + 30)
   gr.fillStyle(0x10131f)
-  gr.fillRect(x0, y0, 14, 9)
+  gr.fillRect(x0, y0, 10, 7)
   gr.fillStyle(0x2c4c88)
-  gr.fillRect(x0 + 1, y0 + 1, 12, 7)
-  // the ticker scrolls along a strip under the window row, readable at 1x
-  const strip = gfx(s, g, DEPTH.over + 30, true)
-  strip.fillStyle(0x10131f, 0.92)
-  strip.fillRect(0, 0, 240, 15)
-  strip.fillStyle(0xf8d838)
-  strip.fillRect(0, 15, 240, 1)
-  const t = txt(s, g, 240, 2, TICKER.join('   +   '), 0xfcfaf0, 900, { hud: true, font: FONT.dialog })
+  gr.fillRect(x0 + 1, y0 + 1, 8, 5)
+  const ins = gfx(s, g, 900, true)
+  const IX = 92
+  const IW = 144
+  ins.fillStyle(0x10131f, 0.94)
+  ins.fillRect(IX, 4, IW, 28)
+  ins.lineStyle(1, 0x6880b8, 1)
+  ins.strokeRect(IX + 0.5, 4.5, IW - 1, 27)
+  txt(s, g, IX + 4, 7, 'SEAT-BACK NEWS', 0xf8d838, 901, { hud: true })
+  // the headlines scroll through the inset (a mask keeps them inside it)
+  const ui = s.game.scene.getScene('UI')
+  const t = new PxText(ui, IX + IW, 13, TICKER.join('   +   '), { font: FONT.dialog, color: 0xfcfaf0, shadow: 'none' })
+  t.main.setScrollFactor(0).setDepth(901)
+  const shape = ui.make.graphics({}, false)
+  shape.fillStyle(0xffffff)
+  shape.fillRect(IX + 2, 12, IW - 4, 18)
+  t.main.setMask(shape.createGeometryMask())
+  g.push(t, shape)
+  let x = IX + IW
   ticker(s, 'news', () => {
-    t.setPosition(t.x - (params.fast ? 4 : 0.5), 2)
-    if (t.x < -t.width) t.setPosition(240, 2)
+    x -= params.fast ? 3 : 0.5
+    if (x < IX - t.width) x = IX + IW
+    t.setPosition(Math.round(x), 13)
   })
 }
 def('flight.early', (s) => drawScreen(s))

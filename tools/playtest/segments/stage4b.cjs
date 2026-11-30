@@ -142,8 +142,11 @@ module.exports = async function stage4b(ctx) {
     if (FLOORS.includes(room)) await toFloor(room)
   }
   async function fight(id, npc) {
+    const room = (await g.info()).map
     for (let k = 0; k < 3 && !(await flags())[`trainer_${id}_defeated`]; k++) {
       if (k === 1) check(false, `${id} beaten on the first try`)
+      // a lost fight (sight trainers start their own) leaves you at the Model Center: walk back
+      if ((await g.info()).map !== room) { if (FLOORS.includes(room)) await toFloor(room); else await toTown() }
       await topUp(0.6)
       await g.talkTo(npc, { walk: { run: true } }).catch((e) => g.note('P2', `talkTo ${npc}: ${e.message.slice(0, 80)}`))
       await idle()

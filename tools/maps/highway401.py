@@ -607,8 +607,8 @@ def objects_401(m, P):
         o('reset', ox + s[0], oy + s[1], name='%s_reset' % k)
         o('trigger', ox + x[0], oy + x[1], 1, 1, name='%s_done' % k, script='h401.pond_done')
     # ---------------------------------------------------------------- the gorge: gap floor, the trestle anchors
-    o('floor', GAP[0], 3, GAP[1] - GAP[0] + 1, 18, name='gorge_n', kind='gap')
-    o('floor', GAP[0], 27, GAP[1] - GAP[0] + 1, 6, name='gorge_s', kind='gap')
+    o('floor', GAP[0], 3, GAP[1] - GAP[0] + 1, 18, name='gorge_n', kind='gap', draw=False)   # highway401.ts draws the gorge
+    o('floor', GAP[0], 27, GAP[1] - GAP[0] + 1, 6, name='gorge_s', kind='gap', draw=False)
     for (ax, ay) in ANCHORS:
         o('anchor', ax, ay, name='trestle_%d' % ax, id='trestle_%d' % ax)
     o('trigger', 89, TRESTLE_Y, 1, 1, name='h401.trestle_west', script='h401.trestle_west', once='h401_trestle_crossed')
@@ -689,6 +689,7 @@ def objects_401(m, P):
     for (x, y) in ((33, 35), (34, 35), (41, 39), (42, 39), (45, 34)):
         m.sign(x, y, script='h401.ice_hole', anySide=True)
     m.sign(30, 35, script='h401.hut', anySide=True)
+    m.spawn('lake_rest', 27, 36, facing='right')
     m.sign(46, 34, script='h401.hut', anySide=True)
     m.item(37, 37, 'great_orb', 'item_h401_lake_orb', hidden=True)
     m.item(45, 42, 'big_patch', 'item_h401_lake_patch')
@@ -763,18 +764,19 @@ def flight_cabin():
     for y in range(2, 10):
         m.tile('ground', 6, y, 'floor_cabin_aisle_v')
         m.tile('ground', 7, y, 'floor_cabin_aisle_v')
+    sat = {(2, 5), (3, 5), (10, 5), (3, 9)}   # the player's window seat, the seatmate, a traveller, Yilong
     for y in (3, 5, 7, 9):
         for x in (2, 3, 4, 9, 10, 11):
-            if (x, y) == (2, 5):
-                continue          # the player's window seat (they sit on the floor cell)
+            if (x, y) in sat:
+                continue          # people sit here (the seat drawn under them would block the cell)
             m.tile('detail', x, y, 'cabin_seat_s')
     m.stamp('window', 2, 0)
     m.spawn('seat', 2, 5, facing='up')
     m.sign(2, 3, script='flight.screen', anySide=True)
     m.npc('fl_crew', 7, 8, 'barista', script='flight.crew', facing='up')
-    m.npc('fl_yilong', 3, 8, 'yilong', script='flight.yilong', facing='up', showIfFlag='sfo_yilong')
-    m.npc('fl_seatmate', 3, 6, 'woman', script='flight.seatmate', facing='up')
-    m.npc('fl_traveller', 10, 6, 'man', script='flight.traveller', facing='up')
+    m.npc('fl_yilong', 3, 9, 'yilong', script='flight.yilong', facing='up', showIfFlag='sfo_yilong')
+    m.npc('fl_seatmate', 3, 5, 'woman', script='flight.seatmate', facing='up')
+    m.npc('fl_traveller', 10, 5, 'man', script='flight.traveller', facing='up')
     return m
 
 
