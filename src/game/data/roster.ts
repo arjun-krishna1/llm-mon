@@ -108,7 +108,7 @@ export const ROSTER: RosterEntry[] = [
     areas: ['evolve'], ability: 'constitutional',
     // FIX-S4A: growth matches the rest of the starter line (was 'slow': after evolving at 36 its EXP sat ~18k short
     // of Lv37 on the slow curve, so this starter stalled at 36 behind GLM Max through Act 2)
-    baseStats: S(92, 68, 85, 112, 100, 55), catchRate: 25, expYield: 220, growth: 'medium_slow',
+    baseStats: S(90, 68, 82, 112, 94, 55), catchRate: 25, expYield: 220, growth: 'medium_slow',
     concept: 'The flagship Claude: slow, bulky, deep.',
     brief: 'Existing sprite (keep): a great bronze-shelled tortoise-kirin carrying a library of rune tablets on its shell. Evolution line link: the cream flame now smoulders along the shell rim and the gold spirals are engraved on the plates.',
     dex: { category: 'Grand Fable', lines: ['Writes the essay, the code and the', 'thank-you note. All of them long.'], stats: lab('200K tokens', 'Anthropic') },
@@ -137,7 +137,7 @@ export const ROSTER: RosterEntry[] = [
     // FIX-S4A: HP/Def/SpD 64/62/62 -> 72/70/70. The GPT line was the weakest starter in every leader table and
     // has no recovery (Claude Sonnet drains with Knowledge Transfer, GLM Plus learns Summarize): at Hinton it won
     // ~15% where Claude won ~95% with the same team. Offence unchanged.
-    baseStats: S(72, 82, 70, 74, 70, 68), catchRate: 45, expYield: 142, growth: 'medium_slow', firstBatch: true,
+    baseStats: S(72, 82, 72, 68, 74, 68), catchRate: 45, expYield: 142, growth: 'medium_slow', firstBatch: true,
     concept: 'GPT that pauses to reason before it answers.',
     brief: 'The teal-and-white fox-dragon, now dog-sized and sitting upright in a thinking pose, chin on one paw. Small teal wings folded; a ring of rotating rune-gears (abstract glyph wheels, not machinery) orbits its head like a halo of thought. Ribbon tail curls into a question-mark. Gold accents begin at the wing tips, foreshadowing GPT 5.5 xhigh.',
     dex: { category: 'Ponder Fox', lines: ['Goes quiet for a moment, then', 'returns with a numbered plan.'], stats: lab('400K tokens', 'OpenAI') },
@@ -147,7 +147,7 @@ export const ROSTER: RosterEntry[] = [
     areas: ['evolve'], ability: 'tool_use',
     // FIX-S4A: growth matches the rest of the starter line (was 'slow': after evolving at 36 its EXP sat ~18k short
     // of Lv37 on the slow curve, so this starter stalled at 36 behind GLM Max through Act 2)
-    baseStats: S(86, 110, 76, 106, 84, 45), catchRate: 25, expYield: 230, growth: 'medium_slow',
+    baseStats: S(90, 112, 82, 86, 92, 60), catchRate: 25, expYield: 230, growth: 'medium_slow',
     concept: 'Reasoning effort turned all the way up.',
     brief: 'Existing sprite (keep): a teal-and-gold winged dragon in a wide-wing pose. The halo of glyph wheels from GPT 5.5 Thinking is now a crown of gold runes.',
     dex: { category: 'Deep Think', lines: ['Thinks so hard you can hear the fans.', 'Slow to start, scary once it does.'], stats: lab('400K tokens', 'OpenAI') },

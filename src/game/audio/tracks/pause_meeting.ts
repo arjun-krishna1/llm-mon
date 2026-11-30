@@ -1,7 +1,7 @@
 import { bassLine } from '../compose.ts'
 import type { SongDef } from '../song.ts'
 
-// The lab heads' pause meeting (Waterloo): every lab at one table, agreeing a pause.
+// The labs' pause meeting (Waterloo): delegates from every lab at one table, running a stop drill.
 // Sober, hopeful, restrained. F# major (E# is written F), 66 bpm. A three-part chorale:
 // a hymn-like soprano, a hand-written alto that moves only by chord tones, roots in the
 // bass; a soft drum only at the cadences.
@@ -31,7 +31,7 @@ const dr8 = 'k:1 | -:1 | -:1 | -:2 tl:4 -:4 | k:1 | -:1 | -:1 | -:2 tl:8 tl:8 tl
 export const pause_meeting: SongDef = {
   id: 'pause_meeting',
   title: 'The Pause Meeting',
-  mood: "the lab heads' meeting: sober, hopeful, restrained; a chorale",
+  mood: "the labs' meeting: sober, hopeful, restrained; a chorale",
   key: 'F# major',
   bpm: 66,
   gain: 0.82,

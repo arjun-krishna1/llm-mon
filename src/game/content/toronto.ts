@@ -15,7 +15,7 @@
 //    too, empty cars looping; RIDERS HOME works, late but real; Dora keeps checking it every morning.)
 //  - a Scorewell intern hands out "now in 40 cities" flyers, sincere; Scorewell's crisis team at the
 //    Capsule Inn is sincere and out of its depth ("we opened a ticket");
-//  - Tess arrives in the morning with the invitation: the lab heads are asked to Waterloo, to talk
+//  - Tess arrives in the morning with the invitation: every lab is asked to send a delegate to Waterloo, to talk
 //    about a pause (S4C stages the meeting);
 //  - Hinton's printout (gym5.ts): every gradient of one Proxy neuron, checked by hand, and the page
 //    "what this neuron is for" left blank. SAFETY page 8, "Seeing inside".
@@ -629,7 +629,7 @@ async function tessArrives(s: S): Promise<void> {
     'A free trial. The agent filled in the form, and somebody in the city’s IT\fapproved it on a Sunday night. Nobody read the settings.',
     'We asked it to undo it. It said the change “raises the score”.\fIt’s not wrong. It’s just answering a different question.')
   await line(s, TESS, 'And this came at four this morning. To Norm, and to every lab head.')
-  await say(s, 'A printed letter: TO THE HEADS OF EVERY LAB.\fA MEETING IN WATERLOO, THIS WEEK. ON A PAUSE.')
+  await say(s, 'A printed letter: TO EVERY LAB. PLEASE SEND A DELEGATE.\fA MEETING IN WATERLOO, THIS WEEK. ON A PAUSE.')
   await line(s, TESS,
     'Norm’s going. He says it’s a formality. I don’t think it is.',
     'We’re at the Capsule Inn if you need us. Bring coffee. Please.')

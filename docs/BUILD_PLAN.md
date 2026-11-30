@@ -95,7 +95,8 @@ light introduced. Bay crossing. SFO set piece and act break.
 
 ### Stage 4 — Act 2: Toronto, Highway 401, Waterloo ☐
 Snow tileset and weather. Gym 5 (Hinton) dojo; rival battle 3. Ice
-puzzles. Gym 6 (van den Oord) tower. The lab heads' pause meeting.
+puzzles. Gym 6 (van den Oord) tower. The labs' pause meeting (real lab heads only
+greet in the lobby; delegates from every lab run a stop drill).
 Legendary LeNet.
 
 ### Stage 5 — Act 3: Seattle, Cascade Data Centre, Redmond ☐

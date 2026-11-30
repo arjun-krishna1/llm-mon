@@ -24,9 +24,12 @@ const GOLD = 0xf8d838
 export const PROBE = 0x60e070
 const D = DEPTH.hud + 8
 
-/** Lab heads whose keys the Pause Protocol needs (STORY_BIBLE §3), in key order. */
+/**
+ * The labs whose keys the Pause Protocol needs, in key order (long name, short name). Keys are held by each lab's
+ * fictional delegate, never by a real person (STORY_BIBLE §3, SAFETY_ARC §5 and §7).
+ */
 const KEY_NAMES: [string, string][] = [
-  ['AMODEI', 'DARIO'], ['ALTMAN', 'SAM'], ['HASSABIS', 'DEMIS'], ['ZUCKERBERG', 'MARK'], ['MENSCH', 'ARTHUR'], ['NADELLA', 'SATYA'],
+  ['ANTHROPIC', 'ANT'], ['OPENAI', 'OAI'], ['GOOGLE', 'GGL'], ['META', 'MTA'], ['MISTRAL', 'MST'], ['MICROSOFT', 'MSF'],
 ]
 
 /** Finale phase titles (SAFETY_ARC §5). */

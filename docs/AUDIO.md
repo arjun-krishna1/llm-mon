@@ -193,7 +193,7 @@ name (`playMusic(id)` or a map's `music` property).
 | `gym_dojo` | Gym 5, Hinton's Backprop Dojo (puzzle floor) | F minor, 92 | 2 + 32 bars (83 s) |
 | `gym_wave` | Gym 6, van den Oord's Wave Tower floors | Bb minor, 118 | 2 + 32 bars (65 s) |
 | `ice_lake` | ice-puzzle areas, frozen lakes, snow caves | E dorian 3/4, 88 | 2 + 32 bars (65 s) |
-| `pause_meeting` | the lab heads' pause meeting (cutscene) | F# major, 66 | 2 + 24 bars (87 s) |
+| `pause_meeting` | the labs' pause meeting (cutscene) | F# major, 66 | 2 + 24 bars (87 s) |
 | `legend_lenet` | LeNet appears / legendary encounter scene | G# minor, 86 | 2 + 24 bars (67 s) |
 | `battle_legend` | legendary battle (LeNet; any later legendary too). Use `{ fadeMs: 0 }` | Eb minor, 168 | 4 + 32 bars (46 s) |
 | `air_travel` | the SFO -> Toronto flight cutscene | E mixolydian, 110 | 2 + 4 bars (13 s; loops cleanly) |

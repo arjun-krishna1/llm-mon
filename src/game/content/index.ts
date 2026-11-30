@@ -25,7 +25,7 @@ import './gym6'      // Stage 4b (CONTENT-S4B): the Wave Tower
 import './toronto'   // Stage 4a (CONTENT-S4A): Toronto, the PATH, rival battle 3
 import './gym5'      // Stage 4a (CONTENT-S4A): the Backprop Dojo
 import './highway401'  // Stage 4c (CONTENT-S4C): the flight, Highway 401, the relay station
-import './pauseMeeting' // Stage 4c (CONTENT-S4C): the lab heads' pause meeting, the end of Act 2
+import './pauseMeeting' // Stage 4c (CONTENT-S4C): the labs' pause meeting (delegates from every lab), the end of Act 2
 import './lenet'     // Stage 4c (CONTENT-S4C): Maple Hollow post office, LeNet
 
 import { CREDITS, DISCLAIMER } from './credits'

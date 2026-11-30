@@ -245,7 +245,7 @@ TRAINER_LIST.push(
   // four (Dropout, RMSProp, and ReLU: Srivastava, Tieleman and Nair with Hinton; Capsule), held items, a Big Patch.
   // No hallucinating moves (Add Noise, Sample): those decided the fight by starter, not by play.
   t({ id: 'gym5_leader', trainerClass: 'Leader', name: 'Hinton', sprite: 'hinton_front', overworldSprite: 'leader_hinton', badge: 'chain', party: [p('dropout', 31, { ivs: iv(8), moves: ['drop_units', 'quick_reply', 'fire_neuron', 'backprop'] }), p('rmsprop', 32, { ivs: iv(8), heldItem: 'cache_berry', moves: ['look_ahead', 'adaptive_step', 'descent', 'backprop'] }), p('relu', 33, { ivs: iv(8), moves: ['fire_neuron', 'rectify', 'quick_reply', 'backprop'] }), p('capsule', 36, { ivs: iv(8), heldItem: 'checkpoint', moves: ['convolve', 'max_pool', 'hidden_layer', 'regularize'] })], loseText: 'You did it by hand. That is the only way to really know.', prize: 3800, aiTier: 'leader', items: { big_patch: 1 }, arena: [{ id: 'cross_entropy' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym_dojo' }),
-  t({ id: 'gym6_leader', trainerClass: 'Leader', name: 'van den Oord', sprite: 'vandenoord_front', overworldSprite: 'leader_vandenoord', badge: 'wave', party: [p('pixelcnn', 33, { ivs: iv(4), heldItem: 'cache_berry', moves: ['generate', 'convolve', 'dilate', 'sample'] }), p('lstm', 34, { ivs: iv(4), heldItem: 'cache_berry', moves: ['knowledge_transfer', 'next_token', 'recur', 'long_memory'] }), p('vq_vae', 35, { ivs: iv(4), heldItem: 'heat_sink', moves: ['merge', 'generate', 'dilate', 'hidden_layer'] }), p('wavenet', 37, { ivs: iv(4), heldItem: 'checkpoint', moves: ['dilate', 'max_pool', 'generate', 'long_memory'] })], loseText: 'Your hits fused faster than mine. Clean work.', prize: 4300, aiTier: 'leader', items: { big_patch: 2 }, arena: [{ id: 'receptive_field', params: { mults: [1, 1.25, 2.2, 3.5] } }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym_wave' }),
+  t({ id: 'gym6_leader', trainerClass: 'Leader', name: 'van den Oord', sprite: 'vandenoord_front', overworldSprite: 'leader_vandenoord', badge: 'wave', party: [p('pixelcnn', 37, { ivs: iv(4), heldItem: 'cache_berry', moves: ['generate', 'convolve', 'dilate', 'sample'] }), p('lstm', 38, { ivs: iv(4), heldItem: 'cache_berry', moves: ['knowledge_transfer', 'next_token', 'recur', 'long_memory'] }), p('vq_vae', 40, { ivs: iv(4), heldItem: 'heat_sink', moves: ['merge', 'generate', 'dilate', 'hidden_layer'] }), p('wavenet', 42, { ivs: iv(4), heldItem: 'checkpoint', moves: ['dilate', 'max_pool', 'generate', 'long_memory'] })], loseText: 'Your hits fused faster than mine. Clean work.', prize: 4300, aiTier: 'leader', items: { big_patch: 1 }, arena: [{ id: 'receptive_field', params: { mults: [1, 1.1, 3.5, 5] } }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym_wave' }),
   t({ id: 'gym7_leader', trainerClass: 'Leader', name: 'Vaswani', sprite: 'vaswani_front', overworldSprite: 'leader_vaswani', badge: 'attention', party: [p('attention_head', 45, { ivs: iv(12) }), p('bert', 46, { ivs: iv(12) }), p('t5', 46, { ivs: iv(12) }), p('adam', 47, { ivs: iv(13) }), p('transformer_base', 48, { ivs: iv(13) })], loseText: 'Attention was not all I needed, it seems.', prize: 4800, aiTier: 'leader', items: { big_patch: 2 }, arena: [{ id: 'smart_targeting' }, { id: 'copy_best_move' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym' }),
   t({ id: 'gym8_leader', trainerClass: 'Leader', name: 'Sennrich', sprite: 'sennrich_front', overworldSprite: 'leader_sennrich', badge: 'merge', party: [p('byte', 50, { ivs: iv(14) }), p('wordpiece', 51, { ivs: iv(14) }), p('sentencepiece', 51, { ivs: iv(14) }), p('bpe', 53, { ivs: iv(15) })], loseText: 'Short, efficient, merged. You speak tokenizer.', prize: 5300, aiTier: 'leader', items: { big_patch: 2 }, arena: [{ id: 'token_budget', params: { budget: 24 } }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym' }),
 )
@@ -377,8 +377,9 @@ TRAINER_LIST.push(
 // ── Stage 4b (CONTENT-S4B): Waterloo and the Wave Tower (Gym 6) ─────────────
 // The tower's trainers use the leader's rule (receptive_field: same-type hits on back-to-back turns fuse,
 // x1.2 / x1.35 / x1.5 at 2 / 4 / 8 here; a status move or a switch breaks the other side's field), so the
-// player meets it three times before van den Oord, whose own arena fuses harder (x1.25 / x2.2 / x3.5: Leader
-// balance, docs/BATTLE_API.md). FIX-S4B: his team 33 / 34 / 35 / 37 with held items and two Big Patches. Town trainers carry the area's sequence and
+// player meets it three times before van den Oord, whose own arena fuses far harder at a pair of pairs (x1.1 / x3.5 / x5:
+// Leader balance, docs/BATTLE_API.md; a player who never goes quiet eats the x3.5). INTEG-S4: his team 37 / 38 / 40 / 42
+// (ace at the no-grind arrival) with held items and one Big Patch. Town trainers carry the area's sequence and
 // vision components (STORY_BIBLE §8: Highway 401, Waterloo: RNN, LSTM, GRU, CNN).
 const GYM6 = [{ id: 'receptive_field' }]
 TRAINER_LIST.push(
@@ -414,11 +415,11 @@ TRAINER_LIST.push(
 // try at the real no-grind Toronto arrival (Lv32-34) and a careless one loses most (progression.test.ts).
 const YILONG3: Record<string, { counter: [number, string[]]; lv: [number, number, number] }> = {
   // you chose Claude: he carries GPT (OpenAI beats Anthropic), with its lab move: switch it out
-  claude_fable: { counter: [25, ['reasoning_effort', 'focus_token', 'autocomplete', 'jailbreak']], lv: [25, 25, 31] },
+  claude_fable: { counter: [22, ['reasoning_effort', 'focus_token', 'autocomplete', 'jailbreak']], lv: [23, 23, 34] },
   // you chose GPT: he carries GLM (Zhipu beats OpenAI)
   gpt_5_5: { counter: [28, ['graph_paw', 'pattern_guard', 'graph_reason', 'thinking_mode']], lv: [26, 26, 31] },
   // you chose GLM: he carries Claude (Anthropic beats Zhipu)
-  glm: { counter: [30, ['warm_nudge', 'guardrail', 'artifact', 'self_critique']], lv: [28, 28, 33] },
+  glm: { counter: [32, ['warm_nudge', 'guardrail', 'artifact', 'self_critique']], lv: [28, 28, 33] },
 }
 function yilong3(playerStarter: string): TrainerDef {
   const evo: Record<string, string> = { gpt_5_5: 'gpt_5_5_thinking', glm: 'glm_plus', claude_fable: 'claude_sonnet' }

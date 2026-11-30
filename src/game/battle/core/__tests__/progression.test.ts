@@ -10,7 +10,8 @@ import { STARTER_IDS } from '../../../data/index.ts'
 import { median, playProgression, replayFight, type Step } from './progression.ts'
 import type { PlayerPolicy } from './gauntlet.ts'
 
-const RUNS = 60
+const RUNS = Number(process.env.PROG_RUNS ?? 60) // TMPDIAG
+const SEED = Number(process.env.PROG_SEED ?? 101) // TMPDIAG
 /** Legendary encounters (fight ids as the report names them): a band instead of the 85% floor. */
 const LEGENDARY = new Set(['wild ontario_snowfields'])
 /**
@@ -20,20 +21,17 @@ const LEGENDARY = new Set(['wild ontario_snowfields'])
  * fight has one) and under 50% by a careless one. `allow`: a documented per-starter exception.
  */
 export const LEADERS: Record<string, { rule: boolean; allow?: Record<string, { maxSensible?: number; maxCareless?: number }> }> = {
-  // FIX-S4A: no arena rule. Claude's careless random moves are four attacks, one a drain (Knowledge Transfer)
-  'rival_yilong3_*': { rule: false, allow: { claude_fable: { maxCareless: 0.6 } } },
-  // FIX-S4A: Claude Sonnet / Opus drains (Knowledge Transfer) and cannot be made to hallucinate: with the team
-  // that holds GPT and GLM at 77-85%, Claude stays at 93-95% (80% without the drain). A starter question for the
-  // lead (BATTLE_API "Leader balance"); the arena rule still decides it (a one-move spammer wins ~25%).
-  gym5_leader: { rule: true, allow: { claude_fable: { maxSensible: 1 } } },
-  // FIX-S4B: van den Oord (receptive_field). Sensible = keep your type going; when three of his cells are lit, a
-  // quiet turn (a buffing status move, else a patch, else a switch) breaks his field (gauntlet.ts fieldPlay). The
-  // no-grind party now reaches him at Lv41-44 (the plan was 38: the 401's relay fights and Act 2's raised leaders
-  // carry EXP here), and the starters split: with one team GPT 5.5 xhigh (slow, frail to his all-special Classic
-  // team) wins ~73% while GLM and Claude win ~98-100% and also win spamming (85-92%): no single team holds all
-  // three in 70-90% with the spammer under 35%. The team is set so GPT stays in the band and the spam gate is
-  // not applied (reported). A starter / arrival question for the lead (docs/BATTLE_API.md "Leader balance").
-  gym6_leader: { rule: false, allow: { glm: { maxSensible: 1 }, claude_fable: { maxSensible: 1 } } },
+  // No arena rule. INTEG-S4: the per-starter exception for Claude is gone (the Claude line was trimmed: Sonnet no
+  // longer learns the Knowledge Transfer drain, Extended Thinking's Sp. Atk raise is 10%); his teams per starter
+  // in data/trainers.ts YILONG3.
+  'rival_yilong3_*': { rule: false },
+  // Hinton (cross_entropy). INTEG-S4: no exception (Claude's 93-95% came from the drain; now in band with GPT and GLM).
+  gym5_leader: { rule: true },
+  // van den Oord (receptive_field, his side x1.1 / x3.5 / x5). Sensible = keep your type going; when three of his
+  // cells are lit, a quiet turn (a buffing status move, else a patch, else a switch) breaks his field (gauntlet.ts
+  // fieldPlay). INTEG-S4: his team is at the real arrival (starter Lv42-43: ace 42) and the starters were evened
+  // (GPT 5.5 xhigh bulkier and faster, Claude Opus trimmed), so no exception and the spam gate applies.
+  gym6_leader: { rule: true },
 }
 
 export const STORY: Step[] = [
@@ -229,7 +227,7 @@ export const STORY: Step[] = [
   // ── Stage 4a (CONTENT-S4A): Toronto. Arrival in the evening: the Model Center, the department store,
   // Prof. Lin's gift Kimi, the PATH underneath (two commuters); Yilong at the rink under the lights; the
   // night's rest; the rink drill (two skaters), the Backprop Dojo (three students, then Hinton).
-  { kind: 'arrive', at: 'Toronto', band: [31, 36] },
+  { kind: 'arrive', at: 'Toronto', band: [31, 35] },
   { kind: 'heal' }, // the Model Center
   { kind: 'healpoint', near: true },
   { kind: 'items', bag: { big_patch: 3 } }, // the department store (the act's prize money)
@@ -253,9 +251,9 @@ export const STORY: Step[] = [
   { kind: 'trainer', id: 'gym5_c' },
   { kind: 'heal' },
   { kind: 'items', bag: { big_patch: 3 } }, // FIX-S4A: the dojo's prize money buys Big Patches for the leader (the Token Mart is across King St)
-  { kind: 'arrive', at: 'Hinton', band: [33, 37] },
+  { kind: 'arrive', at: 'Hinton', band: [34, 37] },
   { kind: 'trainer', id: 'gym5_leader' },
-  { kind: 'arrive', at: 'leaving Toronto', band: [34, 38] },
+  { kind: 'arrive', at: 'leaving Toronto', band: [35, 38] },
   // ── Stage 4c (CONTENT-S4C): Highway 401. The typical path: Dale at the detour, Chantal in the sugar
   // bush, a wild in its frost grass, Luc by the millpond's shore, the trestle (CHAIN RULE), Ingrid on the
   // escarpment, the service centre (its bench and HONEY RING heal), the relay station (Rio, then Corinne's
@@ -286,7 +284,7 @@ export const STORY: Step[] = [
   { kind: 'trainer', id: 'h401_grunt_c' }, // Dee at the louvre wheel in the cooling plant
   { kind: 'trainer', id: 'h401_tech_b' }, // Bram at the control-room door
   { kind: 'heal' }, // back to Corinne (two rooms) before the console
-  { kind: 'arrive', at: 'Admin Uptime', band: [35, 39] }, // FIX-S4C: four more (single-mon) fights in the station
+  { kind: 'arrive', at: 'Admin Uptime', band: [37, 40] }, // FIX-S4C: four more (single-mon) fights in the station
   { kind: 'trainer', id: 'h401_admin' },
   { kind: 'items', bag: { max_patch: 3, big_patch: 2 } }, // the route's hidden items a typical player finds (the drifts, the hall, the lot, the control room)
   { kind: 'heal' }, // past the service centre again on the way west
@@ -309,8 +307,8 @@ export const STORY: Step[] = [
   // Theo's LSTM (the gift; it joins the team), then the tower. The Model Center is a walk back over the
   // (now open) road bridge from the tower.
   // FIX-S4B: the bands follow the no-grind curve as Act 2 now plays (the 401's relay fights and the raised Act 2
-  // leaders put the starter at Lv41-42 here; the plan had 38)
-  { kind: 'arrive', at: 'Waterloo', band: [37, 43] },
+  // leaders put the starter at Lv41 here; the plan had 38)
+  { kind: 'arrive', at: 'Waterloo', band: [40, 43] },
   { kind: 'heal' },
   { kind: 'healpoint', near: true },
   { kind: 'items', bag: { big_patch: 3 } }, // the Token Mart
@@ -329,27 +327,24 @@ export const STORY: Step[] = [
   { kind: 'trainer', id: 'gym6_c' },
   { kind: 'heal' },
   { kind: 'items', bag: { big_patch: 2 } }, // prize money buys Big Patches for the leader
-  // CONTENT-S4C: the lower bounds below were 37 / 38 while Highway 401 was a flat "+3 levels" placeholder. With
-  // the route's real fights a typical GPT 5.5 starter reaches Lv36 on the 401 and evolves into GPT 5.5 xhigh,
-  // whose growth is 'slow' (GPT 5.5 Thinking's is 'medium_slow'): from there Lv37 is ~23k EXP away, so its
-  // starter sits at 36 through Waterloo (it still wins every fight; Claude Opus has the same curve). Reported
-  // to the lead (BATTLE data) rather than padded with extra fights.
-  { kind: 'arrive', at: 'van den Oord', band: [38, 44] },
+  // INTEG-S4: one set of Act 2 bands (FIX-S4B and CONTENT-S4C had each widened them): +-2 around the no-grind
+  // curve as it plays now (both 'slow' third stages grow medium_slow since FIX-S4A), inside STORY_BIBLE §9.
+  { kind: 'arrive', at: 'van den Oord', band: [41, 44] },
   { kind: 'trainer', id: 'gym6_leader' },
-  { kind: 'arrive', at: 'leaving Waterloo', band: [38, 45] },
+  { kind: 'arrive', at: 'leaving Waterloo', band: [42, 45] },
   // ── Stage 4c (CONTENT-S4C): the pause meeting (no fights), then LeNet in the Maple Hollow sorting room
   // (the hamlet is a short walk back east from Waterloo; the service centre's bench is further). The
   // legendary is hard but fair: a typical team at the end of Act 2 wins it first time most of the time.
   { kind: 'heal' },
   { kind: 'items', bag: { big_patch: 2 } },
   { kind: 'wild', table: 'ontario_snowfields', n: 1 },
-  { kind: 'arrive', at: 'the end of Act 2', band: [36, 45] }, // FIX-S4C: Act 2's leaders were raised (L-1), and their EXP carries here
+  { kind: 'arrive', at: 'the end of Act 2', band: [42, 45] }, // FIX-S4C / INTEG-S4: Act 2's leaders were raised (L-1), and their EXP carries here
 ]
 
 describe('progression: a typical player, no grinding', () => {
   for (const starter of STARTER_IDS) {
     it(`${starter}: every fight won first try >= 85%, arrival levels in band`, () => {
-      const r = playProgression(starter, STORY, RUNS, 101)
+      const r = playProgression(starter, STORY, RUNS, SEED)
       const lines: string[] = []
       for (const [at, lv] of r.arrivals) lines.push(`  arrive ${at}: Lv${median(lv)} (${Math.min(...lv)}-${Math.max(...lv)}) band ${r.bands.get(at)!.join('-')}, party e.g. ${r.parties.get(at)![0]}`)
       for (const f of r.fights.values()) lines.push(`  ${f.id}: ${Math.round((100 * f.firstTry) / f.runs)}% first try (${f.attempts}/${f.runs} attempts)`)
@@ -358,7 +353,7 @@ describe('progression: a typical player, no grinding', () => {
         // Stage 4c: a legendary is hard but fair: won first try more often than not, never a walkover
         // (knocking it out is not a loss in the game: LeNet melts back into the pigeonholes to be met again)
         if (LEGENDARY.has(f.id)) {
-          expect.soft(f.firstTry / f.runs, `${starter} ${f.id} (legendary: fair)`).toBeGreaterThanOrEqual(0.5)
+          expect.soft(f.firstTry / f.runs, `${starter} ${f.id} (legendary: fair)`).toBeGreaterThanOrEqual(0.55)
           expect.soft(f.firstTry / f.runs, `${starter} ${f.id} (legendary: hard)`).toBeLessThanOrEqual(0.85)
           continue
         }
@@ -381,7 +376,7 @@ describe('Act 2+ leaders: a sensible player wins 70-90% first try, a spammer and
     it(`${starter}: every leader at the real no-grind arrival party`, () => {
       const wins: Record<string, Record<string, number>> = {}
       const seen: Record<string, number> = {}
-      playProgression(starter, STORY.slice(0, last + 1), RUNS, 101, (id, at) => {
+      playProgression(starter, STORY.slice(0, last + 1), RUNS, SEED, (id, at) => {
         if (!LEADERS[id]) return
         seen[id] = (seen[id] ?? 0) + 1
         wins[id] ??= {}

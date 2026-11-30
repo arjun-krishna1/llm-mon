@@ -152,7 +152,7 @@ function fieldPlay(b: Battle, alive: Array<{ m: { hp: number; maxHp: number }; i
   const f = v.arena!.field!
   const recently = (lastFieldBreak.get(b) ?? -9) >= b.turn - 1
   // three of his cells lit: his next hit would fuse a pair of pairs
-  if (f.enemy.run >= 3 && !recently && v.enemy.hp / v.enemy.maxHp > 0.4) {
+  if (f.enemy.run >= 3 && !recently && v.enemy.hp / v.enemy.maxHp > 0.2) {
     // the quiet move worth the most: the one that raises the most of your own stats (a buff, not a wasted turn)
     const gain = (id: string) => Object.values(getMove(id).effect?.self ?? {}).reduce((a: number, n) => a + Math.max(0, Number(n) || 0), 0)
     const quiet = v.player.moves.map((m, i) => ({ m, i })).filter(({ m }) => m.category === 'status' && m.pp > 0)
@@ -161,8 +161,8 @@ function fieldPlay(b: Battle, alive: Array<{ m: { hp: number; maxHp: number }; i
       lastFieldBreak.set(b, b.turn)
       return { type: 'fight', moveIndex: st }
     }
-    // no status move: patch up instead (an item is a quiet turn too), if it heals something worth having
-    const med = ['big_patch', 'patch', 'max_patch'].find((id) => (bag[id] ?? 0) > 0 && v.player.hp <= v.player.maxHp - Math.min(getItemHeal(id), v.player.maxHp) / 2)
+    // no status move: patch up instead (an item is a quiet turn too): the smallest patch, if it heals at all
+    const med = ['patch', 'big_patch', 'max_patch'].find((id) => (bag[id] ?? 0) > 0 && v.player.hp < v.player.maxHp)
     if (med && !disabled.includes('bag') && b.validate({ type: 'item', itemId: med }) === null) {
       lastFieldBreak.set(b, b.turn)
       return { type: 'item', itemId: med }

@@ -3,7 +3,7 @@
 // the quantum institute's cat), the tech park (a museum case: the phone with the keyboard), the
 // farmers' market and its sugar shack (maple taffy on snow), HONEY RING, the rink, and the old covered
 // bridge over the creek, reached across three frozen ponds. The conference centre is being made ready
-// for the lab heads (SAFETY_ARC: the pause meeting is built by CONTENT-S4C in `wl_conference`; until
+// for the labs' delegates (SAFETY_ARC: the pause meeting is built by CONTENT-S4C in `wl_conference`; until
 // flag `pause_meeting_open` a guard stands on its step). The Wave Tower (Gym 6) is gym6.ts.
 // Maps: tools/maps/waterloo.py. Flags: FLAGS.md (Stage 4b).
 //
@@ -70,7 +70,7 @@ def('wl.arrival', async (s) => {
   s.setFlag(WL_FLAGS.arrived)
   await s.emote('player', 'exclaim')
   await s.cameraPan(-6, 4, 700)
-  await line(s, 'Caterer', 'Six chairs! A table as long as a bus! Water glasses for everybody,\fand nobody will tell me who “everybody” is.')
+  await line(s, 'Caterer', 'A chair for every lab! A table as long as a bus! Water glasses\ffor everybody, and nobody will tell me who “everybody” is.')
   await line(s, 'Reporter', 'Every big lab sending someone, to Waterloo, in a snowstorm.\fThey’re not here for the donuts. Probably.')
   await s.cameraPan(-17, 0, 700)
   await line(s, OFFICER, 'Road to campus is closed. Delegate route.', 'Pedestrians can use the old covered bridge. South, past the bus\fshelter. If you can get across the millpond, that is.')
@@ -133,7 +133,7 @@ def('wl.yilong_door', async (s) => {
   s.face('wl_yilong', 'player')
   await line(s, Y, '{player}! Told you. First.', 'Got in at six. Posted the tower at six-oh-one.\f“WATERLOO: DONE.” Four hundred likes.')
   await line(s, Y, '...Done is a strong word. I haven’t been all the way up.', 'Their plaque has me as “pending”. Pending! I’m pending\fin every gym in this country.')
-  await line(s, Y, 'The whole town’s here for the lab heads’ meeting.\fMy Proxy thread is ready. Forty posts. The diagram.', 'Still in drafts. You saw that streetcar. Would posting it help?\fDon’t answer now. Answer later.')
+  await line(s, Y, 'The whole town’s here for the labs’ meeting.\fMy Proxy thread is ready. Forty posts. The diagram.', 'Still in drafts. You saw that streetcar. Would posting it help?\fDon’t answer now. Answer later.')
   await line(s, Y, 'Here. The tech inside gives everyone a Big Patch.\fI took two. Have one. Don’t post that.')
   await s.giveItem('big_patch', 1)
   await line(s, Y, 'Go on, you first. Somebody has to find the bugs.\fI’ll be right behind you. Probably in front of you.')
@@ -405,7 +405,7 @@ def('wl.honey_server', async (s) => {
   if (await deliver(s, 2, 'Server', ['A résumé for the app team? They’re in the back. I’ll take it.', 'Do you want a double-double while you’re here? On the house.'])) return
   await rotate(s, 'honey', [
     ['Welcome to HONEY RING! Coffee, donuts, and a donut-shaped donut.', 'The cup says you’ve won... another cup. Congratulations.'],
-    ['The delegates’ assistants have ordered four hundred donuts.', 'For six people. It’s going to be a long meeting.'],
+    ['The delegates’ assistants have ordered four hundred donuts.', 'For one table. It’s going to be a long meeting.'],
   ])
 })
 def('wl.quantum_resume', async (s) => { await deliver(s, 1, 'Host', ['A résumé? For our outreach team? Lovely.', 'I’ll put it in the box. ...The in-tray. Not THE box.']) })

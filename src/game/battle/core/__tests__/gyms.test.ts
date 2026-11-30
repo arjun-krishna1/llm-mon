@@ -41,11 +41,11 @@ export const FIGHTS: FightSpec[] = [
   // spammer < 35%). Here: a tidier team at the arrival level (starter 35, three catches at 31) still wins.
   { id: 'gym5_leader', ace: 35, level: 31, catches: ['kimi', 'relu', 'llama_scout'], bag: BP(3), minSmart: 0.7, maxCareless: 0.5 },
   { id: 'rival_yilong3_*', ace: 33, level: 29, catches: ['kimi', 'relu', 'llama_scout'], bag: BP(3), minSmart: 0.7, maxCareless: 0.5 },
-  // FIX-S4B: van den Oord (33 / 34 / 35 / 37, held items, two Big Patches, a leader AI that reads the field), arena
-  // receptive_field, at the planned arrival (starter Lv38; Theo's LSTM, a creek ReLU, Mina's Haiku, the 401's GRU, Big
-  // Patches), played the sensible way (gauntlet.ts fieldPlay). His real gate is the "Act 2+ leaders" block of
-  // progression.test.ts at the actual no-grind arrival party.
-  { id: 'gym6_leader', ace: 38, level: 33, catches: ['lstm', 'relu', 'claude_haiku', 'gru'], bag: BP(3), minSmart: 0.85, maxCareless: 0.2 },
+  // INTEG-S4: van den Oord (37 / 38 / 40 / 42, held items, one Big Patch, a leader AI that reads the field), arena
+  // receptive_field x1.1 / x3.5 / x5, at the arrival the no-grind curve really gives (starter Lv42; Theo's LSTM, a creek
+  // ReLU, Kimi, the 401's GRU, Big Patches), played the sensible way (gauntlet.ts fieldPlay). His real gate is the
+  // "Act 2+ leaders" block of progression.test.ts at the actual no-grind arrival party.
+  { id: 'gym6_leader', ace: 42, level: 33, catches: ['lstm', 'relu', 'kimi', 'gru'], bag: BP(3), minSmart: 0.7, maxCareless: 0.5 },
   { id: 'gym7_leader', ace: 48, level: 45, catches: ['llama_maverick', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: BP(5), minSmart: 0.7, maxCareless: 0.5 },
   { id: 'gym8_leader', ace: 53, level: 50, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: BP(5), minSmart: 0.7, maxCareless: 0.5 },
   { id: 'league_radford', ace: 58, level: 55, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: MP(4, 2), minSmart: 0.65, maxCareless: 0.5 },

@@ -91,6 +91,20 @@ class Kit {
     await this.idle()
   }
 
+  /**
+   * Push the block `id` one tile: hold `d` until the block has moved (or 1.5 s), then let go. A fixed 12 ms tap
+   * (the old way) is shorter than a 60 Hz frame, so the overworld sometimes never saw the key held, and a press
+   * inside the 16-frame cooldown after the previous push did nothing (INTEG-S4: kit flaked 64-66 of 66).
+   */
+  async push(d, id) {
+    await this.idle()
+    const x0 = await this.pz(`[pm.ent(${JSON.stringify(id)}).x, pm.ent(${JSON.stringify(id)}).y].join()`)
+    await this.page.keyboard.down(KEY[d])
+    await this.page.waitForFunction(([i, x]) => { const pm = window.__llmmon.game.scene.getScene('Overworld').puzzle; const e = pm.ent(i); return [e.x, e.y].join() !== x }, [id, x0], { timeout: 1500, polling: 10 }).catch(() => {})
+    await this.page.keyboard.up(KEY[d])
+    await this.idle()
+  }
+
   /** Turn in place (a short tap only turns when not already facing that way). */
   async face(d) {
     await this.idle()
@@ -222,11 +236,9 @@ const TESTS = {
     await k.step('up')
     check('toggle switch flips on entry, gate opens', await k.pz('pm.resolve("sw_t") === true && pm.resolve("gate_t") === true'))
     await k.tp(37, 6, 'right')
-    await k.tap('right', 12) // push (holding on walks after the block and pushes again)
-    await k.idle()
+    await k.push('right', 'blk_w') // hold until it moves (holding on walks after the block and pushes again)
     await k.step('right')
-    await k.tap('right', 12)
-    await k.idle()
+    await k.push('right', 'blk_w')
     const b = await k.pz('({ x: pm.ent("blk_w").x, w: pm.resolve("sw_w"), g: pm.resolve("gate_w") })')
     check('push block onto weight plate → gate opens', b.x === 40 && b.w === true && b.g === true, JSON.stringify(b))
     await k.tp(38, 10, 'up')

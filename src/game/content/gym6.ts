@@ -49,13 +49,13 @@
 //    Checkpoint.
 //  LEADER. van den Oord's arena rule `receptive_field` (both sides): damaging hits of one type on
 //    back-to-back turns fuse - 2 in a row a pair, 4 a pair of pairs, 8 the whole wave (his arena:
-//    x1.25 / x2.2 / x3.5; the tower trainers' x1.2 / x1.35 / x1.5). The field is the side's: it holds
+//    x1.1 / x3.5 / x5, INTEG-S4; the tower trainers' x1.2 / x1.35 / x1.5). The field is the side's: it holds
 //    through a faint and through your own quiet turns. A quiet turn - a status move (it breaks before anyone
 //    moves), an item, or a switch-in - breaks the OTHER side's field; another type restarts your own. The panel
 //    shows both fields as eight cells that join into pairs and quads; the move menu marks each move KEEPS
 //    YOURS / RESTARTS YOURS / BREAKS HIS; the plate says STATUS/ITEM/SWITCH: BREAKS HIS. He (leader AI) goes
 //    quiet to break yours at three cells; the sensible line is the same. Leader balance (BATTLE_API.md):
-//    33 / 34 / 35 / 37, held items, two Big Patches; gated in progression.test.ts "Act 2+ leaders".
+//    37 / 38 / 40 / 42 (INTEG-S4), held items, one Big Patch; gated in progression.test.ts "Act 2+ leaders".
 //  Then BUILD page 6 "Fusing context", the Wave Badge, and DILATE taught in the steam tunnels.
 //
 // Every floor's state is in flags (FLAGS.md, Stage 4b) and redrawn on entry (onEnterEarly), so save /

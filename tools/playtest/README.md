@@ -77,14 +77,14 @@ under `src/`, `public/`, `index.html` or the vite configs is newer than the snap
 runs share one build and a run already serving the old snapshot keeps its files. `--dist DIR` uses
 (and rebuilds when stale) that directory instead; `--no-build` reuses what exists even if stale.
 
-**Stage 3 plays like the typical player.** From El Camino Real on (`--carry` turns it off) the autopilot
+**From SoMa Node the autopilot plays like the typical player** (INTEG-S4; it started at El Camino Real; `--carry` turns it off): it
 keeps the team level the way `progression.ts` models it: the weakest healthy LLMMON leads and is
 switch-trained (swapped for the strongest on the first command, so both share the first foe's EXP), it
 sends the best matchup after a faint, uses a Patch worth a turn when low, switches out of a bad matchup
 and scores moves by power x STAB x type chart (`__ptAdvice`, the sim's 'smart' policy, read-only), and
-forgets the weakest move for a stronger one. Between route fights it rests at benches, Nurse Rosa, the
+forgets the weakest move for a stronger one (also when an evolution offers a move). Between route fights it rests at benches, Nurse Rosa, the
 SFO terminal bench and the lounge, or uses Patches from the bag (no debug heals); a white-out walks back
-from the heal point (`lib/travel.cjs`). Through Stage 2 the starter still leads every fight.
+from the heal point (`lib/travel.cjs`). Through the slice (to SoMa Node) the starter leads every fight.
 
 **The whole chain plays carefully** (FIX-CHAIN, `Game.o.careful`, `--careless` turns it off): from the first
 battle the autopilot uses the chart-reading policy above (best move by power x STAB x type chart, a Patch worth a

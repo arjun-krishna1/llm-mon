@@ -521,7 +521,7 @@ combination; `TrainerDef.arena` is copied into the request). Each rule is announ
 | `hidden_numbers` | No Autograd | No numbers, no hints. Read the fight from the HP bars. (Planned for Gym 5; unused: Hinton uses `cross_entropy`.) | — |
 | `cross_entropy` | Probs Minus One | They guess your move as odds: a move they bet on lands softer, one they doubt lands harder. After each turn the odds step by probs minus the one-hot answer. | lr?: 0.8, sharp?: 5, floor?: 0.25, cap?: 2 |
 | `history_damage` | (unused; was the planned Gym 6 rule) | The longer the fight runs, the harder the leader's LLMMON hit. | perTurn?: number (0.06), max?: number (1.5) |
-| `receptive_field` | Receptive Field | Gym 6 (built; FIX-S4B): hit with one type turn after turn and the hits fuse: 2 in a row, 4, 8 hit harder (default x1.2 / x1.35 / x1.5; van den Oord x1.25 / x2.2 / x3.5). Both sides. A quiet turn (a status move, an item, a switch) breaks the OTHER side's field; yours holds. Another type restarts yours. | mults?: [1, 1.2, 1.35, 1.5], foeMults? |
+| `receptive_field` | Receptive Field | Gym 6 (built; FIX-S4B): hit with one type turn after turn and the hits fuse: 2 in a row, 4, 8 hit harder (default x1.2 / x1.35 / x1.5; van den Oord x1.1 / x3.5 / x5, INTEG-S4). Both sides. A quiet turn (a status move, an item, a switch) breaks the OTHER side's field; yours holds. Another type restarts yours. | mults?: [1, 1.2, 1.35, 1.5], foeMults? |
 | `smart_targeting` | Attention | The leader's LLMMON attack whichever of yours matters most, even on the bench. | — |
 | `copy_best_move` | Copy Head | The lead copies the best move it has seen this battle. | — |
 | `token_budget` | Token Budget | Every move spends tokens from a shared budget; long names cost more. | budget?: number per turn (24) |
@@ -713,7 +713,7 @@ the Yilong ids.
 | `sfo_admin` | Overfit Admin Margin | Entropy 28, Softmax 28, "Hound v4.0" HalluciHound 30 | leader | overfit | 2800 |
 | `gym5_leader` | Leader Hinton | Dropout 31, RMSProp 32 (Cache Berry), ReLU 33, Capsule 36 (Checkpoint); IVs 8, every moveset fixed and free of hallucinating moves; one Big Patch (FIX-S4A, the Act 2 leader rule below; was 28-29) | leader | cross_entropy | 3800 |
 | `gym5_a` / `gym5_b` / `gym5_c` | Dojo Student Ilse / Dojo Student Ravi / Black Belt Mei | Momentum 30 + RMSProp 30 / Capsule 30 + Boltzmann Machine 29 / Kimi 28 + Command A 29 | smart | cross_entropy | 1300-1400 |
-| `rival_yilong3_<yours>` | Rival Yilong | Llama Maverick, DeepSeek Flash, the counter-starter (middle stage, fixed moves), Grok Heavy (Lab Pin); per your starter: Claude 25/25/25/31 (his GPT has Reasoning Effort), GPT 26/26/28/31, GLM 28/28/30/33; one Big Patch (FIX-S4A: leader-class) | leader |  | 3000 |
+| `rival_yilong3_<yours>` | Rival Yilong | Llama Maverick, DeepSeek Flash, the counter-starter (middle stage, fixed moves), Grok Heavy (Lab Pin); per your starter (Maverick / DeepSeek / counter / Grok): Claude 23/23/22/34 (his GPT has Reasoning Effort), GPT 26/26/28/31, GLM 28/28/32/33 (INTEG-S4: was Claude 25/25/25/31, GLM counter 30); one Big Patch (FIX-S4A: leader-class) | leader |  | 3000 |
 | `to_skater_a` / `to_skater_b` / `path_commuter` / `path_coder` | Toronto rink and PATH | Momentum 30 + Command R 30 / Boltzmann Machine 29 + Kimi 29 / RMSProp 30 + DeepSeek Flash 30 / Capsule 31 |  |  | 1200-1240 |
 | `h401_crew` | Road Crew Dale | GRU 32, CNN 32, Momentum 31 |  |  | 1360 |
 | `h401_sled_a` | Snowmobiler Chantal | GRU 32, CNN 32 |  |  | 1380 |
@@ -728,7 +728,7 @@ the Yilong ids.
 | `h401_skier` | Skier Petra | GRU 33, VGG 31, LSTM 31 | smart |  | 1700 |
 | `h401_grunt` | Team Overfit Rio | Softmax 35, Entropy 35, Hallucihound 36 | smart |  | 1600 |
 | `h401_admin` | Overfit Admin Uptime | Entropy 35, Markov Chain 35, Hallucihound 38 | leader |  | 3200 |
-| `gym6_leader` | Leader van den Oord | PixelCNN 33 (Cache Berry), LSTM 34 (Cache Berry), VQ-VAE 35 (Heat Sink), WaveNet 37 (Checkpoint), IVs 4, two Big Patches (FIX-S4B; gated in progression.test.ts "Act 2+ leaders") | leader | receptive_field x1.25 / x2.2 / x3.5 | 4300 |
+| `gym6_leader` | Leader van den Oord | PixelCNN 37 (Cache Berry), LSTM 38 (Cache Berry), VQ-VAE 40 (Heat Sink), WaveNet 42 (Checkpoint), IVs 4, one Big Patch (INTEG-S4: was 33/34/35/37 and two Big Patches; gated in progression.test.ts "Act 2+ leaders") | leader | receptive_field x1.1 / x3.5 / x5 | 4300 |
 | `gym6_a` / `gym6_b` / `gym6_c` | Sound Tech Ines / Grad Student Oskar / Ace Rhea | RNN 33 + PixelCNN 33 / CNN 32 + LSTM 33 (no drain) / VQ-VAE 34 + RNN 33 + CNN 33 | smart | receptive_field | 1500-1620 |
 | `wl_hockey` / `wl_founder` / `wl_student` / `wl_mathie` | Waterloo: Rink Rat Marc / Founder Ashok / Engineering Student Priyanka / Math Student Wen | RNN 33 + CNN 33 / VGG 33 + Qwen 34 / CNN 32 + RNN 33 / PixelCNN 34 | basic (Ashok smart) | | 1300-1400 |
 | `gym7_leader` | Leader Vaswani | Attention Head 45, BERT 46, T5 46, Adam 47, Transformer (base) 48 | leader | smart_targeting, copy_best_move | 4800 |
@@ -806,8 +806,8 @@ lower, starter + one catch, no items, random moves. 60 runs per starter:
 | Rival 2 Yilong (Lv22-24; team 25/22) | 87 / 82 / 78 | 0 |
 | Gym 3 Bengio (Lv22-24; team 26/23) | 100 / 85 / 98 | ≤2 |
 | Gym 4 Ioffe (Lv29-32) | 100 / 100 / 100 | 0 |
-| Gym 5 Hinton (Lv31-36, cross_entropy; team 35/31, FIX-S4A; the real gate is progression.test.ts, below) | 93 / 78 / 98 | ≤3 |
-| Gym 6 van den Oord (Lv32-34; typical team: starter 38, LSTM, ReLU, Haiku) | 100 / 97 / 100 | 0 |
+| Gym 5 Hinton (Lv31-36, cross_entropy; team 35/31, FIX-S4A; the real gate is progression.test.ts, below) | 78 / 73 / 98 | 0 |
+| Gym 6 van den Oord (Lv37-42; team: starter 42, LSTM, ReLU, Kimi, GRU at 33; the real gate is progression.test.ts, below) | 95 / 95 / 88 | ≤28 |
 | Gym 7 Vaswani (Lv45-48) | 90 / 93 / 92 | ≤7 |
 | Gym 8 Sennrich (Lv50-53) | 100 / 100 / 100 | ≤18 |
 | Radford / Howard / Li / Russell | 90-100 | ≤47 |
@@ -826,7 +826,8 @@ applies to every gym leader from Gym 5 on and to leader-class fights (rival batt
 that end a dungeon when the lead says so). Route and gym trainers keep the typical player's 85% first-try floor.
 
 1. **Levels.** The leader's ace is at, or one level above, the typical player's arrival level (the
-   `arrive <leader>` checkpoint of `progression.test.ts`, the no-grind party). Hinton: arrival Lv35-36, ace 36.
+   `arrive <leader>` checkpoint of `progression.test.ts`, the no-grind party). Hinton: arrival Lv35-36, ace 36;
+   van den Oord: arrival Lv42-43, ace 42.
 2. **A proper team.** Four LLMMON (more later), every moveset fixed in the trainer data (no learnset step that
    swings the fight), held items (`TrainerPartyEntry.heldItem`), a healing item in `items`, `aiTier: 'leader'`.
 3. **The gate** (`progression.test.ts`, "Act 2+ leaders": the fight is replayed from a probe at the real
@@ -841,18 +842,27 @@ that end a dungeon when the lead says so). Route and gym trainers keep the typic
    sharpen the rule (Hinton's `cross_entropy` went from floor 0.7 to x(1 + 5 (1/n - p)) in [0.25, 2]) before
    adding levels.
 
-| fight (FIX-S4A) | sensible (Claude / GPT / GLM) | ignores the rule | careless | mash (best move, no items) |
+| fight (INTEG-S4, seed 101, 60 runs per starter) | sensible (Claude / GPT / GLM) | ignores the rule | careless | mash (best move, no items) |
 | --- | --- | --- | --- | --- |
-| Hinton (31/32/33/36) | 93* / 77 / 85 | 25 / 0 / 0 | 40 / 15 / 17 | 0 / 0 / 0 |
-| Rival 3 Yilong (per starter, no arena rule) | 75 / 78 / 88 | 73 / 78 / 93 | 52* / 10 / 25 | 100 / 87 / 80 |
+| Rival 3 Yilong (per starter, no arena rule) | 75 / 83 / 80 | 77 / 72 / 87 | 35 / 13 / 43 | 98 / 87 / 75 |
+| Hinton (31/32/33/36, cross_entropy) | 77 / 75 / 88 | 7 / 0 / 0 | 23 / 12 / 18 | 0 / 0 / 0 |
+| van den Oord (37/38/40/42, receptive_field x1.1 / x3.5 / x5) | 83 / 83 / 70 | 25 / 23 / 20 | 0 / 0 / 0 | 8 / 7 / 3 |
 
-\* documented exceptions: against Hinton, Claude Sonnet / Opus drains (Knowledge Transfer, learned at 24) and
-cannot be made to hallucinate: 93-95% with the team that holds GPT and GLM at 77-85% (80% without the drain). Against
-Yilong, Claude's careless random moves are four attacks, one of them that drain. Both are starter questions for the
-lead, not Hinton's or Yilong's. Starter data changed for the rule: GPT 5.5 Thinking HP/Def/SpD 64/62/62 -> 72/70/70
-(it won ~15% of the Hinton fight Claude won 95%: no recovery, the frailest middle stage), and Claude Opus and
-GPT 5.5 xhigh now grow `medium_slow` like the rest of their lines (they were `slow`: after evolving at 36 the
-same EXP sat ~18k short of Lv37, so those starters stalled behind GLM Max through Act 2).
+No per-starter exceptions (INTEG-S4 removed the FIX-S4A / FIX-S4B ones: Claude at Hinton and Yilong, GLM and
+Claude at van den Oord, and van den Oord's missing spam gate). A second seed (5003, 120 runs) gives the same picture:
+Yilong 78 / 80 / 82, Hinton 78 / 83 / 86, van den Oord 84 / 75 / 86 sensible; ignoring the rule 0-31% (Hinton, van den Oord); careless 0-44%. The
+typical player's own first try (even lead, no replay) at 240 runs: Yilong 64 / 62 / 63, Hinton 70 / 75 / 80, van den
+Oord 76 / 73 / 72, LeNet (legendary, gated 55-85%) 74 / 63 / 70.
+
+**Starters evened (INTEG-S4).** The Claude line was the strongest in every long fight (Opus's special bulk, the
+Knowledge Transfer drain, Extended Thinking's Sp. Atk raise snowballing) and GPT the weakest (slowest, frailest,
+its Sp. Atk unused by a physical moveset). Changes: Claude Sonnet learns Embed at 24 instead of Knowledge Transfer
+(still a Palo Alto tutor move); Extended Thinking raises Sp. Atk 10% of the time (was 20%); Claude Opus HP/Def/SpD
+92/85/100 -> 90/82/94; GPT 5.5 Thinking Def/SpA/SpD 70/74/70 -> 72/68/74; GPT 5.5 xhigh 86/110/76/106/84/45 ->
+90/112/82/86/92/60 (bulkier and faster, Sp. Atk moved into what it uses). Earlier (FIX-S4A): GPT 5.5 Thinking
+HP/Def/SpD 64/62/62 -> 72/70/70, and Claude Opus and GPT 5.5 xhigh grow `medium_slow` like the rest of their lines.
+The sensible policy at van den Oord (`gauntlet.ts` fieldPlay) now breaks his field unless his LLMMON is under 20%
+(was 40%), with the smallest Patch that heals at all.
 
 ## 14. Helpers
 

@@ -37,7 +37,7 @@ const PROBE = () => {
     const o = { cls: w.constructor && w.constructor.name, depth: l.length }
     if (Array.isArray(w.items)) o.labels = w.items.map((i) => i.label)
     if (w.o && Array.isArray(w.o.labels)) o.labels = w.o.labels.slice()
-    if (Array.isArray(w.moves)) o.labels = w.moves.map((m) => m && (m.name || m.id))
+    if (Array.isArray(w.moves)) { o.labels = w.moves.map((m) => m && (m.name || m.id)); o.powers = w.moves.map((m) => (m && m.power) || 0) }
     if (typeof w.index === 'number') o.index = w.index
     if (w.ids && Array.isArray(w.ids)) o.ids = w.ids.slice()
     if (w.list && Array.isArray(w.list.items)) { o.labels = w.list.items.map((i) => i.label); o.index = w.list.index }
@@ -155,6 +155,17 @@ const PROBE = () => {
 }
 
 function sleep(ms) { return new Promise((r) => setTimeout(r, ms)) }
+/**
+ * The ForgetMoveScreen row to pick (its rows: the four known moves, then the new one): the weakest known move
+ * when the new one is stronger (the progression sim's rule), else the new move's row (keep the old four).
+ */
+function forgetSlot(top) {
+  const p = (top && top.powers) || []
+  if (p.length < 5) return 0
+  const known = p.slice(0, 4)
+  const low = Math.min(...known)
+  return p[4] > low ? known.indexOf(low) : 4
+}
 
 class Game {
   constructor(page, opts) {
@@ -567,8 +578,8 @@ class Game {
       return
     }
     if (top.cls === 'ForgetMoveScreen') {
-      const ans = H.learn ? await H.learn(s) : advLearn || { slot: 0 }
-      const slot = ans.slot ?? 0
+      const ans = H.learn ? await H.learn(s) : advLearn || { slot: forgetSlot(top) }
+      const slot = ans.slot ?? forgetSlot(top)
       if ((top.index ?? 0) !== slot) { await this.press(slot > top.index ? 'down' : 'up'); await sleep(80); return }
       await sleep(this.fast ? 40 : 600)
       await this.press('A')
@@ -633,6 +644,11 @@ class Game {
       return
     }
     if (top.cls === 'ForgetMoveScreen') {
+      // INTEG-S4: forget the weakest move for a stronger one, as in battle (it used to press A on slot 0, the
+      // first move, whatever it was); the last row (the new move) keeps the old four
+      const ans = H.learn ? await H.learn(s) : null
+      const slot = ans && ans.slot !== undefined ? ans.slot : forgetSlot(top)
+      if ((top.index ?? 0) !== slot) { await this.press(slot > (top.index ?? 0) ? 'down' : 'up'); await sleep(80); return }
       await sleep(this.fast ? 40 : 500)
       await this.press('A')
       return

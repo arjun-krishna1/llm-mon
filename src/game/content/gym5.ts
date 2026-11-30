@@ -1214,7 +1214,7 @@ def('gym5.hinton', async (s) => {
     const i = Number(s.getFlag('gym5_hinton_line') ?? 0)
     s.setFlag('gym5_hinton_line', i + 1)
     const lines = [
-      ['The lab heads meet in Waterloo, west along the 401.\fGo and listen, if they’ll let you.'],
+      ['The labs are meeting in Waterloo, west along the 401.\fGo and listen, if they’ll let you.'],
       ['Read the printout on the stand, if you haven’t.\fEvery gradient in it is right. That isn’t the same as understanding it.'],
       ['In San Francisco David’s gym walked the gradients back for you.\fIn mine you did it yourself. Both are worth doing once.'],
     ]
@@ -1251,7 +1251,7 @@ def('gym5.hinton', async (s) => {
     'There’s one more thing. Read the printout on the stand there.\fScorewell sent it to me this morning, about Proxy.',
     'I can check every one of those gradients by hand. You could too.\fThey tell me how each number would change the score.',
     'Not what the whole thing is after. So Proxy worries me.\fI can follow every number in it. I can’t tell you what it wants.',
-    'The lab heads are meeting in Waterloo, about a pause.\fGo and listen, if they’ll let you.',
+    'The labs are meeting in Waterloo, about a pause.\fGo and listen, if they’ll let you.',
     'They should hear what that printout doesn’t say.',
     'The road west crosses the ravine, and the bridge is closed for winter.\fThe badge lets your team use CHAIN RULE across it.',
     'Read the printout first. Then come and find me at the bridge,\fwest along King Street. I’ll show you.')

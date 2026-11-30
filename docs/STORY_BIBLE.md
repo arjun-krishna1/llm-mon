@@ -342,9 +342,10 @@ Three regions, travelled in order, ending back home.
   their gradients. The player fills each in from a small set of choices,
   back to front. Scrolls teach shortcuts (the cross-entropy trick turns five
   steps into one). A stopwatch gives a rank, never a fail.
-- **Battle:** damage numbers and effectiveness text are hidden; the player
-  reads the fight from HP bars alone.
-- **Team:** Boltzmann Machine, AlexNet, Capsule, RMSProp.
+- **Battle (built, FIX-S4A):** `cross_entropy`, "probs minus one": he keeps
+  odds on your moves and braces for the one he expects (shown as four odds
+  bars); a move he doubts lands harder. Vary your moves.
+- **Team (built):** Dropout 31, RMSProp 32, ReLU 33, Capsule 36.
 - **Badge:** Chain Badge. **Field skill: Chain Rule** — grapple across gaps
   link by link.
 
@@ -360,9 +361,12 @@ Three regions, travelled in order, ending back home.
   around them in the dark. Each floor merges two rooms below and doubles the
   lit radius. Switches need information the player can only see from higher
   up.
-- **Battle:** his LLMMON hit harder the more turns of history the battle
-  has; ending fights quickly is the counter.
-- **Team:** WaveNet, PixelCNN, VQ-VAE, LSTM.
+- **Battle (built, `receptive_field`):** hits of one type on back-to-back
+  turns fuse into a pair, a pair of pairs, the whole wave; his fuse far
+  harder at a pair of pairs (x1.1 / x3.5 / x5). A quiet turn (a status move,
+  an item, a switch) breaks his field. A player who never goes quiet loses.
+- **Team (built, INTEG-S4):** PixelCNN 37, LSTM 38, VQ-VAE 40, WaveNet 42
+  (the no-grind arrival is Lv41-43).
 - **Badge:** Wave Badge. **Field skill: Dilate** — light dark areas and
   spot hidden items at range.
 
@@ -571,7 +575,7 @@ glimpsed on the Summit skyline and met only after the Champion.
 | 3 Embedding | Palo Alto | Bengio | 22–26 | Embed |
 | 4 Normal | Mountain View | Ioffe | 28–32 | Normalize |
 | 5 Chain | Toronto | Hinton | 34–38 | Chain Rule |
-| 6 Wave | Waterloo | van den Oord | 40–43 | Dilate |
+| 6 Wave | Waterloo | van den Oord | 40–44 | Dilate |
 | 7 Attention | Seattle | Vaswani | 45–48 | Attend |
 | 8 Merge | Redmond | Sennrich | 50–53 | Merge |
 | League | The Summit | Radford, Howard, Li, Russell, Karpathy | 55–62 | — |

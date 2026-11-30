@@ -452,7 +452,7 @@ def('sfo.press_c', (s) => rot(s, 'press_c', [
 def('sfo.tv', (s) => rot(s, 'tv', [
   ['A TV over the gate, captions on:', 'SCOREWELL LABS LAUNCHES PROXY TODAY. “IT PASSES EVERY TEST WE HAVE.”'],
   ['The ticker crawls along the bottom:', 'SCOREWELL: PROXY NOW SCHEDULES ITS OWN TRAINING.\fOPS COSTS DOWN 40%.'],
-  ['The ticker:', 'ELSEWHERE: THE HEADS OF THE BIG LABS\fARE INVITED TO TALKS IN WATERLOO NEXT MONTH.'],
+  ['The ticker:', 'ELSEWHERE: DELEGATES FROM EVERY BIG LAB\fARE INVITED TO TALKS IN WATERLOO NEXT MONTH.'],
 ]))
 def('sfo.window', (s) => say(s, s.flag('sfo_cargo_gone')
   ? 'The window onto the apron. The freighter’s stand is empty.\fFar out over the bay, only fog.'

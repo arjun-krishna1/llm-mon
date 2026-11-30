@@ -1,7 +1,7 @@
 # Snow art catalog (ART-S4: Act 2, Ontario)
 
 Environment art for Stage 4: Toronto (Gym 5, the Backprop Dojo), Highway 401 (snow route,
-ice puzzles), Waterloo (Gym 6, the Wave Tower), the lab heads' pause meeting, and LeNet's
+ice puzzles), Waterloo (Gym 6, the Wave Tower), the labs' pause meeting, and LeNet's
 lair. Everything here is new; no existing tile id, catalog name or approved asset changed
 (`tools/art/tiles_exterior/check_stability.py` passes for both old sheets; every old battle
 background is byte-identical).
@@ -155,7 +155,7 @@ Layout: `over rows` go to the `over` layer (walk behind); base cells are solid u
 | `gym_dojo` | 7x6 | 2 | (3,5) | Gym 5 (Toronto), Hinton's Backprop Dojo: red-brick university hall with a curved Japanese roof under snow, red lanterns, brush-stroke banner, paper sliding doors. |
 | `research_institute` | 7x5 | 1 | (3,4) | Glass research institute (Toronto): curtain wall, atrium, rooftop garden under snow. |
 | `techpark_office` | 8x5 | 2 | (4,4) | Waterloo tech-park low-rise: brick and teal ribbon windows, glass entrance, rooftop units. |
-| `conference_centre` | 7x5 | 2 | (3,4) | The lab heads' conference pavilion (Waterloo): curved snowy roof, glass hall with the long table, five plain colour-band flags. |
+| `conference_centre` | 7x5 | 2 | (3,4) | The labs' conference pavilion (Waterloo): curved snowy roof, glass hall with the long table, five plain colour-band flags. |
 | `sugar_shack` | 5x8 | 5 | (2,7) | Maple sugar shack: plank walls, steam cupola, firewood stack, sap buckets. |
 | `needle_tower` | 3x8 | 6 | - | Skyline landmark: a tall slender concrete observation tower (fictional), 3x8. Rows 0-5 `over`, the tripod base (rows 6-7) solid. |
 | `gym_wave` | 4x7 | 4 | (1,6), (2,6) | Gym 6 (Waterloo), van den Oord's Wave Tower: tall narrow violet tower, cyan waveform sculpture, antenna mast; double door. |
@@ -221,7 +221,7 @@ solid base, b = walkable base, O = over. New wall themes use the standard keys
 | `wave_dais` | stamp, floor | 4x2 | BBBB/BBBB | top-floor dais, cyan rings, mixing desk |
 | `cable` | autotile (`byConnection`, tiles `cable_<conn>` / `cable_plug`) | 1x1 | walkable overlay (detail) | floor cable runs; a single neighbour ends in a plug |
 
-### Conference room (the lab heads' pause meeting)
+### Conference room (the labs' pause meeting)
 
 | name | kind | size | layout | notes |
 | --- | --- | --- | --- | --- |
