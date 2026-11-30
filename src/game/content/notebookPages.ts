@@ -99,9 +99,9 @@ export const BUILD_PAGES: PageData[] = [
   {
     id: 'build_tokens', tab: 'build', order: 8, title: 'Tokens',
     lines: [
-      'Models read tokens: chunks of text, not letters or words.',
-      'Byte-pair encoding: merge the most common pair, repeat.',
-      'Odd habits, like miscounting letters, often start here.',
+      'Text is bytes; a model reads tokens, chunks of bytes, not letters.',
+      'BPE fuses the most common pair, again: shorter text, more vocabulary.',
+      'Spelling, letter counts and rare scripts often trip on the chunks.',
     ],
     credit: 'Sennrich Haddow Birch 2016 / Gage 1994',
     source: 'Zero to Hero 8: GPT Tokenizer',

@@ -1208,6 +1208,7 @@ def('cdc.act_end', async (s) => {
   await s.travelCutscene({ kind: 'plane', from: 'redmond', to: 'summit' })
   const prev = content.endCard
   content.endCard = { title: 'LLMMON MYTHOS', subtitle: 'Act 3: The Northwest', continued: 'Act 3 complete. To be continued at The Summit…', credits: CREDITS_ACT3 }
+  s.playMusic('act3_end')
   try {
     await s.endCard()
   } finally {
