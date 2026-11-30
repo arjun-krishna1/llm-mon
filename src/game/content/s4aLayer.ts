@@ -82,6 +82,8 @@ export function txt(s: S, g: Thing[], x: number, y: number, str: string, o: { fo
 
 /** Width of a mini-font string. */
 export const miniW = (s: S, str: string): number => measure(ow(s), FONT.mini, str)
+/** Width of a dialog-font string (labels that must read at 1x: the mini font's Z is a 2). */
+export const dialogW = (s: S, str: string): number => measure(ow(s), FONT.dialog, str)
 
 /** A dark chip with mini text centred at (cx, y) (world px), above the over layers. */
 export function chip(s: S, g: Thing[], cx: number, y: number, str: string, color = PAPER, bg = INK, depth = DEPTH.over + 2): void {

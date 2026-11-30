@@ -197,7 +197,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 
 - **Type:** Anthropic · **stage:** 3 · **ability:** Constitutional
 - **Evolution:** from Claude Sonnet Lv36
-- **Base stats:** HP 92 / Atk 68 / Def 85 / SpA 112 / SpD 100 / Spe 55 (BST 512) · catch 25 · slow
+- **Base stats:** HP 92 / Atk 68 / Def 85 / SpA 112 / SpD 100 / Spe 55 (BST 512) · catch 25 · medium_slow
 - **Learnset:** Warm Nudge (1), Guardrail (1), Artifact (1), Constitution (1), Extended Thinking (34), Self-Critique (38), Summarize (40), Reward Model (46)
 - **Found:** evolve
 - **Concept:** The flagship Claude: slow, bulky, deep.
@@ -230,7 +230,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 
 - **Type:** OpenAI · **stage:** 2 · **ability:** Tool Use
 - **Evolution:** from GPT 5.5 Lv16; to GPT 5.5 xhigh at Lv36
-- **Base stats:** HP 64 / Atk 82 / Def 62 / SpA 74 / SpD 62 / Spe 68 (BST 412) · catch 45 · medium_slow
+- **Base stats:** HP 72 / Atk 82 / Def 70 / SpA 74 / SpD 70 / Spe 68 (BST 436) · catch 45 · medium_slow
 - **Learnset:** Autocomplete (1), Focus Token (1), Function Call (1), Jailbreak (16), Reasoning Effort (19), Next Token (22), Backprop (24), Custom Instruction (28), Big Batch (33)
 - **Found:** evolve
 - **Concept:** GPT that pauses to reason before it answers.
@@ -241,7 +241,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 
 - **Type:** OpenAI · **stage:** 3 · **ability:** Tool Use
 - **Evolution:** from GPT 5.5 Thinking Lv36
-- **Base stats:** HP 86 / Atk 110 / Def 76 / SpA 106 / SpD 84 / Spe 45 (BST 507) · catch 25 · slow
+- **Base stats:** HP 86 / Atk 110 / Def 76 / SpA 106 / SpD 84 / Spe 45 (BST 507) · catch 25 · medium_slow
 - **Learnset:** Function Call (1), Focus Token (1), Custom Instruction (1), Reasoning Effort (32), Brute Force (38), Quick Reply (40), Loss Spike (46)
 - **Found:** evolve
 - **Concept:** Reasoning effort turned all the way up.
@@ -1237,8 +1237,8 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 
 - **Type:** Classic · **role:** vision · **stage:** 1 · **ability:** Pioneer
 - **Evolution:** —
-- **Base stats:** HP 90 / Atk 110 / Def 100 / SpA 90 / SpD 100 / Spe 90 (BST 580) · catch 3 · slow
-- **Learnset:** Convolve (1), Max Pool (1), Backprop (1), Ancestral Light (1)
+- **Base stats:** HP 90 / Atk 110 / Def 100 / SpA 90 / SpD 100 / Spe 90 (BST 580) · catch 12 · slow
+- **Learnset:** Backprop (1), Convolve (1), Max Pool (1), Ancestral Light (1), Pattern Guard (36)
 - **Found:** ontario_snowfields
 - **Concept:** Ancestor 2: the network that read handwritten digits.
 - **Dex:** Ancestor — "Read handwritten numbers on bank cheques long before it was cool."

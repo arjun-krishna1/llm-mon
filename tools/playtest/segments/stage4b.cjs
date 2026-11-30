@@ -9,14 +9,19 @@
 //                first), the covered bridge, campus; the road bridge opens
 //   wl_campus    the job board, the tie, the cat, the geese, Priyanka and Wen, Theo's LSTM (gift), the
 //                résumé errand (three deliveries across town, the reward), maple taffy
-//   gym6_f1      fuse eight tones: the mush on arrival, a wrong fuse of strangers (1 + 5: noise), split,
-//                the mixer, then pairs, pairs of pairs, the whole wave; Ines
-//   gym6_f2      LISTEN with plain stairs (5 of 16), then 1/2/4/8 (16 of 16); Oskar
+//   gym6_f1      fuse eight tones: one layer, all at once on arrival (a blocky outline, the test score), a fuse
+//                of tones that are not neighbours in time (1 + 5: a jam), a pair with a single (a jam), then
+//                pairs, pairs of pairs, the whole wave and the tree's score; Ines
+//   gym6_f2      LISTEN with plain stairs (5 of 16), then a newcomer's reversed stairs 8/4/2/1 (all 16 lit, but
+//                combs: the door stays shut), then 1/2/4/8 (16 of 16, runs); Oskar
 //   gym6_f3      machine A: one giant fuse (too many parts), groups of 4 (2 out), then 2/2/2; machine B:
 //                12/6/3 jams, groups of 4 jams, then 3 (cost 7); Rhea
-//   gym6_f4      walk with 1/1/1 (the eighth tile gives way), rewire 1/2/4, walk all sixteen
+//   gym6_f4      walk with 1/1/1 (the eighth tile gives way), wire 4/2/1 (jams before the first note: a comb),
+//                rewire 1/2/4, walk all sixteen; walk back over the solved floor both ways (every lane laid)
 //   gym6_hard    listen with 1/2/4 (fails), then 1/3/9 (the Checkpoint)
-//   gym6_leader  van den Oord: Receptive Field; the badge and BUILD page 6
+//   gym6_leader  van den Oord: Receptive Field, played as the panel says (keep your type; when three of his
+//                cells are lit, go quiet with a buffing status move); up by the lobby lift; badge, BUILD page 6
+//   (Yilong at the tower door on the way in: a Big Patch; in the lobby after the badge)
 //   wl_dilate    DILATE in the dark steam tunnels: the Iron Ring, returned
 'use strict'
 
@@ -126,8 +131,11 @@ module.exports = async function stage4b(ctx) {
     if (!FLOORS.includes(s.info.map) && s.info.map !== 'gym6_hard') { await toTown(); await g.takeWarp('gym6_lobby', { run: true }) }
     if ((await g.snap()).info.map === 'gym6_hard') await g.takeWarp('gym6_lobby')
     for (let k = 0; k < 10; k++) {
-      const cur = (await g.snap()).info.map
+      const snap = await g.snap()
+      const cur = snap.info.map
       if (cur === room) break
+      // L-5: once 5F is solved the lobby lift runs straight to the top
+      if (room === 'gym6_top' && cur === 'gym6_lobby' && snap.flags.gym6_f4) { await go(9, 2); continue }
       if (FLOORS.indexOf(cur) > FLOORS.indexOf(room)) await g.takeWarp((w) => w.props.facing === 'down' && w.props.toMap !== 'waterloo')
       else if (cur === 'gym6_f4') { await walkF4ToStairs() } else await g.takeWarp(FLOORS[FLOORS.indexOf(cur) + 1])
     }
@@ -159,6 +167,53 @@ module.exports = async function stage4b(ctx) {
   g.o.smart = true
   if (!process.argv.includes('--carry')) g.o.evenLead = true
 
+  /**
+   * The sensible line against Receptive Field, read off the panel (gauntlet.ts fieldPlay): medicine when low
+   * (the default policy's advice); when three of his cells are lit and his LLMMON is still healthy, go quiet
+   * with the status move that buffs you most (it breaks his field before anyone moves; yours holds), never two
+   * turns running; otherwise the best hit, weighted by your own field's next multiplier.
+   */
+  const QUIET_GAIN = { custom_instruction: 2, thinking_mode: 2, constitution: 2, self_critique: 2, long_memory: 2, hidden_layer: 2, augment: 2, focus_token: 1 }
+  const baseAction = g.defaultAction.bind(g)
+  function fieldAction(s) {
+    const b = s.battle
+    const base = baseAction(s)
+    const f = b.view && b.view.arena && b.view.arena.field
+    if (!f || base.action !== 'fight') return base
+    const moves = (b.me && b.me.moves) || []
+    const c = g.curBattle || {}
+    const turn = b.view.turn
+    if (f.enemy.run >= 3 && c.lastQuiet !== turn - 1 && b.foe && b.foe.hp / b.foe.maxHp > 0.4) {
+      const quiet = moves.map((m, i) => ({ m, i })).filter(({ m }) => m.category === 'status' && m.pp > 0)
+      if (quiet.length) {
+        const q = quiet.reduce((a, x) => ((QUIET_GAIN[x.m.id] || 0) > (QUIET_GAIN[a.m.id] || 0) ? x : a))
+        c.lastQuiet = turn
+        g.quiets = (g.quiets || 0) + 1
+        return { action: 'fight', move: q.i }
+      }
+      // no status move: a patch is a quiet turn too, if it heals something worth having
+      const bag = s.bag || {}
+      if (b.me && b.me.hp <= b.me.maxHp * 0.6 && (bag.big_patch || 0) > 0 && !(b.disabled || []).includes('bag')) {
+        c.lastQuiet = turn
+        g.quiets = (g.quiets || 0) + 1
+        return { action: 'bag', item: 'Big Patch' }
+      }
+    }
+    const scores = (b.advice && b.advice.scores) || moves.map((m) => m.power || 0)
+    let best = base.move ?? 0
+    let bv = -Infinity
+    moves.forEach((m, i) => {
+      if (m.category === 'status' || !(m.pp > 0)) return
+      const v = (scores[i] || 0) * (m.type === f.player.type ? f.player.next : 1)
+      if (v > bv) { bv = v; best = i }
+    })
+    return { action: 'fight', move: best }
+  }
+
+  // every Receptive Field fight in Waterloo (the tower's trainers and the leader) is played this way; restored at the end
+  g.defaultAction = (s) => fieldAction(s)
+
+
   // ======================================================== arrival
   await seg('wl_arrive', async () => {
     let s = await g.snap()
@@ -169,8 +224,9 @@ module.exports = async function stage4b(ctx) {
       await g.page.evaluate((starter) => {
         const L = window.__llmmon
         L.state.party.length = 0
-        L.giveMon(({ glm: 'glm_plus', gpt_5_5: 'gpt_5_5_xhigh', claude_fable: 'claude_opus' })[starter] || starter, 38)
-        L.giveMon('relu', 30); L.giveMon('claude_haiku', 28); L.giveMon('llama_scout', 26)
+        // FIX-S4B: the typical no-grind arrival party (progression.test.ts at Waterloo; the critique's 38/34/33/33/32)
+        L.giveMon(({ glm: 'glm_max', gpt_5_5: 'gpt_5_5_xhigh', claude_fable: 'claude_opus' })[starter] || starter, 38)
+        L.giveMon('relu', 34); L.giveMon('claude_sonnet', 33); L.giveMon('gru', 33); L.giveMon('llama_scout', 32)
         const f = ['arrived', 'visited_2f', 'read_notebook', 'mom_lab_call', 'met_rival', 'rival_yilong', 'met_aide', 'rescue_done', 'got_dex', 'has_run', 'rival_beaten',
           'healed_at_center', 'badge_gradient', 'badge_likelihood', 'badge_embedding', 'badge_normal', 'badge_chain', 'eval_lamp',
           'nb_build_gradients', 'nb_build_bigrams', 'nb_build_embeddings', 'nb_build_norm', 'nb_build_by_hand']
@@ -187,8 +243,8 @@ module.exports = async function stage4b(ctx) {
     await g.shot('wl_arrive', 'Waterloo, the east road in the snow')
     await musicIs((await g.snap()).music === 'waterloo' ? 'waterloo' : 'mountain_view', 'in town (waterloo or its alias)')
     g.handlers = { onText: shootOn(g, [[/Six chairs/, 'wl_caterer_arrival'], [/Delegate route/, 'wl_bridge_closed']]) }
-    await step('left')
-    await idle()
+    // (a press eaten while the debug start settles is pressed again)
+    for (let k = 0; k < 3 && !(await flags()).wl_arrived; k++) { await step('left'); await idle() }
     g.handlers = {}
     s = await g.snap()
     check(!!s.flags.wl_arrived && /Delegate route/.test(texts()), 'arrival: the conference being made ready; the road bridge closed')
@@ -313,20 +369,24 @@ module.exports = async function stage4b(ctx) {
 
   await seg('gym6_f1', async () => {
     await heal()
+    g.handlers = { onText: shootOn(g, [[/Told you\. First\./, 'wl_yilong_door']]) }
     await g.takeWarp('gym6_lobby', { run: true })
+    await idle()
+    g.handlers = {}
+    if ((await g.info()).map !== 'gym6_lobby') await g.takeWarp('gym6_lobby', { run: true })
+    check(!!(await flags()).wl_yilong_met && /pending/.test(texts()), 'W-1: Yilong at the tower door, here first (posted it at 6:01), pending; a Big Patch')
     await musicIs((await g.snap()).music === 'gym_wave' ? 'gym_wave' : 'gym_tower', 'in the Wave Tower (gym_wave or its alias)')
     await g.talkTo('g6_guide')
     await g.takeWarp('gym6_f1')
     await idle()
     let s = await g.snap()
-    check(!!s.flags.gym6_f1_mush && /a smear/.test(texts()), '2F: the mixer runs all eight at once: a smear, the door shut')
-    await g.shot('f1_mush', '2F: all at once is mush')
-    // the wrong fuse: 1 and 5 stand side by side on the floor, but not in time
+    check(!!s.flags.gym6_f1_mush && /blocky outline/.test(texts()), '2F: one layer takes all eight at once: a blocky outline, the door shut')
+    await g.shot('f1_onelayer', '2F: one layer, all eight at once')
+    // the wrong fuse: 1 and 5 stand side by side on the floor, but not in time: the fuser refuses (a jam)
     await fuse1(1, 5)
     s = await g.snap()
-    check(Number(s.flags.gym6_f1_noise) >= 1 && /crackles with static/.test(texts()), '2F: fusing strangers (1 + 5) makes noise')
-    await g.shot('f1_noise', '2F: 1 + 5, static on the screen')
-    await blockAt(1, /^SPLIT IT$/)
+    check(Number(s.flags.gym6_f1_noise) >= 1 && /not in time/.test(texts()), '2F: 1 + 5 (not neighbours in time) jams the fuser')
+    await g.shot('f1_apart', '2F: 1 + 5 jams')
     // a jam: a pair with a single
     await fuse1(1, 2)
     await fuse1(1, 3)
@@ -339,7 +399,7 @@ module.exports = async function stage4b(ctx) {
     await fuse1(5, 7)
     await fuse1(1, 5)
     s = await g.snap()
-    check(!!s.flags.gym6_f1, '2F solved: pairs, pairs of pairs, one clean wave')
+    check(!!s.flags.gym6_f1 && /Three layers, two at a time: 100% right/.test(texts()), '2F solved: pairs, pairs of pairs, one clean wave (the tower\'s test: one layer 73%, the tree 100%)')
     await g.shot('f1_clean', '2F: the whole wave, clean')
     await fight('gym6_a', 'g6_ines')
     await toFloor('gym6_f2')
@@ -351,12 +411,20 @@ module.exports = async function stage4b(ctx) {
     await g.shot('f2_start', '3F: plain stairs, 5 of 16 heard')
     await read(17, 4, /^YES$/)
     check(Number((await flags()).gym6_f2_fails) >= 1 && /hears 5 of 16/.test(texts()), '3F: LISTEN with plain stairs: 5 of 16')
+    // a newcomer's first idea: the big skip at the bottom (8, 4, 2, 1). Every tile lights; the tree is combs
+    await read(18, 10, /^SKIP 8 /)
+    await read(18, 8, /^SKIP 4 /)
+    await read(18, 6, /^SKIP 2 /)
+    await read(17, 4, /^YES$/)
+    check(!(await flags()).gym6_f2 && /In any order, 1 \+ 8 \+ 4 \+ 2 \+ 1 = 16/.test(texts()) && /a comb, not a run/.test(texts()), '3F: 8, 4, 2, 1 hears all 16 (any order does) but builds combs: the stairs stay shut')
+    await g.shot('f2_reversed', '3F: stairs 8, 4, 2, 1: every tile lit, combs in red')
+    await read(18, 10, /^SKIP 1 /)
     await read(18, 8, /^SKIP 2 /)
     await read(18, 6, /^SKIP 4 /)
     await read(18, 4, /^SKIP 8 /)
     await g.shot('f2_tree', '3F: stairs 1, 2, 4, 8')
     await read(17, 4, /^YES$/)
-    check(!!(await flags()).gym6_f2, '3F solved: 1, 2, 4, 8 hears all sixteen')
+    check(!!(await flags()).gym6_f2 && /runs grow 2, 4, 8, 16/.test(texts()), '3F solved: 1, 2, 4, 8 hears all sixteen, in runs')
     await g.shot('f2_all', '3F: every tile lit')
     await fight('gym6_b', 'g6_oskar')
     await toFloor('gym6_f3')
@@ -385,55 +453,74 @@ module.exports = async function stage4b(ctx) {
   /** Walk the gauntlet from the panel with the current wiring; returns true if it reached the end. */
   async function walkF4(dils) {
     const pred = predictions(dils)
-    await go(3, 13)
-    await step('up')
+    // onto the walkway (a press eaten by a closing text box is pressed again)
+    // (the careful player may have walked out to heal on the way: come back to the floor first)
+    for (let k = 0; k < 3 && !(await at(3, 12)); k++) {
+      if ((await g.info()).map !== 'gym6_f4') await toFloor('gym6_f4')
+      await go(3, 13)
+      await step('up')
+    }
     if (!(await at(3, 12))) return false
     const lane1 = (n) => 8 + NOTES.indexOf(n)
     const lane2 = (n) => 3 + NOTES.indexOf(n)
-    await step('up') // (3,11): the first walkway lays note 0
+    await step('up') // (3,11): the first walkway lays note 0 (or the tower jams: back to the panel)
+    if ((await g.info()).y >= 12) return false
+    // each press must land where the floor says (in ?fast=1 a press can be eaten): pressed again until it does
+    const fell = async () => { const s = await g.snap(); return s.info.map !== 'gym6_f4' || s.info.y >= 12 }
+    const stepX = async (dir, x) => { for (let j = 0; j < 3 && (await g.info()).x !== x && !(await fell()); j++) await step(dir) }
     for (let k = 0; k < 16; k++) {
       const band = k < 8 ? 1 : 2
       const ly = band === 1 ? lane1(pred[k]) : lane2(pred[k])
+      const noteX = band === 1 ? 4 + 2 * k : 18 - 2 * (k - 8)
       if (k === 8) {
         // band 1's last walkway (19) -> the landing (20) -> up to band 2's lanes
-        await step('right')
+        await stepX('right', 20)
         for (let j = 0; j < 12 && (await g.info()).y !== ly; j++) await step((await g.info()).y > ly ? 'up' : 'down')
-        await step('left') // walkway 19 (band 2)
+        await stepX('left', 19) // walkway 19 (band 2)
       }
-      for (let j = 0; j < 6 && (await g.info()).y !== ly; j++) await step((await g.info()).y > ly ? 'up' : 'down')
+      for (let j = 0; j < 8 && (await g.info()).y !== ly; j++) await step((await g.info()).y > ly ? 'up' : 'down')
       const dir = band === 1 ? 'right' : 'left'
-      await step(dir) // onto the note
-      const s = await g.snap()
-      if (s.info.map === 'gym6_f4' && s.info.y >= 12) return false // fell
-      await step(dir) // the next walkway
+      await stepX(dir, noteX) // onto the note
+      if (await fell()) return false
+      await stepX(dir, band === 1 ? noteX + 1 : noteX - 1) // the next walkway
     }
     return !!(await flags()).gym6_f4
   }
+  /** A solved 5F has every lane laid (both ways): the pathfinder walks straight across to the stairs. */
   async function walkF4ToStairs() {
     const s = await g.snap()
     if (!s.flags.gym6_f4) return
-    if (s.info.y >= 12) await walkF4([1, 2, 4])
     await go(3, 2)
     await g.takeWarp('gym6_top')
   }
 
   await seg('gym6_f4', async () => {
     await idle()
+    await topUp(0.6)
     if ((await g.snap()).info.map !== 'gym6_f4') await toFloor('gym6_f4')
+    // the panel's plaques, from the floor (a heal trip in between brings the player back first)
+    const read = async (x, y, re) => { if ((await g.info()).map !== 'gym6_f4') await toFloor('gym6_f4'); return g.readAt(x, y, { choice: pickBy(re) }) }
     await g.shot('f4_start', '5F: the tape, the panel, the drop')
     const ok1 = await walkF4([1, 1, 1])
     let s = await g.snap()
     check(!ok1 && Number(s.flags.gym6_f4_fails) >= 1 && /The tile gives way/.test(texts()), '5F: a shallow tower (1, 1, 1) lays the wrong eighth tile; it gives way')
+    // the big skip at the bottom: 4, 2, 1 jams before the first note (3F's rule: a comb)
+    await read(5, 14, /^PAIR 4 APART/)
     await read(7, 14, /^PAIR 2 APART/)
-    await read(9, 14, /^PAIR 4 APART/)
+    const okJam = await walkF4([4, 2, 1])
+    check(!okJam && /jams before the first note/.test(texts()), '5F: 4, 2, 1 (big skip at the bottom) jams before the first note')
     await read(5, 14, /^PAIR 1 APART/)
+    await read(9, 14, /^PAIR 4 APART/)
     await g.shot('f4_wired', '5F: wired 1, 2, 4')
     const ok2 = await walkF4([1, 2, 4])
     s = await g.snap()
     check(ok2 && !!s.flags.gym6_f4, '5F solved: 1, 2, 4 hears eight back; all sixteen notes hold')
     await g.shot('f4_done', '5F: the song, walked')
-    // up the stairs (the way back over the band is the walk again): the top floor's mat leads to the lobby
+    // BUG-5: a solved floor is crossable both ways (every lane is laid): back to the panel, then up again
+    await go(12, 13)
+    check((await g.info()).map === 'gym6_f4' && await at(12, 13), '5F solved: walked back across to the panel')
     await go(3, 2)
+    check(await at(3, 2), '5F solved: and across again to the stairs')
     await g.takeWarp('gym6_top')
   })
 
@@ -456,31 +543,42 @@ module.exports = async function stage4b(ctx) {
     await heal()
     const have = (await g.snap()).bag.big_patch || 0
     if (have < 4) { await g.takeWarp('wl_mart', { run: true }); await require('./menu.cjs').buy(g, 'wlm_clerk', 'Big Patch', 4 - have); await g.takeWarp('waterloo') }
-    await toFloor('gym6_f4')
-    await walkF4ToStairs()
+    await toFloor('gym6_lobby')
+    await g.shot('lobby_lift', 'The lobby lift, open after 5F')
+    await toFloor('gym6_top')
+    check((await g.info()).map === 'gym6_top', 'L-5: the lobby lift runs to the top floor once 5F is solved')
+    let lost = 0
     for (let k = 0; k < 4 && !(await flags()).badge_wave; k++) {
-      if ((await g.snap()).info.map !== 'gym6_top') { await toFloor('gym6_f4'); await walkF4ToStairs() }
+      if ((await g.snap()).info.map !== 'gym6_top') { await heal(); await toFloor('gym6_top') }
       g.handlers = {
         battle: async (b) => {
           const f = b.battle.view && b.battle.view.arena && b.battle.view.arena.field
           if (f && (f.player.level >= 1 || f.enemy.level >= 1)) g.sawFuse = true
           if (b.battle.phase === 'command' && !g.oordShot && f && (f.player.run >= 2 || f.enemy.run >= 2)) { g.oordShot = true; await g.shot('oord_battle', 'van den Oord: Receptive Field') }
+          if (b.battle.phase === 'moves' && !g.oordMenuShot && f && f.enemy.run >= 1) { g.oordMenuShot = true; await g.shot('oord_moves', 'The move menu: KEEPS YOURS / BREAKS HIS') }
           return false
         },
-        onText: shootOn(g, [[/fused into a pair/, 'oord_fused'], [/We called it WaveNet/, 'oord_wavenet']]),
+        onText: shootOn(g, [[/fused into a pair/, 'oord_fused'], [/goes quiet to listen/, 'oord_quiet'], [/We called it WaveNet/, 'oord_wavenet']]),
         choice: async () => 0,
       }
       await g.talkTo('g6_oord')
       await idle()
       g.handlers = {}
       if (!(await flags()).badge_wave) {
+        lost++
         check(false, 'van den Oord beaten on the first real attempt', JSON.stringify((await g.snap()).party.map((m) => [m.id, m.lv])))
-        await heal()
       }
     }
     const s = await g.snap()
+    g.note('INFO', `van den Oord: ${lost ? `lost ${lost} first` : 'won first try'}; quiet turns used ${g.quiets || 0}; party ${JSON.stringify(s.party.map((m) => [m.id, m.lv]))}`)
     check(!!s.flags.badge_wave && !!s.flags.nb_build_wavenet, 'Wave Badge, BUILD page 6 "Fusing context"', JSON.stringify(s.party.map((m) => [m.id, m.lv])))
     check(!!g.sawFuse, 'the arena fused hits into a pair (Receptive Field panel: a field at level 1+)')
+    check((g.quiets || 0) >= 1 && /goes quiet to listen|stop to patch up|A new voice/.test(texts()), 'the sensible line: a quiet turn (a status move, a patch or a switch) broke his field')
+    // the plaque gag pays off: Yilong (pending) is in the lobby on his way up
+    await toFloor('gym6_lobby')
+    await g.talkTo('g6_yilong')
+    await read(10, 8)
+    check(/Freshly engraved/.test(texts()) && /3F: 1, 2, 4, 8/.test(texts()), 'the badge plaque: {player}, and Yilong (pending) on his way up')
   })
 
   // ======================================================== DILATE
@@ -490,6 +588,7 @@ module.exports = async function stage4b(ctx) {
     await g.talkTo('wl_ringer')
     await g.takeWarp('wl_tunnels', { run: true })
     await idle()
+    await musicIs('ice_lake', 'AU-1: the steam tunnels play a dungeon theme (ice_lake), not the town theme')
     await g.press('SELECT')
     await idle()
     const lit = await g.page.evaluate(() => window.__llmmon.info().lightTiles)
@@ -503,4 +602,5 @@ module.exports = async function stage4b(ctx) {
     await g.talkTo('wl_ringer')
     check(!!(await flags()).wl_ring_done, 'the Iron Ring returned (reward)')
   })
+  g.defaultAction = baseAction
 }

@@ -136,18 +136,18 @@ export function playerInput(b: Battle, rng: Rng, policy: PlayerPolicy, bag: Reco
   if (v.arena?.odds) return { type: 'fight', moveIndex: unexpectedMove(b) }
   // Gym 6 counter-play: keep your own field (same type, turn after turn); when his has fused into a pair
   // of pairs, break it with a status move (or a switch): his starts over, yours holds (the panel says so).
-  if (v.arena?.field) return fieldPlay(b, alive, disabled)
+  if (v.arena?.field) return fieldPlay(b, alive, disabled, bag)
   return { type: 'fight', moveIndex: bestMove(b) }
 }
 
 const lastFieldBreak = new WeakMap<Battle, number>()
 /**
  * Receptive field (Gym 6), as the panel reads it: keep your own type going; when his next hit would fuse a
- * pair of pairs, break his field with a move that isn't a hit (the status move that buffs you most: his
- * starts over, yours holds), or else a switch. Not when his LLMMON is nearly down (finish it), and not two
- * turns running.
+ * pair of pairs, break his field with a quiet turn (the status move that buffs you most; else a patch that
+ * heals at least half its worth; else a switch): his starts over, yours holds. Not when his LLMMON is nearly
+ * down (finish it), and not two turns running.
  */
-function fieldPlay(b: Battle, alive: Array<{ m: { hp: number; maxHp: number }; i: number }>, disabled: string[]): BattleInput {
+function fieldPlay(b: Battle, alive: Array<{ m: { hp: number; maxHp: number }; i: number }>, disabled: string[], bag: Record<string, number>): BattleInput {
   const v = b.getView()
   const f = v.arena!.field!
   const recently = (lastFieldBreak.get(b) ?? -9) >= b.turn - 1
@@ -160,6 +160,12 @@ function fieldPlay(b: Battle, alive: Array<{ m: { hp: number; maxHp: number }; i
     if (st >= 0) {
       lastFieldBreak.set(b, b.turn)
       return { type: 'fight', moveIndex: st }
+    }
+    // no status move: patch up instead (an item is a quiet turn too), if it heals something worth having
+    const med = ['big_patch', 'patch', 'max_patch'].find((id) => (bag[id] ?? 0) > 0 && v.player.hp <= v.player.maxHp - Math.min(getItemHeal(id), v.player.maxHp) / 2)
+    if (med && !disabled.includes('bag') && b.validate({ type: 'item', itemId: med }) === null) {
+      lastFieldBreak.set(b, b.turn)
+      return { type: 'item', itemId: med }
     }
     const here = matchup(b, v.player.partyIndex, false)
     const fresh = alive.filter(({ m }) => m.hp / m.maxHp > 0.5)

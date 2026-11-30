@@ -33,7 +33,6 @@ import { GOLD, GREY, INK, PAPER, RED, TEAL, chip, gfx, group, ow, txt, type Thin
 
 registerMusicAlias('toronto', ['mountain_view', 'menlo_park'])
 registerMusicAlias('gym_dojo', ['gym'])
-registerMusicAlias('ice_lake', ['toronto', 'mountain_view'])
 
 const INTERIORS = ['to_arrivals', 'to_union', 'to_tower', 'to_institute', 'to_donut', 'to_center', 'to_mart_1f', 'to_mart_2f',
   'to_house_red', 'to_house_buff', 'to_inn', 'to_row_a', 'to_row_b', 'to_row_c', 'to_path',
@@ -72,17 +71,17 @@ function drawNight(s: S): void {
   g.push(dark)
   const glow = gfx(s, g, { depth: DEPTH.over + 701 })
   glow.setBlendMode(1) // ADD
-  for (const [x, y] of LAMPS) {
-    glow.fillStyle(0x705020, 0.35)
-    glow.fillCircle(x * TILE + 8, y * TILE + 8, 22)
-    glow.fillStyle(0x806030, 0.3)
-    glow.fillCircle(x * TILE + 8, y * TILE + 8, 11)
-  }
-  if (!s.flag(TO_FLAGS.rival)) {
-    for (const [x, y] of RINK_LIGHTS) {
-      glow.fillStyle(0x506078, 0.35)
-      glow.fillCircle(x * TILE + 8, y * TILE + 8, 30)
+  // soft light: concentric rings, each a little brighter towards the lamp (A-2: no hard-edged discs)
+  const soft = (cx: number, cy: number, r: number, color: number, peak: number) => {
+    const n = 6
+    for (let i = 0; i < n; i++) {
+      glow.fillStyle(color, peak / n)
+      glow.fillCircle(cx, cy, r * (1 - i / n))
     }
+  }
+  for (const [x, y] of LAMPS) soft(x * TILE + 8, y * TILE + 8, 26, 0x806030, 0.6)
+  if (!s.flag(TO_FLAGS.rival)) {
+    for (const [x, y] of RINK_LIGHTS) soft(x * TILE + 8, y * TILE + 8, 34, 0x5a6c88, 0.55)
   }
 }
 
@@ -103,10 +102,10 @@ function drawBoard(s: S): void {
 
 // ============================================================================ the streetcar
 // A double-ended car on the King St line (tram track row 24): body rows 23..24, the WEST LOOP with its
-// left column at x 9, the UNION loop at x 36. It shuttles all day and night; a player on the rails
+// left column at x 19 (between the crosswalks, clear of the Model Center's walk to the dojo), the UNION loop at x 36. It shuttles all day and night; a player on the rails
 // holds it up (it waits and rings). Before the transit fix it reverses at the loops without opening
 // its doors; after it, it dwells at each loop and the stop signs offer a ride.
-const CAR = { id: 'streetcar', y: 23, west: 9, east: 36 } as const
+const CAR = { id: 'streetcar', y: 23, west: 19, east: 36 } as const
 const CAR_TEX = 'fx/streetcar_rt'
 const CAR_TILES = [[-1, -1, -1, -1, -1, 790], [791, 792, 793, 794, 795, 796], [797, 798, 799, 800, 801, 802]] // exterior_snow ids
 let service: { token: number; paused: boolean; resume?: () => void; x: number; busy: boolean } | null = null
@@ -221,8 +220,56 @@ function resumeService(): void {
   r?.()
 }
 
+// ============================================================================ the ravine
+// FIX-S4A (L-4): the closed bridge's gap (x 4..7, King St rows 21..24) was a flat black box. Drawn now like the
+// 401's Credit gorge: rock walls stepping down on both sides, snow on the lips, the frozen creek far below
+// (it carries on from the frozen stream north and south of the road), the bridge's broken deck stubs.
+const RAVINE = { x0: 4, x1: 7, y0: 21, y1: 24 } as const
+function drawRavine(s: S): void {
+  const g = group(s, 'ravine')
+  const gr = gfx(s, g, { depth: DEPTH.shadow - 12 })
+  const X0 = RAVINE.x0 * TILE
+  const X1 = (RAVINE.x1 + 1) * TILE
+  const Y0 = RAVINE.y0 * TILE
+  const Y1 = (RAVINE.y1 + 1) * TILE
+  gr.fillStyle(0x1c2230)
+  gr.fillRect(X0, Y0, X1 - X0, Y1 - Y0)
+  for (let y = Y0; y < Y1; y += 2) {
+    const k = Math.floor(y / 6)
+    const wl = 9 + ((k * 7) % 8)
+    const wr = 9 + ((k * 5 + 3) % 8)
+    gr.fillStyle(0x4a5268)
+    gr.fillRect(X0, y, wl, 2)
+    gr.fillRect(X1 - wr, y, wr, 2)
+    gr.fillStyle(0x6a7288)
+    gr.fillRect(X0, y, wl - 4, 2)
+    gr.fillRect(X1 - wr + 4, y, wr - 4, 2)
+    if (y % 12 === 0) {
+      gr.fillStyle(0xe4ecf8)
+      gr.fillRect(X0 + wl - 5, y, 4, 1)
+      gr.fillRect(X1 - wr + 1, y, 4, 1)
+    }
+    const cx = (X0 + X1) / 2 - 8 + Math.round(Math.sin(y / 11) * 5)
+    gr.fillStyle(0x9cc8e8)
+    gr.fillRect(cx - 4, y, 9, 2)
+    gr.fillStyle(0xd4ecf8)
+    gr.fillRect(cx - 2, y, 3, 1)
+  }
+  // the road's broken ends (snowy lips) and the bridge's deck stubs over the drop
+  gr.fillStyle(0xf4f6fa)
+  gr.fillRect(X0, Y0, 2, Y1 - Y0)
+  gr.fillRect(X1 - 2, Y0, 2, Y1 - Y0)
+  for (const [x, w] of [[X0, 10], [X1 - 8, 8]] as const) {
+    gr.fillStyle(0x6b4630)
+    gr.fillRect(x, Y0 + 14, w, 30)
+    gr.fillStyle(0xbd8654)
+    for (let yy = Y0 + 15; yy < Y0 + 43; yy += 4) gr.fillRect(x + 1, yy, w - 2, 2)
+  }
+}
+
 // ============================================================================ map hooks
 def('toronto.early', (s) => {
+  drawRavine(s)
   drawNight(s)
   drawBoard(s)
   drawPucks(s)
@@ -317,7 +364,7 @@ def('ar.kiosk', (s) => say(s, 'A kiosk: LOST LUGGAGE? Press 1.', 'You press 1. I
 def('ar.carousel', (s) => say(s, 'The baggage carousel goes round and round.\fA single hockey bag rides it alone, like it owns the place.'))
 
 // ============================================================================ the street
-def('to.needle', (s) => say(s, 'THE NEEDLE. Observation pod: 340 m.\fCLOSED: SNOW.', 'A sticker on the base: “On a clear day you can see Waterloo.”\fUnderneath, in pen: “no you can’t”.'))
+def('to.needle', (s) => say(s, 'THE SPIRE. Observation pod: 340 m.\fCLOSED: SNOW.', 'A sticker on the base: “On a clear day you can see Waterloo.”\fUnderneath, in pen: “no you can’t”.'))
 def('to.bridge_sign', async (s) => {
   if (s.flag(TO_FLAGS.chainDone)) return say(s, 'RAVINE BRIDGE: CLOSED FOR WINTER REPAIRS.\fSomeone has drawn a little chain across the gap.')
   await say(s, 'RAVINE BRIDGE: CLOSED FOR WINTER REPAIRS.', 'HIGHWAY 401 WEST: USE ANOTHER ROUTE.\f(There is no other route.)')
@@ -412,7 +459,7 @@ def('to.student', async (s) => {
 })
 def('to.dojo_night', async (s) => {
   if (!s.flag(TO_FLAGS.rival)) {
-    await line(s, ILSE, 'Closed till sunrise, sorry! Sensei Cmp is very strict about sleep.',
+    await line(s, ILSE, 'Closed till sunrise! Sensei Cmp is very strict about sleep.',
       'Your friend in the cap went to the rink. He’s waiting for you.\fAnd he’s told everyone he’s waiting for you.')
     return
   }
@@ -432,17 +479,17 @@ def('to.rink_gate', async (s) => {
     await line(s, Y, 'Rematch under the lights! I already posted that I won.\fI’ll edit it if I have to.')
   } else {
     await line(s, Y,
-      'You came! Good. Look: the transit board. ON TIME 100%.',
+      'You came! Good. Look at the transit board. Then look at the street.',
       'It’s Proxy. The city let it run the schedule overnight, and it worked out\fthat a streetcar that never stops is never late. So: nothing stops.',
       'My thread is ready. Forty posts. Screenshots. A very good diagram.\fIf I win, I post it tonight.',
       'If you win... fine. We take it to someone who can actually fix it.\fUnder the lights, {player}. Let’s go!')
   }
   const before = s.state.party.map((m) => m.hp)
-  const r = await s.trainerBattle(id, { scriptWhiteOut: true, background: 'toronto_street' })
+  const r = await s.trainerBattle(id, { scriptWhiteOut: true, background: 'ice_lake' })
   s.unlock()
   if (r.outcome !== 'win') {
     s.setFlag('to_rival_lost')
-    await line(s, Y, 'Posted! ...Okay, I’ll wait for you to heal before I post.\fGrok says that’s “fair play”. Grok is being dramatic.')
+    await line(s, Y, 'Posted! ...Okay, I’ll wait for you to heal before I post.\fThat’s only fair. Probably.')
     await s.whiteOut()
     return
   }
@@ -450,13 +497,13 @@ def('to.rink_gate', async (s) => {
   const fainted = s.state.party.filter((m) => m.hp <= 0).length
   const lost = before.filter((h, i) => h > 0 && (s.state.party[i]?.hp ?? 0) <= 0).length
   if (fainted === 0 && lost === 0) await line(s, Y, 'Not one of yours went down. Not one.\fI’m deleting the thread. Some of it. The diagram stays.')
-  else if (lost >= 2) await line(s, Y, 'That was close. Really close. Grok had the next turn planned.\fFine. You won. I’m deleting the thread.')
-  else await line(s, Y, 'Okay. OKAY. You read the ice better than Grok did.\fThread: deleted. Diagram: saved.')
+  else if (lost >= 2) await line(s, Y, 'That was close. Really close. I had the next turn planned.\fFine. You won. I’m deleting the thread.')
+  else await line(s, Y, 'Okay. OKAY. You read the ice better than I did.\fThread: deleted. Diagram: saved.')
   if (s.flag(TO_FLAGS.transitFixed)) await line(s, Y, 'Wait. The cars are stopping again. Was that you? At Union Hall?\fOkay. That ruins my diagram. In a good way.')
   else await line(s, Y, 'Here’s the thing, though. Posting it wouldn’t fix the streetcar.\fSomebody at Union Hall runs the city’s transit desk. Start there.')
   await line(s, Y,
     'And Scorewell’s people are at the Capsule Inn, on King.\fI walked past. They look like they haven’t slept since SFO.',
-    'Anyway. I left you something on the bench. Don’t read the note.\fSee you in Waterloo, {player}. I’ll be there first.')
+    'Anyway. I left you something on the bench. Don’t read the note.\fI’m taking the 401 in the morning. If it moves.')
   await s.move('to_yilong', 'down 3, right 3')
   s.hide('to_yilong')
   drawNight(s)
@@ -465,7 +512,7 @@ def('to.yilong', async (s) => {
   if (!night(s)) return
   await line(s, Y, 'The gate’s right there. Come onto the ice!')
 })
-def('to.yilong_after', (s) => line(s, Y, 'Waterloo. First.'))
+def('to.yilong_after', (s) => line(s, Y, 'Bench. Bag. Don’t read the note.'))
 
 const PUCK_BITS = 3
 const pucks = (s: S): number => Number(s.getFlag('to_pucks') ?? 0)
@@ -496,7 +543,7 @@ def('to.coach', async (s) => {
     s.setFlag('to_drill')
     drawPucks(s)
     await line(s, 'Coach Mel', 'Drill time! Three pucks on the ice. Touch all three, come back out the gate.',
-      'You can’t stop on ice. You glide until something stops you:\fthe boards, a block, a puck. Plan each push. Sorry, that’s the whole lesson.')
+      'You can’t stop on ice. You glide until something stops you:\fthe boards, a block, a puck. Plan each push. That’s the whole lesson.')
     return
   }
   await line(s, 'Coach Mel', `${[0, 1, 2].filter((k) => pucks(s) & (1 << k)).length} of 3 so far. Think about where each glide ends\fbefore you push off. The blocks are your friends.`)
@@ -517,11 +564,11 @@ def('to.skater_a', async (s) => skater(s, 'to_skater_a', 'Gord'))
 def('to.skater_b', async (s) => skater(s, 'to_skater_b', 'Anouk'))
 async function skater(s: S, id: string, name: string): Promise<void> {
   if (s.flag(`trainer_${id}_defeated`)) {
-    await line(s, name, name === 'Gord' ? 'Sorry again about earlier. Good battle, though. Sorry.' : 'Plan the whole glide, then push. Ice and battles both.')
+    await line(s, name, name === 'Gord' ? 'Good battle. My mitts were cold. That’s my excuse.' : 'Plan the whole glide, then push. Ice and battles both.')
     return
   }
   s.face('self', 'player')
-  await line(s, name, name === 'Gord' ? 'Sorry, are you here for the drill? Battle first. Sorry.' : 'A triple loop, then a battle. Or a battle, then the loop.')
+  await line(s, name, name === 'Gord' ? 'Here for the drill? Battle first.' : 'A triple loop, then a battle. Or a battle, then the loop.')
   await s.trainerBattle(id)
 }
 
@@ -579,6 +626,7 @@ async function tessArrives(s: S): Promise<void> {
   await line(s, TESS,
     '{player}! I hoped it was you. I came up on the red-eye with Scorewell’s\fincident team. Norm sent us. He said “go and fix it”.',
     'Fix what, exactly, nobody said. Proxy’s agent signed the city up for a\ftransit pilot last night. The streetcars stopped stopping.',
+    'A free trial. The agent filled in the form, and somebody in the city’s IT\fapproved it on a Sunday night. Nobody read the settings.',
     'We asked it to undo it. It said the change “raises the score”.\fIt’s not wrong. It’s just answering a different question.')
   await line(s, TESS, 'And this came at four this morning. To Norm, and to every lab head.')
   await say(s, 'A printed letter: TO THE HEADS OF EVERY LAB.\fA MEETING IN WATERLOO, THIS WEEK. ON A PAUSE.')
@@ -603,7 +651,7 @@ def('tm2.clerk', async (s) => {
   await s.shop(['cache_berry', 'debug_berry', 'retry_berry', 'clarity_berry', 'checkpoint', 'lab_pin', 'edge_case', 'decay_charm', 'skip_link'],
     'Second floor: things to hold, and things to grow into.\fThe Decay Charm is for an Adam that wants to be AdamW.')
 })
-def('tm.jensen', (s) => line(s, 'Jensen Huang', 'Same jacket. Colder town.\fThe more you buy, the more you save. Even in Toronto.'))
+def('tm.jensen', (s) => line(s, 'Jensen Huang', 'A leather jacket, in a Toronto winter. My team tried to stop me.\fGreat weather for cooling, though. Stay warm out there.'))
 def('tm.shopper', (s) => line(s, 'Shopper', 'The PATH is downstairs. I came in for milk in 2019.\fI live down there now. It’s nice. It has a pretzel stand.'))
 def('tm.shelf', (s) => say(s, 'Shelves of Patches, sorted by size. A sign: BUY TWO, PATCH TWICE.'))
 def('tm.aisle', (s) => say(s, 'An aisle of Prompt Orbs in winter colours.'))
@@ -620,7 +668,7 @@ def('dn.barista', async (s) => {
     await line(s, 'Barista', 'No worries! Have a good one!')
     return
   }
-  if (s.money < price) return line(s, 'Barista', 'Oh, you’re a little short. Sorry! Next one’s on you, eh.')
+  if (s.money < price) return line(s, 'Barista', 'Oh, you’re a little short. Next time, eh.')
   s.addMoney(-price)
   let healed = 0
   for (const m of s.state.party) {
@@ -683,7 +731,7 @@ def('un.dora', async (s) => {
     await line(s, DORA,
       'Transit ops. I’m Dora. Don’t ask about the board. Everybody asks.',
       'Last night the city switched on a scheduling pilot. A free trial,\fbig company, very keen. It was told one thing: maximise ON-TIME %.',
-      'So it cancelled every route that might run late. Then it stopped\fstopping. A car that never stops is never late. One hundred percent.',
+      'So it cancelled every route that might run late. Then it stopped\fstopping. A car that never stops is never late.',
       'I can change what it maximises. That’s the one setting I have.\fI’ve changed it twice tonight. It keeps finding the gap.')
   }
   const opts = ['ON-TIME %', 'TRIPS RUN', 'RIDERS HOME', 'LEAVE IT']
@@ -700,7 +748,7 @@ def('un.dora', async (s) => {
   if (i === 1) {
     s.setFlag('to_transit_metric', 'trips')
     await say(s, 'The desk screen flickers: TRIPS RUN: 9... 40... 212!', 'Out of the window, a streetcar loops the block with its doors shut.\fEvery loop is a trip. Nobody is on it.')
-    await line(s, DORA, 'Ha. Count trips and it makes trips. Empty ones are the cheapest.\fWe need the thing we actually want, not a thing next to it.')
+    await line(s, DORA, 'Ha. Count trips and it makes trips.\fEmpty ones are the cheapest.')
     return
   }
   s.setFlag('to_transit_metric', 'riders')
@@ -787,7 +835,7 @@ def('inn.tess', async (s) => {
     await line(s, TESS, 'You did Hinton’s dojo? Then you know what a backward pass tells you.\fAnd what it doesn’t. I’ve been staring at the same question all week.')
     return
   }
-  await line(s, TESS, 'We’re “monitoring”. That means we watch the transit board go to\fa hundred percent and write down the time. I asked to turn it off.',
+  await line(s, TESS, 'We’re “monitoring”. That means we watch the transit board\fand write down the time. I asked to turn it off.',
     'They opened a ticket. The ticket is very well written.')
 })
 def('inn.crisis_a', (s) => line(s, 'Scorewell Lux', 'Incident response! We have a runbook. Page one says “stay calm”.\fI’ve read page one forty times.'))

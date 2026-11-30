@@ -300,6 +300,8 @@ function phases(ctx) {
   async function panel(x, y, picks) {
     let n = 0
     await read(x, y, async (p, labels) => {
+      // (a menu that is not this panel's, e.g. a move to learn after a fight, gets the usual answer)
+      if (!labels.some((l) => /LEAVE IT/.test(l))) return yes(p, labels)
       n++
       if (n > picks.length) return labels.length - 1
       const i = labels.findIndex((l) => l.startsWith(picks[n - 1]))
@@ -653,20 +655,29 @@ function phases(ctx) {
       s = await g.snap()
       check(!!s.flags.ln_sorted && !!s.flags.lenet_met, 'three letters read and routed: LeNet unfolds from the chute')
       // a legendary can win: after a white-out, walk back from the heal point and wake it at the pigeonholes
-      for (let k = 0; k < 3 && !(s.flags.lenet_beaten || s.flags.lenet_caught); k++) {
+      for (let k = 0; k < 5 && !(s.flags.lenet_beaten || s.flags.lenet_caught); k++) {
         g.note('INFO', `LeNet: lost (try ${k + 1}); back to the sorting room`)
         if (s.info.map !== 'h401_sorting') await require('../lib/travel.cjs').travel(g, 'h401_sorting', { puzzle: true }).catch((e) => g.note('P2', `travel: ${e.message.slice(0, 80)}`))
         await idle()
         await read(13 + LETTERS[2].digit, 2)
         s = await g.snap()
       }
+      // a legendary may win (designed: a prepared team beats or catches it 50-80% first time; it melts back
+      // into the pigeonholes and can be met again), so its white-outs are noted, not counted as failures
+      for (const w of g.whiteouts || []) if (/LeNet/.test(w.foe) && !w.counted) { w.counted = true; g.note('INFO', `LeNet won a round (${w.foe}); met again from the pigeonholes`) }
       const enc = (g.encounters || []).filter((e) => /lenet/i.test(JSON.stringify(e)))
       check(enc.length > 0 || s.flags.lenet_beaten || s.flags.lenet_caught, 'LeNet battle (legendary, sorting_room)', JSON.stringify(enc.map((e) => e.outcome)))
       check(enc.some((e) => (e.texts || []).some((t) => /like a filter/.test(t))) || !enc.length, 'LeNet reads the first attack like a filter (convolution)', JSON.stringify(enc.map((e) => [e.foe && e.foe.lv, e.turns, e.outcome])))
-      await g.takeWarp('h401_post')
-      await idle()
-      await g.takeWarp('highway_401')
-      await idle()
+      if ((await g.info()).map === 'h401_sorting') {
+        await g.takeWarp('h401_post')
+        await idle()
+        await g.takeWarp('highway_401')
+        await idle()
+      } else {
+        // still whited out after the tries: walk back to the 401 from the heal point
+        await require('../lib/travel.cjs').travel(g, 'highway_401', { puzzle: true }).catch((e) => g.note('P2', `travel: ${e.message.slice(0, 80)}`))
+        await idle()
+      }
     })
   }
 

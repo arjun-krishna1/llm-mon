@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   DIAL_INT, DIAL_K1, DIAL_K4, GAUNTLET_FIRST, GAUNTLET_PLATES, GAUNTLET_POOL, K1_EXAMS, K1_PRACTICE, K2_EXAMS, K2_PRACTICE, K3_EXAMS, K3_PRACTICE,
-  crossEntropy, dialStep, k2ExamAnswers, k2PracticeAnswers, k3dW, k3dx, logitsOf, netAnswers, netExact, notches, nudgeRow, pairsFor, r1, rowGrad,
+  crossEntropy, dialStep, k2ExamAnswers, k2PracticeAnswers, k3Cell, k3dW, k3dx, k3dxWorking, k3Judge, logitsOf, netAnswers, netExact, notches, nudgeRow, pairsFor, r1, rowGrad,
   shape, softmax, tableProduct, gauntletRank, type Dial,
 } from '../ninjaMath'
 
@@ -72,28 +72,50 @@ describe('kata 2: the sum sends it everywhere, the copy adds it up', () => {
 })
 
 describe('kata 3: shapes are the map', () => {
-  it('dW = g xT and dx = WT g are the numerical gradients of LOSS = g . (W x)', () => {
+  it('dW = g xT, dx = WT g: numerical gradients (W 2x3 and 3x2)', () => {
     for (const c of [K3_PRACTICE, ...K3_EXAMS]) {
+      const [n, m] = shape(c.W)
       const L = (flat: number[]) => {
-        const W = [flat.slice(0, 3), flat.slice(3, 6)]
-        const x = flat.slice(6, 9)
-        const y = W.map((r) => r[0] * x[0] + r[1] * x[1] + r[2] * x[2])
-        return c.g[0] * y[0] + c.g[1] * y[1]
+        const W = Array.from({ length: n }, (_, i) => flat.slice(i * m, i * m + m))
+        const x = flat.slice(n * m)
+        const y = W.map((r) => r.reduce((a, w, j) => a + w * x[j], 0))
+        return c.g.reduce((a, gi, i) => a + gi * y[i], 0)
       }
-      const g = numGrad(L, [...c.W[0], ...c.W[1], ...c.x]).map((v) => Math.round(v))
-      expect(g.slice(0, 6)).toEqual([...k3dW(c)[0], ...k3dW(c)[1]])
-      expect(g.slice(6)).toEqual(k3dx(c))
-      for (const v of [...k3dW(c).flat(), ...k3dx(c)]) expect(onDial(DIAL_INT, v)).toBe(true)
+      const g = numGrad(L, [...c.W.flat(), ...c.x]).map((v) => Math.round(v))
+      expect(g.slice(0, n * m)).toEqual(k3dW(c).flat())
+      expect(g.slice(n * m)).toEqual(k3dx(c))
+      expect(c.g).toHaveLength(n)
+      expect(c.x).toHaveLength(m)
     }
+    // the practice grid is filled by hand: tiny integers, on the dial
+    for (const v of [...k3dW(K3_PRACTICE).flat(), ...k3dx(K3_PRACTICE)]) expect(onDial(DIAL_INT, v)).toBe(true)
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) expect(k3Cell(K3_PRACTICE, i, j)).toBe(k3dW(K3_PRACTICE)[i][j])
+    expect(k3dxWorking(K3_PRACTICE, 0)).toBe('1 × 3 + -1 × (-2)')
   })
-  it('one scroll pair per shape: g x\' and W\' g', () => {
+  it('one scroll pair per shape: g x\' and W\' g (both orientations of W)', () => {
+    const shapes = new Set<string>()
     for (const c of [K3_PRACTICE, ...K3_EXAMS]) {
-      expect(pairsFor(c, [2, 3])).toEqual([['g', 'xT']])
-      expect(pairsFor(c, [3, 1])).toEqual([['WT', 'g']])
+      const [n, m] = shape(c.W)
+      shapes.add(`${n}x${m}`)
+      expect(pairsFor(c, [n, m])).toEqual([['g', 'xT']])
+      expect(pairsFor(c, [m, 1])).toEqual([['WT', 'g']])
     }
+    expect([...shapes].sort()).toEqual(['2x3', '3x2'])
     expect(tableProduct(K3_PRACTICE, 'W', 'g')).toEqual({ ok: false, inner: [3, 2] })
     const p = tableProduct(K3_PRACTICE, 'x', 'gT')
     expect(p.ok && shape(p.m)).toEqual([3, 2]) // the transpose of dW: right numbers, wrong shape
+  })
+  it('the exam lectern explains every wrong pair (the lures teach)', () => {
+    for (const c of K3_EXAMS) {
+      expect(k3Judge(c, 'W', 'g', 'xT')).toBe('ok')
+      expect(k3Judge(c, 'X', 'WT', 'g')).toBe('ok')
+      expect(k3Judge(c, 'W', 'x', 'gT')).toBe('turned') // dW on its side
+      expect(k3Judge(c, 'X', 'gT', 'W')).toBe('turned') // dx lying down
+      expect(k3Judge(c, 'X', 'W', 'x')).toBe('forward') // y = W x: no g in it
+      expect(k3Judge(c, 'W', 'WT', 'g')).toBe('swapped')
+      expect(k3Judge(c, 'X', 'g', 'xT')).toBe('swapped')
+      expect(k3Judge(c, 'W', 'W', 'g')).toBe('nomeet')
+    }
   })
 })
 

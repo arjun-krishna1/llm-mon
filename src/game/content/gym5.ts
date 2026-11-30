@@ -11,7 +11,8 @@
 // a hair, run forward, see how far LOSS moved: that is the true gradient, numerically, so the rule is
 // learnt by experiment, not told), and an exam side with NO feedback that opens the door. A failed
 // exam shows which plates were wrong and deals a NEW row from a pool, so nothing a guess learns
-// carries over; the counts (21^4, 19^3, 19^9, 61^13 settings) make guessing hopeless.
+// carries over; the counts (21^4, 19^3, 61^13 settings) make guessing hopeless. Kata 3's exam is a choice of scroll
+// pairs instead, so its lectern explains every wrong pair.
 //
 //  KATA 1 "PROBS MINUS ONE". Four plates are the logits of one softmax; their bars show the
 //    probabilities, a star marks the right answer; LOSS = -log p(star) on the wall. Practice row
@@ -28,8 +29,10 @@
 //    pair whose inner sizes don't meet. The dW grid (2x3) and the dx column (3x1) only take a product
 //    of their own shape. The only pair that makes a 2x3 is g @ xT; the only one that makes a 3x1 is
 //    WT @ g (x @ gT makes the right numbers in the wrong shape and is turned away). That is the
-//    lecture's trick: you can derive a matrix gradient by making the shapes fit. Then the exam room:
-//    a fresh layer, nine plates (dW and dx) set by hand, no table.
+//    lecture's trick: you can derive a matrix gradient by making the shapes fit. FIX-S4A: before the table, dW is
+//    filled by hand as a times table (g down the side, x along the top, each cell lit with its two numbers),
+//    and the exam asks for no arithmetic: a fresh layer (W 2x3 or 3x2), the player chooses the scroll pairs,
+//    the table multiplies, the lectern nudges and explains each wrong pair (turned, forward pass, swapped).
 //  THE GAUNTLET. A whole tiny network down one hall: tokens A B A -> EMBEDDING (summed rows) ->
 //    LINEAR -> TANH -> LINEAR (three logits) -> SOFTMAX -> LOSS. The player walks it from LOSS back
 //    to the tokens setting thirteen plates with the three rules (and tanh's local slope, 1 - h^2: the
@@ -48,16 +51,16 @@
 
 import type Phaser from 'phaser'
 import { def, line, say, type S } from './util'
-import { DEPTH, TILE } from '../config'
+import { DEPTH, FONT, TILE } from '../config'
 import { params } from '../params'
 import { state } from '../state'
 import {
-  GOLD, GREEN, GREY, INK, PAPER, RED, TEAL, bump, cell, chip, dial, gfx, group, hud, num, readList, tc, txt, writeList, type Thing,
+  GOLD, GREEN, GREY, INK, PAPER, RED, TEAL, bump, cell, chip, dial, dialogW, gfx, group, hud, num, readList, tc, txt, writeList, type Thing,
 } from './s4aLayer'
 import {
   DIAL_INT, DIAL_K1, DIAL_K4, GAUNTLET_PLATES, GAUNTLET_POOL, K1_EXAMS, K1_PRACTICE, K2_EXAMS, K2_PRACTICE, K3_EXAMS, K3_PRACTICE, SCROLLS,
-  SCROLL_NAME, gauntletRank, k2ExamAnswers, k2PracticeAnswers, k3dW, k3dx, netAnswers, netForward, nudgeRow, rowGrad, rowLoss, same, scroll,
-  sgn, shape, tableProduct, type GauntletPlate, type Mat, type Row, type ScrollId,
+  SCROLL_NAME, gauntletRank, k2ExamAnswers, k2PracticeAnswers, k3Cell, k3dW, k3dx, k3dxWorking, k3Judge, netAnswers, netForward, nudgeRow, rowGrad,
+  rowLoss, same, scroll, sgn, shape, tableProduct, type GauntletPlate, type K3Target, type Linear, type Mat, type Row, type ScrollId,
 } from './ninjaMath'
 
 const CMP = 'Sensei Cmp'
@@ -77,19 +80,24 @@ async function opened(s: S, flag: string, shojiX: number): Promise<void> {
 async function shojiState(s: S, flag: string, shojiX: number): Promise<void> {
   if (s.flag(flag)) await s.swapStamp('shoji_door_open', shojiX, 0, { tileset: 'interior' })
 }
-/** Round plate on the floor (tile tx, ty) with its value chip. */
+/**
+ * A plate on the floor (tile tx, ty): its name in the dialog font on top (it reads at 1x: in the mini font
+ * z1 looked like 21), its value in the mini font underneath (FIX-S4A, A-1).
+ */
 function plate(s: S, g: Thing[], tx: number, ty: number, label: string, v: number | null, tenths: boolean, mark: boolean | null = null): void {
   const gr = gfx(s, g, { depth: DEPTH.shadow - 2 })
   const cx = tc(tx)
-  const cy = ty * TILE + 8
+  const w = Math.max(16, dialogW(s, label) + 6)
+  const x0 = Math.round(cx - w / 2)
+  const y0 = ty * TILE
   gr.fillStyle(0x3a2c28, 1)
-  gr.fillCircle(cx, cy + 1, 7)
-  gr.fillStyle(mark === true ? 0x3c7a4c : mark === false ? 0x8a3430 : 0x6a4c38, 1)
-  gr.fillCircle(cx, cy, 7)
+  gr.fillRoundedRect(x0, y0 + 1, w, 16, 3)
+  gr.fillStyle(mark === true ? 0x3c7a4c : mark === false ? 0x8a3430 : 0x5a3e30, 1)
+  gr.fillRoundedRect(x0, y0, w, 15, 3)
   gr.lineStyle(1, mark === true ? GREEN : mark === false ? RED : 0xc8a070, 1)
-  gr.strokeCircle(cx, cy, 6.5)
-  txt(s, g, cx, cy - 6, label, { color: PAPER, center: true, depth: DEPTH.shadow - 1, shadow: false })
-  txt(s, g, cx, cy + 1, v === null ? '?' : sgn(v, tenths), { color: v === null ? RED : v > 0 ? 0xffe8a0 : v < 0 ? 0xa8d0ff : PAPER, center: true, depth: DEPTH.shadow - 1, shadow: false })
+  gr.strokeRoundedRect(x0 + 0.5, y0 + 0.5, w - 1, 14, 3)
+  txt(s, g, cx, y0 - 1, label, { font: FONT.dialog, color: PAPER, center: true, depth: DEPTH.shadow - 1, shadow: false })
+  txt(s, g, cx, y0 + 9, v === null ? '?' : sgn(v, tenths), { color: v === null ? RED : v > 0 ? 0xffe8a0 : v < 0 ? 0xa8d0ff : PAPER, center: true, depth: DEPTH.shadow - 1, shadow: false })
 }
 /** A small star (the right answer). */
 function star(gr: Phaser.GameObjects.Graphics, cx: number, cy: number, r: number, color = GOLD): void {
@@ -135,7 +143,7 @@ def('gym5.plaque_1986', (s) => say(s,
   'Rumelhart, Hinton and Williams. Nature, 1986.',
   'Underneath, smaller: “Many hands found it. These three showed it working.”'))
 def('gym5.plaque_badges', (s) => say(s, 'BADGE HOLDERS',
-  'A calculator that showed its working. All of it.\f“Yilong” (pending verification). Scratched underneath: “by hand, obviously”.'))
+  'A long list of names, each in a different hand. Beside one,\fa tiny drawing of a calculator, crossed out.'))
 def('gym5.motto', (s) => say(s, 'A dark board, brush strokes and one red arrow pointing backwards.', 'GYM MOTTO: NO AUTOGRAD BEYOND THIS POINT.'))
 def('gym5.scroll_lobby', (s) => say(s, 'A hanging scroll of brush-mark derivations.\fFraction bars, arrows, curly little d’s. No answers anywhere.'))
 def('gym5.dummy', (s) => say(s, 'A straw training post. The chalk arrow on it points back the way you came.'))
@@ -150,10 +158,10 @@ def('gym5.cmp', async (s) => {
 
 def('gym5.reset', async (s) => {
   const r = String(ctxProps(s).room ?? '')
-  const keys: Record<string, string[]> = { k1: ['gym5_k1_p', 'gym5_k1_x'], k2: ['gym5_k2_p', 'gym5_k2_x'], k3x: ['gym5_k3x_v'] }
+  const keys: Record<string, string[]> = { k1: ['gym5_k1_p', 'gym5_k1_x'], k2: ['gym5_k2_p', 'gym5_k2_x'] }
   const ks = keys[r]
   if (!ks) return
-  const solvedFlag = r === 'k3x' ? GYM5_FLAGS.k3 : r === 'k1' ? GYM5_FLAGS.k1 : GYM5_FLAGS.k2
+  const solvedFlag = r === 'k1' ? GYM5_FLAGS.k1 : GYM5_FLAGS.k2
   if (s.flag(solvedFlag)) return
   if (!ks.some((k) => String(s.getFlag(k) ?? '').replace(/,/g, '') !== '')) return
   for (const k of ks) s.clearFlag(k)
@@ -161,7 +169,6 @@ def('gym5.reset', async (s) => {
   s.sfx('switch_off')
   if (r === 'k1') drawK1(s)
   if (r === 'k2') drawK2(s)
-  if (r === 'k3x') drawK3x(s)
   await say(s, 'The red pad clears every dial in the room.')
 })
 
@@ -194,14 +201,14 @@ function drawK1(s: S, nudge?: { which: 'practice' | 'exam'; i: number; before: n
       gr.fillRect(x + 4, pw(4) - 2 - h, 8, h)
       if (i === row.answer) star(gr, x + 8, pw(2) + 6, 4, PAPER)
       chip(s, g, tc(tx), pw(2) - 9, `${Math.round(p * 100)}%`, i === row.answer ? GOLD : PAPER)
-      plate(s, g, tx, 4, `Z${i + 1}`, vals[i], true, mk[i] ?? null)
+      plate(s, g, tx, 4, `z${i + 1}`, vals[i], true, mk[i] ?? null)
     })
     const cx = (tc(xs[0]) + tc(xs[3])) / 2
     const loss = rowLoss(row)
     const n = nudge && nudge.which === which ? nudge : null
     chip(s, g, cx, 2, which === 'practice' ? `PRACTICE  LOSS ${loss.toFixed(2)}` : 'EXAM  NO SENSEI', which === 'practice' ? PAPER : 0xffc0a0)
     if (n) {
-      chip(s, g, cx, 12, `NUDGE Z${n.i + 1} +0.01: LOSS ${n.before.toFixed(4)} TO ${n.after.toFixed(4)}`, GOLD)
+      chip(s, g, cx, 12, `NUDGE +0.01: LOSS ${n.before.toFixed(4)} TO ${n.after.toFixed(4)}`, GOLD)
       const ag = gfx(s, g, { depth: DEPTH.over + 3 })
       ag.fillStyle(GOLD)
       const ax = tc(xs[n.i])
@@ -232,7 +239,7 @@ def('gym5.k1_plate', async (s) => {
   const pr = ctxProps(s)
   const which = pr.row === 'exam' ? 'exam' : 'practice'
   const i = Number(pr.idx ?? 0)
-  if (s.flag(GYM5_FLAGS.k1)) return say(s, `Z${i + 1}. The door is open; the plate is quiet.`)
+  if (s.flag(GYM5_FLAGS.k1)) return say(s, `z${i + 1}. The door is open; the plate is quiet.`)
   if (which === 'exam' && !s.flag('gym5_k1_pdone')) {
     await say(s, 'An exam plate. The dial won’t turn.\fA note on it: “Practice row first. Ask the sensei.”')
     return
@@ -240,7 +247,7 @@ def('gym5.k1_plate', async (s) => {
   const key = which === 'practice' ? 'gym5_k1_p' : 'gym5_k1_x'
   const vals = k1Vals(s, which)
   const xs = K1X[which]
-  const v = await dial(s, xs[i], 4, DIAL_K1, vals[i] ?? 0, `Z${i + 1}  G`)
+  const v = await dial(s, xs[i], 4, DIAL_K1, vals[i] ?? 0, `z${i + 1}  G`)
   if (v === null) return
   vals[i] = v
   writeList(s, key, vals)
@@ -252,7 +259,8 @@ def('gym5.k1_plate', async (s) => {
 
 async function k1Check(s: S): Promise<void> {
   if (s.flag(GYM5_FLAGS.k1)) {
-    await line(s, CMP, 'Every wrong answer pulls back by its own bar. The right one by its bar minus one.\fYou found it with your feet. Kata two is through the door.')
+    await line(s, CMP, 'Every wrong answer pulls back by its own bar. The right one by its bar minus one.\fYou found it with your feet. Kata two is through the door.',
+      'Add them up and you get zero: the star’s pull balances all the others.')
     return
   }
   const vals = k1Vals(s, 'practice')
@@ -272,7 +280,7 @@ async function k1Check(s: S): Promise<void> {
     s.sfx(ok ? 'select' : 'bump')
     const moved = Math.abs(n.delta).toFixed(4)
     const slope = (n.slope >= 0 ? '+' : '-') + Math.abs(n.slope).toFixed(2)
-    await line(s, CMP, `Z${i + 1}: you set ${sgn(vals[i]!)}. I nudge it up a hair.`, 'LOSS ' + (n.delta >= 0 ? 'rises ' : 'falls ') + moved + ': ' + slope + ' a step. ' + (ok ? 'Match!' : 'No match.'))
+    await line(s, CMP, `z${i + 1}: you set ${sgn(vals[i]!)}. I nudge it up a hair.`, 'LOSS ' + (n.delta >= 0 ? 'rises ' : 'falls ') + moved + ': ' + slope + ' a step. ' + (ok ? 'Match!' : 'No match.'))
   }
   drawK1(s)
   const all = vals.every((v, i) => same(v, want[i]))
@@ -521,17 +529,26 @@ def('gym5.ravi', async (s) => gymTrainer(s, 'gym5_b', 'Ravi',
   ['Copies gather, sums hand out. I wrote it on my hand.\fThen I washed my hand.']))
 
 // ============================================================================ KATA 3: shapes are the map
-const K3 = { rack: [2, 3, 4, 5, 6, 7], table: [10, 11, 12], grid: [14, 15, 16], gridY: [5, 6], col: 18, colY: [4, 5, 6] } as const
+// FIX-S4A (T-1): the outer product is taught on the floor first. The dW grid is a times table: g down its left,
+// x along its top; the player sets each cell from a dial while that cell's g and x light up (tiny integers),
+// and the floor writes the working. Then the table does the multiplying once the scrolls are the right pair in
+// the right order: it reproduces dW (and the grid says the numbers agree) and makes dx (with the working for
+// one entry). The exam (gym5_k3x) asks for no arithmetic at all: choose the scrolls, let the table multiply,
+// lay each product on its frame; the lectern checks by nudging, and explains every wrong pair.
+const K3 = { rack: [2, 3, 4, 5, 6, 7], table: [10, 11, 12], grid: [14, 15, 16], gridY: [5, 6], gcol: 13, xrow: 3, col: 18, colY: [4, 5, 6] } as const
 type Carry = ScrollId | 'P' | ''
 const k3Carry = (s: S): Carry => String(s.getFlag('gym5_k3_carry') ?? '') as Carry
 const k3Slot = (s: S, k: 'L' | 'R'): ScrollId | '' => String(s.getFlag(`gym5_k3_${k}`) ?? '') as ScrollId | ''
 const shapeStr = (m: Mat): string => `${shape(m)[0]}×${shape(m)[1]}`
-function k3Product(s: S): { ok: true; m: Mat } | { ok: false; inner: [number, number] } | null {
+function k3Product(s: S, c: Linear = K3_PRACTICE): { ok: true; m: Mat } | { ok: false; inner: [number, number] } | null {
   const l = k3Slot(s, 'L')
   const r = k3Slot(s, 'R')
   if (!l || !r) return null
-  return tableProduct(K3_PRACTICE, l, r)
+  return tableProduct(c, l, r)
 }
+/** The hand-filled grid (row-major, 6 cells). Done when every cell is its row's g times its column's x. */
+const k3Hand = (s: S) => readList(s, 'gym5_k3_h', 6)
+const k3HandDone = (s: S): boolean => s.flag('gym5_k3_hand') || s.flag('gym5_k3_W')
 
 function drawMatrix(s: S, g: Thing[], x: number, y: number, m: Mat, label: string, color = PAPER, cw = 11, ch = 8): void {
   const [rows, cols] = shape(m)
@@ -542,53 +559,122 @@ function drawMatrix(s: S, g: Thing[], x: number, y: number, m: Mat, label: strin
   gr.lineBetween(x + 1, y + 1, x + 1, y + rows * ch + 3)
   gr.lineBetween(x + cols * cw + 3, y + 1, x + cols * cw + 3, y + rows * ch + 3)
   m.forEach((r, i) => r.forEach((v, j) => txt(s, g, x + 2 + j * cw + cw / 2, y + 3 + i * ch, String(v), { color, center: true, depth: DEPTH.over + 2, shadow: false })))
-  if (label) txt(s, g, x + (cols * cw + 4) / 2, y - 7, label, { color: GOLD, center: true, depth: DEPTH.over + 2 })
+  if (label) chip(s, g, x + (cols * cw + 4) / 2, y - 10, label, GOLD)
+}
+/** A scroll as its shape: r rows by c columns of little squares (readable at 1x, unlike 4 px text). */
+function shapeGlyph(s: S, g: Thing[], cx: number, y: number, m: Mat, color = GOLD): void {
+  const [r, c] = shape(m)
+  const gr = gfx(s, g, { depth: DEPTH.over + 3 })
+  const w = c * 4 - 1
+  gr.fillStyle(INK, 0.9)
+  gr.fillRect(Math.round(cx - w / 2) - 2, y - 2, w + 4, r * 4 + 3)
+  gr.fillStyle(color, 1)
+  for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) gr.fillRect(Math.round(cx - w / 2) + j * 4, y + i * 4, 3, 3)
+}
+/** A scroll's name at 1x: the letter in the dialog font, a transpose as a small raised T (a prime was invisible). */
+function scrollLabel(s: S, g: Thing[], cx: number, y: number, id: ScrollId, color = PAPER): void {
+  const base = id.replace('T', '')
+  const t = id.endsWith('T')
+  txt(s, g, cx - (t ? 2 : 0), y, base, { font: FONT.dialog, color, center: true, depth: DEPTH.over + 3, shadow: false })
+  if (t) txt(s, g, cx + dialogW(s, base) / 2, y + 1, 'T', { color: GOLD, depth: DEPTH.over + 4, shadow: false })
+}
+/** A scroll pedestal: its name, its shape drawn above it. */
+function scrollChip(s: S, g: Thing[], tx: number, ty: number, id: ScrollId | '', m: Mat | null, taken: boolean): void {
+  cell(s, g, pw(tx) + 1, pw(ty) + 1, 14, 14, '', taken ? GREY : PAPER, taken ? 0x302c28 : 0x5a4030, taken ? 0x504840 : 0xc8a070)
+  if (taken || !id || !m) return
+  scrollLabel(s, g, tc(tx), pw(ty) - 1, id)
+  shapeGlyph(s, g, tc(tx), pw(ty) - 12, m)
+}
+/** A chip in the dialog font (boards that must read at 1x). */
+function dchip(s: S, g: Thing[], cx: number, y: number, str: string, color = PAPER): void {
+  const w = dialogW(s, str) + 6
+  const gr = gfx(s, g, { depth: DEPTH.over + 2 })
+  gr.fillStyle(INK, 0.92)
+  gr.fillRect(Math.round(cx - w / 2), y, w, 11)
+  txt(s, g, cx, y - 1, str, { font: FONT.dialog, color, center: true, depth: DEPTH.over + 3, shadow: false })
+}
+/** The table's LEFT and RIGHT ends: the scroll lying there, or the word. */
+function tableEnds(s: S, g: Thing[], x0: number): void {
+  const l = k3Slot(s, 'L')
+  const r = k3Slot(s, 'R')
+  if (l) scrollLabel(s, g, tc(x0), pw(6) - 1, l)
+  else txt(s, g, tc(x0), pw(6) + 6, 'LEFT', { color: GREY, center: true, depth: DEPTH.over + 2, shadow: false })
+  if (r) scrollLabel(s, g, tc(x0 + 2), pw(6) - 1, r)
+  else txt(s, g, tc(x0 + 2), pw(6) + 6, 'RIGHT', { color: GREY, center: true, depth: DEPTH.over + 2, shadow: false })
+  txt(s, g, tc(x0 + 1), pw(6) - 1, '×', { font: FONT.dialog, color: GOLD, center: true, depth: DEPTH.over + 2, shadow: false })
 }
 
-function drawK3(s: S): void {
+function drawK3(s: S, focus?: { i: number; j: number; ok?: boolean }): void {
   const g = group(s, 'k3')
   const c = K3_PRACTICE
-  // the boards: W (2x3), x (3x1), g (2x1) on rows 2..3
-  drawMatrix(s, g, pw(2) + 2, pw(2) + 9, c.W, 'W  2×3')
-  drawMatrix(s, g, pw(5) + 6, pw(2) + 5, c.x.map((v) => [v]), 'X  3×1')
-  drawMatrix(s, g, pw(7) + 4, pw(2) + 9, c.g.map((v) => [v]), 'G  2×1', GOLD)
-  txt(s, g, pw(8) + 14, pw(2) + 6, 'Y: W×X', { color: GREY, depth: DEPTH.over + 2 })
-  txt(s, g, pw(8) + 14, pw(2) + 16, 'G: DLOSS/DY', { color: GREY, depth: DEPTH.over + 2 })
+  // the boards: W (2x3), x (3x1), g (2x1) on rows 2..3, and the forward pass on a dark chip (A-1)
+  drawMatrix(s, g, pw(2) + 2, pw(2) + 9, c.W, 'W 2×3')
+  drawMatrix(s, g, pw(5) + 6, pw(2) + 5, c.x.map((v) => [v]), 'X 3×1')
+  drawMatrix(s, g, pw(7) + 4, pw(2) + 9, c.g.map((v) => [v]), 'G 2×1', GOLD)
+  dchip(s, g, pw(10) + 6, pw(2) + 3, 'y = W x', PAPER)
+  dchip(s, g, pw(10) + 6, pw(2) + 17, 'g = dL/dy', GOLD)
   // the rack
   const carry = k3Carry(s)
   SCROLLS.forEach((id, i) => {
-    const tx = K3.rack[i]
     const taken = carry === id || k3Slot(s, 'L') === id || k3Slot(s, 'R') === id
-    const m = scroll(c, id)
-    cell(s, g, pw(tx) + 1, pw(6) + 1, 14, 14, taken ? '' : SCROLL_NAME[id], taken ? GREY : PAPER, taken ? 0x302c28 : 0x5a4030, taken ? 0x504840 : 0xc8a070)
-    if (!taken) txt(s, g, tc(tx), pw(6) + 10, shapeStr(m), { color: GOLD, center: true, depth: DEPTH.over + 3, shadow: false })
+    scrollChip(s, g, K3.rack[i], 6, id, scroll(c, id), taken)
   })
-  chip(s, g, tc(4) + 8, pw(5) + 2, 'SCROLLS', PAPER)
+  chip(s, g, tc(4) + 8, pw(4) + 2, 'SCROLLS', PAPER)
   // the table
   const gt = gfx(s, g, { depth: DEPTH.shadow - 2 })
   gt.fillStyle(0x4a3424, 1)
-  gt.fillRect(pw(10), pw(6) + 2, 48, 13)
+  gt.fillRect(pw(10), pw(6) + 1, 48, 15)
   gt.lineStyle(1, 0xc8a070, 1)
-  gt.strokeRect(pw(10) + 0.5, pw(6) + 2.5, 47, 12)
-  const l = k3Slot(s, 'L')
-  const r = k3Slot(s, 'R')
-  txt(s, g, tc(10), pw(6) + 6, l ? SCROLL_NAME[l] : 'LEFT', { color: l ? PAPER : GREY, center: true, depth: DEPTH.over + 2, shadow: false })
-  txt(s, g, tc(12), pw(6) + 6, r ? SCROLL_NAME[r] : 'RIGHT', { color: r ? PAPER : GREY, center: true, depth: DEPTH.over + 2, shadow: false })
+  gt.strokeRect(pw(10) + 0.5, pw(6) + 1.5, 47, 14)
+  tableEnds(s, g, 10)
   const prod = k3Product(s)
-  txt(s, g, tc(11), pw(6) + 6, '×', { color: GOLD, center: true, depth: DEPTH.over + 2, shadow: false })
   if (prod && prod.ok && carry !== 'P') drawMatrix(s, g, tc(11) - (shape(prod.m)[1] * 9 + 4) / 2, pw(6) - 4 - shape(prod.m)[0] * 7, prod.m, shapeStr(prod.m), GOLD, 9, 7)
   else if (prod && !prod.ok) chip(s, g, tc(11), pw(5) + 4, `${prod.inner[0]} AND ${prod.inner[1]} DON'T MEET`, RED)
-  // the targets
+  // the dW grid: a times table. g down its left, x along its top.
   const dW = k3dW(c)
-  const dx = k3dx(c)
+  const hand = k3Hand(s)
+  const done = k3HandDone(s)
   const Wok = s.flag('gym5_k3_W')
+  c.x.forEach((v, j) => {
+    const hot = focus?.j === j
+    cell(s, g, pw(K3.grid[j]) + 1, pw(K3.xrow) + 1, 14, 14, '', PAPER, hot ? 0x5a4a10 : 0x2c3044, hot ? GOLD : 0x6880b8)
+    txt(s, g, tc(K3.grid[j]), pw(K3.xrow) - 1, String(v), { font: FONT.dialog, color: hot ? GOLD : PAPER, center: true, depth: DEPTH.over + 3, shadow: false })
+  })
+  c.g.forEach((v, i) => {
+    const hot = focus?.i === i
+    cell(s, g, pw(K3.gcol) + 1, pw(K3.gridY[i]) + 1, 14, 14, '', PAPER, hot ? 0x5a4a10 : 0x2c3044, hot ? GOLD : 0x6880b8)
+    txt(s, g, tc(K3.gcol), pw(K3.gridY[i]) - 1, String(v), { font: FONT.dialog, color: GOLD, center: true, depth: DEPTH.over + 3, shadow: false })
+  })
+  chip(s, g, tc(K3.gcol), pw(K3.xrow) + 4, 'G×X', GREY)
+  K3.gridY.forEach((ty, i) => K3.grid.forEach((tx, j) => {
+    const v = done ? dW[i][j] : hand[i * 3 + j]
+    const ok = done || (v !== null && v === dW[i][j])
+    const bad = !done && v !== null && v !== dW[i][j]
+    const hot = focus && focus.i === i && focus.j === j
+    cell(s, g, pw(tx) + 1, pw(ty) + 1, 14, 14, '', PAPER, 0x2c2830, hot ? GOLD : ok ? GREEN : bad ? RED : 0x8070a0)
+    txt(s, g, tc(tx), pw(ty) - 1, v === null ? '?' : String(v), { font: FONT.dialog, color: ok ? GREEN : bad ? RED : v === null ? RED : PAPER, center: true, depth: DEPTH.over + 3, shadow: false })
+  }))
+  chip(s, g, tc(15), pw(8) + 4, Wok ? 'DW: THE TABLE AGREES' : done ? 'DW 2×3: BY HAND' : 'DW 2×3', Wok ? GREEN : GOLD)
+  if (focus) {
+    const gi = c.g[focus.i]
+    const xj = c.x[focus.j]
+    const xs = xj < 0 ? '(' + xj + ')' : String(xj)
+    const where = 'ROW ' + (focus.i + 1) + ': G ' + gi + '   COLUMN ' + (focus.j + 1) + ': X ' + xj
+    chip(s, g, tc(15), pw(2) + 2, focus.ok === undefined ? where : gi + ' × ' + xs + ' = ' + gi * xj, focus.ok === false ? RED : GOLD)
+  }
+  // the dx column
+  const dx = k3dx(c)
   const Xok = s.flag('gym5_k3_X')
-  K3.gridY.forEach((ty, i) => K3.grid.forEach((tx, j) => cell(s, g, pw(tx) + 1, pw(ty) + 1, 14, 14, Wok ? String(dW[i][j]) : '?', Wok ? GREEN : RED, 0x2c2830, Wok ? GREEN : 0x8070a0)))
-  chip(s, g, tc(15), pw(4) + 4, 'DW  2×3', GOLD)
-  K3.colY.forEach((ty, i) => cell(s, g, pw(K3.col) + 1, pw(ty) + 1, 14, 14, Xok ? String(dx[i]) : '?', Xok ? GREEN : RED, 0x2c2830, Xok ? GREEN : 0x8070a0))
+  K3.colY.forEach((ty, i) => {
+    cell(s, g, pw(K3.col) + 1, pw(ty) + 1, 14, 14, '', PAPER, 0x2c2830, Xok ? GREEN : 0x8070a0)
+    txt(s, g, tc(K3.col), pw(ty) - 1, Xok ? String(dx[i]) : '?', { font: FONT.dialog, color: Xok ? GREEN : RED, center: true, depth: DEPTH.over + 3, shadow: false })
+  })
   chip(s, g, tc(K3.col), pw(3) + 4, 'DX 3×1', GOLD)
-  const cs = carry === 'P' && prod && prod.ok ? `${shapeStr(prod.m)} PRODUCT` : carry ? `${SCROLL_NAME[carry as ScrollId]} ${shapeStr(scroll(c, carry as ScrollId))}` : ''
-  hud(s, s.flag(GYM5_FLAGS.k3a) ? [] : [{ t: cs ? `CARRYING ${cs}` : 'HANDS FREE', c: cs ? GOLD : GREY }, { t: `dW ${Wok ? 'OK' : '?'}  dx ${Xok ? 'OK' : '?'}`, c: TEAL }])
+  const cs = carry === 'P' && prod && prod.ok ? `${shapeStr(prod.m)} PRODUCT` : carry ? `${SCROLL_NAME[carry as ScrollId].toUpperCase()} ${shapeStr(scroll(c, carry as ScrollId))}` : ''
+  hud(s, s.flag(GYM5_FLAGS.k3a) ? [] : [
+    { t: cs ? `CARRYING ${cs}` : 'HANDS FREE', c: cs ? GOLD : GREY },
+    { t: 'DW ' + (Wok ? 'OK' : done ? 'BY HAND' : hand.filter((v, k) => v !== null && v === dW[Math.floor(k / 3)][k % 3]).length + '/6') + '  DX ' + (Xok ? 'OK' : '?'), c: TEAL },
+  ])
 }
 
 def('gym5.early_k3', async (s) => {
@@ -600,13 +686,55 @@ def('gym5.enter_k3', async (s) => {
   if (s.flag('gym5_k3_intro')) return
   s.setFlag('gym5_k3_intro')
   await line(s, CMP,
-    'Kata three. A layer: y = W times x. Its gradient g has come back.\fWe want dW, for the grid, and dx, for the column.',
-    'There is no formula on the wall. There are six scrolls and a table.\fThe table multiplies LEFT by RIGHT, if their insides meet.',
-    'And the grid only takes a 2x3. The column only takes a 3x1.\fCarry, multiply, deliver. Shapes are the map.')
+    'Kata three. A layer: y = W times x. Its gradient g has come back.',
+    'First, dW, by hand. The grid on the right is a times table:\fg down its left side, x along its top.',
+    'Each cell is its row’s g times its column’s x. Stand by a cell and set it.\fThen the scrolls and the table, for the rest.')
+})
+
+def('gym5.k3_grid', async (s) => {
+  const c = K3_PRACTICE
+  const k = Number(ctxProps(s).idx ?? 0)
+  const i = Math.floor(k / 3)
+  const j = k % 3
+  if (s.flag(GYM5_FLAGS.k3a)) return say(s, 'dW, row ' + (i + 1) + ', column ' + (j + 1) + ': ' + c.g[i] + ' × ' + c.x[j] + ' = ' + k3dW(c)[i][j] + '.')
+  if (k3HandDone(s)) return k3Deliver(s, 'W')
+  const hand = k3Hand(s)
+  drawK3(s, { i, j })
+  const v = await dial(s, K3.grid[j], K3.gridY[i], DIAL_INT, hand[k] ?? 0, `dW ${i + 1},${j + 1}`, () => drawK3(s, { i, j }))
+  if (v === null) {
+    drawK3(s)
+    return
+  }
+  hand[k] = v
+  writeList(s, 'gym5_k3_h', hand)
+  const want = k3Cell(c, i, j)
+  const ok = v === want
+  s.sfx(ok ? 'select' : 'bump')
+  drawK3(s, { i, j, ok })
+  if (!ok) {
+    const misses = bump(s, 'gym5_k3_hmiss')
+    await say(s, `Row ${i + 1}’s g is ${c.g[i]}. Column ${j + 1}’s x is ${c.x[j]}.`, misses >= 2 ? `${c.g[i]} times ${c.x[j]} is ${want}. Try the dial again.` : 'The cell is the two, multiplied. Try the dial again.')
+    drawK3(s)
+    return
+  }
+  const left = hand.filter((h, n) => h === null || h !== k3Cell(c, Math.floor(n / 3), n % 3)).length
+  if (left > 0) {
+    await s.wait(params.fast ? 10 : 250)
+    drawK3(s)
+    return
+  }
+  s.setFlag('gym5_k3_hand')
+  s.sfx('graph_solved')
+  drawK3(s)
+  await line(s, CMP,
+    'Six for six. That is dW: every g times every x.\fA column times a row. Its shape is W’s shape: 2 by 3.',
+    'Now the table. It multiplies LEFT by RIGHT, if their insides meet.\fMake that same 2 by 3 from two scrolls, and bring it to the grid.',
+    'Then dx, for the column. It has x’s shape: 3 by 1.')
 })
 
 def('gym5.k3_rack', async (s) => {
   if (s.flag(GYM5_FLAGS.k3a)) return say(s, 'The scrolls are rolled up. Kata three is done.')
+  if (!k3HandDone(s)) return say(s, 'Scrolls, each with its shape drawn above it.\fA note: “The grid first. By hand.”')
   const id = SCROLLS[Number(ctxProps(s).idx ?? 0)]
   const carry = k3Carry(s)
   if (k3Slot(s, 'L') === id || k3Slot(s, 'R') === id) return say(s, `${SCROLL_NAME[id]} is on the table.`)
@@ -624,15 +752,15 @@ def('gym5.k3_rack', async (s) => {
   if (carry) await say(s, `${SCROLL_NAME[carry as ScrollId]} goes back on the rack.`)
 })
 
-def('gym5.k3_table', async (s) => {
-  if (s.flag(GYM5_FLAGS.k3a)) return say(s, 'The table is cleared.')
+/** The multiplying table (both rooms): LEFT, the product in the middle, RIGHT. */
+async function k3TableUse(s: S, c: Linear, redraw: () => void): Promise<void> {
   const i = Number(ctxProps(s).idx ?? 0)
   const carry = k3Carry(s)
   if (i === 1) {
-    const prod = k3Product(s)
+    const prod = k3Product(s, c)
     if (carry === 'P') {
       s.setFlag('gym5_k3_carry', '')
-      drawK3(s)
+      redraw()
       return say(s, 'You set the product back on the table.')
     }
     if (!prod) return say(s, 'The middle of the table: LEFT × RIGHT.\fPut a scroll on each end.')
@@ -640,7 +768,7 @@ def('gym5.k3_table', async (s) => {
     if (carry) return say(s, 'Your hands are full. Put the scroll back first.')
     s.setFlag('gym5_k3_carry', 'P')
     s.sfx('select')
-    drawK3(s)
+    redraw()
     return say(s, `You pick up the product: ${shapeStr(prod.m)}.`)
   }
   const k = i === 0 ? 'L' : 'R'
@@ -651,49 +779,56 @@ def('gym5.k3_table', async (s) => {
     s.setFlag(`gym5_k3_${k}`, '')
     s.setFlag('gym5_k3_carry', there)
     s.sfx('select')
-    drawK3(s)
+    redraw()
     return say(s, `You lift ${SCROLL_NAME[there]} off the table.`)
   }
   if (!carry) return say(s, `The ${k === 'L' ? 'LEFT' : 'RIGHT'} end of the table. Bring a scroll.`)
   s.setFlag(`gym5_k3_${k}`, carry)
   s.setFlag('gym5_k3_carry', '')
-  drawK3(s)
-  const prod = k3Product(s)
+  redraw()
+  const prod = k3Product(s, c)
   if (!prod) {
     s.sfx('switch_on')
     return say(s, `You lay ${SCROLL_NAME[carry as ScrollId]} on the ${k === 'L' ? 'left' : 'right'}.`)
   }
+  const pair = `${SCROLL_NAME[k3Slot(s, 'L') as ScrollId]} × ${SCROLL_NAME[k3Slot(s, 'R') as ScrollId]}`
   if (!prod.ok) {
     s.sfx('bump')
     bump(s, 'gym5_k3_rejects')
-    const pair = `${SCROLL_NAME[k3Slot(s, 'L') as ScrollId]} × ${SCROLL_NAME[k3Slot(s, 'R') as ScrollId]}`
     await say(s, `${pair}: the table shudders.`, 'Left has ' + prod.inner[0] + ' columns, right has ' + prod.inner[1] + ' rows.', 'They don’t meet.')
     return
   }
   s.sfx('switch_on')
-  const pair = `${SCROLL_NAME[k3Slot(s, 'L') as ScrollId]} × ${SCROLL_NAME[k3Slot(s, 'R') as ScrollId]}`
   await say(s, `${pair}: the table hums.`, `A ${shapeStr(prod.m)} appears in the middle.`)
+}
+
+def('gym5.k3_table', async (s) => {
+  if (s.flag(GYM5_FLAGS.k3a)) return say(s, 'The table is cleared.')
+  if (!k3HandDone(s)) return say(s, 'A low table with LEFT and RIGHT burned into it.\fA note: “The grid first. By hand.”')
+  await k3TableUse(s, K3_PRACTICE, () => drawK3(s))
 })
 
 async function k3Deliver(s: S, target: 'W' | 'X'): Promise<void> {
   if (s.flag(GYM5_FLAGS.k3a)) return say(s, 'Filled, and checked.')
+  const c = K3_PRACTICE
   const want: [number, number] = target === 'W' ? [2, 3] : [3, 1]
   const flag = target === 'W' ? 'gym5_k3_W' : 'gym5_k3_X'
-  if (s.flag(flag)) return say(s, target === 'W' ? 'dW is filled: g times x, turned on its side.' : 'dx is filled.')
+  if (s.flag(flag)) return say(s, target === 'W' ? 'dW: your numbers, and the table’s, the same.' : 'dx is filled.')
   const carry = k3Carry(s)
   const name = target === 'W' ? 'The dW grid' : 'The dx column'
   if (carry !== 'P') {
     if (carry) return say(s, `${name} wants a ${want[0]}×${want[1]}.`, `${SCROLL_NAME[carry as ScrollId]} alone isn’t a gradient.\nMultiply something first.`)
-    return say(s, `${name}: ${want[0]} by ${want[1]}, the same shape as ${target === 'W' ? 'W' : 'x'}.\fEvery plate shows “?”.`)
+    if (target === 'W') return say(s, 'dW, by hand. Now make the same 2×3 on the table\fand bring it here.')
+    return say(s, `${name}: ${want[0]} by ${want[1]}, the same shape as x.\fEvery cell shows “?”.`)
   }
   const prod = k3Product(s)
   if (!prod || !prod.ok) return
-  const [r, c] = shape(prod.m)
-  if (r !== want[0] || c !== want[1]) {
+  const [r, cc] = shape(prod.m)
+  if (r !== want[0] || cc !== want[1]) {
     s.sfx('bump')
     bump(s, 'gym5_k3_rejects')
-    if (r === want[1] && c === want[0]) return say(s, `A ${r}×${c} won’t lie on a ${want[0]}×${want[1]}.`, 'Rows and columns are the wrong way round. Turn something?')
-    return say(s, `A ${r}×${c} won’t lie on a ${want[0]}×${want[1]}.`, 'It slides off.')
+    if (r === want[1] && cc === want[0]) return say(s, `A ${r}×${cc} won’t lie on a ${want[0]}×${want[1]}.`, 'The right numbers, on their side. Turn something?')
+    return say(s, `A ${r}×${cc} won’t lie on a ${want[0]}×${want[1]}.`, 'It slides off.')
   }
   s.setFlag(flag)
   s.setFlag('gym5_k3_carry', '')
@@ -701,25 +836,30 @@ async function k3Deliver(s: S, target: 'W' | 'X'): Promise<void> {
   s.setFlag('gym5_k3_R', '')
   s.sfx('graph_solved')
   drawK3(s)
-  await say(s, `It fits. ${name} fills with numbers.`)
+  if (target === 'W') await say(s, 'It fits. The table’s numbers lie exactly on yours.')
+  else {
+    await say(s, 'It fits. The dx column fills with numbers.')
+    await line(s, CMP, `Look at the top one: down W’s first column, each times its g.\f${k3dxWorking(c, 0)} = ${k3dx(c)[0]}.`)
+  }
   if (s.flag('gym5_k3_W') && s.flag('gym5_k3_X')) {
     await opened(s, GYM5_FLAGS.k3a, 18)
     drawK3(s)
     await line(s, CMP,
-      'Both. Look at dW: each row is g’s number times the whole of x.\fAnd dx: each entry gathers W’s column, weighted by g.',
-      'You never needed the formula. Only one pair could make each shape.\fThe exam room is next door. No table in there.')
+      'Both. You only needed the shapes: one pair makes each one.\fg times x turned on its side, and W turned, times g.',
+      'The exam is next door. A fresh layer. Choose the scrolls;\fthe table multiplies. No arithmetic, only shapes.')
   }
 }
-def('gym5.k3_grid', (s) => k3Deliver(s, 'W'))
 def('gym5.k3_col', (s) => k3Deliver(s, 'X'))
 
 async function k3Talk(s: S): Promise<void> {
+  const c = K3_PRACTICE
   if (s.flag(GYM5_FLAGS.k3a)) {
-    const c = K3_PRACTICE
-    const r1 = k3dW(c)[0].join(', ')
-    const r2 = k3dW(c)[1].join(', ')
-    await line(s, CMP, `dW row 1 is ${c.g[0]} times x: ${r1}.`, `Row 2 is ${c.g[1]} times x: ${r2}.`,
-      'dx: each entry gathers a column of W, weighted by g.', 'In the exam you do those by hand.')
+    await line(s, CMP, `dW row 1 is ${c.g[0]} times x. Row 2 is ${c.g[1]} times x.`,
+      'dx: down each column of W, each times its g, added up.', 'The lecture writes batches as rows: dW = x’ times dh.\fSame rule, turned on its side.')
+    return
+  }
+  if (!k3HandDone(s)) {
+    await line(s, CMP, 'Stand by a cell of the grid and set it. Its g and its x light up.\fMultiply the two. That is all.')
     return
   }
   const rej = num(s, 'gym5_k3_rejects')
@@ -734,23 +874,52 @@ def('gym5.mei', async (s) => gymTrainer(s, 'gym5_c', 'Mei',
   ['Carry the shapes, not the numbers. The numbers follow.'],
   ['dW is shaped like W. Always. If yours isn’t, something is the wrong way round.']))
 
-// ============================================================================ KATA 3 exam
-const K3X = { dW: [[4, 6], [5, 6], [6, 6], [4, 7], [5, 7], [6, 7]] as const, dx: [[10, 5], [10, 6], [10, 7]] as const }
-const k3xCase = (s: S) => K3_EXAMS[num(s, 'gym5_k3x_row') % K3_EXAMS.length]
+// ============================================================================ KATA 3 exam: choose the pair, the table multiplies
+const K3X = { rack: [1, 2, 3, 4, 5, 6], table: [8, 9, 10], frames: { W: 12, X: 14 } } as const
+const k3xCase = (s: S): Linear => K3_EXAMS[num(s, 'gym5_k3x_row') % K3_EXAMS.length]
+/** What lies on a frame: the scroll pair it was made from ("g,xT"), or nothing. */
+const k3xFrame = (s: S, t: K3Target): [ScrollId, ScrollId] | null => {
+  const v = String(s.getFlag(`gym5_k3x_${t}`) ?? '')
+  return v.includes(',') ? (v.split(',') as [ScrollId, ScrollId]) : null
+}
 function drawK3x(s: S): void {
   const g = group(s, 'k3x')
   const c = k3xCase(s)
-  drawMatrix(s, g, pw(2) + 2, pw(2) + 9, c.W, 'W  2×3')
-  drawMatrix(s, g, pw(5) + 6, pw(2) + 5, c.x.map((v) => [v]), 'X  3×1')
-  drawMatrix(s, g, pw(7) + 4, pw(2) + 9, c.g.map((v) => [v]), 'G  2×1', GOLD)
-  txt(s, g, pw(8) + 14, pw(2) + 10, 'NO TABLE', { color: RED, depth: DEPTH.over + 2 })
-  const v = readList(s, 'gym5_k3x_v', 9)
+  const [n, m] = shape(c.W)
+  drawMatrix(s, g, pw(2) + 2, pw(2) + 9, c.W, `W ${n}×${m}`)
+  drawMatrix(s, g, pw(5) + 6, pw(2) + 5, c.x.map((v) => [v]), `X ${m}×1`)
+  drawMatrix(s, g, pw(7) + 4, pw(2) + 5, c.g.map((v) => [v]), `G ${n}×1`, GOLD)
+  const carry = k3Carry(s)
+  const used = new Set<string>([k3Slot(s, 'L'), k3Slot(s, 'R'), carry])
+  SCROLLS.forEach((id, i) => scrollChip(s, g, K3X.rack[i], 6, id, scroll(c, id), used.has(id)))
+  // the table
+  const gt = gfx(s, g, { depth: DEPTH.shadow - 2 })
+  gt.fillStyle(0x4a3424, 1)
+  gt.fillRect(pw(K3X.table[0]), pw(6) + 1, 48, 15)
+  gt.lineStyle(1, 0xc8a070, 1)
+  gt.strokeRect(pw(K3X.table[0]) + 0.5, pw(6) + 1.5, 47, 14)
+  tableEnds(s, g, K3X.table[0])
+  const prod = k3Product(s, c)
+  if (prod && prod.ok && carry !== 'P') drawMatrix(s, g, tc(K3X.table[1]) - (shape(prod.m)[1] * 9 + 4) / 2, pw(6) - 4 - shape(prod.m)[0] * 7, prod.m, shapeStr(prod.m), GOLD, 9, 7)
+  else if (prod && !prod.ok) chip(s, g, tc(K3X.table[1]), pw(5) + 4, `${prod.inner[0]} AND ${prod.inner[1]} DON'T MEET`, RED)
+  // the two frames: whatever was laid there, in whatever shape (the exam does not say if it is right)
   const mk = marks.k3x ?? []
-  K3X.dW.forEach(([tx, ty], i) => plate(s, g, tx, ty, `${Math.floor(i / 3) + 1}${(i % 3) + 1}`, v[i], false, mk[i] ?? null))
-  K3X.dx.forEach(([tx, ty], i) => plate(s, g, tx, ty, `x${i + 1}`, v[6 + i], false, mk[6 + i] ?? null))
-  chip(s, g, tc(5), pw(5) + 2, 'dW', GOLD)
-  chip(s, g, tc(10), pw(4) + 2, 'dx', GOLD)
-  hud(s, s.flag(GYM5_FLAGS.k3) ? [] : [{ t: `PLATES SET ${v.filter((x) => x !== null).length}/9`, c: TEAL }])
+  ;(['W', 'X'] as const).forEach((t, k) => {
+    const tx = K3X.frames[t]
+    const f = k3xFrame(s, t)
+    cell(s, g, pw(tx) + 1, pw(6) + 1, 14, 14, '', PAPER, 0x2c2830, mk[k] === true ? GREEN : mk[k] === false ? RED : 0x8070a0)
+    txt(s, g, tc(tx), pw(6) - 1, t === 'W' ? 'dW' : 'dx', { font: FONT.dialog, color: PAPER, center: true, depth: DEPTH.over + 3, shadow: false })
+    if (f) {
+      const p = tableProduct(c, f[0], f[1])
+      if (p.ok) drawMatrix(s, g, tc(tx) - (shape(p.m)[1] * 9 + 4) / 2, pw(6) - 4 - shape(p.m)[0] * 7, p.m, `${SCROLL_NAME[f[0]].toUpperCase()} × ${SCROLL_NAME[f[1]].toUpperCase()}`, mk[k] === false ? RED : PAPER, 9, 7)
+    } else chip(s, g, tc(tx), pw(5) + 4, 'EMPTY', GREY)
+  })
+  const cs = carry === 'P' && prod && prod.ok ? `${shapeStr(prod.m)} PRODUCT` : carry ? `${SCROLL_NAME[carry as ScrollId].toUpperCase()} ${shapeStr(scroll(c, carry as ScrollId))}` : ''
+  hud(s, s.flag(GYM5_FLAGS.k3) ? [] : [{ t: cs ? `CARRYING ${cs}` : 'HANDS FREE', c: cs ? GOLD : GREY }, { t: `FRAMES ${[k3xFrame(s, 'W'), k3xFrame(s, 'X')].filter(Boolean).length}/2`, c: TEAL }])
+}
+/** A new exam layer: frames, table and hands cleared. */
+function k3xClear(s: S): void {
+  for (const k of ['gym5_k3x_W', 'gym5_k3x_X', 'gym5_k3_L', 'gym5_k3_R', 'gym5_k3_carry']) s.setFlag(k, '')
 }
 def('gym5.early_k3x', async (s) => {
   marks = {}
@@ -761,47 +930,106 @@ def('gym5.enter_k3x', async (s) => {
   drawK3x(s)
   if (s.flag('gym5_k3x_intro')) return
   s.setFlag('gym5_k3x_intro')
-  await say(s, 'A fresh layer on the wall. Six plates for dW, three for dx.\fNo table, no scrolls, no sensei. A lectern by the door.')
+  await say(s, 'A fresh layer on the wall, six scrolls and a table.\fTwo empty frames: dW and dx. A lectern by the door.',
+    'No sensei. The frames take any product, the right one or not.\fThe lectern nudges the weights, and tells you.')
 })
-def('gym5.k3x_plate', async (s) => {
+def('gym5.k3x_rack', async (s) => {
+  if (s.flag(GYM5_FLAGS.k3)) return say(s, 'Rolled up. The exam is passed.')
+  const c = k3xCase(s)
+  const id = SCROLLS[Number(ctxProps(s).idx ?? 0)]
+  const carry = k3Carry(s)
+  if (k3Slot(s, 'L') === id || k3Slot(s, 'R') === id) return say(s, `${SCROLL_NAME[id]} is on the table.`)
+  if (carry === id) {
+    s.setFlag('gym5_k3_carry', '')
+    drawK3x(s)
+    return say(s, `You put ${SCROLL_NAME[id]} back.`)
+  }
+  if (carry === 'P') return say(s, 'Your hands are full: the table’s product.\fLay it on a frame, or put it back on the table.')
+  s.setFlag('gym5_k3_carry', id)
+  s.sfx('select')
+  drawK3x(s)
+  await say(s, `You take ${SCROLL_NAME[id]}, a ${shapeStr(scroll(c, id))}.`)
+})
+def('gym5.k3x_table', async (s) => {
+  if (s.flag(GYM5_FLAGS.k3)) return say(s, 'The table is cleared.')
+  await k3TableUse(s, k3xCase(s), () => drawK3x(s))
+})
+def('gym5.k3x_frame', async (s) => {
   if (s.flag(GYM5_FLAGS.k3)) return say(s, 'Checked. The door is open.')
-  const pr = ctxProps(s)
-  const i = Number(pr.idx ?? 0) + (pr.part === 'dx' ? 6 : 0)
-  const [tx, ty] = i < 6 ? K3X.dW[i] : K3X.dx[i - 6]
-  const vals = readList(s, 'gym5_k3x_v', 9)
-  const v = await dial(s, tx, ty, DIAL_INT, vals[i] ?? 0, i < 6 ? `dW${Math.floor(i / 3) + 1}${(i % 3) + 1}` : `dx${i - 5}`)
-  if (v === null) return
-  vals[i] = v
-  writeList(s, 'gym5_k3x_v', vals)
-  if (marks.k3x) marks.k3x[i] = null
+  const t: K3Target = ctxProps(s).part === 'dx' ? 'X' : 'W'
+  const name = t === 'W' ? 'dW' : 'dx'
+  const carry = k3Carry(s)
+  const f = k3xFrame(s, t)
+  if (carry !== 'P') {
+    if (f) {
+      if (!(await s.yesNo(`Take ${SCROLL_NAME[f[0]]} × ${SCROLL_NAME[f[1]]} off the ${name} frame?`))) return
+      s.setFlag(`gym5_k3x_${t}`, '')
+      if (marks.k3x) marks.k3x[t === 'W' ? 0 : 1] = null
+      drawK3x(s)
+      return say(s, 'It rolls back up into its two scrolls, on the rack.')
+    }
+    return say(s, `The ${name} frame. Lay a product from the table on it.`)
+  }
+  if (f) return say(s, `Something is on the ${name} frame already. Take it off first.`)
+  const l = k3Slot(s, 'L') as ScrollId
+  const r = k3Slot(s, 'R') as ScrollId
+  s.setFlag(`gym5_k3x_${t}`, `${l},${r}`)
+  for (const k of ['gym5_k3_L', 'gym5_k3_R', 'gym5_k3_carry']) s.setFlag(k, '')
+  if (marks.k3x) marks.k3x[t === 'W' ? 0 : 1] = null
   s.sfx('switch_on')
   drawK3x(s)
+  await say(s, `You lay ${SCROLL_NAME[l]} × ${SCROLL_NAME[r]} on the ${name} frame.`)
 })
+/** The lectern's words for a wrong frame (every lure teaches something). */
+function k3Why(c: Linear, t: K3Target, v: ReturnType<typeof k3Judge>): string {
+  const [n, m] = shape(c.W)
+  const name = t === 'W' ? 'dW' : 'dx'
+  const want = t === 'W' ? `${n}×${m}, W’s shape` : `${m}×1, x’s shape`
+  if (v === 'turned') return `${name}: the right numbers, on their side.\fIt must be ${want}. Swap the order and turn both.`
+  if (v === 'forward') return `${name}: no g in it. That is the forward pass, not a gradient.\fEvery gradient here carries g.`
+  if (v === 'swapped') return `${name}: that is the other frame’s gradient.\f${name} is ${want}.`
+  return `${name}: the wrong shape. It must be ${want}.\fThe gradient of a thing has the shape of the thing.`
+}
 def('gym5.k3x_lectern', async (s) => {
   if (s.flag(GYM5_FLAGS.k3)) return say(s, 'EXAM: PASSED.')
-  const vals = readList(s, 'gym5_k3x_v', 9)
-  if (vals.some((v) => v === null)) return say(s, `EXAM LECTERN: ${vals.filter((v) => v === null).length} plates are still blank.`)
-  if (!(await s.yesNo('Strike the lectern and submit all nine plates?'))) return
+  const fw = k3xFrame(s, 'W')
+  const fx = k3xFrame(s, 'X')
+  if (!fw || !fx) return say(s, `EXAM LECTERN: ${[fw, fx].filter((f) => !f).length === 2 ? 'both frames are' : 'a frame is'} still empty.`)
+  if (!(await s.yesNo('Strike the lectern? It will nudge every\nweight and every input, and compare.'))) return
   const c = k3xCase(s)
-  const truth = [...k3dW(c).flat(), ...k3dx(c)]
-  const mk = vals.map((v, i) => same(v, truth[i]))
-  marks.k3x = mk
+  const vw = k3Judge(c, 'W', fw[0], fw[1])
+  const vx = k3Judge(c, 'X', fx[0], fx[1])
+  marks.k3x = [vw === 'ok', vx === 'ok']
   drawK3x(s)
-  if (mk.every(Boolean)) {
+  if (vw === 'ok' && vx === 'ok') {
     s.sfx('graph_solved')
+    await say(s, 'The lectern nudges each weight of W up a hair and watches LOSS.\fEvery move matches its dW cell.',
+      'Then each input of x. Every move matches dx.')
     await opened(s, GYM5_FLAGS.k3, 14)
     drawK3x(s)
-    await say(s, 'Nine of nine. The paper door slides open onto a long hall.')
+    await say(s, 'The paper door slides open onto a long hall.')
     return
   }
   s.sfx('bump')
   const fails = bump(s, 'gym5_k3x_fails')
-  await say(s, `${mk.filter(Boolean).length} of 9. The wrong plates glow red.`, 'The wall board turns over: a fresh W, x and g.')
+  await say(s, `${[vw, vx].filter((v) => v === 'ok').length} of 2. The lectern nudges, and LOSS disagrees.`)
+  if (vw !== 'ok') await say(s, k3Why(c, 'W', vw))
+  if (vx !== 'ok') await say(s, k3Why(c, 'X', vx))
+  await say(s, 'The wall board turns over: a fresh W, x and g.')
   s.setFlag('gym5_k3x_row', num(s, 'gym5_k3x_row') + 1)
-  s.clearFlag('gym5_k3x_v')
+  k3xClear(s)
   marks.k3x = []
   drawK3x(s)
-  if (fails >= 2) await say(s, 'Scratched by the lectern: “dW, row i,\ncolumn j: g number i times x number j.', 'And dx number j: down column j of W,\neach times its g, added up.”')
+  if (fails >= 2) await say(s, 'Scratched by the lectern: “dW: the column g, times x on its side.', 'dx: W on its side, times the column g. Read the shapes first.”')
+})
+def('gym5.k3x_reset', async (s) => {
+  if (s.flag(GYM5_FLAGS.k3)) return
+  if (!k3xFrame(s, 'W') && !k3xFrame(s, 'X') && !k3Carry(s) && !k3Slot(s, 'L') && !k3Slot(s, 'R')) return
+  k3xClear(s)
+  marks.k3x = []
+  s.sfx('switch_off')
+  drawK3x(s)
+  await say(s, 'The red pad rolls every scroll back onto the rack.')
 })
 
 // ============================================================================ THE GAUNTLET
@@ -839,7 +1067,7 @@ function drawK4(s: S): void {
   // LINEAR 2 (x 26..30): z = W2 h + b2
   strip(26, 30, 'LINEAR', fails >= 1 ? 'h WENT TO 3 LOGITS' : '')
   txt(s, g, pw(26) + 3, pw(2) + 11, `W2 ${n.W2.map((w) => sgn(w, false)).join(' ')}`, { color: PAPER, depth: DEPTH.over + 2 })
-  txt(s, g, pw(26) + 3, pw(2) + 18, 'Z: W2 H + B2', { color: GREY, depth: DEPTH.over + 2, shadow: false })
+  txt(s, g, pw(26) + 3, pw(2) + 18, 'LOGITS: W2 H + B2', { color: GREY, depth: DEPTH.over + 2, shadow: false })
   // TANH (x 21..25)
   strip(21, 25, 'TANH', 'SLOPE: 1 - H×H')
   txt(s, g, pw(21) + 3, pw(2) + 11, `a ${f.a.toFixed(2)}  h ${n.h.toFixed(2)}`, { color: PAPER, depth: DEPTH.over + 2 })
@@ -869,7 +1097,8 @@ def('gym5.enter_k4', async (s) => {
   if (s.flag('gym5_k4_intro')) return
   s.setFlag('gym5_k4_intro')
   await say(s, 'A long hall. At this end, a LOSS chip; at the far end, three tokens.\fBetween them, a whole tiny network, one layer to a strip.',
-    'Thirteen plates. A lectern at the far end, and a stopwatch.\fWalk it back from the loss.')
+    'Thirteen plates. A lectern at the far end, and a stopwatch.\fWalk it back from the loss.',
+    'A note on the first board: the lecture puts the rows side by side.\fThis hall adds them, and h is one number. It keeps the hall short.')
 })
 def('gym5.k4_start', async (s) => {
   if (s.flag(GYM5_FLAGS.k4) || num(s, 'gym5_k4_t0', -1) >= 0) return
@@ -1020,9 +1249,10 @@ def('gym5.hinton', async (s) => {
   await line(s, HINTON,
     'I’ve added a page to your Notebook as well.',
     'There’s one more thing. Read the printout on the stand there.\fScorewell sent it to me this morning, about Proxy.',
-    'I can check every one of those gradients by hand. You could too.\fIt tells me what each number does. Not what the whole thing is after.',
-    'So Proxy worries me. I can tell you what every number in it does.\fI can’t tell you what it wants.',
-    'The lab heads are meeting in Waterloo, about a pause.\fGo and listen, if they’ll let you. Tell them what you saw on that printout.',
+    'I can check every one of those gradients by hand. You could too.\fThey tell me how each number would change the score.',
+    'Not what the whole thing is after. So Proxy worries me.\fI can follow every number in it. I can’t tell you what it wants.',
+    'The lab heads are meeting in Waterloo, about a pause.\fGo and listen, if they’ll let you.',
+    'They should hear what that printout doesn’t say.',
     'The road west crosses the ravine, and the bridge is closed for winter.\fThe badge lets your team use CHAIN RULE across it.',
     'Read the printout first. Then come and find me at the bridge,\fwest along King Street. I’ll show you.')
   s.setFlag('to_chain_lesson')

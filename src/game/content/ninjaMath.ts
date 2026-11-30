@@ -162,7 +162,7 @@ export function tableProduct(c: Linear, l: ScrollId, r: ScrollId): { ok: true; m
   const m = matmul(a, b)
   return m ? { ok: true, m } : { ok: false, inner: [shape(a)[1], shape(b)[0]] }
 }
-/** Every ordered scroll pair whose product has `want`'s shape (locked by the test: exactly one each). */
+/** Every ordered scroll pair whose product has `want`'s shape (locked by the test: exactly one each, for W 2x3 and 3x2). */
 export function pairsFor(c: Linear, want: [number, number]): Array<[ScrollId, ScrollId]> {
   const out: Array<[ScrollId, ScrollId]> = []
   for (const l of SCROLLS) for (const r of SCROLLS) {
@@ -171,14 +171,48 @@ export function pairsFor(c: Linear, want: [number, number]): Array<[ScrollId, Sc
   }
   return out
 }
+/**
+ * The exam pool (FIX-S4A): the exam no longer asks for hand matrix arithmetic. The player picks which two
+ * scrolls go on the table, in which order, for dW and for dx; the table multiplies and the lectern checks
+ * by nudging. Layers alternate W 2x3 and W 3x2, so "g on the left, x' on the right" has to come from the
+ * shapes, not from memory, and the wrong-shape lures change sides with them.
+ */
 export const K3_EXAMS: Linear[] = [
   { W: [[2, -1, 1], [0, 1, -2]], x: [1, 3, -1], g: [-1, 2] },
+  { W: [[1, 2], [0, -1], [2, 1]], x: [2, -1], g: [1, -2, 1] },
   { W: [[1, 0, -1], [2, 1, 1]], x: [-2, 1, 2], g: [2, 1] },
+  { W: [[-1, 1], [2, 0], [1, 1]], x: [3, 1], g: [2, 1, -1] },
   { W: [[0, 2, 1], [-1, 1, 0]], x: [3, -1, 2], g: [1, -3] },
+  { W: [[2, -1], [1, 1], [0, 2]], x: [-1, 2], g: [1, 1, -2] },
   { W: [[1, -2, 1], [1, 0, 2]], x: [2, 2, -1], g: [-2, 1] },
-  { W: [[-1, 1, 2], [1, 1, -1]], x: [1, -2, 3], g: [3, 1] },
-  { W: [[2, 0, 1], [1, -1, 1]], x: [-1, 2, 2], g: [1, 2] },
+  { W: [[1, 1], [-1, 2], [2, 0]], x: [1, -2], g: [-1, 2, 1] },
 ]
+
+/** Which gradient a frame on the exam floor wants. */
+export type K3Target = 'W' | 'X'
+/** The exact matrix the frame should hold: dW (W's shape) or dx (x's shape, a column). */
+export const k3Want = (c: Linear, t: K3Target): Mat => (t === 'W' ? k3dW(c) : col(k3dx(c)))
+const eq = (a: Mat, b: Mat): boolean => shape(a)[0] === shape(b)[0] && shape(a)[1] === shape(b)[1] && a.every((r, i) => r.every((v, j) => v === b[i][j]))
+/**
+ * The lectern's verdict on the product (LEFT @ RIGHT) laid on a frame, and why when it is wrong, so a wrong
+ * exam still teaches: 'turned' (the right numbers on their side), 'forward' (W and x only: that is y, the
+ * forward pass, with no g in it), 'swapped' (the other frame's gradient), 'shape' (anything else).
+ */
+export function k3Judge(c: Linear, t: K3Target, l: ScrollId, r: ScrollId): 'ok' | 'turned' | 'forward' | 'swapped' | 'shape' | 'nomeet' {
+  const p = tableProduct(c, l, r)
+  if (!p.ok) return 'nomeet'
+  const want = k3Want(c, t)
+  if (eq(p.m, want)) return 'ok'
+  if (eq(p.m, T(want))) return 'turned'
+  if (!l.startsWith('g') && !r.startsWith('g')) return 'forward'
+  const other = k3Want(c, t === 'W' ? 'X' : 'W')
+  if (eq(p.m, other) || eq(p.m, T(other))) return 'swapped'
+  return 'shape'
+}
+/** The outer product's cell (i, j) and its working: g_i times x_j. */
+export const k3Cell = (c: Linear, i: number, j: number): number => c.g[i] * c.x[j]
+/** dx_j's working: down column j of W, each times its g, added up. */
+export const k3dxWorking = (c: Linear, j: number): string => c.W.map((row, i) => row[j] + ' × ' + (c.g[i] < 0 ? '(' + c.g[i] + ')' : String(c.g[i]))).join(' + ')
 
 // ============================================================================ THE GAUNTLET
 /**

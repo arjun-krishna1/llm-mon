@@ -901,8 +901,8 @@ def h401_relay_lobby():
     m.stamp('bench', 7, 7)
     m.sign(7, 7, script='relay.lobby_bench', anySide=True)
     m.sign(8, 7, script='relay.lobby_bench', anySide=True)
-    m.tile('detail', 11, 9, 'culvert_plate_2')
-    m.tile('detail', 5, 9, 'culvert_plate_3')
+    m.tile('detail', 11, 9, 'grate_dark')
+    m.tile('detail', 5, 9, 'grate_dark')
     m.npc('rl_anouk', 10, 7, 'commuter_f', script='relay.anouk', facing='left', trainer='h401_tech_a', sight=2)
     m.item(16, 10, 'big_patch', 'item_relay_lobby_patch', hidden=True)
     return m
@@ -977,7 +977,6 @@ def h401_relay_office():
     m.npc('rl_yusuf', 5, 4, 'scholar', script='relay.yusuf', facing='down')
     m.npc('rl_corinne', 8, 4, 'commuter_f', script='relay.corinne', facing='down')
     m.stamp('boxes', 10, 5)
-    m.tile('detail', 1, 5, 'culvert_plate_1')
     return m
 
 
@@ -1004,11 +1003,11 @@ def h401_relay_cooling():
     m.stamp('clock', 14, 0)
     m.sign(14, 1, script='relay.thermometer', anySide=True)
     maglock(m, 'r3_door', 17, 'h401_relay_control', 'south', 'north')
-    # the chiller's pipes along the floor (plates over the trench), a drain grate
+    # the chiller's pipe trench along the floor (grated), a drain
     for x in range(11, 18):
-        m.tile('detail', x, 9, 'culvert_plate_%d' % (1 + x % 4))
+        m.tile('detail', x, 9, 'grate_dark')
     for y in range(3, 9):
-        m.tile('detail', 12, y, 'culvert_plate_%d' % (1 + y % 4))
+        m.tile('detail', 12, y, 'grate_dark')
     m.tile('detail', 4, 9, 'grate_dark')
     cable(m, run(18, 8, 18, 11) + run(17, 11, 13, 11))
     for (x, y) in ((1, 10), (20, 11), (15, 6)):

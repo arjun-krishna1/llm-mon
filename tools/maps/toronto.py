@@ -48,7 +48,9 @@ KEYS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
 
 # geometry shared with toronto.ts (keep in sync)
 TRACK_Y = 24                  # tram_track row (the south lane, by the stops); the streetcar body is rows 23..24
-CAR_WEST, CAR_EAST = 9, 36    # the streetcar's left column at the two termini
+CAR_WEST, CAR_EAST = 19, 36   # the streetcar's left column at the two termini (FIX-S4A: the west layover moved
+                              # from x 9 (right below the Model Center door, on the walk to the dojo) to 19..24,
+                              # between the crosswalks: it never parks across a door's straight path or a crosswalk)
 RINK = (30, 28, 40, 35)       # rink ice x0, y0, x1, y1 (inclusive); boards one cell outside
 RINK_GATE = (34, 35)          # gap in the north boards (y = 27)
 RINK_BLOCKS = [(30, 29), (36, 30), (36, 32), (37, 29), (39, 30), (39, 34)]  # practice blocks on the ice
@@ -241,7 +243,7 @@ def town():
         m.block(x, 20)
         m.block(x, 25)
     # ---------------------------------------------------------------- south side of King St
-    S('bus_shelter', 13, 25)                     # WEST LOOP stop (base y=26)
+    S('bus_shelter', 19, 25)                     # WEST LOOP stop (base y=26), beside the layover
     S('bus_shelter', 36, 25)                     # UNION stop (base y=26)
     S('streetlight_modern_snow', 22, 24 + 1)
     S('streetlight_modern_snow', 28, 25)
@@ -303,7 +305,7 @@ def town_objects(m):
     m.spawn('arrivals', 37, 11, facing='down')
     m.spawn('west_gate', 2, 23, facing='right')
     m.spawn('bridge_east', 9, 23, facing='left')
-    m.spawn('stop_west', 11, 25, facing='up')
+    m.spawn('stop_west', 18, 25, facing='up')
     m.spawn('stop_east', 40, 25, facing='up')
     m.door(37, 10, 'to_arrivals', 'entrance', 'arrivals_door')
     m.warp(38, 10, 'to_arrivals', 'entrance', facing='up')
@@ -324,7 +326,7 @@ def town_objects(m):
     m.door(23, 35, 'to_row_b', 'entrance', 'row_b_door')
     m.door(26, 35, 'to_row_c', 'entrance', 'row_c_door')
     # ---------------------------------------------------------------- the ravine bridge (CHAIN RULE)
-    m.obj('floor', GAP[0], 21, GAP[1] - GAP[0] + 1, 4, name='ravine_gap', kind='gap')
+    m.obj('floor', GAP[0], 21, GAP[1] - GAP[0] + 1, 4, name='ravine_gap', kind='gap', draw=False)  # toronto.ts draws the ravine (FIX-S4A, L-4)
     for y in range(21, 25):
         m.obj('anchor', ANCHORS[0][0], y, name='anc_w%d' % y, id='anc_w%d' % y)
         m.obj('anchor', ANCHORS[0][1], y, name='anc_e%d' % y, id='anc_e%d' % y)
@@ -336,7 +338,7 @@ def town_objects(m):
     for x in (38, 39, 40, 41):
         m.block(x, 19)
         m.sign(x, 19, script='to.transit_board', anySide=True)
-    m.sign(14, 26, script='to.stop_west', anySide=True, name='stop_west')
+    m.sign(20, 26, script='to.stop_west', anySide=True, name='stop_west')
     m.sign(37, 26, script='to.stop_east', anySide=True, name='stop_east')
     m.sign(15, 33, script='to.no_autograd', anySide=True)
     m.sign(12, 39, script='to.snowman', anySide=True)
@@ -764,6 +766,7 @@ def gym5_k1():
     m = dojo('gym5_k1', 21, 10, 'DOJO: KATA 1', 503)
     m.props['onEnterEarly'] = 'gym5.early_k1'
     m.props['onEnter'] = 'gym5.enter_k1'
+    m.props['hideEval'] = True   # FIX-S4A: the EVAL badge clipped the puzzle's top chips
     S = m.stamp
     S('hanging_lantern', 1, 0)
     S('hanging_lantern', 19, 0)
@@ -792,6 +795,7 @@ def gym5_k2():
     m = dojo('gym5_k2', 21, 12, 'DOJO: KATA 2', 505)
     m.props['onEnterEarly'] = 'gym5.early_k2'
     m.props['onEnter'] = 'gym5.enter_k2'
+    m.props['hideEval'] = True   # FIX-S4A: the EVAL badge clipped the puzzle's top chips
     S = m.stamp
     S('hanging_lantern', 1, 0)
     S('scroll_equation_3', 9, 0)
@@ -815,16 +819,17 @@ def gym5_k2():
 
 def gym5_k3():
     """KATA 3 (21x11). Boards (W 2x3, x 3x1, g 2x1) drawn on y 2..3, x 2..10. Scroll rack: six
-    pedestals y 6, x 2..7 (g gT x xT W WT). The multiplying table: LEFT (10,6), RESULT (11,6), RIGHT
-    (12,6). Targets: the dW grid x 14..16, y 5..6 (bottom row y 6 takes the token), the dx column
-    x 18, y 4..6. Shoji x 18..19 (gated)."""
+    pedestals y 6, x 2..7 (g gT x xT W WT), each scroll's shape drawn above it on y 5. The multiplying
+    table: LEFT (10,6), RESULT (11,6), RIGHT (12,6). FIX-S4A: the dW grid is a times table filled by hand:
+    the x row on (14..16, 3), the g column on (13, 5..6), six cells (14..16, 5..6), the top row read from
+    y 4 and the bottom row from y 7. The dx column x 18, y 4..6. Shoji x 18..19 (gated)."""
     m = dojo('gym5_k3', 21, 11, 'DOJO: KATA 3', 507)
     m.props['onEnterEarly'] = 'gym5.early_k3'
     m.props['onEnter'] = 'gym5.enter_k3'
+    m.props['hideEval'] = True   # FIX-S4A: the EVAL badge sat on the puzzle's top-right chips
     S = m.stamp
     S('hanging_lantern', 1, 0)
     S('scroll_equation_1', 13, 0)
-    shoji(m, 19, 'gym5_k3x', 'entrance', gate='k3_gate', latch='gym5_k3a') if False else None
     m.stamp('shoji_door', 18, 0)
     for i in (0, 1):
         m.warp(18 + i, 2, 'gym5_k3x', 'entrance', facing='up', sfx='door')
@@ -834,12 +839,14 @@ def gym5_k3():
         m.block(x, 2)
         m.block(x, 3)
     for x in range(14, 17):
-        m.block(x, 5)
+        m.block(x, 3)        # the x row
+    for y in (5, 6):
+        m.block(13, y)       # the g column
     for y in (4, 5):
         m.block(18, y)
     plates(m, [(x, 6) for x in range(2, 8)], 'gym5.k3_rack')
     plates(m, [(10, 6), (11, 6), (12, 6)], 'gym5.k3_table')
-    plates(m, [(14, 6), (15, 6), (16, 6)], 'gym5.k3_grid')
+    plates(m, [(x, y) for y in (5, 6) for x in range(14, 17)], 'gym5.k3_grid')
     plates(m, [(18, 6)], 'gym5.k3_col')
     m.sign(13, 1, script='gym5.k3_scroll')
     mat(m, 9, 'gym5_k2', 'back', 'red')
@@ -849,11 +856,13 @@ def gym5_k3():
 
 
 def gym5_k3x():
-    """KATA 3 exam (17x11). Boards (W', x', g') drawn on y 2..3, x 2..9. The dW plates: a 2x3 grid at
-    x 4..6, y 6..7 (each read from any side); the dx column x 10, y 5..7. Lectern (14,7). Shoji x 14..15."""
+    """KATA 3 exam (17x11). FIX-S4A: no hand arithmetic. Boards (W, x, g of a fresh layer) on y 2..3, x 2..9.
+    Scroll rack (1..6, 6), the table (8,6) (9,6) (10,6), the dW frame (12,6) and the dx frame (14,6), each
+    product drawn above its frame (blocked y 4..5). Lectern (15,8). Shoji x 14..15. Red pad (1,8)."""
     m = dojo('gym5_k3x', 17, 11, 'DOJO: KATA 3 EXAM', 509)
     m.props['onEnterEarly'] = 'gym5.early_k3x'
     m.props['onEnter'] = 'gym5.enter_k3x'
+    m.props['hideEval'] = True
     S = m.stamp
     S('hanging_lantern', 1, 0)
     S('hanging_lantern', 15, 0)
@@ -861,11 +870,16 @@ def gym5_k3x():
     for x in range(2, 11):
         m.block(x, 2)
         m.block(x, 3)
-    plates(m, [(4, 6), (5, 6), (6, 6), (4, 7), (5, 7), (6, 7)], 'gym5.k3x_plate', part='dW')
-    plates(m, [(10, 5), (10, 6), (10, 7)], 'gym5.k3x_plate', part='dx')
-    S('statue_plaque', 14, 7)
-    m.sign(14, 7, script='gym5.k3x_lectern', anySide=True)
-    m.obj('trigger', 1, 8, name='k3x_reset', script='gym5.reset', room='k3x')
+    for x in (11, 12, 13, 14):
+        m.block(x, 4)
+        m.block(x, 5)
+    plates(m, [(x, 6) for x in range(1, 7)], 'gym5.k3x_rack')
+    plates(m, [(8, 6), (9, 6), (10, 6)], 'gym5.k3x_table')
+    plates(m, [(12, 6)], 'gym5.k3x_frame', part='dW')
+    plates(m, [(14, 6)], 'gym5.k3x_frame', part='dx')
+    S('statue_plaque', 15, 8)
+    m.sign(15, 8, script='gym5.k3x_lectern', anySide=True)
+    m.obj('trigger', 1, 8, name='k3x_reset', script='gym5.k3x_reset')
     mat(m, 8, 'gym5_k3', 'back', 'red')
     return m
 
@@ -883,6 +897,7 @@ def gym5_k4():
     m = dojo('gym5_k4', 44, 10, 'DOJO: THE GAUNTLET', 511)
     m.props['onEnterEarly'] = 'gym5.early_k4'
     m.props['onEnter'] = 'gym5.enter_k4'
+    m.props['hideEval'] = True   # FIX-S4A: the EVAL badge sat over the stopwatch side of the hall
     S = m.stamp
     for x in (11, 21, 26, 31, 39):
         S('paper_lantern', x, 6)

@@ -442,15 +442,15 @@ export class Battle {
     } else if (input.type === 'item') {
       this.useItem(input.itemId, input.target)
       if (this.ended()) return
-      // Gym 6: patching up holds your receptive field (it neither grows nor breaks this turn)
-      if (this.rule('receptive_field') && this.player.fieldRun > 0) this.player.fieldTurn = this.turn
+      // Gym 6: a quiet turn (an item) holds your receptive field and breaks the other side's
+      if (this.rule('receptive_field')) this.fieldQuiet(this.player, 'You stop to patch up.')
     }
 
     if (enemyAction.kind === 'idle') this.say(enemyAction.text)
     else if (enemyAction.kind === 'switch') this.switchIn(this.enemy, enemyAction.index, true)
     else if (enemyAction.kind === 'item') {
       this.enemyUseItem(enemyAction.itemId)
-      if (this.rule('receptive_field') && this.enemy.fieldRun > 0) this.enemy.fieldTurn = this.turn
+      if (this.rule('receptive_field')) this.fieldQuiet(this.enemy, `${this.request.trainer?.name ?? 'The foe'} stops to patch up.`)
     }
 
     const plans: PlannedMove[] = []
@@ -2018,10 +2018,15 @@ export class Battle {
     const c = this.side(plan.side)
     const mon = this.activeMon(c)
     const id = plan.moveId ?? (plan.slot < 0 ? STRUGGLE_ID : mon.moves[plan.slot]?.id ?? STRUGGLE_ID)
-    const move = getMove(id)
+    if (getMove(id).category !== 'status' || mon.hp <= 0) return
+    this.fieldQuiet(c, `${this.nameOf(c)} goes quiet to listen.`)
+  }
+  /** A quiet turn by side `c` (a status move, an item): its own field holds; the other side's starts over. */
+  private fieldQuiet(c: Combatant, why: string): void {
+    if (c.fieldRun > 0) c.fieldTurn = this.turn
     const o = this.other(c)
-    if (move.category !== 'status' || mon.hp <= 0 || o.fieldRun <= 0) return
-    this.say(`${this.nameOf(c)} goes quiet to listen. ${o.side === 'enemy' ? 'The foe\'s' : 'Your'} field starts over.`)
+    if (o.fieldRun <= 0) return
+    this.say(`${why} ${o.side === 'enemy' ? 'The foe\'s' : 'Your'} field starts over.`)
     this.fieldBreak(o)
   }
   private fieldBreak(c: Combatant): void {

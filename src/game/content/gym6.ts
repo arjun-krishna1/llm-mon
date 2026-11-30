@@ -874,6 +874,7 @@ def('gym6.note_f4', async (s) => {
       s.sfx('graph_solved')
       await say(s, 'The sixteenth note. The tower sang both phrases, D and E,\feach one remembered from eight notes back.')
       await opened(s, GYM6_FLAGS.f4)
+      await layAll(s) // BUG-5: every lane is floor now, both ways (no re-entry needed)
       drawF4(s)
       await say(s, 'Three small fusers: 1, 2 and 4 apart, each fusing the group\fright beside it. Six parts, and it hears eight back. The stairs unlock.')
     }

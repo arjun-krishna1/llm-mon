@@ -68,7 +68,7 @@ export const BUILD_PAGES: PageData[] = [
     id: 'build_by_hand', tab: 'build', order: 5, title: 'Backprop by hand',
     lines: [
       'Each op passes the gradient back by its own small local rule.',
-      'Sums hand it on, copies add it up; shapes show how matrices meet.',
+      'Sums hand it on, copies add it up. dW is g times x turned: W\'s shape.',
       'Softmax with its loss folds to one step: probabilities minus one-hot.',
     ],
     // Stage 4a (CONTENT-S4A): the Backprop Dojo's three kata and the gauntlet. The 1986 Nature paper.

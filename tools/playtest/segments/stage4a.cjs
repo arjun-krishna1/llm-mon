@@ -27,11 +27,9 @@
 const K1_PRACTICE_G = [0.1, 0.2, -0.4, 0.1]
 const K1_EXAMS = [[[0.3, 0.1, 0.2, 0.4], 0], [[0.2, 0.5, 0.2, 0.1], 3], [[0.4, 0.3, 0.2, 0.1], 1], [[0.1, 0.1, 0.7, 0.1], 2], [[0.6, 0.1, 0.1, 0.2], 3], [[0.1, 0.3, 0.3, 0.3], 0], [[0.2, 0.2, 0.2, 0.4], 2], [[0.5, 0.2, 0.1, 0.2], 0]]
 const K2_EXAMS = [[3, -2, 1], [-1, 4, 2], [2, 2, -3], [4, -1, -1], [-2, -3, 4], [1, 3, 3], [-3, 1, -2], [2, -4, 3]]
-const K3_EXAMS = [
-  { W: [[2, -1, 1], [0, 1, -2]], x: [1, 3, -1], g: [-1, 2] }, { W: [[1, 0, -1], [2, 1, 1]], x: [-2, 1, 2], g: [2, 1] },
-  { W: [[0, 2, 1], [-1, 1, 0]], x: [3, -1, 2], g: [1, -3] }, { W: [[1, -2, 1], [1, 0, 2]], x: [2, 2, -1], g: [-2, 1] },
-  { W: [[-1, 1, 2], [1, 1, -1]], x: [1, -2, 3], g: [3, 1] }, { W: [[2, 0, 1], [1, -1, 1]], x: [-1, 2, 2], g: [1, 2] },
-]
+// kata 3 practice (K3_PRACTICE): the hand-filled dW grid is g x' (FIX-S4A: the exam has no arithmetic any more)
+const K3_G = [3, -2]
+const K3_X = [2, -1, 1]
 const NETS = [
   { probs: [0.1, 0.6, 0.3], answer: 1, W2: [2, 1, -2], h: 0.5, W1: [2, -1], CA: [1, -1], CB: [-1, 0], tokens: 'ABA' },
   { probs: [0.2, 0.3, 0.5], answer: 2, W2: [-2, 2, 2], h: -0.5, W1: [1, 2], CA: [0, 1], CB: [-1, -1], tokens: 'BAA' },
@@ -81,6 +79,9 @@ module.exports = async function stage4a(ctx) {
       const s = await g.snap()
       if (r && r.mapChanged) return s
       if (ok(s.info.x, s.info.y)) return s
+      // FIX-S4A: stuck on the rails (King St rows 23..24) with the streetcar waiting for you: step off first,
+      // the way a person would, and let it pass
+      if (s.info.map === 'toronto' && (s.info.y === 23 || s.info.y === 24)) { await step('up'); await sleep(FAST ? 300 : 900) }
     }
     return g.snap()
   }
@@ -185,6 +186,7 @@ module.exports = async function stage4a(ctx) {
       if (k === 1) check(false, `${label} beaten on the first try`)
       await topUp(0.7)
       await backTo(room) // a heal or a white-out leaves you at the Model Center
+      g.handlers = Object.assign({}, g.handlers, { battleAction: oddsPlay })
       await g.talkTo(npcId, { walk: { run: true } }).catch(async (e) => {
         await sleep(500)
         await idle()
@@ -192,8 +194,26 @@ module.exports = async function stage4a(ctx) {
         await g.talkTo(npcId, { walk: { run: true } }).catch(() => g.note('P2', `talkTo ${npcId}: ${e.message.slice(0, 80)}`))
       })
       await idle()
+      delete g.handlers.battleAction
     }
     check(!!(await flags())[flag], `${label} beaten`)
+  }
+
+  /**
+   * FIX-S4A: the dojo's battles (cross_entropy) played the sensible way: the chart-reading choice (gauntlet.ts
+   * 'smart', via __ptAdvice) weighted by how hard each move would land right now according to his odds panel
+   * (`mult`: the moves he bets on land softer). Heals and switches as the default careful player.
+   */
+  async function oddsPlay(s, gg) {
+    const plan = gg.defaultAction(s)
+    if (plan.action !== 'fight') return plan
+    const adv = s.battle.advice
+    const mults = await gg.page.evaluate(() => { const i = window.__llmmon.battleInfo && window.__llmmon.battleInfo(); const o = i && i.view && i.view.arena && i.view.arena.odds; return o ? o.moves.map((m) => m.mult) : null })
+    if (!adv || adv.err || !adv.scores || !mults) return plan
+    let bi = plan.move ?? adv.best
+    let bv = -1
+    adv.scores.forEach((sc, i) => { const v = sc > 0 ? sc * (mults[i] ?? 1) : -1; if (v > bv) { bv = v; bi = i } })
+    return { action: 'fight', move: bi }
   }
 
   // ======================================================== arrival
@@ -241,7 +261,7 @@ module.exports = async function stage4a(ctx) {
     await g.readAt(38, 19)
     check(/ON TIME TODAY: 100%/.test(texts()) && /OPTIMISED OVERNIGHT BY PROXY/.test(texts()), 'the transit board: ON TIME 100%, 4 OF 9 routes, Proxy pilot (shown, not narrated)')
     await g.shot('transit_board', 'The transit board')
-    await g.readAt(14, 26, { choice: pickBy(/^NO$/) })
+    await g.readAt(20, 26, { choice: pickBy(/^NO$/) })
     check(/not served/.test(texts()), 'the streetcar stop is skipped "to keep Line 5 on time"')
     await g.takeWarp('to_center', { run: true })
     await g.talkTo('toc_nurse', { choice: pickBy(/^NO$/) })
@@ -332,9 +352,7 @@ module.exports = async function stage4a(ctx) {
   // ======================================================== the city
   await seg('s4a_city', async () => {
     // ride the streetcar: College loop -> Union loop
-    await go(11, 25, { run: true })
-    await g.face('right')
-    await g.readAt(14, 26, { choice: pickBy(/^YES$/) })
+    await g.readAt(20, 26, { choice: pickBy(/^YES$/) })
     await idle()
     let s = await g.snap()
     check(!!s.flags.to_rode_streetcar && s.info.x >= 38, 'rode Line 5 from the College loop to the Union loop', `${s.info.x},${s.info.y}`)
@@ -467,6 +485,15 @@ module.exports = async function stage4a(ctx) {
     await trainer('g5_mei', 'trainer_gym5_c_defeated', 'Black Belt Mei')
     await topUp()
     await toRoom('gym5_k3')
+    // FIX-S4A: dW by hand first, as a times table (one wrong cell on purpose), then the table
+    await g.shot('k3_cold', 'KATA 3 cold: the dW times table, the scrolls, the table')
+    const cell = (i, j, v) => setPlate(14 + j, 5 + i, v, [i === 0 ? 'down' : 'up'])
+    await cell(0, 1, K3_G[0] * K3_X[1] + 1) // a slip: 3 × -1 is not -2
+    check(/Row 1’s g is 3\. Column 2’s x is -1/.test(texts()) && !(await flags()).gym5_k3_hand, 'the grid catches a wrong cell and names its row’s g and column’s x')
+    await g.shot('k3_cell_wrong', 'KATA 3: a wrong cell, its g and x lit')
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) await cell(i, j, K3_G[i] * K3_X[j])
+    check(!!(await flags()).gym5_k3_hand && /Six for six/.test(texts()), 'dW filled by hand: each cell its row’s g times its column’s x')
+    await g.shot('k3_hand', 'KATA 3: dW by hand')
     const RACK = { g: 2, gT: 3, x: 4, xT: 5, W: 6, WT: 7 }
     const take = (id) => read(RACK[id], 6)
     const place = (k) => read(k === 'L' ? 10 : 12, 6)
@@ -480,39 +507,41 @@ module.exports = async function stage4a(ctx) {
     await take('x'); await place('L'); await take('gT'); await place('R')
     await read(11, 6) // pick up the 3x2 product
     await read(15, 6)
-    check(/wrong way round/.test(texts()) && !(await flags()).gym5_k3_W, 'the dW grid refuses a 3×2 (rows and columns the wrong way round)')
+    check(/on their side/.test(texts()) && !(await flags()).gym5_k3_W, 'the dW grid refuses a 3×2 (the right numbers, on their side)')
     await read(11, 6) // put it back
     await lift('L'); await take('x'); await lift('R'); await take('gT')
-    // g × x' -> dW ; W' × g -> dx
+    // g × x' -> dW (the table agrees with the hand) ; W' × g -> dx
     await take('g'); await place('L'); await take('xT'); await place('R')
     await read(11, 6)
     await read(15, 6)
-    check(!!(await flags()).gym5_k3_W, 'g × x’ (a 2×3) lies on the dW grid')
+    check(!!(await flags()).gym5_k3_W && /lie exactly on yours/.test(texts()), 'g × x’ (a 2×3) lies exactly on the hand-filled dW grid')
     await take('WT'); await place('L'); await take('g'); await place('R')
     await read(11, 6)
     await read(18, 6)
     const s = await g.snap()
-    check(!!s.flags.gym5_k3_X && !!s.flags.gym5_k3a, 'W’ × g (a 3×1) fills the dx column: kata 3 part 1')
+    check(!!s.flags.gym5_k3_X && !!s.flags.gym5_k3a && /1 × 3 \+ -1 × \(-2\) = 5/.test(texts()), 'W’ × g (a 3×1) fills the dx column, with one entry’s working: kata 3 part 1')
     await g.shot('k3_done', 'KATA 3: dW and dx filled')
     await g.takeWarp('gym5_k3x')
     await idle()
-    // the exam room: nine plates, once wrong (dW transposed into the wrong cells), then right
-    const plates = async (c, wrong) => {
-      const dW = c.g.map((gi) => c.x.map((xj) => gi * xj))
-      const dx = [0, 1, 2].map((j) => c.W[0][j] * c.g[0] + c.W[1][j] * c.g[1])
-      const vals = [...dW.flat(), ...dx]
-      if (wrong) vals[0] = vals[0] + 1
-      const pos = [[4, 6], [5, 6], [6, 6], [4, 7], [5, 7], [6, 7], [10, 5], [10, 6], [10, 7]]
-      for (let i = 0; i < 9; i++) await setPlate(pos[i][0], pos[i][1], vals[i], i < 3 ? ['down'] : i < 6 ? ['up'] : ['left', 'right'])
+    await g.shot('k3x_cold', 'KATA 3 exam cold: a fresh layer, scrolls, a table, two frames')
+    // the exam: choose the pairs; once wrong (both turned on their side), then right
+    const RX = { g: 1, gT: 2, x: 3, xT: 4, W: 5, WT: 6 }
+    const takeX = (id) => read(RX[id], 6)
+    const make = async (l, r, frame) => {
+      await takeX(l); await read(8, 6); await takeX(r); await read(10, 6)
+      await read(9, 6) // pick up the product
+      await read(frame === 'dW' ? 12 : 14, 6)
     }
+    await make('x', 'gT', 'dW')
+    await make('gT', 'W', 'dx')
+    await g.shot('k3x_lures', 'KATA 3 exam: two products laid on their side')
+    await read(15, 8)
     let f = await flags()
-    await plates(K3_EXAMS[Number(f.gym5_k3x_row || 0) % K3_EXAMS.length], true)
-    await read(14, 7)
-    f = await flags()
-    check(!f.gym5_k3 && Number(f.gym5_k3x_fails) === 1, 'kata 3 exam: one wrong plate and the layer is replaced')
-    await plates(K3_EXAMS[Number(f.gym5_k3x_row) % K3_EXAMS.length], false)
-    await read(14, 7)
-    check(!!(await flags()).gym5_k3, 'KATA 3 exam passed: dW = g x’, dx = W’ g by hand')
+    check(!f.gym5_k3 && Number(f.gym5_k3x_fails) === 1 && /on their side/.test(texts()), 'kata 3 exam: the turned products are explained (on their side) and a fresh layer dealt')
+    await make('g', 'xT', 'dW')
+    await make('WT', 'g', 'dx')
+    await read(15, 8)
+    check(!!(await flags()).gym5_k3 && /Every move matches its dW cell/.test(texts()), 'KATA 3 exam passed: the pairs g x’ and W’ g chosen by shape, checked by nudging')
     await g.takeWarp('gym5_k4')
   })
 
@@ -552,6 +581,7 @@ module.exports = async function stage4a(ctx) {
       await g.face('up')
       g.handlers = {
         battle: async (b) => { if (b.battle.phase === 'command' && !g.hintonShot && b.battle.view && b.battle.view.turn >= 2) { g.hintonShot = true; await g.shot('hinton_battle', 'Hinton: Probs Minus One') } return false },
+        battleAction: oddsPlay, // mix moves the way his odds panel says (FIX-S4A: a one-move spammer loses)
         onText: shootOn(g, [[/put \d+% on/, 'hinton_braced'], [/1986/, 'hinton_1986']]),
         choice: async () => 0,
       }

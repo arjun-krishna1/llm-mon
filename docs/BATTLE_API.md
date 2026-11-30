@@ -519,9 +519,9 @@ combination; `TrainerDef.arena` is copied into the request). Each rule is announ
 | `context_window` | Context Window | They read your last three moves by kind and brace for the kind you use most. Surprise them. | n?: number (default 3); x3/4 when 2 of 3 alike, x2/3 when all 3, braced status fizzles, off guard x4/3 |
 | `stage_reset` | Normalization | Batch-normalised stats: at the end of each turn every stat re-centres across the two active mons (mean 0, the gap kept). +2 vs 0 becomes +1 vs -1. | — |
 | `hidden_numbers` | No Autograd | No numbers, no hints. Read the fight from the HP bars. (Planned for Gym 5; unused: Hinton uses `cross_entropy`.) | — |
-| `cross_entropy` | Probs Minus One | They guess your move as odds: a move they bet on lands softer, one they doubt lands harder. After each turn the odds step by probs minus the one-hot answer. | lr?: 0.8 |
+| `cross_entropy` | Probs Minus One | They guess your move as odds: a move they bet on lands softer, one they doubt lands harder. After each turn the odds step by probs minus the one-hot answer. | lr?: 0.8, sharp?: 5, floor?: 0.25, cap?: 2 |
 | `history_damage` | (unused; was the planned Gym 6 rule) | The longer the fight runs, the harder the leader's LLMMON hit. | perTurn?: number (0.06), max?: number (1.5) |
-| `receptive_field` | Receptive Field | Gym 6 (built): hit with one type turn after turn and the hits fuse: 2 in a row x1.2, 4 x1.35, 8 x1.5. Both sides. A switch, a status move or another type starts over. | mults?: [1, 1.2, 1.35, 1.5] |
+| `receptive_field` | Receptive Field | Gym 6 (built; FIX-S4B): hit with one type turn after turn and the hits fuse: 2 in a row, 4, 8 hit harder (default x1.2 / x1.35 / x1.5; van den Oord x1.25 / x2.2 / x3.5). Both sides. A quiet turn (a status move, an item, a switch) breaks the OTHER side's field; yours holds. Another type restarts yours. | mults?: [1, 1.2, 1.35, 1.5], foeMults? |
 | `smart_targeting` | Attention | The leader's LLMMON attack whichever of yours matters most, even on the bench. | — |
 | `copy_best_move` | Copy Head | The lead copies the best move it has seen this battle. | — |
 | `token_budget` | Token Budget | Every move spends tokens from a shared budget; long names cost more. | budget?: number per turn (24) |
@@ -534,6 +534,8 @@ combination; `TrainerDef.arena` is copied into the request). Each rule is announ
 | `tamper` | Moving the Needle | The screen cannot be trusted. The Probe shows the truth. | — |
 | `power_seeking` | Staying On | It closes every way out, one by one, and fills your empty slots. | — |
 | `keys` | The Keys | Hold the line while the keys turn. | keysAvailable: number, keysNeeded?: 4, maxFailures?: 3. A key turns at the end of each turn your active LLMMON passed its obedience check; each failed check counts toward maxFailures. |
+| `uptime` | Uptime | The 401 relay station (FIX-S4C): the pilot tops its guardians back up every turn; a status move blinds its sensor for the turn. | heal?: 0.125 (of max HP, at the end of each turn the active enemy is below full; skipped the turn you used a status move) |
+| `convolution` | Convolution | LeNet (FIX-S4C): your first attack becomes its filter; that move lands softer for the rest of the battle (`view.arena.filter`). Read from the encounter table's `arena`. | mult?: 0.5 (LeNet's table uses 0.6) |
 | `proxy_finale` | The Leaderboard | Four phases. It is not beaten by damage. | keysAvailable: number, keysNeeded?: 4, gates?: [0.7, 0.4, 0.15] |
 
 Details:
@@ -564,14 +566,18 @@ Details:
   braced }` (Bengio's post-battle line reacts to it). Every Gym 3 trainer uses the rule.
 - `stage_reset`: at end of turn, per stat, `shift = trunc((player + enemy) / 2)` is taken off both active mons (`stages_recentred` with each changed stat's from/to, then "The arena re-centred the batch! Attack: yours +1, foe -1."). The difference survives, the drift does not: a boost is half as good and also lowers the foe; a drop on the foe lifts you; +1 vs 0 stays. Nothing happens when a side has fainted. The AI sets up (or debuffs) only while its gap on that stat is under 2.
 - `cross_entropy` (Gym 5, CONTENT-S4A): the foe keeps a row of logits per player mon over that mon's moves
-  (start 0: even odds) and reads it as a softmax. Your move lands x(1 + 1/n - p), floored at x0.7 (n = your
-  moves, p = its odds); at p >= 0.4 "put 60% on X and braced!", below even - 0.1 "Caught off guard!"; a status
-  move at p >= 0.5 fizzles. After your move every logit takes one gradient step on the cross-entropy of the
-  move you used: z -= lr (p - onehot) (lr 0.8), i.e. the kata-1 rule live. `view.arena.odds` / `arena_odds` =
-  `{ moves: [{ moveId, p }], last?: { used, step: p - onehot per move, p } }` (re-emitted after each step and
-  when your active mon changes). UI: a top-right panel of four odds bars (the step shows the gradient for a
-  beat), "HIS ODDS n%" on each move in the move menu. Tests: `__tests__/crossEntropy.test.ts`; balance:
-  `gyms.test.ts` (gym5_leader, rival_yilong3_*), `progression.test.ts` (Toronto).
+  (start 0: even odds) and reads it as a softmax. Your move lands x(1 + sharp (1/n - p)), clamped to
+  [floor, cap] (n = your moves, p = its odds; FIX-S4A: sharp 5, floor 0.25, cap 2, was 1 / 0.7 / none: the old
+  rule never decided a fight, so a one-move spammer won as often as a mixer). Even odds land x1; a move used
+  twice running (p about 0.45) lands near the floor; a move it doubts (p about 0.1) lands about x1.75. At
+  p >= 0.4 "put 60% on X and braced!", below even - 0.1 "Caught off guard!"; a status move at p >= 0.5 fizzles.
+  After your move every logit takes one gradient step on the cross-entropy of the move you used:
+  z -= lr (p - onehot) (lr 0.8), i.e. the kata-1 rule live. `view.arena.odds` / `arena_odds` =
+  `{ moves: [{ moveId, p, mult }], last?: { used, step: p - onehot per move, p } }` (`mult`: how hard that move
+  would land now; re-emitted after each step and when your active mon changes). UI: a panel of four odds bars
+  (six-letter names) under the foe's info box (the step shows the gradient for a beat), "HIS ODDS n%" on each
+  move in the move menu. Tests: `__tests__/crossEntropy.test.ts`; balance: `progression.test.ts` ("Act 2+
+  leaders"), `gyms.test.ts` (gym5_leader, rival_yilong3_*).
 - `hidden_numbers`: UI hint flag (`damage.hidden`, `view.arena.hideNumbers`); the engine drops
   effectiveness and critical-hit text.
 - `smart_targeting`: when a benched mon is ≥1.25× as dangerous to the attacker as your active one,
@@ -579,7 +585,7 @@ Details:
 - `token_budget`: shared per-turn budget; a move costs `tokenCost(name)` = letters+digits. A move that
   costs more than what is left is cut off: power scales with what was left, status moves fail,
   and once the budget is 0 the remaining actor loses its move.
-- `receptive_field` (Gym 6, CONTENT-S4B): per side, `run` = consecutive turns the active mon hit with a damaging move of one (effective) type; level 1/2/3 at 2/4/8 in a row multiplies that side's damage (also in the AI's expected damage, so the foe keeps its chain unless a status move tempts it). A status move, a turn without a hit, a switch or a faint ends the run ("X's field broke."); another type restarts it at 1. `arena_field {field: {player, enemy: {run, type, level, mult}}, fused?, broke?}`, `view.arena.field`; texts "X's hits fused into a pair! (x1.2)" / "a pair of pairs" / "the whole wave".
+- `receptive_field` (Gym 6, CONTENT-S4B; reworked FIX-S4B): per SIDE, `run` = consecutive turns that side hit with a damaging move of one (effective) type; level 1/2/3 at 2/4/8 in a row multiplies that side's damage. The run holds through a faint, the side's own switch, an item or its own status move. A quiet turn - a status move (breaks at once, before anyone moves), an item, or a chosen switch-in - breaks the OTHER side's run ("... goes quiet to listen. The foe's field starts over." / "A new voice!"); another type restarts your own at 1; a turn with no move ends it. Thinking trainers (smart, leader, champion) only hit, except a status move to break the challenger's run at 3. `next` in the side view = the multiplier its next same-type hit gets. `arena_field {field: {player, enemy: {run, type, level, mult}}, fused?, broke?}`, `view.arena.field`; texts "X's hits fused into a pair! (x1.2)" / "a pair of pairs" / "the whole wave".
 - `warmup`, `history_damage`, `overfit`: enemy damage multipliers (see params). `overfit` also treats
   any switch, item or status move by you as off-script: −0.15 multiplier and the enemy hallucinates.
 - `base_model`: while the lead is the base form it uses **your last move**; at `turn` or `hpFraction`
@@ -617,7 +623,7 @@ Details:
 
 ## 12. Trainers, rival, encounters, tutors
 
-Trainer defs: `party[{ speciesId, level, moves?, ivs?, pp? }]`, `preBattle[]`, `loseText`, `postBattle[]`,
+Trainer defs: `party[{ speciesId, level, moves?, ivs?, pp?, nickname?, heldItem? }]` (`heldItem`: any item with a `held` effect, FIX-S4A), `preBattle[]`, `loseText`, `postBattle[]`,
 `prize`, `sprite` (battle front; new keys listed in `trainers.ts`), `overworldSprite`, `trainerClass`,
 `aiTier?`, `aiRandomness?`, `items?`, `arena?`, `introText?`, `background?`, `music?`, `badge?`.
 `lastMonMusic?` (stage 2). The request's `trainer.name` is `"<class> <name>"`.
@@ -705,9 +711,9 @@ the Yilong ids.
 | `sfo_business` | Frequent Flyer Grant | Command A 29 |  |  | 1300 |
 | `sfo_grunt_a` | Team Overfit Juno | Entropy 28, "Hound v4.0rc" HalluciHound 29 | smart | overfit | 1300 |
 | `sfo_admin` | Overfit Admin Margin | Entropy 28, Softmax 28, "Hound v4.0" HalluciHound 30 | leader | overfit | 2800 |
-| `gym5_leader` | Leader Hinton | Dropout 28, RMSProp 28, Boltzmann Machine 28, Capsule 29 (IVs 10; one Big Patch; CONTENT-S4A: AlexNet is the Cascade DC legendary, so Dropout, which he co-wrote, takes its slot) | leader | cross_entropy | 3800 |
+| `gym5_leader` | Leader Hinton | Dropout 31, RMSProp 32 (Cache Berry), ReLU 33, Capsule 36 (Checkpoint); IVs 9, every moveset fixed and free of hallucinating moves; one Big Patch (FIX-S4A, the Act 2 leader rule below; was 28-29) | leader | cross_entropy | 3800 |
 | `gym5_a` / `gym5_b` / `gym5_c` | Dojo Student Ilse / Dojo Student Ravi / Black Belt Mei | Momentum 30 + RMSProp 30 / Capsule 30 + Boltzmann Machine 29 / Kimi 28 + Command A 29 | smart | cross_entropy | 1300-1400 |
-| `rival_yilong3_<yours>` | Rival Yilong | Llama Maverick 28, counter-starter (middle stage, lab move) 29, Grok Heavy 30 | smart |  | 3000 |
+| `rival_yilong3_<yours>` | Rival Yilong | Llama Maverick, DeepSeek Flash, the counter-starter (middle stage, fixed moves), Grok Heavy (Lab Pin); per your starter: Claude 25/25/25/31 (his GPT has Reasoning Effort), GPT 26/26/28/31, GLM 28/28/30/33; one Big Patch (FIX-S4A: leader-class) | leader |  | 3000 |
 | `to_skater_a` / `to_skater_b` / `path_commuter` / `path_coder` | Toronto rink and PATH | Momentum 30 + Command R 30 / Boltzmann Machine 29 + Kimi 29 / RMSProp 30 + DeepSeek Flash 30 / Capsule 31 |  |  | 1200-1240 |
 | `h401_crew` | Road Crew Dale | GRU 32, CNN 32, Momentum 31 |  |  | 1360 |
 | `h401_sled_a` | Snowmobiler Chantal | GRU 32, CNN 32 |  |  | 1380 |
@@ -722,8 +728,8 @@ the Yilong ids.
 | `h401_skier` | Skier Petra | GRU 33, VGG 31, LSTM 31 | smart |  | 1700 |
 | `h401_grunt` | Team Overfit Rio | Softmax 35, Entropy 35, Hallucihound 36 | smart |  | 1600 |
 | `h401_admin` | Overfit Admin Uptime | Entropy 35, Markov Chain 35, Hallucihound 38 | leader |  | 3200 |
-| `gym6_leader` | Leader van den Oord | PixelCNN 32, VQ-VAE 33, LSTM 33, WaveNet 34 (IVs 10; one Big Patch) (CONTENT-S4B: at the Act 2 curve, starter Lv37-39) | leader | receptive_field | 4300 |
-| `gym6_a` / `gym6_b` / `gym6_c` | Sound Tech Ines / Grad Student Oskar / Ace Rhea | RNN 33 + PixelCNN 33 / CNN 33 + LSTM 34 / VQ-VAE 34 + RNN 33 + CNN 33 | smart | receptive_field | 1500-1620 |
+| `gym6_leader` | Leader van den Oord | PixelCNN 33 (Cache Berry), LSTM 34 (Cache Berry), VQ-VAE 35 (Heat Sink), WaveNet 37 (Checkpoint), IVs 4, two Big Patches (FIX-S4B; gated in progression.test.ts "Act 2+ leaders") | leader | receptive_field x1.25 / x2.2 / x3.5 | 4300 |
+| `gym6_a` / `gym6_b` / `gym6_c` | Sound Tech Ines / Grad Student Oskar / Ace Rhea | RNN 33 + PixelCNN 33 / CNN 32 + LSTM 33 (no drain) / VQ-VAE 34 + RNN 33 + CNN 33 | smart | receptive_field | 1500-1620 |
 | `wl_hockey` / `wl_founder` / `wl_student` / `wl_mathie` | Waterloo: Rink Rat Marc / Founder Ashok / Engineering Student Priyanka / Math Student Wen | RNN 33 + CNN 33 / VGG 33 + Qwen 34 / CNN 32 + RNN 33 / PixelCNN 34 | basic (Ashok smart) | | 1300-1400 |
 | `gym7_leader` | Leader Vaswani | Attention Head 45, BERT 46, T5 46, Adam 47, Transformer (base) 48 | leader | smart_targeting, copy_best_move | 4800 |
 | `gym8_leader` | Leader Sennrich | Byte 50, WordPiece 51, SentencePiece 51, BPE 53 | leader | token_budget | 5300 |
@@ -800,7 +806,7 @@ lower, starter + one catch, no items, random moves. 60 runs per starter:
 | Rival 2 Yilong (Lv22-24; team 25/22) | 87 / 82 / 78 | 0 |
 | Gym 3 Bengio (Lv22-24; team 26/23) | 100 / 85 / 98 | ≤2 |
 | Gym 4 Ioffe (Lv29-32) | 100 / 100 / 100 | 0 |
-| Gym 5 Hinton (Lv28-29, cross_entropy; team 33/30, CONTENT-S4A) | 100 / 100 / 100 | ≤48 |
+| Gym 5 Hinton (Lv31-36, cross_entropy; team 35/31, FIX-S4A; the real gate is progression.test.ts, below) | 87 / 73 / 97 | ≤3 |
 | Gym 6 van den Oord (Lv32-34; typical team: starter 38, LSTM, ReLU, Haiku) | 100 / 97 / 100 | 0 |
 | Gym 7 Vaswani (Lv45-48) | 90 / 93 / 92 | ≤7 |
 | Gym 8 Sennrich (Lv50-53) | 100 / 100 / 100 | ≤18 |
@@ -812,6 +818,41 @@ lower, starter + one catch, no items, random moves. 60 runs per starter:
 Stage-2 rebalance: GPT 5.5 xhigh base HP 82→86, SpD 76→84; GLM Max HP 82→88, SpA 102→106, SpD 84→92
 (Opus out-classed both in long fights); champion IVs 12/13 → 11. Every gym trainer, Caltrain trainer and grunt is beaten ≥75% by the expected team. Route 101: a Lv5 starter
 attacking sensibly wins ≥99% of every wild (locked ≥97% in `balance.test.ts`); rival band holds (73 / 67 / 77%, locked 62-85%).
+
+### Leader balance (Act 2+)
+
+The lead's rule (FIX-S4A, after the Stage 4 critique found Hinton and van den Oord won 100% of the time). It
+applies to every gym leader from Gym 5 on and to leader-class fights (rival battle 3, later rivals, admins
+that end a dungeon when the lead says so). Route and gym trainers keep the typical player's 85% first-try floor.
+
+1. **Levels.** The leader's ace is at, or one level above, the typical player's arrival level (the
+   `arrive <leader>` checkpoint of `progression.test.ts`, the no-grind party). Hinton: arrival Lv35-36, ace 36.
+2. **A proper team.** Four LLMMON (more later), every moveset fixed in the trainer data (no learnset step that
+   swings the fight), held items (`TrainerPartyEntry.heldItem`), a healing item in `items`, `aiTier: 'leader'`.
+3. **The gate** (`progression.test.ts`, "Act 2+ leaders": the fight is replayed from a probe at the real
+   arrival party of each playthrough, 60 per starter; `LEADERS` lists the fights):
+   - a **sensible** player (type chart, switches, medicine, and the arena rule's counter-play: `gauntlet.ts`
+     `smart`) wins **70-90%** first try;
+   - a player who **ignores the arena rule** (the same player, best move every turn: `spam`) wins **under 35%**;
+   - a **careless** player (random moves, no items, no switching: `careless`) **loses most** (under 50%);
+   - nobody grinds: the party is the one the typical player actually has there.
+   A documented per-starter exception goes in `LEADERS[id].allow` with its reason, for the lead to decide.
+4. **The rule must be the fight.** If the spam and sensible rates are close, the arena rule is decoration:
+   sharpen the rule (Hinton's `cross_entropy` went from floor 0.7 to x(1 + 5 (1/n - p)) in [0.25, 2]) before
+   adding levels.
+
+| fight (FIX-S4A) | sensible (Claude / GPT / GLM) | ignores the rule | careless | mash (best move, no items) |
+| --- | --- | --- | --- | --- |
+| Hinton (31/32/33/36) | 95* / 73 / 83 | 18 / 0 / 0 | 37 / 17 / 17 | 0 / 0 / 0 |
+| Rival 3 Yilong (per starter, no arena rule) | 75 / 78 / 88 | 73 / 78 / 93 | 52* / 10 / 25 | 100 / 87 / 80 |
+
+\* documented exceptions: against Hinton, Claude Sonnet / Opus drains (Knowledge Transfer, learned at 24) and
+cannot be made to hallucinate: 95% with the team that holds GPT and GLM at 73-83% (80% without the drain). Against
+Yilong, Claude's careless random moves are four attacks, one of them that drain. Both are starter questions for the
+lead, not Hinton's or Yilong's. Starter data changed for the rule: GPT 5.5 Thinking HP/Def/SpD 64/62/62 -> 72/70/70
+(it won ~15% of the Hinton fight Claude won 95%: no recovery, the frailest middle stage), and Claude Opus and
+GPT 5.5 xhigh now grow `medium_slow` like the rest of their lines (they were `slow`: after evolving at 36 the
+same EXP sat ~18k short of Lv37, so those starters stalled behind GLM Max through Act 2).
 
 ## 14. Helpers
 

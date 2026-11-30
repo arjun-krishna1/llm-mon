@@ -506,12 +506,13 @@ export class ArenaLayer {
     this.oddsT = []
     const g = this.oddsG
     g.clear()
-    // compact: a 2x2 grid of cells (label, bar, odds or gradient), 21 px tall like the other gyms' strips
+    // compact: a 2x2 grid of cells (label, bar, odds or gradient), 21 px tall like the other gyms' strips.
+    // FIX-S4A: six-letter names (five read as "SUMMA", "ANALO"), and below the foe's head, not over it
     const rows = o.moves.slice(0, 4)
-    const cw = 52
+    const cw = 58
     const w = cw * 2 + 4
     const x = W - 2 - w
-    const y = 11
+    const y = 41
     const h = 21
     g.fillStyle(INK, 0.88)
     g.fillRect(x, y, w, h)
@@ -526,11 +527,11 @@ export class ArenaLayer {
     rows.forEach((r, i) => {
       const cx = x + 2 + (i % 2) * cw
       const ry = y + 2 + Math.floor(i / 2) * 9
-      const label = name(r.moveId).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5)
+      const label = name(r.moveId).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)
       const hot = r.p >= 0.4
       const cold = r.p < even - 0.1
       t(cx + 1, ry + 1, label, hot ? 0xffb0a0 : cold ? PROBE : PAPER)
-      const bx = cx + 22
+      const bx = cx + 27
       const bw = 12
       g.fillStyle(0x404868)
       g.fillRect(bx, ry + 2, bw, 4)
@@ -539,8 +540,8 @@ export class ArenaLayer {
       g.fillStyle(PAPER)
       g.fillRect(bx + Math.round(bw * even), ry + 1, 1, 6)
       const step = showStep && o.last ? o.last.step[i] : null
-      if (step !== null && step !== undefined) t(cx + 36, ry + 1, `${step < 0 ? '-' : '+'}${Math.abs(step).toFixed(2).replace(/^0/, '')}`, o.last!.used === r.moveId ? GOLD : 0x9098b0)
-      else t(cx + 36, ry + 1, `${Math.round(r.p * 100)}%`, hot ? 0xffb0a0 : PAPER)
+      if (step !== null && step !== undefined) t(cx + 41, ry + 1, `${step < 0 ? '-' : '+'}${Math.abs(step).toFixed(2).replace(/^0/, '')}`, o.last!.used === r.moveId ? GOLD : 0x9098b0)
+      else t(cx + 41, ry + 1, `${Math.round(r.p * 100)}%`, hot ? 0xffb0a0 : PAPER)
     })
   }
 
