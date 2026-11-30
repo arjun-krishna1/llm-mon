@@ -201,6 +201,52 @@ const TABLE_LIST: EncounterTable[] = [
       { speciesId: 'gemini_flash', rate: 10, minLevel: 24, maxLevel: 26 },
     ],
   },
+  // Stage 4b (CONTENT-S4B): Waterloo. The frost grass on the campus lawns (sequence and vision
+  // components; GRU belongs to Highway 401) and the
+  // deep snow along the creek trail (rarer: PixelCNN and VQ-VAE, the leader's own kinds).
+  {
+    id: 'waterloo_campus',
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'rnn', rate: 35, minLevel: 35, maxLevel: 38 },
+      { speciesId: 'cnn', rate: 35, minLevel: 35, maxLevel: 38 },
+      { speciesId: 'lstm', rate: 20, minLevel: 37, maxLevel: 38 },
+      { speciesId: 'mistral_large', rate: 10, minLevel: 37, maxLevel: 38 },
+    ],
+  },
+  {
+    id: 'waterloo_creek',
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'rnn', rate: 40, minLevel: 35, maxLevel: 37 },
+      { speciesId: 'cnn', rate: 35, minLevel: 36, maxLevel: 38 },
+      { speciesId: 'pixelcnn', rate: 15, minLevel: 37, maxLevel: 39 },
+      { speciesId: 'vq_vae', rate: 10, minLevel: 37, maxLevel: 39 },
+    ],
+  },
+  // Stage 4a (CONTENT-S4A): Toronto. The frost-grass ravine trail (optimizers, the old Toronto-school
+  // generative models) and the deep snow of Trinity Park by the rink (rarer: Capsule, Kimi).
+  {
+    id: 'toronto_ravine',
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'momentum', rate: 30, minLevel: 30, maxLevel: 32 },
+      { speciesId: 'rmsprop', rate: 30, minLevel: 30, maxLevel: 32 },
+      { speciesId: 'boltzmann_machine', rate: 25, minLevel: 30, maxLevel: 32 },
+      { speciesId: 'command_r', rate: 15, minLevel: 30, maxLevel: 31 },
+    ],
+  },
+  {
+    id: 'toronto_park',
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'boltzmann_machine', rate: 30, minLevel: 30, maxLevel: 32 },
+      { speciesId: 'rmsprop', rate: 25, minLevel: 30, maxLevel: 32 },
+      { speciesId: 'capsule', rate: 25, minLevel: 31, maxLevel: 32 },
+      { speciesId: 'kimi', rate: 10, minLevel: 31, maxLevel: 32 },
+      { speciesId: 'llama_maverick', rate: 10, minLevel: 30, maxLevel: 31 },
+    ],
+  },
 ]
 
 export const ENCOUNTER_TABLES: Record<string, EncounterTable> = Object.fromEntries(TABLE_LIST.map((t) => [t.id, t]))

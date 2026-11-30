@@ -45,6 +45,16 @@ const LIST: TutorDef[] = [
     moves: [{ move: 'normalize', price: 1500 }, { move: 'regularize', price: 1500 }, { move: 'drop_units', price: 2000, roles: ['regularizer', 'normalizer', 'activation'] }],
   },
   {
+    // Stage 4b (CONTENT-S4B): the Waterloo engineering building's lounge (a co-op student)
+    id: 'tutor_waterloo', name: 'Sequence Tutor', area: 'waterloo', greeting: 'Every good idea is just the last few ideas, fused. Want one?',
+    moves: [{ move: 'dilate', price: 2000 }, { move: 'long_memory', price: 1500, roles: ['sequence', 'generative', 'language'] }, { move: 'generate', price: 2400, roles: ['generative', 'language', 'sequence'] }],
+  },
+  {
+    // Stage 4a (CONTENT-S4A): Toronto, a rowhouse by the dojo
+    id: 'tutor_toronto', name: 'Ninja Tutor', area: 'toronto', greeting: 'Every move has a tiny local rule. I teach the ones worth knowing by heart.',
+    moves: [{ move: 'backprop', price: 800 }, { move: 'knowledge_transfer', price: 2000 }, { move: 'loss_spike', price: 3500 }],
+  },
+  {
     id: 'tutor_labs', name: 'Lab Liaison', area: 'seattle', greeting: 'Each lab has a signature trick. I can teach the family moves.',
     moves: [
       { move: 'extended_thinking', price: 4000, types: ['anthropic'] },

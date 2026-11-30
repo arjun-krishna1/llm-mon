@@ -180,6 +180,38 @@ describe('gym rules', () => {
     expect(hits[8]).toBeGreaterThan(hits[0] * 1.5)
   })
 
+  it('receptive_field: same-type hits in a row fuse (2, 4, 8 hit harder); a status move breaks the run', () => {
+    // a sturdy target, the same Classic move every turn: the run climbs 1, 2, 3, 4...
+    const { battle, intro } = setup([mon('glm', 60, ['recur', 'small_talk'])], [mon('guardrail', 45, ['forget_gate'])], [{ id: 'receptive_field' }], fixed(0.5))
+    expect(ofType(intro, 'arena_field')[0].field.player).toMatchObject({ run: 0, level: 0, mult: 1 })
+    const ev = play(battle, 4)
+    const hits = ofType(ev, 'damage').filter((d) => d.side === 'enemy').map((d) => d.amount)
+    expect(hits.length).toBe(4)
+    expect(hits[1] / hits[0]).toBeCloseTo(1.2, 1) // a pair
+    expect(hits[3] / hits[0]).toBeCloseTo(1.35, 1) // a pair of pairs
+    expect(texts(ev).some((t) => /fused into a pair!/.test(t))).toBe(true)
+    expect(texts(ev).some((t) => /fused into a pair of pairs!/.test(t))).toBe(true)
+    expect(battle.getView().arena?.field?.player).toMatchObject({ run: 4, level: 2, type: 'classic' })
+    // the enemy only used status moves: no field
+    expect(battle.getView().arena?.field?.enemy.run).toBe(0)
+    // a status move is a gap: the run is gone
+    const ev2 = play(battle, 1, () => ({ type: 'fight', moveIndex: 1 }))
+    expect(battle.getView().arena?.field?.player.run).toBe(0)
+    expect(texts(ev2).some((t) => /field broke/.test(t))).toBe(true)
+    const ev3 = play(battle, 1)
+    expect(ofType(ev3, 'damage').filter((d) => d.side === 'enemy')[0].amount).toBe(hits[0])
+  })
+
+  it('receptive_field: another type starts over, and so does a switch', () => {
+    const { battle } = setup([mon('glm', 40, ['recur', 'graph_reason']), mon('gemma_4', 40, ['small_talk'])], [mon('guardrail', 80, ['forget_gate'])], [{ id: 'receptive_field' }], fixed(0.5))
+    play(battle, 3)
+    expect(battle.getView().arena?.field?.player.run).toBe(3)
+    play(battle, 1, () => ({ type: 'fight', moveIndex: 1 }))
+    expect(battle.getView().arena?.field?.player).toMatchObject({ run: 1, type: 'zhipu' })
+    play(battle, 1, () => ({ type: 'switch', partyIndex: 1 }))
+    expect(battle.getView().arena?.field?.player.run).toBe(0)
+  })
+
   it('smart_targeting: hits the most dangerous benched mon', () => {
     const player = [mon('gemma_4', 20, ['small_talk']), mon('claude_opus', 40, ['extended_thinking'])]
     const { battle } = setup(player, [mon('attention_head', 30, ['attend'])], [{ id: 'smart_targeting' }])
@@ -361,7 +393,7 @@ describe('finale rules', () => {
 
 describe('rule ids', () => {
   it('every rule in ARENA_RULES is exercised above', () => {
-    const covered: ArenaRuleId[] = ['gradient_descent', 'bigram_table', 'context_window', 'stage_reset', 'hidden_numbers', 'history_damage', 'smart_targeting', 'copy_best_move', 'token_budget', 'warmup', 'base_model', 'temperature', 'refusal', 'overfit', 'eval_light', 'tamper', 'power_seeking', 'keys', 'proxy_finale']
+    const covered: ArenaRuleId[] = ['gradient_descent', 'bigram_table', 'context_window', 'stage_reset', 'hidden_numbers', 'history_damage', 'receptive_field', 'cross_entropy', 'smart_targeting', 'copy_best_move', 'token_budget', 'warmup', 'base_model', 'temperature', 'refusal', 'overfit', 'eval_light', 'tamper', 'power_seeking', 'keys', 'proxy_finale']
     expect(Object.keys(ARENA_RULES).sort()).toEqual([...covered].sort())
   })
 })

@@ -375,7 +375,12 @@ export class BattleScene extends Phaser.Scene {
           probe: this.probed,
           costs: budget ? v.player.moves.map((m) => tokenCost(m.name)) : undefined,
           budget: budget ? { remaining: budget.max, max: budget.max } : undefined,
-          kinds: v.arena?.context ? v.player.moves.map((m) => ({ label: m.category.toUpperCase(), braced: m.category === v.arena!.context!.brace })) : undefined,
+          kinds: v.arena?.context ? v.player.moves.map((m) => ({ label: m.category.toUpperCase(), braced: m.category === v.arena!.context!.brace }))
+            // Gym 6: does this move keep your receptive field going, or start it over?
+            // Gym 5: his odds on each move (a bar at 40% or more is braced for)
+            : v.arena?.odds ? v.player.moves.map((m) => { const p = v.arena!.odds!.moves.find((o) => o.moveId === m.id)?.p ?? 0; return { label: `HIS ODDS ${Math.round(p * 100)}%`, braced: false, warn: p >= 0.4 } })
+            : v.arena?.field?.player.run ? v.player.moves.map((m) => (m.category === 'status' || m.type !== v.arena!.field!.player.type ? { label: 'BREAKS FIELD', braced: false, warn: true } : { label: 'KEEPS FIELD', braced: false }))
+              : undefined,
           onHover: (i) => {
             if (this.arena.tableOpen) this.arena.showTable(true, { now: this.lastPlayerMove, next: v.player.moves[i]?.id })
           },
@@ -699,6 +704,8 @@ export class BattleScene extends Phaser.Scene {
     if (this.hasRule('gradient_descent')) hint = 'SUPER-EFFECTIVE: NOISE'
     if (this.hasRule('stage_reset')) hint = 'STAGES RE-CENTRE EACH TURN'
     if (this.hasRule('context_window')) hint = 'TWO OF A KIND: BRACED'
+    if (this.hasRule('receptive_field')) hint = 'SAME TYPE IN A ROW FUSES'
+    if (this.hasRule('cross_entropy')) hint = 'BET ON: SOFTER'
     // only rules this battle really has (the core's list), whatever was announced before
     const live = this.plateRules.filter((r) => this.hasRule(r.id))
     const text = this.finalePhase ? `PHASE ${this.finalePhase} - ${PHASE_TITLES[this.finalePhase - 1] ?? ''}` : live.map((r) => r.name).join(' + ').toUpperCase()
@@ -713,6 +720,8 @@ export class BattleScene extends Phaser.Scene {
     if (id === 'warmup') this.stage.setIdle('breathe', 0.35)
     if (id === 'gradient_descent' && a?.loss) this.arena.setLoss(a.loss.value, a.loss.max)
     if (id === 'context_window' && a?.context) this.arena.setContext(a.context)
+    if (id === 'receptive_field' && a?.field) this.arena.setField(a.field)
+    if (id === 'cross_entropy' && a?.odds) this.arena.setOdds(a.odds, (mid) => safeMove(mid)?.name ?? mid)
     if (id === 'keys' && a?.keys) this.arena.setKeys({ turned: a.keys.turned, needed: a.keys.needed, available: a.keys.available })
     if (id === 'bigram_table' && a?.bigramTable) {
       this.arena.setTable(a.bigramTable, (mid) => safeMove(mid)?.name ?? mid)
@@ -1009,6 +1018,12 @@ export class BattleScene extends Phaser.Scene {
         return
       case 'arena_context':
         await this.arena.moveContext(e.context)
+        return
+      case 'arena_field':
+        await this.arena.moveField(e.field, e.fused, e.broke)
+        return
+      case 'arena_odds':
+        await this.arena.moveOdds(e.odds, (mid) => safeMove(mid)?.name ?? mid)
         return
       case 'arena_budget':
         await this.arena.drainBudget(e.remaining, e.max, e.cost, e.cutOff)

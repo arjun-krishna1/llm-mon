@@ -8,7 +8,9 @@ export type ArenaRuleId =
   | 'context_window' // Gym 3: reads the kinds of your last 3 moves; braces for a kind that fills 2 of them
   | 'stage_reset' // Gym 4: batch-normalised stats: at end of turn every stat's stages re-centre so the field's mean is 0
   | 'hidden_numbers' // Gym 5: no damage numbers / effectiveness text (UI hint flag)
-  | 'history_damage' // Gym 6: enemy damage scales with battle length
+  | 'history_damage' // (planned Gym 6, superseded by receptive_field): enemy damage scales with battle length
+  | 'receptive_field' // Gym 6: hits of one type on back-to-back turns fuse (2, 4, 8 in a row hit harder), both sides
+  | 'cross_entropy' // Gym 5: the foe guesses your move as odds and braces by them; after each turn the odds step by probs minus one-hot
   | 'smart_targeting' // Gym 7: enemy hits the most dangerous party mon, bench included
   | 'copy_best_move' // Gym 7: enemy lead copies the strongest move it has seen
   | 'token_budget' // Gym 8: shared per-turn token budget; cost = letters in move name
@@ -43,6 +45,8 @@ export const ARENA_RULES: Record<ArenaRuleId, ArenaRuleInfo> = {
   stage_reset: { id: 'stage_reset', name: 'Normalization', text: 'At the end of each turn, every stat re-centres across the field: a boost is split with the foe as a drop.', params: '— (per stat, both active mons are the batch: shift = trunc((yours + theirs) / 2) is taken off both, so the difference is kept and the mean goes to 0; +2 vs 0 becomes +1 vs -1, +1 vs 0 stays)' },
   hidden_numbers: { id: 'hidden_numbers', name: 'No Autograd', text: 'No numbers, no hints. Read the fight from the HP bars.', params: '—' },
   history_damage: { id: 'history_damage', name: 'Receptive Field', text: 'The longer the fight runs, the harder the leader\'s LLMMON hit.', params: 'perTurn?: number (0.06), max?: number (1.5)' },
+  receptive_field: { id: 'receptive_field', name: 'Receptive Field', text: 'Hit with one type turn after turn and the hits fuse: 2 in a row, 4, then 8 hit harder. Both sides. A switch, a status move or another type starts over.', params: 'mults?: [x1 at 1, pair at 2, pair of pairs at 4, whole wave at 8] (default [1, 1.2, 1.35, 1.5]). Per side: the run counts damaging moves of the same (effective) type on consecutive turns by the same active mon; a status move, a turn without a move, a switch or a faint ends it' },
+  cross_entropy: { id: 'cross_entropy', name: 'Probs Minus One', text: 'They guess your move as odds: a move they bet on lands softer, one they doubt lands harder. After each turn the odds step by probs minus the one-hot answer.', params: 'lr?: number (default 0.8). Per player mon a row of logits over its moves (start 0: even odds). Your move lands x(1 + 1/n - p), at least x0.7 (n = your moves, p = the odds on it; a status move at p >= 0.5 fizzles). After it: z -= lr (p - onehot)' },
   smart_targeting: { id: 'smart_targeting', name: 'Attention', text: 'The leader\'s LLMMON attack whichever of yours matters most, even on the bench.', params: '—' },
   copy_best_move: { id: 'copy_best_move', name: 'Copy Head', text: 'The lead copies the best move it has seen this battle.', params: '—' },
   token_budget: { id: 'token_budget', name: 'Token Budget', text: 'Every move spends tokens from a shared budget; long names cost more.', params: 'budget?: number per turn (24)' },

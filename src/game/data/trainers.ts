@@ -238,8 +238,8 @@ TRAINER_LIST.push(
 TRAINER_LIST.push(
   t({ id: 'gym3_leader', trainerClass: 'Leader', name: 'Bengio', sprite: 'bengio_front', overworldSprite: 'leader_bengio', badge: 'embedding', party: [p('tanh', 21, { ivs: iv(10) }), p('mlp', 21, { ivs: iv(10) }), p('word2vec', 22, { ivs: iv(10), moves: ['embed', 'analogy', 'next_token', 'bigram_bite'] })], loseText: 'Your moves were all over the map. In a good way.', prize: 2600, aiTier: 'leader', items: { big_patch: 1 }, arena: [{ id: 'context_window' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym_embed' }),
   t({ id: 'gym4_leader', trainerClass: 'Leader', name: 'Ioffe', sprite: 'ioffe_front', overworldSprite: 'leader_ioffe', badge: 'normal', party: [p('batchnorm', 28, { ivs: iv(10) }), p('dropout', 28, { ivs: iv(10) }), p('inception', 27, { ivs: iv(10) }), p('relu', 26, { ivs: iv(10) })], loseText: 'Fundamentals. Exactly. The Normal Badge is yours.', prize: 3200, aiTier: 'leader', items: { patch: 1 }, arena: [{ id: 'stage_reset' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym_tower' }),
-  t({ id: 'gym5_leader', trainerClass: 'Leader', name: 'Hinton', sprite: 'hinton_front', overworldSprite: 'leader_hinton', badge: 'chain', party: [p('rmsprop', 35, { ivs: iv(13) }), p('boltzmann_machine', 35, { ivs: iv(13) }), p('capsule', 36, { ivs: iv(14) }), p('alexnet', 37, { ivs: iv(12), moves: ['convolve', 'hidden_layer', 'drop_units', 'fire_neuron'] })], loseText: 'You did it by hand. That is the only way to really know.', prize: 3800, aiTier: 'leader', items: { big_patch: 2 }, arena: [{ id: 'hidden_numbers' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym' }),
-  t({ id: 'gym6_leader', trainerClass: 'Leader', name: 'van den Oord', sprite: 'vandenoord_front', overworldSprite: 'leader_vandenoord', badge: 'wave', party: [p('pixelcnn', 40, { ivs: iv(12) }), p('vq_vae', 41, { ivs: iv(12) }), p('lstm', 41, { ivs: iv(12), moves: ['long_memory', 'forget_gate', 'next_token', 'recur'] }), p('wavenet', 42, { ivs: iv(12) })], loseText: 'Quick and decisive. My receptive field never got wide enough.', prize: 4300, aiTier: 'leader', items: { big_patch: 2 }, arena: [{ id: 'history_damage' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym' }),
+  t({ id: 'gym5_leader', trainerClass: 'Leader', name: 'Hinton', sprite: 'hinton_front', overworldSprite: 'leader_hinton', badge: 'chain', party: [p('dropout', 28, { ivs: iv(10) }), p('rmsprop', 28, { ivs: iv(10) }), p('boltzmann_machine', 28, { ivs: iv(10) }), p('capsule', 29, { ivs: iv(10) })], loseText: 'You did it by hand. That is the only way to really know.', prize: 3800, aiTier: 'leader', items: { big_patch: 1 }, arena: [{ id: 'cross_entropy' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym_dojo' }),
+  t({ id: 'gym6_leader', trainerClass: 'Leader', name: 'van den Oord', sprite: 'vandenoord_front', overworldSprite: 'leader_vandenoord', badge: 'wave', party: [p('pixelcnn', 40, { ivs: iv(12) }), p('vq_vae', 41, { ivs: iv(12) }), p('lstm', 41, { ivs: iv(12), moves: ['long_memory', 'forget_gate', 'next_token', 'recur'] }), p('wavenet', 42, { ivs: iv(12) })], loseText: 'Your hits fused faster than mine. Clean work.', prize: 4300, aiTier: 'leader', items: { big_patch: 2 }, arena: [{ id: 'receptive_field' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym_wave' }),
   t({ id: 'gym7_leader', trainerClass: 'Leader', name: 'Vaswani', sprite: 'vaswani_front', overworldSprite: 'leader_vaswani', badge: 'attention', party: [p('attention_head', 45, { ivs: iv(12) }), p('bert', 46, { ivs: iv(12) }), p('t5', 46, { ivs: iv(12) }), p('adam', 47, { ivs: iv(13) }), p('transformer_base', 48, { ivs: iv(13) })], loseText: 'Attention was not all I needed, it seems.', prize: 4800, aiTier: 'leader', items: { big_patch: 2 }, arena: [{ id: 'smart_targeting' }, { id: 'copy_best_move' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym' }),
   t({ id: 'gym8_leader', trainerClass: 'Leader', name: 'Sennrich', sprite: 'sennrich_front', overworldSprite: 'leader_sennrich', badge: 'merge', party: [p('byte', 50, { ivs: iv(14) }), p('wordpiece', 51, { ivs: iv(14) }), p('sentencepiece', 51, { ivs: iv(14) }), p('bpe', 53, { ivs: iv(15) })], loseText: 'Short, efficient, merged. You speak tokenizer.', prize: 5300, aiTier: 'leader', items: { big_patch: 2 }, arena: [{ id: 'token_budget', params: { budget: 24 } }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym' }),
 )
@@ -365,6 +365,62 @@ TRAINER_LIST.push(
   t({ id: 'gym4_b', trainerClass: 'Ace', name: 'Bo', sprite: 'ace_m_front', overworldSprite: 'ace_m', party: [p('dropout', 27), p('tanh', 27)], loseText: 'Twelve layers of losing. Compounding.', prize: 1040, aiTier: 'smart', arena: GYM4, background: 'gym_tower' }),
   t({ id: 'gym4_c', trainerClass: 'Scholar', name: 'Cy', sprite: 'scholar_front', overworldSprite: 'scholar', party: [p('residual', 26), p('inception', 26), p('batchnorm', 27)], loseText: 'Re-centred. Re-scaled. Still lost.', prize: 1080, aiTier: 'smart', arena: GYM4, background: 'gym_tower' }),
 )
+
+// ── Stage 4b (CONTENT-S4B): Waterloo and the Wave Tower (Gym 6) ─────────────
+// The tower's trainers use the leader's rule (receptive_field: same-type hits in a row fuse), so the
+// player meets it three times before van den Oord. Town trainers carry the area's sequence and
+// vision components (STORY_BIBLE §8: Highway 401, Waterloo: RNN, LSTM, GRU, CNN).
+const GYM6 = [{ id: 'receptive_field' }]
+TRAINER_LIST.push(
+  t({ id: 'gym6_a', trainerClass: 'Sound Tech', name: 'Ines', sprite: 'engineer_front', overworldSprite: 'engineer', party: [p('rnn', 38), p('pixelcnn', 38)], loseText: 'Out of phase. Completely.', prize: 1500, aiTier: 'smart', arena: GYM6, background: 'gym_wave' }),
+  t({ id: 'gym6_b', trainerClass: 'Grad Student', name: 'Oskar', sprite: 'scholar_front', overworldSprite: 'scholar', party: [p('cnn', 38), p('lstm', 39)], loseText: 'My stairs skipped the wrong steps.', prize: 1560, aiTier: 'smart', arena: GYM6, background: 'gym_wave' }),
+  t({ id: 'gym6_c', trainerClass: 'Ace', name: 'Rhea', sprite: 'ace_f_front', overworldSprite: 'ace_f', party: [p('vq_vae', 39), p('lstm', 38, { moves: ['recur', 'next_token', 'long_memory', 'forget_gate'] }), p('rnn', 39)], loseText: 'Shape mismatch. On my side.', prize: 1620, aiTier: 'smart', arena: GYM6, background: 'gym_wave' }),
+  t({ id: 'wl_student', trainerClass: 'Engineering Student', name: 'Priyanka', sprite: 'trainer_f_front', overworldSprite: 'trainer_f', party: [p('cnn', 37), p('rnn', 37)], loseText: 'I will be filing a bug report. Against myself.', prize: 1300 }),
+  t({ id: 'wl_hockey', trainerClass: 'Rink Rat', name: 'Marc', sprite: 'trainer_m_front', overworldSprite: 'trainer_m', party: [p('lstm', 37), p('mistral_large', 37)], loseText: 'Top shelf. Yours, not mine.', prize: 1340 }),
+  t({ id: 'wl_mathie', trainerClass: 'Math Student', name: 'Wen', sprite: 'kid_scientist_front', overworldSprite: 'kid_scientist', party: [p('pixelcnn', 38)], loseText: 'Proof by losing. Q.E.D.', prize: 1360 }),
+  t({ id: 'wl_founder', trainerClass: 'Tech Park Founder', name: 'Ashok', sprite: 'trainer_m_front', overworldSprite: 'founder', party: [p('vgg', 37), p('qwen', 38)], loseText: 'We pivot. Immediately.', prize: 1400, aiTier: 'smart' }),
+)
+
+// ── Stage 4a (CONTENT-S4A): Toronto, the Backprop Dojo (Gym 5), rival battle 3 ───────────────
+// Every dojo fight uses Hinton's rule (cross_entropy, "Probs Minus One": they guess your move as odds,
+// brace by them, and step the odds by probs minus the one-hot answer), so the player meets it before
+// the leader. Town trainers carry the area's optimizers and old Toronto-school models (STORY_BIBLE §8).
+const GYM5 = [{ id: 'cross_entropy' }]
+TRAINER_LIST.push(
+  t({ id: 'gym5_a', trainerClass: 'Dojo Student', name: 'Ilse', sprite: 'ninja_student_front', overworldSprite: 'girl', party: [p('momentum', 30), p('rmsprop', 30)], loseText: 'My odds were all on the wrong move. All of them.', prize: 1300, aiTier: 'smart', arena: GYM5, background: 'gym_dojo', preBattle: ['A battle first, then the kata. Sensei’s rule: my team guesses your move.'], postBattle: ['You kept changing moves, and my bars kept chasing you.'] }),
+  t({ id: 'gym5_b', trainerClass: 'Dojo Student', name: 'Ravi', sprite: 'ace_m_front', overworldSprite: 'ace_m', party: [p('capsule', 30), p('boltzmann_machine', 29)], loseText: 'The odds moved. Just not fast enough.', prize: 1340, aiTier: 'smart', arena: GYM5, background: 'gym_dojo', preBattle: ['Watch the bars over your moves. Every turn they take a step.'], postBattle: ['The one you just used goes up by one minus its odds. Every time.'] }),
+  t({ id: 'gym5_c', trainerClass: 'Black Belt', name: 'Mei', sprite: 'ace_f_front', overworldSprite: 'ace_f', party: [p('kimi', 28), p('command_a', 29)], loseText: 'Shapes, odds, all of it. You did your kata.', prize: 1400, aiTier: 'smart', arena: GYM5, background: 'gym_dojo', preBattle: ['Black belt. I check every gradient twice. Let’s see yours.'], postBattle: ['Carry the shapes, not the numbers. The numbers follow.'] }),
+  // the rink (day): hockey drill regulars; the PATH: two commuters who battle on the way to work
+  t({ id: 'to_skater_a', trainerClass: 'Rink Rat', name: 'Gord', sprite: 'trainer_m_front', overworldSprite: 'trainer_m', party: [p('momentum', 30), p('command_r', 30)], loseText: 'Sorry! That was my fault. Sorry.', prize: 1200, background: 'ice_lake', preBattle: ['Sorry, are you here for the drill? Battle first. Sorry.'], postBattle: ['Coach says stop against something. The ice won’t stop you.'] }),
+  t({ id: 'to_skater_b', trainerClass: 'Figure Skater', name: 'Anouk', sprite: 'trainer_f_front', overworldSprite: 'trainer_f', party: [p('boltzmann_machine', 29), p('kimi', 29)], loseText: 'I fell. Gracefully, I hope.', prize: 1240, background: 'ice_lake', preBattle: ['A triple loop, then a battle. Or a battle, then the loop.'], postBattle: ['Plan the whole glide before you push off. Then push.'] }),
+  t({ id: 'path_commuter', trainerClass: 'Commuter', name: 'Sanjay', sprite: 'commuter_f_front', overworldSprite: 'commuter', party: [p('rmsprop', 30), p('deepseek_flash', 30)], loseText: 'Late again. Worth it.', prize: 1200, preBattle: ['Underground all winter. I haven’t seen the sky since November.'], postBattle: ['The PATH signs are colour-coded. Nobody knows the code.'] }),
+  t({ id: 'path_coder', trainerClass: 'Coder', name: 'Mira', sprite: 'trainer_f_front', overworldSprite: 'techie', party: [p('capsule', 31)], loseText: 'I should have written a test for that.', prize: 1220, preBattle: ['Lunch break! Twenty minutes. Let’s make it ten.'], postBattle: ['My code passed every test. Then I wrote a new test.'] }),
+)
+
+// Rival battle 3 (the rink at night): Yilong's Grok has evolved; the counter-starter at its middle
+// stage with its lab move; an old open model and a quick one up front. Tuned with progression.test.ts
+// (a typical player arrives in Toronto about Lv33-34).
+const YILONG3_MOVES: Record<string, string[]> = {
+  claude_sonnet: ['warm_nudge', 'guardrail', 'artifact', 'self_critique'],
+  gpt_5_5_thinking: ['autocomplete', 'focus_token', 'function_call', 'jailbreak'],
+  glm_plus: ['graph_paw', 'pattern_guard', 'graph_reason', 'thinking_mode'],
+}
+function yilong3(playerStarter: string): TrainerDef {
+  const evo: Record<string, string> = { gpt_5_5: 'gpt_5_5_thinking', glm: 'glm_plus', claude_fable: 'claude_sonnet' }
+  const starter = evo[RIVAL_STARTER_FOR[playerStarter]]
+  return {
+    ...YILONG,
+    id: `rival_yilong3_${playerStarter}`,
+    party: [p('llama_maverick', 28), p(starter, 29, { moves: YILONG3_MOVES[starter] }), p('grok_heavy', 30, { moves: ['hot_take', 'fun_mode', 'big_brain', 'heavy_thinking'] })],
+    preBattle: ['Under the lights. I’ve posted the result already. Let’s make it true.'],
+    loseText: 'Okay. Deleting the post. Drafting a better one.',
+    postBattle: ['You read the ice better than Grok did.'],
+    prize: 3000,
+    aiTier: 'smart',
+    background: 'toronto_street',
+  }
+}
+for (const mine of Object.keys(RIVAL_STARTER_FOR)) TRAINER_LIST.push(yilong3(mine))
 
 // ── The finale: Proxy (never catchable) ──────────────────────────────────
 TRAINER_LIST.push(

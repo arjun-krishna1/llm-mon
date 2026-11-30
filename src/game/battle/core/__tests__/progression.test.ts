@@ -200,6 +200,35 @@ export const STORY: Step[] = [
   { kind: 'arrive', at: 'Admin Margin', band: [31, 35] },
   { kind: 'trainer', id: 'sfo_admin' },
   { kind: 'arrive', at: 'the act break', band: [31, 36] },
+  // ── Stage 4a (CONTENT-S4A): Toronto. Arrival in the evening: the Model Center, the department store,
+  // Prof. Lin's gift Kimi, the PATH underneath (two commuters); Yilong at the rink under the lights; the
+  // night's rest; the rink drill (two skaters), the Backprop Dojo (three students, then Hinton).
+  { kind: 'arrive', at: 'Toronto', band: [31, 36] },
+  { kind: 'heal' }, // the Model Center
+  { kind: 'healpoint', near: true },
+  { kind: 'items', bag: { big_patch: 3 } }, // the department store (the act's prize money)
+  { kind: 'catch', species: 'kimi', level: 30 }, // Prof. Emerita Lin's gift (Row B, beside the Model Center)
+  { kind: 'trainer', id: 'path_commuter' }, // the PATH, down the department store's stairs
+  { kind: 'trainer', id: 'path_coder' },
+  { kind: 'heal' },
+  { kind: 'trainer', id: 'rival_yilong3_*' }, // the rink at night
+  { kind: 'items', bag: { max_patch: 2 } }, // Yilong leaves two Max Patches on the rink bench
+  { kind: 'heal' }, // the night's rest
+  { kind: 'wild', table: 'toronto_park', n: 2 },
+  { kind: 'wild', table: 'toronto_ravine', n: 2 }, // the ravine trail (the hidden Max Patch at its end)
+  { kind: 'items', bag: { max_patch: 1 } },
+  { kind: 'trainer', id: 'to_skater_a' },
+  { kind: 'trainer', id: 'to_skater_b' },
+  { kind: 'heal' },
+  { kind: 'items', bag: { big_patch: 2 } }, // Sensei Cmp; the Token Mart
+  { kind: 'trainer', id: 'gym5_a' },
+  { kind: 'trainer', id: 'gym5_b' },
+  { kind: 'heal' }, // the dojo is across the street from the Model Center
+  { kind: 'trainer', id: 'gym5_c' },
+  { kind: 'heal' },
+  { kind: 'arrive', at: 'Hinton', band: [33, 37] },
+  { kind: 'trainer', id: 'gym5_leader' },
+  { kind: 'arrive', at: 'leaving Toronto', band: [34, 38] },
 ]
 
 describe('progression: a typical player, no grinding', () => {

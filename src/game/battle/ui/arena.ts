@@ -14,7 +14,7 @@ import { DEPTH } from './constants'
 import { animate, heldItemIcon, tween, wait } from './util'
 import type { Stage } from './Stage'
 import type { Side } from '../core'
-import type { BigramTableView, ContextView } from '../core/events'
+import type { BigramTableView, ContextView, FieldView, OddsView } from '../core/events'
 
 const INK = 0x28222e
 const NAVY = 0x283048
@@ -418,6 +418,141 @@ export class ArenaLayer {
       this.setContext(c)
       await wait(this.scene, 50)
     }
+  }
+
+  // ---- receptive field (Gym 6): both sides' runs of same-type hits, as eight cells that fuse.
+  // Top right, where Gym 1's LOSS meter and Gym 3's context strip sit:
+  //   FIELD FOE [##|##|..|..] x1.2      cells lit per hit in a row; a pair joins two cells,
+  //         YOU [####|....]   x1.35     a pair of pairs four (gold), the whole wave eight (pink).
+  private fieldG?: Phaser.GameObjects.Graphics
+  private fieldT: PxText[] = []
+  private field: FieldView | null = null
+
+  setField(f: FieldView, flash?: 'player' | 'enemy', broke?: 'player' | 'enemy'): void {
+    if (!this.fieldG) {
+      this.fieldG = this.scene.add.graphics().setDepth(D)
+      this.objs.push(this.fieldG)
+    }
+    for (const t of this.fieldT) t.destroy()
+    this.fieldT = []
+    this.field = f
+    const g = this.fieldG
+    g.clear()
+    const cell = 5
+    const w = 104
+    const x = W - 2 - w
+    const y = 11
+    g.fillStyle(INK, 0.88)
+    g.fillRect(x, y, w, 21)
+    g.fillStyle(LINE)
+    g.fillRect(x, y + 20, w, 1)
+    const t = (tx: number, ty: number, s: string, col = PAPER) => {
+      const p = mini(this.scene, tx, ty, s, col)
+      this.fieldT.push(p)
+      this.objs.push(p)
+    }
+    t(x + 3, y + 7, 'FIELD', 0x9098b0)
+    const LV = [PAPER, 0x58d8e8, GOLD, 0xf890d0]
+    ;(['enemy', 'player'] as const).forEach((side, row) => {
+      const v = f[side]
+      const ry = y + 2 + row * 9
+      t(x + 26, ry + 1, side === 'enemy' ? 'FOE' : 'YOU', side === 'enemy' ? 0xffb0a0 : 0xa8d8ff)
+      const cx0 = x + 42
+      const lit = Math.min(8, v.run)
+      for (let i = 0; i < 8; i++) {
+        // cells inside a fused group touch (no gap): pairs at level 1, quads at 2, all eight at 3
+        const groupW = v.level >= 1 && i < lit ? 2 ** Math.min(3, v.level) : 1
+        const gap = groupW > 1 && (i + 1) % groupW !== 0 ? 0 : 1
+        const col = i < lit ? (flash === side ? PAPER : LV[v.level]) : broke === side ? 0x803848 : 0x404868
+        g.fillStyle(col)
+        g.fillRect(cx0 + i * (cell + 1), ry + 1, cell + (gap ? 0 : 1), 6)
+      }
+      t(cx0 + 8 * (cell + 1) + 3, ry + 1, v.level ? `x${v.mult}` : v.run ? 'x1' : '--', v.level ? LV[v.level] : 0x9098b0)
+    })
+  }
+
+  /** A hit was counted: the new cell flashes in; a fuse flashes the whole group; a break flashes red. */
+  async moveField(f: FieldView, fused?: 'player' | 'enemy', broke?: 'player' | 'enemy'): Promise<void> {
+    const changed = !this.field || JSON.stringify(this.field) !== JSON.stringify(f)
+    if (!changed || params.fast) {
+      this.setField(f)
+      return
+    }
+    if (fused) audio.sfx('stat_up')
+    else if (broke) audio.sfx('stat_down')
+    for (let i = 0; i < (fused || broke ? 2 : 1); i++) {
+      this.setField(f, fused, broke)
+      await wait(this.scene, fused ? 90 : 60)
+      this.setField(f)
+      await wait(this.scene, 50)
+    }
+  }
+
+  // ---- probs minus one (Gym 5): the foe's odds on each of your moves, as four bars, and the step.
+  // Top right, where the other gyms' strips sit:
+  //   HIS ODDS            after your move it shows each bar's gradient, p - onehot (the move you
+  //   GRAPH P ####  45%   used: p - 1, every other: p), then the bars step against it
+  //   AUTOCOM #     12%   a bar at or above 40% is braced for (red); below even odds, caught off guard
+  private oddsG?: Phaser.GameObjects.Graphics
+  private oddsT: PxText[] = []
+
+  setOdds(o: OddsView, name: (id: string) => string, showStep = false): void {
+    if (!this.oddsG) {
+      this.oddsG = this.scene.add.graphics().setDepth(D)
+      this.objs.push(this.oddsG)
+    }
+    for (const t of this.oddsT) t.destroy()
+    this.oddsT = []
+    const g = this.oddsG
+    g.clear()
+    const rows = o.moves.slice(0, 4)
+    const w = 100
+    const x = W - 2 - w
+    const y = 11
+    const h = 10 + rows.length * 8
+    g.fillStyle(INK, 0.88)
+    g.fillRect(x, y, w, h)
+    g.fillStyle(LINE)
+    g.fillRect(x, y + h - 1, w, 1)
+    const t = (tx: number, ty: number, str: string, col = PAPER) => {
+      const p = mini(this.scene, tx, ty, str, col)
+      this.oddsT.push(p)
+      this.objs.push(p)
+    }
+    t(x + 3, y + 2, showStep && o.last ? 'GRADIENT = P - ONE-HOT' : 'HIS ODDS ON YOUR MOVES')
+    const even = 1 / Math.max(1, rows.length)
+    rows.forEach((r, i) => {
+      const ry = y + 10 + i * 8
+      const label = name(r.moveId).toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 8)
+      const hot = r.p >= 0.4
+      t(x + 3, ry, label, hot ? 0xffb0a0 : r.p < even - 0.1 ? PROBE : PAPER)
+      const bx = x + 40
+      const bw = 34
+      g.fillStyle(0x404868)
+      g.fillRect(bx, ry + 1, bw, 4)
+      g.fillStyle(hot ? 0xe86848 : r.p < even - 0.1 ? PROBE : 0x5890f0)
+      g.fillRect(bx, ry + 1, Math.max(1, Math.round(bw * r.p)), 4)
+      // the even-odds tick
+      g.fillStyle(PAPER)
+      g.fillRect(bx + Math.round(bw * even), ry, 1, 6)
+      const step = showStep && o.last ? o.last.step[i] : null
+      if (step !== null && step !== undefined) {
+        const sv = `${step < 0 ? '-' : '+'}${Math.abs(step).toFixed(2)}`
+        t(x + 77, ry, sv, o.last!.used === r.moveId ? GOLD : 0x9098b0)
+      } else t(x + 79, ry, `${Math.round(r.p * 100)}%`, hot ? 0xffb0a0 : PAPER)
+    })
+  }
+
+  /** The odds just took their step: show each gradient (p - 1 on the move used, p on the rest), then the new bars. */
+  async moveOdds(o: OddsView, name: (id: string) => string): Promise<void> {
+    if (!o.last || params.fast) {
+      this.setOdds(o, name)
+      return
+    }
+    audio.sfx('select')
+    this.setOdds(o, name, true)
+    await wait(this.scene, 650)
+    this.setOdds(o, name)
   }
 
   // ---- temperature dial (League 3): three notches, the needle swings

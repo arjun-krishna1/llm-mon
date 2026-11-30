@@ -139,6 +139,14 @@ def run(maps, strict_scripts=False):
     else:
         q.append((START[0],) + sp)
         seen.add((START[0],) + sp)
+    # Stage 4 (CONTENT-S4A): a map reached by a travel cutscene (plane, ferry) names its arrival spawn in
+    # map prop `travelArrival`; that spawn is a root like the new-game spawn (s.travelCutscene is a warp).
+    for tm in maps:
+        ta = tm.props.get('travelArrival')
+        tp = spawn_pos(tm.id, ta) if ta else None
+        if tp and (tm.id,) + tp not in seen:
+            seen.add((tm.id,) + tp)
+            q.append((tm.id,) + tp)
     warps_hit = set()
     while q:
         mid, x, y = q.popleft()

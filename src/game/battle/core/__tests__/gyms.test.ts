@@ -36,7 +36,10 @@ export const FIGHTS: FightSpec[] = [
   // FIX-GYM4: the party the Stage 3 critic and the autopilot actually brought (starter Lv28-29, a creek ReLU and a Gemma
   // at 25-26, the Mountain View Big Patches): re-centred stages must not make Ioffe a wall for it.
   { id: 'gym4_leader', ace: 29, level: 25, catches: ['relu', 'gemma_4'], bag: BP(3), minSmart: 0.85, maxCareless: 0.5 },
-  { id: 'gym5_leader', ace: 38, level: 35, catches: ['llama_maverick', 'mistral_medium', 'relu', 'qwen_max', 'command_a'], bag: BP(4), minSmart: 0.7, maxCareless: 0.5 },
+  // CONTENT-S4A: Hinton (Lv28-29, arena cross_entropy) at the level the typical player brings (progression.test.ts:
+  // starter ~Lv34-35, Prof. Lin's Kimi ~31, a weak bench); careless = 3 levels lower, starter + one catch, mashing.
+  { id: 'gym5_leader', ace: 33, level: 30, catches: ['kimi', 'relu', 'llama_scout'], bag: BP(3), minSmart: 0.8, maxCareless: 0.5 },
+  { id: 'rival_yilong3_*', ace: 33, level: 29, catches: ['kimi', 'relu', 'llama_scout'], bag: BP(3), minSmart: 0.8, maxCareless: 0.5 },
   { id: 'gym6_leader', ace: 43, level: 40, catches: ['llama_maverick', 'mistral_large', 'relu', 'qwen_max', 'command_a'], bag: BP(5), minSmart: 0.7, maxCareless: 0.5 },
   { id: 'gym7_leader', ace: 48, level: 45, catches: ['llama_maverick', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: BP(5), minSmart: 0.7, maxCareless: 0.5 },
   { id: 'gym8_leader', ace: 53, level: 50, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: BP(5), minSmart: 0.7, maxCareless: 0.5 },

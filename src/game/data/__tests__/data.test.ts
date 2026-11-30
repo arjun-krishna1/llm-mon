@@ -201,6 +201,10 @@ Object.assign(TABLE_AREA, { el_camino: 'menlo_park', el_camino_oaks: 'palo_alto'
 Object.assign(TABLE_AREA, { mountain_view_creek: 'mountain_view' })
 // Stage 3a (CONTENT-S3A): Palo Alto's creek and arboretum
 Object.assign(TABLE_AREA, { palo_alto_creek: 'palo_alto', palo_alto_arboretum: 'palo_alto' })
+// Stage 4b (CONTENT-S4B): Waterloo's campus lawns and creek trail
+Object.assign(TABLE_AREA, { waterloo_campus: 'waterloo', waterloo_creek: 'waterloo' })
+// Stage 4a (CONTENT-S4A): Toronto's ravine trail and Trinity Park
+Object.assign(TABLE_AREA, { toronto_ravine: 'toronto', toronto_park: 'toronto' })
 
 describe('stage 2-3 data', () => {
   it('encounter tables use first-batch species whose areas list the table, at sensible levels', () => {
@@ -209,7 +213,7 @@ describe('stage 2-3 data', () => {
       expect(t.slots.reduce((a, s) => a + s.rate, 0), t.id).toBe(100)
       for (const s of t.slots) {
         const sp = SPECIES[s.speciesId]
-        expect(sp.firstBatch || SLICE_IDS.has(s.speciesId), `${t.id}: ${s.speciesId} has art`).toBe(true)
+        expect(sp.firstBatch || SLICE_IDS.has(s.speciesId) || existsSync(`public/assets/game/sprites/mons/${s.speciesId}_front.png`), `${t.id}: ${s.speciesId} has art`).toBe(true)
         expect(sp.areas, `${s.speciesId} areas`).toContain(TABLE_AREA[t.id])
         expect(s.minLevel).toBeLessThanOrEqual(s.maxLevel)
       }

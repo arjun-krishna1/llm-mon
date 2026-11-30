@@ -41,6 +41,10 @@ def all_maps():
     out += mountainview.build_all()
     import paloalto  # Stage 3 (CONTENT-S3A): Palo Alto, the Embedding Gym (Gym 3)
     out += paloalto.build_all()
+    import waterloo  # Stage 4b (CONTENT-S4B): Waterloo, the Wave Tower (Gym 6)
+    out += waterloo.build_all()
+    import toronto   # Stage 4 (CONTENT-S4A): Toronto, the PATH, the Backprop Dojo (Gym 5)
+    out += toronto.build_all()
     return out
 
 

@@ -77,10 +77,11 @@ export const BUILD_PAGES: PageData[] = [
   {
     id: 'build_wavenet', tab: 'build', order: 6, title: 'Fusing context',
     lines: [
-      'Squashing all the context in one step throws detail away.',
-      'Instead, fuse it slowly: pairs, then pairs of pairs.',
-      'Each layer up sees twice as far, so a few layers see a long way.',
+      'Don\'t crush the context in at once: fuse it in a tree.',
+      'Pairs, then pairs of pairs: each layer up hears twice as far back.',
+      'Go deeper, not wider: a few cheap layers reach a long way.',
     ],
+    // Stage 4b: the Wave Tower (fuse in a tree; dilated stairs 1-2-4-8; shapes under a parts budget).
     credit: 'van den Oord et al. 2016 - WaveNet',
     source: 'Zero to Hero 6: makemore WaveNet',
   },

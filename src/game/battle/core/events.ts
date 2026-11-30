@@ -71,6 +71,33 @@ export interface ContextView {
   last?: { kind: MoveCategory; braced: boolean }
 }
 
+/**
+ * Gym 6's receptive field, per side: how many turns in a row the active mon has hit with moves of
+ * one type (`run`), that type, and the fusion level it has reached (0: none, 1: a pair at 2 in a
+ * row, 2: a pair of pairs at 4, 3: the whole wave at 8) with its damage multiplier.
+ */
+export interface FieldSideView {
+  run: number
+  type: string | null
+  level: number
+  mult: number
+}
+/**
+ * Gym 5's cross-entropy guess (CONTENT-S4A, rule `cross_entropy`): the foe's odds on each of your
+ * active mon's moves (a softmax over one row of logits, kept per player mon). Before you move it braces
+ * by them (your move lands x(1 - p/2)); after it, every logit takes one gradient step, z -= lr (p - y):
+ * the move you used rises by lr (1 - p), every other falls by lr p. `last.step` = p - y per move.
+ */
+export interface OddsView {
+  moves: { moveId: string; p: number }[]
+  last?: { used: string; step: number[]; p: number }
+}
+
+export interface FieldView {
+  player: FieldSideView
+  enemy: FieldSideView
+}
+
 export interface ArenaView {
   rules: string[]
   /** Hide damage numbers and effectiveness text (Gym 5). */
@@ -92,6 +119,10 @@ export interface ArenaView {
   loss?: { value: number; max: number }
   /** Gym 3: the context window (your last moves by kind) and what it braces for. */
   context?: ContextView
+  /** Gym 6: both sides' receptive fields (same-type hits in a row fuse at 2, 4 and 8). */
+  field?: FieldView
+  /** Gym 5: the foe's odds on each of your moves (probs minus one-hot steps). */
+  odds?: OddsView
   disabled?: InputKind[]
 }
 
@@ -216,6 +247,10 @@ export type BattleEvent =
   | { type: 'arena_table'; table: BigramTableView }
   /** Gym 3: the context window changed (a move was read, or the battle started). */
   | { type: 'arena_context'; context: ContextView }
+  /** Gym 6: a receptive field changed (`fused`: the side whose hits just fused a level higher; `broke`: the side whose run ended). */
+  | { type: 'arena_field'; field: FieldView; fused?: Side; broke?: Side }
+  /** Gym 5: the foe's odds on your moves changed (battle start, a switch, or the step after your move). */
+  | { type: 'arena_odds'; odds: OddsView }
   | { type: 'arena_budget'; remaining: number; max: number; cost: number; side: Side; cutOff: boolean }
   | { type: 'arena_temperature'; value: number }
   /** Gym 1 gradient descent: a mon's LOSS meter (`reason`: start = sent out, step = end-of-turn descent, noise = a super-effective / status hit). */

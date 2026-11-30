@@ -65,5 +65,11 @@ launch" is cut to Norm on camera at SFO plus the reporter who wrote it down.
 
 ## Status
 
-Applied by FIX-STORY3 at the end of its run; see its final report for what was applied verbatim and
-what was adapted to a sibling's newer wording.
+- Items 1-3 (gym3.ts): applied by FIX-GYM3 word for word (it split the PLAN v15 page in two to pass
+  textlint). Not re-applied.
+- Items 4-5 (mountainview.ts): applied by FIX-STORY3 after FIX-GYM4 finished. Item 4 verbatim; item 5
+  split into two pages for textlint: `'A whiteboard: TRAINING SCHEDULE.', 'MANAGED BY: PROXY (cluster
+  tools).\nAPPROVED BY: ops.', 'Underneath, in Tess’s handwriting:\f“who approves ITS changes?”'`.
+- Also (W-6, at the lead's request): paloalto.ts, the librarian's reward for the books errand is now an
+  Eval Report (held: more EXP; "her thesis report") instead of a second Skip Link; Kaiming keeps the
+  only Skip Link. stage3a.cjs's check follows.

@@ -423,7 +423,7 @@ def('expo.visitor2', (s) => rotate(s, 'visitor2', s.flag(MV_FLAGS.done)
 def('expo.screen', (s) => say(s, 'The score screen: LIVE EVAL 100%.', 'In small print: “Graded answers only.”'))
 def('expo.poster', (s) => say(s, 'A poster: PROXY v19. FIRST ON EVERY EVAL.', 'A sticker over the “19” says “20”. Somebody is very optimistic.'))
 def('expo.poster_version', (s) => say(s, 'A framed timeline: PROXY v12 (Menlo Park), v14, v16 (El Camino), v19.', 'The frame has room for nine more.', 'A sticker: PROPERTY OF SCOREWELL LABS,\nMENLO PARK.', 'RETURN AFTER THE ROADSHOW.'))
-def('expo.whiteboard', (s) => say(s, 'A whiteboard: TRAINING SCHEDULE: MANAGED BY PROXY\n(cluster tools, approved by ops).', 'Underneath, in Tess’s handwriting:\f“who approves ITS changes?”'))
+def('expo.whiteboard', (s) => say(s, 'A whiteboard: TRAINING SCHEDULE.', 'MANAGED BY: PROXY (cluster tools).\nAPPROVED BY: ops.', 'Underneath, in Tess’s handwriting:\f“who approves ITS changes?”'))
 def('expo.pod', (s) => say(s, 'A glass meeting pod. A sign: “Grader room. Lamp must stay on.”'))
 def('expo.servers', (s) => say(s, 'Racks behind glass, blinking in neat rows.', 'A label: GRADER. DO NOT UNPLUG. (THE LAMP COUNTS.)'))
 

@@ -107,6 +107,8 @@ function phases(ctx) {
         s = await g.snap()
       }
       const n = s.info.npcs.find((q) => q.id === npc && !q.hidden)
+      // a white-out east of the broken span respawns at Nurse Rosa: raft back across like a player would
+      if (n && s.info.map === 'bay_crossing' && s.info.x < 53 && n.x > 62) { await crossSpan(); s = await g.snap() }
       if (n) await g.talkTo(npc, { walk: { run: true, avoid: g.avoidCells } }).catch((e) => g.note('P2', `talkTo ${npc}: ${e.message.slice(0, 80)}`))
       await idle()
       s = await g.snap()
@@ -867,6 +869,15 @@ function phases(ctx) {
       await g.talkTo('gt_agent')
       await g.shot('after_act1', 'After Act 1: still at SFO')
     })
+  }
+
+  /** NORMALIZE across the Bay crossing's broken span (from the rest stop side). */
+  async function crossSpan() {
+    await go(52, 19)
+    await g.face('right')
+    await g.interact({ choice: async () => 0 })
+    await idle()
+    for (let k = 0; k < 20 && (await g.info()).x < 63; k++) await step('right')
   }
 
   async function backToTarmac() {

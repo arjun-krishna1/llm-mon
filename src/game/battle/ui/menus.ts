@@ -194,7 +194,7 @@ export interface MoveMenuOptions {
   costs?: (number | undefined)[]
   budget?: { remaining: number; max: number }
   /** Context Window (Gym 3): each slot's kind label ("PHYSICAL") and whether the foe braces for it. */
-  kinds?: { label: string; braced: boolean }[]
+  kinds?: { label: string; braced: boolean; warn?: boolean }[]
   onHover?: (i: number) => void
 }
 
@@ -221,7 +221,7 @@ export function moveMenu(scene: Phaser.Scene, stack: WidgetStack, moves: MoveVie
     chip.setTexture(`ui/type_${mv.type}`)
     if (costText && opts.kinds) {
       const k = opts.kinds[i]
-      costText.setText(k ? (k.braced ? `${k.label}: BRACED` : k.label) : '').setColorName(k?.braced ? 'red' : 'default')
+      costText.setText(k ? (k.braced ? `${k.label}: BRACED` : k.label) : '').setColorName(k?.braced || k?.warn ? 'red' : 'default')
     } else if (costText) {
       const c = opts.costs?.[i] ?? 0
       const over = !!opts.budget && c > opts.budget.max

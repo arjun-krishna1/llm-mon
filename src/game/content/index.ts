@@ -20,6 +20,8 @@ import './routes3'   // Stage 3 (CONTENT-S3C): El Camino Real, Route 237, the Ba
 import './sfo'       // Stage 3 (CONTENT-S3C): SFO, the act break (the end card of Act 1)
 import './paloalto'  // Stage 3 (CONTENT-S3A): Palo Alto, the library, rival battle 2
 import './gym3'      // Stage 3 (CONTENT-S3A): Embedding Gym (the TEST-wing theft)
+import './waterloo'  // Stage 4b (CONTENT-S4B): Waterloo
+import './gym6'      // Stage 4b (CONTENT-S4B): the Wave Tower
 
 import { CREDITS, DISCLAIMER } from './credits'
 

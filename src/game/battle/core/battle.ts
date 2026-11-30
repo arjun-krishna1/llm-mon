@@ -15,7 +15,7 @@ import { STATUSES, isMajorStatus, type AnyStatusId, type MajorStatusId } from '.
 import { effectiveness, effectivenessText, type TypeId } from '../../data/typechart.ts'
 import { chooseEnemyMove, type AiMoveOption } from './ai.ts'
 import { ARENA_RULES, CATCH_BOND, obedienceChance, tokenCost, type ArenaRule, type ArenaRuleId } from './arena.ts'
-import type { ActiveView, ArenaView, BattleEvent, BigramTableView, ContextView, BattleInput, BattlePrompt, DamageSource, InputKind, MonView, MoveView, Side } from './events.ts'
+import type { ActiveView, ArenaView, BattleEvent, BigramTableView, ContextView, FieldSideView, FieldView, OddsView, BattleInput, BattlePrompt, DamageSource, InputKind, MonView, MoveView, Side } from './events.ts'
 import { CRIT_CHANCE, HIGH_CRIT_CHANCE, catchOdds, computeDamage, escapeChance, expYield, rollCatch, rollDamageRandom } from './formulas.ts'
 import { addBond, addExp, calcStats, displayName, evolutionTarget, evolveMon, expProgress, getBond, learnMove } from './mon.ts'
 import { chance, pick, randInt, randRange, type Rng } from './rng.ts'
@@ -72,6 +72,10 @@ interface Combatant {
   /** Next turn this mon must use this move slot (obey). */
   forcedSlot?: number
   move37Used: boolean
+  /** Gym 6 receptive field: same-type damaging hits in a row by this active mon (type, length, last turn counted). */
+  fieldType?: string
+  fieldRun: number
+  fieldTurn: number
 }
 
 type PendingPrompt =
@@ -163,6 +167,10 @@ export class Battle {
   private contextHard = false
   private contextLast?: { kind: MoveCategory; braced: boolean }
   private contextStats = { moves: 0, braced: 0 }
+  /** Gym 5 (cross_entropy): the foe's logits over each player mon's moves (uid -> move id -> logit). */
+  private ceLogits = new Map<string, Record<string, number>>()
+  private ceUsed: string | null = null
+  private ceLast?: { used: string; step: number[]; p: number }
   /** Gym 2: counts of which move you used after which ('.' = your first move), read during the battle. */
   private bigramCounts = new Map<string, Map<string, number>>()
   private bigramPrev = '.'
@@ -195,7 +203,7 @@ export class Battle {
   }
 
   private combatant(side: Side, party: MonInstance[], active: number): Combatant {
-    return { side, party, active, stages: ZERO_STAGES(), hallucinatingTurns: 0, sameMoveCount: 0, turnsActive: 0, protectChain: 0, protectedNow: false, move37Used: false }
+    return { side, party, active, stages: ZERO_STAGES(), hallucinatingTurns: 0, sameMoveCount: 0, turnsActive: 0, protectChain: 0, protectedNow: false, move37Used: false, fieldRun: 0, fieldTurn: -1 }
   }
 
   // ── public API ──────────────────────────────────────────────────────────
@@ -230,6 +238,7 @@ export class Battle {
     if (this.phase) this.enterPhase(1)
     if (this.rule('bigram_table')) this.emitBigramTable()
     if (this.rule('context_window')) this.emit({ type: 'arena_context', context: this.contextView() })
+    if (this.rule('receptive_field')) this.emit({ type: 'arena_field', field: this.fieldView() })
     if (this.rule('temperature')) this.emit({ type: 'arena_temperature', value: this.temperature })
     if (this.rule('eval_light') && !this.phase) this.emit({ type: 'eval_light', on: this.evalLight })
     this.onSwitchIn(this.enemy)
@@ -368,6 +377,8 @@ export class Battle {
       if (this.rule('hidden_numbers')) a.hideNumbers = true
       if (this.rule('bigram_table')) a.bigramTable = this.bigramView()
       if (this.rule('context_window')) a.context = this.contextView()
+      if (this.rule('receptive_field')) a.field = this.fieldView()
+      if (this.rule('cross_entropy')) a.odds = this.oddsView()
       if (this.rule('token_budget')) a.tokenBudget = { remaining: this.budgetLeft, max: this.budgetMax() }
       if (this.rule('temperature')) a.temperature = this.temperature
       if (this.rule('eval_light') || this.phase === 1) a.evalLight = this.evalLight
@@ -456,6 +467,7 @@ export class Battle {
     }
     this.countBigram()
     if (this.rule('context_window')) this.emit({ type: 'arena_context', context: this.contextView() })
+    if (this.rule('cross_entropy')) this.stepOdds()
     if (this.ended()) return
 
     this.applyOverfit(offScript)
@@ -499,6 +511,10 @@ export class Battle {
   }
 
   private endOfTurn(): void {
+    if (this.rule('receptive_field')) {
+      // a turn without a same-type hit (no move, a status move, asleep, flinched) is a gap: the run ends
+      for (const c of [this.player, this.enemy]) if (c.fieldRun > 0 && c.fieldTurn !== this.turn) this.fieldBreak(c)
+    }
     for (const c of this.speedOrder()) {
       const mon = this.activeMon(c)
       if (mon.hp <= 0) continue
@@ -731,6 +747,26 @@ export class Battle {
       }
     }
 
+    // Gym 5: the foe put odds on your move (a softmax over one row of logits) and braces by them:
+    // above even odds (1/n) your move lands softer, below even it lands harder: x(1 + 1/n - p).
+    // The gradient step on those odds comes after the turn (stepOdds).
+    if (actor.side === 'player' && this.rule('cross_entropy') && move.id !== STRUGGLE_ID) {
+      const probs = this.oddsProbs()
+      const p = probs.find((o) => o.moveId === move.id)?.p ?? 0
+      const even = 1 / Math.max(1, probs.length)
+      this.ceUsed = move.id
+      if (this.activeMon(foe).hp > 0 && p >= 0.4) {
+        this.say(`${this.nameOf(foe)} put ${Math.round(p * 100)}% on ${move.name} and braced!`)
+        if (move.category === 'status' && p >= 0.5) {
+          this.say('It saw it coming. Nothing happened!')
+          return
+        }
+      } else if (this.activeMon(foe).hp > 0 && p < even - 0.1 && move.category !== 'status') {
+        this.say(`${this.nameOf(foe)} only put ${Math.round(p * 100)}% on ${move.name}. Caught off guard!`)
+      }
+      budgetScale *= this.oddsMult(p, probs.length)
+    }
+
     const selfOnly = move.category === 'status' && !move.effect?.foe && !move.effect?.status && !move.obey && move.resetStages !== 'foe'
     // Gym 7: smart targeting can strike a benched mon.
     let benchIndex = -1
@@ -842,6 +878,7 @@ export class Battle {
   private trackMove(c: Combatant, move: MoveDef): void {
     c.sameMoveCount = c.lastMove === move.id ? c.sameMoveCount + 1 : 0
     c.lastMove = move.id
+    if (this.rule('receptive_field')) this.fieldCommit(c, move)
     if (c.side === 'player') {
       this.playerMoveHistory.push(move.id)
       if (move.category !== 'status') this.seenPlayerMoves.add(move.id)
@@ -1126,6 +1163,7 @@ export class Battle {
     if (mon.heldItem === 'lab_pin' && stab) m *= 1.2
     if (mon.heldItem === 'overclock_chip') m *= 1.3
     if (c.side === 'enemy') m *= this.enemyArenaMultiplier()
+    if (this.rule('receptive_field') && move.category !== 'status') m *= this.fieldMult(this.fieldRunIf(c, move))
     return m
   }
 
@@ -1357,6 +1395,11 @@ export class Battle {
     c.turnsActive = 0
     c.protectChain = 0
     c.forcedSlot = undefined
+    const hadField = c.fieldRun > 0
+    c.fieldRun = 0
+    c.fieldType = undefined
+    c.fieldTurn = -1
+    if (hadField && this.rule('receptive_field') && this.started) this.emit({ type: 'arena_field', field: this.fieldView(), broke: c.side })
   }
 
   private switchIn(c: Combatant, partyIndex: number, withdraw: boolean): void {
@@ -1383,6 +1426,8 @@ export class Battle {
   private onSwitchIn(c: Combatant): void {
     const mon = this.activeMon(c)
     if (mon.hp <= 0) return
+    // Gym 5: a new mon of yours on the field: its own row of odds (even, the first time)
+    if (c.side === 'player' && this.rule('cross_entropy') && this.started) this.emit({ type: 'arena_odds', odds: this.oddsView() })
     // Gym 1: a fresh network starts untrained (LOSS at max, attack below normal); a mon coming
     // back keeps the LOSS it had reached.
     if (this.rule('gradient_descent') && this.gdSides().includes(c)) {
@@ -1805,6 +1850,110 @@ export class Battle {
 
   private ended(): boolean {
     return this.base.kind === 'end'
+  }
+
+  // ── Gym 5: probs minus one (cross_entropy) ──────────────────────────────
+  // The foe keeps a row of logits over each of your mons' moves and reads them as odds (softmax). It
+  // braces by those odds; after your move every logit takes one gradient step on the cross-entropy of
+  // the move you actually used: z -= lr (p - onehot). Probability minus the one-hot answer, exactly
+  // the softmax + cross-entropy gradient of the Backprop Dojo's first kata.
+  private oddsLogits(): Record<string, number> {
+    const mon = this.activeMon(this.player)
+    let z = this.ceLogits.get(mon.uid)
+    if (!z) {
+      z = {}
+      this.ceLogits.set(mon.uid, z)
+    }
+    for (const m of mon.moves) if (z[m.id] === undefined) z[m.id] = 0
+    return z
+  }
+
+  private oddsProbs(): { moveId: string; p: number }[] {
+    const z = this.oddsLogits()
+    const ids = this.activeMon(this.player).moves.map((m) => m.id)
+    const mx = Math.max(...ids.map((id) => z[id]))
+    const e = ids.map((id) => Math.exp(z[id] - mx))
+    const sum = e.reduce((a, b) => a + b, 0)
+    return ids.map((id, i) => ({ moveId: id, p: e[i] / sum }))
+  }
+
+  /** How hard a move it put odds `p` on lands (n = how many moves your mon has). */
+  private oddsMult(p: number, n: number): number {
+    return Math.max(0.7, 1 + 1 / Math.max(1, n) - p)
+  }
+
+  private stepOdds(): void {
+    const used = this.ceUsed
+    this.ceUsed = null
+    if (!used || this.activeMon(this.player).hp <= 0 || !this.activeMon(this.player).moves.some((m) => m.id === used)) return
+    const lr = Number(this.param('cross_entropy', 'lr', 0.8))
+    const probs = this.oddsProbs()
+    const z = this.oddsLogits()
+    const step = probs.map((o) => o.p - (o.moveId === used ? 1 : 0))
+    probs.forEach((o, i) => { z[o.moveId] -= lr * step[i] })
+    this.ceLast = { used, step, p: probs.find((o) => o.moveId === used)?.p ?? 0 }
+    this.emit({ type: 'arena_odds', odds: this.oddsView() })
+  }
+
+  private oddsView(): OddsView {
+    const v: OddsView = { moves: this.oddsProbs() }
+    if (this.ceLast) v.last = { ...this.ceLast, step: [...this.ceLast.step] }
+    return v
+  }
+
+  // ── Gym 6: receptive field ───────────────────────────────────────────
+  // Damaging hits of one type on back-to-back turns by the same active mon fuse, like WaveNet's
+  // layers: 2 in a row make a pair, 4 a pair of pairs, 8 the whole wave, each hitting harder.
+
+  private fieldMults(): number[] {
+    const m = this.param('receptive_field', 'mults', null) as unknown
+    return Array.isArray(m) && m.length === 4 ? m.map(Number) : [1, 1.2, 1.35, 1.5]
+  }
+  private fieldLevel(run: number): number {
+    return run >= 8 ? 3 : run >= 4 ? 2 : run >= 2 ? 1 : 0
+  }
+  private fieldMult(run: number): number {
+    return this.fieldMults()[this.fieldLevel(run)]
+  }
+  /** The run this hit would make (or made, once committed this turn). */
+  private fieldRunIf(c: Combatant, move: MoveDef): number {
+    if (move.id === STRUGGLE_ID || move.typeless) return 0
+    const type = this.effectiveMoveType(c, move)
+    if (c.fieldTurn === this.turn) return c.fieldType === type ? c.fieldRun : 1
+    return (c.fieldType === type && c.fieldTurn === this.turn - 1 ? c.fieldRun : 0) + 1
+  }
+  private fieldCommit(c: Combatant, move: MoveDef): void {
+    if (move.category === 'status' || move.id === STRUGGLE_ID || move.typeless) {
+      if (c.fieldRun > 0) this.fieldBreak(c)
+      return
+    }
+    const before = c.fieldRun
+    const run = this.fieldRunIf(c, move)
+    c.fieldType = this.effectiveMoveType(c, move)
+    c.fieldRun = run
+    c.fieldTurn = this.turn
+    const up = this.fieldLevel(run) > this.fieldLevel(run - 1)
+    if (run < before && before >= 2) this.say(`${this.nameOf(c)} changed its tune. Its field starts over.`)
+    this.emit({ type: 'arena_field', field: this.fieldView(), ...(up ? { fused: c.side } : {}) })
+    if (up) {
+      const what = run >= 8 ? 'the whole wave' : run >= 4 ? 'a pair of pairs' : 'a pair'
+      this.say(`${this.nameOf(c)}'s hits fused into ${what}! (x${this.fieldMult(run)})`)
+    }
+  }
+  private fieldBreak(c: Combatant): void {
+    const was = c.fieldRun
+    c.fieldRun = 0
+    c.fieldType = undefined
+    c.fieldTurn = -1
+    this.emit({ type: 'arena_field', field: this.fieldView(), broke: c.side })
+    if (was >= 2 && this.activeMon(c).hp > 0) this.say(`${this.nameOf(c)}'s field broke.`)
+  }
+  private fieldSide(c: Combatant): FieldSideView {
+    const lv = this.fieldLevel(c.fieldRun)
+    return { run: c.fieldRun, type: c.fieldType ?? null, level: lv, mult: this.fieldMults()[lv] }
+  }
+  private fieldView(): FieldView {
+    return { player: this.fieldSide(this.player), enemy: this.fieldSide(this.enemy) }
   }
 
   private rule(id: string): boolean {

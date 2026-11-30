@@ -476,6 +476,9 @@ Colours: `COLORS` in `config.ts` (from `tools/art/palette.py`).
 
 ## 6. Battle scene contract (engine side)
 
+Backgrounds: `req.background: 'tarmac'` draws `battle/bg_tarmac` and, when they exist, the matching pads
+`battle/platform_enemy_tarmac` / `battle/platform_player_tarmac` (else the grass pads).
+
 `OverworldScene.startBattle(req)`: marks enemy species seen, plays
 `req.music` (default by kind) + `battle_start`, runs the transition (two white
 flashes + horizontal blinds), pauses Overworld, then
@@ -659,7 +662,7 @@ replacing the procedural look).
 | --- | --- | --- |
 | `switch` | `mode`: `momentary` (default: player, NPC or block on it), `toggle` (flips each time it is stepped on), `weight` (blocks only) | signal = pressed |
 | `door` / `gate` | rect; `when` (condition), `latch` (true, or a flag name: stays open once opened), `onOpen` (script) | solid while closed; bars slide down; never closes on the player |
-| `block` | `kind` (a/b/c… or a colour name), `heavy` (needs Embed), `glyph` (letter on top), `fuse` + `merge: block` (Gym 8 letterpress: A fuses it with a same-kind neighbour without the skill; glyphs concatenate, "T"+"O" → "TO") | pushed by walking into it (one push per ~16 frames); slides on ice; falls into a `gap` and fills it |
+| `block` | `kind` (a/b/c… or a colour name), `heavy` (needs Embed; walking into one only shoves it after ~14 frames of pushing, so a tap that turns the player to face it never moves it), `glyph` (letter on top), `fuse` + `merge: block` (Gym 8 letterpress: A fuses it with a same-kind neighbour without the skill; glyphs concatenate, "T"+"O" → "TO") | pushed by walking into it (one push per ~16 frames); slides on ice; falls into a `gap` and fills it |
 | `boulder` | `kind` (default `stone`), `heavy` (default true), `merge`, `resultKind`, `bridgeLen` | Embed pushes; Merge fuses |
 | `floor` | rect; `kind`: `ice`, `conveyor` (+`dir`), `oneway` (+`dir`: enter and leave only along it), `spinner` (+`dir`), `gap`, `rough_water`, `snow` (footprints), `puddle` (splash); `when` (condition: the floor exists only while it holds, e.g. Gym 2's zero-count pits `when: "!smoothing"`, re-sorted conveyors); `draw: false` = logic only (use your own tiles) | the same keys also work as tile properties |
 | `teleport` | `to` (another object id or `"x,y"`), `when` | step on: flash, move (arriving does not re-teleport) |
@@ -785,7 +788,9 @@ particles; indoor maps never have weather). Pixel particles in screen space that
 against camera motion; fog is two dithered layers. Snow leaves footprints that fade after
 ~4 s (also on `snow` floors/tiles); `puddle` floors/tiles splash. Looping ambience
 `amb_<kind>` plays if AUDIO provides it. `dark: true` (zone or map) draws darkness with a
-dithered round light around the player (`lightRadius`, default 1 tile; Dilate 4). Script
+dithered round light around the player (`lightRadius`, default 1 tile; Dilate 4). Map property
+`lightSpots: "x,y x,y"` (tiles) draws fixed shafts of daylight above the darkness, visible from anywhere
+in the room (landmarks: the Route 237 culvert's street gratings). Script
 overrides: `s.setWeather('rain' | null)`, `s.setDark(true | null)`.
 
 ### 11.9 EVAL light and interface tampering

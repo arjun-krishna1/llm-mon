@@ -326,6 +326,7 @@ async function pressEvent(s: S): Promise<void> {
     s.playMusic('sfo_event')
     await walkTo(s, 'player', 11, 8)
     s.face('player', 'up')
+    await s.cameraPan(0, -3, 600)     // keep the window, the pedestal and Proxy in view all scene
     await s.move('gt_norm', 'right, up', { speed: 'walk' })   // to the podium
     s.face('gt_norm', 'down')
     await s.emote('gt_norm', 'exclaim')
@@ -396,6 +397,7 @@ async function pressEvent(s: S): Promise<void> {
       'The service door is behind the gate desk. Please. Before 10:41.')
     s.setFlag('sfo_press_done')
     sfoMusic(s)
+    await s.cameraReset(600)
   } finally {
     s.unlock()
   }

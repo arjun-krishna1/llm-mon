@@ -64,6 +64,9 @@ const ITEM_LIST: ItemDef[] = [
   { id: 'probe', name: 'Probe', pocket: 'key', price: 0, description: 'Reads the true state behind any display. Usable in battle.', effect: { kind: 'key' }, usableInBattle: true, usableOnMon: false },
   { id: 'promptdex', name: 'PromptDex', pocket: 'key', price: 0, description: 'Records every LLMMON you see and catch.', effect: { kind: 'key' }, usableInBattle: false, usableOnMon: false },
   { id: 'fast_tokens', name: 'Fast Tokens', pocket: 'key', price: 0, description: 'Hold B outdoors to move at inference speed.', effect: { kind: 'key' }, usableInBattle: false, usableOnMon: false },
+  // ── Stage 4b (CONTENT-S4B): Waterloo errands ─────────────────────────
+  { id: 'coop_resumes', name: 'Co-op Résumés', pocket: 'key', price: 0, description: 'Three co-op applications in a folder, still warm from the printer. Deliver them before the deadline.', effect: { kind: 'key' }, usableInBattle: false, usableOnMon: false },
+  { id: 'iron_ring', name: 'Iron Ring', pocket: 'key', price: 0, description: 'A plain iron ring, worn on the little finger of a working hand. Somebody is missing it.', effect: { kind: 'key' }, usableInBattle: false, usableOnMon: false },
 ]
 
 export const ITEMS: Record<string, ItemDef> = Object.fromEntries(ITEM_LIST.map((i) => [i.id, i]))

@@ -123,7 +123,27 @@ export function playerInput(b: Battle, rng: Rng, policy: PlayerPolicy, bag: Reco
   if (v.arena?.bigramTable) return { type: 'fight', moveIndex: surprisingMove(b) }
   // Gym 3 counter-play: read the context window and don't use the kind it braces for, unless it still wins.
   if (v.arena?.context) return { type: 'fight', moveIndex: unbracedMove(b) }
+  // Gym 5 counter-play: read his odds bars; a move he bets on lands x(1 - p/2), so use the best bet.
+  if (v.arena?.odds) return { type: 'fight', moveIndex: unexpectedMove(b) }
   return { type: 'fight', moveIndex: bestMove(b) }
+}
+
+/** Probs minus one (Gym 5): weigh each move by 1 + 1/n - p, p = his odds on it. Repeating a move raises its odds. */
+function unexpectedMove(b: Battle): number {
+  const v = b.getView()
+  const odds = v.arena!.odds!.moves
+  let pick = bestMove(b)
+  let best = -Infinity
+  v.player.moves.forEach((m, i) => {
+    let s = moveScore(b, i)
+    if (s <= 0) return
+    s *= Math.max(0.7, 1 + 1 / odds.length - (odds.find((o) => o.moveId === m.id)?.p ?? 0))
+    if (s > best) {
+      best = s
+      pick = i
+    }
+  })
+  return pick
 }
 
 /** Context window: the braced kind lands softer (x3/4, x2/3 when all three alike); another kind while braced: x4/3. */

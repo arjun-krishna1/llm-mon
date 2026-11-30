@@ -197,11 +197,15 @@ export type Note = (typeof NOTES)[number]
  * are the same, so the only way to know whether a phrase ends in D or in E is to remember how the
  * phrase before it ended: eight notes back.
  */
-export const PHRASE: Note[] = ['C', 'E', 'G', 'E', 'C', 'E', 'G']
+export const PHRASE: Note[] = ['C', 'E', 'G', 'E', 'C', 'G', 'E']
 export const SONG: Note[] = [...PHRASE, 'D', ...PHRASE, 'E']
 /** The song is a loop: note i of the song is SONG[i mod 16]. */
 export const songAt = (i: number): Note => SONG[((i % SONG.length) + SONG.length) % SONG.length]
-/** The walk: sixteen notes after the tower has heard the song from the start (sixteen notes). */
+/**
+ * The walk: the tower has heard the first phrase (eight notes, ending in D); the player walks the
+ * next sixteen (a phrase ending in E, then one ending in D). Any tower that cannot hear eight back
+ * calls the eighth step wrong.
+ */
 export const F4 = {
   /** Parts on the rack. A pair layer costs 2; the wide fuser (all eight at once) costs 8. */
   budget: 6,
@@ -211,7 +215,7 @@ export const F4 = {
   /** Socket choices: a pair layer with dilation 1, 2, 4 or 8; 'W' = the wide fuser (8 at once); 0 = empty. */
   options: [1, 2, 4, 8, 'W', 0] as Array<number | 'W'>,
   start: [1, 1, 1] as Array<number | 'W'>,
-  primed: 16,
+  primed: 8,
   walk: 16,
 } as const
 export type Socket = number | 'W'

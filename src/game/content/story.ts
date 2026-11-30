@@ -439,6 +439,7 @@ def('story.after_whiteout', async (s) => {
     menlo_center: ['Back already? Menlo Park is hard on newcomers.', 'Your LLMMON are restored. The geese are not our fault.'],
     pa_center: ['Rough exam? It happens to everyone on this campus.', 'Your LLMMON are restored. Office hours are for asking, you know.'],
     mv_center: ['You came in pinned flat. We’ve brought you back to centre.', 'Your LLMMON are restored. Mind the bikes on your way out.'],
+    wl_center: ['You came in out of the snow, frozen weights and all.', 'Your LLMMON are thawed and restored. The geese have the path; go round.'],
   }
   // Benches and rest stops have no nurse: each has its own wake-up line (and its own speaker).
   const REST: Record<string, [string | null, string[]]> = {
