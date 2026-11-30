@@ -408,7 +408,9 @@ T.pc = async () => {
 T.world = async () => {
   const g = await setup('world', { map: 'overworld', party: [['claude_fable', 12]] })
   const ovr = await g.page.evaluate(() => window.__llmmon.info())
-  await g.page.evaluate(() => window.__llmmon.warp('caltrain_line', 15, 5)); await sleep(800); await g.waitIdle()
+  // INTEG-S4: not awaited inside the page: the line's onEnter can open a dialogue that only key presses close (the
+  // evaluate then never returned and the browser was torn down by the timeout); waitIdle drives it
+  await g.page.evaluate(() => { void window.__llmmon.warp('caltrain_line', 15, 5) }); await sleep(800); await g.waitIdle()
   const cal = await g.page.evaluate(() => window.__llmmon.info())
   await g.shot('neighbour_seam', 'Caltrain north edge: neighbour stand-ins')
   // FIX-S2: vehicle sprites for spawnProp set pieces are in the boot manifest (real art, not placeholders)
@@ -416,7 +418,7 @@ T.world = async () => {
   record('vehicle_sprites', veh.every((v) => !/missing|PLACEHOLDER/.test(v)), veh.join(', '))
   record('neighbour_objects', (ovr.neighbourObjects || 0) + (cal.neighbourObjects || 0) > 0, `overworld neighbours ${JSON.stringify(ovr.neighbours)} objects ${ovr.neighbourObjects}; caltrain_line neighbours ${JSON.stringify(cal.neighbours)} objects ${cal.neighbourObjects}`)
   // a running puzzle timer survives a same-map warp
-  await g.page.evaluate(() => window.__llmmon.warp('_kit', 'start')); await sleep(800); await g.waitIdle()
+  await g.page.evaluate(() => { void window.__llmmon.warp('_kit', 'start') }); await sleep(800); await g.waitIdle()
   const tm = await g.page.evaluate(async () => {
     const ow = window.__llmmon.game.scene.getScene('Overworld')
     ow.puzzle.startTimer('t_test', { label: 'TIME', ranks: [5, 10] })
@@ -486,7 +488,7 @@ T.api = async () => {
   record('set_tile', tile.ok1 && tile.mid && tile.ok2 && !tile.after && tile.ok3 && tile.gid > 0 && tile.over > 0, JSON.stringify(tile))
   // letters with a pair-cost table + a trigger on the same cell: both fire
   // kit Letter Hall (C A T S / B O G A / D C A T at 22,18): pair-cost table, then a registered function
-  await g.page.evaluate(() => window.__llmmon.warp('_kit', 'start')); await sleep(800); await g.waitIdle()
+  await g.page.evaluate(() => { void window.__llmmon.warp('_kit', 'start') }); await sleep(800); await g.waitIdle()
   const lt = await g.page.evaluate(async () => {
     const ow = window.__llmmon.game.scene.getScene('Overworld')
     const P = ow.puzzle

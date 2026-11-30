@@ -563,7 +563,8 @@ T.endcard = async () => {
     await sleep(1500)
     const s = await g.snap()
     await g.shot('end_continue', 'Continue after the end card')
-    const again = await g.talkTo('gt_agent').catch((e) => [e.message])
+    // INTEG-S4: since Stage 4 the agent offers the Toronto flight after the Act 1 card: answer NO, stay at the gate
+    const again = await g.talkTo('gt_agent', { choice: async (p, l) => Math.max(0, (l || []).indexOf('NO')) }).catch((e) => [e.message])
     const s2 = await g.snap()
     cont = `labels ${JSON.stringify(labels)} → ${s.info.map} ${s.info.x},${s.info.y} act1=${!!s.flags.act1_complete}; the agent again: "${(again[0] || '').slice(0, 40)}" busy=${s2.info.busy} scenes=${s2.info.scenes.join('/')}`
   }
