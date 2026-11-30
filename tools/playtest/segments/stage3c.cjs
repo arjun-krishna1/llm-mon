@@ -193,6 +193,9 @@ function phases(ctx) {
       if (okHp(s, min)) return
     }
     if (await rest()) return
+    // INTEG-S4: not from inside the baggage hall's belts (the trip back out jams on the conveyors and strands the
+    // walk; the segment rests at the terminal bench before and after the hall)
+    if (/^sfo_baggage$/.test(s.info.map)) return
     // FIX-CHAIN: no rest point on this map (a town, or a route before its bench): back to the heal point and
     // back (the Model Center behind you), like a careful player, rather than on into the next fight
     if (await g.healAtPoint(6)) return

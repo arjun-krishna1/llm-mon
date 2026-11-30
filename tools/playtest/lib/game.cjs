@@ -353,7 +353,7 @@ class Game {
   }
   trackBattle(s, H) {
     if (s.battle && !this.curBattle) {
-      this.curBattle = { t0: Date.now(), kind: s.battle.kind, foe: s.battle.foe, seg: this.segment && this.segment.name, map: s.info.map, x: s.info.x, y: s.info.y, plan: 'win', turns: 0 }
+      this.curBattle = { t0: Date.now(), kind: s.battle.kind, foe: s.battle.foe, seg: this.segment && this.segment.name, map: s.info.map, x: s.info.x, y: s.info.y, plan: 'win', turns: 0, partyStart: s.party.map((m) => [m.id, m.lv, m.hp, m.max]), actions: [] }
       const plan = H.planBattle ? H.planBattle(s, this.encounters.length) : null
       if (plan) this.curBattle.plan = plan
       console.log(`   [battle start] ${s.battle.kind} vs ${s.battle.foe && s.battle.foe.name} Lv${s.battle.foe && s.battle.foe.lv} plan=${this.curBattle.plan}`)
@@ -392,6 +392,7 @@ class Game {
       // FIX-CHAIN: a lost fight (not a scripted loss) is a white-out: walks interrupted by it go back (walkTo)
       if (c.outcome === 'lose' && c.plan !== 'lose') (this.whiteouts = this.whiteouts || []).push({ seg: c.seg, map: c.map, x: c.x, y: c.y, kind: c.kind, foe: c.foe ? `${c.foe.name} Lv${c.foe.lv}` : '?', recovered: false })
       console.log(`   [battle end] ${c.outcome} in ${(c.ms / 1000).toFixed(1)} s`)
+      if (c.outcome === 'lose' && c.plan !== 'lose') console.log(`   [lost] party at start ${JSON.stringify(c.partyStart)}; actions ${JSON.stringify(c.actions)}`)
       this.curBattle = null
     }
   }
@@ -483,8 +484,10 @@ class Game {
       if (this.o.evenLead && c0 && !c0.evenChecked) {
         c0.evenChecked = true
         const me = b.me || {}
-        // swap only to a strongest LLMMON that can take the hit (at least half its HP)
-        const alive = s.party.map((m, i) => ({ m, i })).filter((x) => x.m.hp > 0 && (!x.m.max || x.m.hp >= x.m.max * 0.5))
+        // swap to the strongest LLMMON that can take a hit (INTEG-S4: at least 30% HP; it was half, so a strongest
+        // at 40% left a fresh catch alone in front of a trainer, and the next send-outs were the other catches:
+        // progression.ts swaps to the strongest whatever its HP, after healing when it is below 40%)
+        const alive = s.party.map((m, i) => ({ m, i })).filter((x) => x.m.hp > 0 && (!x.m.max || x.m.hp >= x.m.max * 0.3))
         const strong = alive.reduce((a, x) => (!a || x.m.lv > a.m.lv ? x : a), null)
         if (c0.plan === 'win' && (b.kind === 'trainer' || b.kind === 'wild') && strong && strong.i !== me.partyIndex && (me.lv || 0) < strong.m.lv - 2 && !(b.disabled || []).includes('switch')) {
           c0.switchTrained = (c0.switchTrained || 0) + 1
@@ -495,6 +498,8 @@ class Game {
         }
       }
       let plan = H.battleAction ? await H.battleAction(s, this) : this.defaultAction(s)
+      // INTEG-S4: a compact action log per battle (result.json encounters[].actions; printed when a fight is lost)
+      if (c0 && c0.actions) { const me = b.me || {}; const foe = b.foe || {}; c0.actions.push(`${me.name || me.id}:${me.lv}:${me.hp}/${me.maxHp} vs ${foe.name}:${foe.lv}:${foe.hp}/${foe.maxHp} -> ${plan.action}${plan.move !== undefined ? ':' + ((me.moves || [])[plan.move] || {}).name : ''}${plan.item ? ':' + plan.item : ''}${plan.index !== undefined ? ':' + plan.index : ''}`) }
       // greyed-out commands (finale phase 3): a real player picks something else
       const CMD = { fight: 'fight', bag: 'bag', party: 'switch', run: 'run' }
       if (plan.action in CMD && (b.disabled || []).includes(CMD[plan.action]) && !(plan.action === 'bag' && /probe/i.test(plan.item || ''))) plan = { action: 'fight' }

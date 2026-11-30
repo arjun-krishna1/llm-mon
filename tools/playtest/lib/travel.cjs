@@ -62,6 +62,14 @@ async function travel(g, to, opts = {}) {
     const steps = route(g, s.info.map, to)
     if (!steps || !steps.length) throw new Error(`travel: no route ${s.info.map} -> ${to}`)
     const e = steps[0]
+    // INTEG-S4: Toronto's west road is past the closed ravine bridge: back over it the way a player does, with
+    // CHAIN RULE from the east anchor (8,23 facing left), e.g. after a white-out on Highway 401 heals in Toronto
+    if (e.kind === 'edge' && e.dir === 'west' && s.info.map === 'toronto' && s.info.x > 3 && s.flags.badge_chain) {
+      await g.walkTo({ x: 8, y: 23 }, { run: true, ...opts })
+      await g.face('left')
+      await g.press('A')
+      await g.waitIdle({ choice: async (p, labels) => Math.max(0, labels.findIndex((l) => /^YES$/.test(l))) })
+    }
     if (e.kind === 'warp') await g.takeWarp(e.to, { run: true, ...opts })
     else await crossEdge(g, e.dir, opts)
     await g.waitIdle()

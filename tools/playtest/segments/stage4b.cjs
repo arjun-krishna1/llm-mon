@@ -242,7 +242,7 @@ module.exports = async function stage4b(ctx) {
     check(s.info.map === 'waterloo', 'arrived in Waterloo', `${s.info.map} ${s.info.x},${s.info.y}`)
     await g.shot('wl_arrive', 'Waterloo, the east road in the snow')
     await musicIs((await g.snap()).music === 'waterloo' ? 'waterloo' : 'mountain_view', 'in town (waterloo or its alias)')
-    g.handlers = { onText: shootOn(g, [[/Six chairs/, 'wl_caterer_arrival'], [/Delegate route/, 'wl_bridge_closed']]) }
+    g.handlers = { onText: shootOn(g, [[/A chair for every lab/, 'wl_caterer_arrival'], [/Delegate route/, 'wl_bridge_closed']]) }
     // (a press eaten while the debug start settles is pressed again)
     for (let k = 0; k < 3 && !(await flags()).wl_arrived; k++) { await step('left'); await idle() }
     g.handlers = {}

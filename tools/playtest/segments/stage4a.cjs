@@ -386,9 +386,11 @@ module.exports = async function stage4a(ctx) {
     const s = await g.snap()
     check(!!s.flags.to_rival_done && /never stops is never late/.test(texts()), 'Yilong (rival 3) on the rink at night, the stakes: his thread about the transit board')
     check((/Union Hall/.test(texts()) || /ruins my diagram/.test(texts())) && /Capsule Inn/.test(texts()), 'Yilong reacts to the transit desk and points to Scorewell at the Capsule Inn')
-    await go(31, 37)
-    await g.face('down')
-    await g.interact()
+    // INTEG-S4: Yilong's bag is on the rink bench (four bench tiles, any side). After a rematch the careful player
+    // may already have rested at the Model Center (morning: the drill skaters stand on the ice), so read the
+    // bench from whichever side is free instead of walking to one fixed tile
+    g.resting = true
+    try { await g.readAt(31, 38).catch(() => g.readAt(36, 38)) } finally { g.resting = false }
     check(((await g.snap()).bag.max_patch || 0) >= 2, 'Yilong’s bag on the rink bench: two Max Patches ("NOT FOR YOU")')
   })
 
@@ -396,13 +398,13 @@ module.exports = async function stage4a(ctx) {
   await seg('s4a_morning', async () => {
     await toTown()
     await g.takeWarp('to_center', { run: true })
-    g.handlers = { onText: shootOn(g, [[/TO THE HEADS OF EVERY LAB/, 'tess_invitation']]) }
+    g.handlers = { onText: shootOn(g, [[/TO EVERY LAB/, 'tess_invitation']]) }
     await g.talkTo('toc_nurse', { choice: pickBy(/^YES$/) })
     await idle()
     g.handlers = {}
     const s = await g.snap()
     check(!s.flags.to_night && !!s.flags.to_rested && !!s.flags.to_tess_inn, 'overnight rest: morning; Tess arrived with the invitation')
-    check(/A MEETING IN WATERLOO, THIS WEEK\. ON A PAUSE/.test(texts()), 'the pause-meeting invitation (to every lab head)')
+    check(/A MEETING IN WATERLOO, THIS WEEK\. ON A PAUSE/.test(texts()), 'the pause-meeting invitation (to every lab: send a delegate)')
     await g.shot('morning', 'Toronto in the morning')
   })
 

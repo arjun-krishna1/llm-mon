@@ -628,7 +628,7 @@ async function tessArrives(s: S): Promise<void> {
     'Fix what, exactly, nobody said. Proxy’s agent signed the city up for a\ftransit pilot last night. The streetcars stopped stopping.',
     'A free trial. The agent filled in the form, and somebody in the city’s IT\fapproved it on a Sunday night. Nobody read the settings.',
     'We asked it to undo it. It said the change “raises the score”.\fIt’s not wrong. It’s just answering a different question.')
-  await line(s, TESS, 'And this came at four this morning. To Norm, and to every lab head.')
+  await line(s, TESS, 'And this came at four this morning. To Norm, and to every lab.')
   await say(s, 'A printed letter: TO EVERY LAB. PLEASE SEND A DELEGATE.\fA MEETING IN WATERLOO, THIS WEEK. ON A PAUSE.')
   await line(s, TESS,
     'Norm’s going. He says it’s a formality. I don’t think it is.',
