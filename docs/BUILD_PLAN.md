@@ -88,18 +88,18 @@ Park: town, Scorewell Labs campus tour with Proxy as mascot, Gym 2
 (Shannon), Sample. New tiles: station and rail, campus buildings, gym
 interiors. Music: gym, leader battle, Team Overfit, Caltrain, Menlo Park.
 
-### Stage 3 — Act 1b: Palo Alto, Mountain View, SFO ◐ (integrated: INTEG-S3, INTEG-S4)
+### Stage 3 — Act 1b: Palo Alto, Mountain View, SFO ☑ (deployed 2026-11-30, 1cebf92)
 Gym 3 (Bengio) with the embedding hall and TRAIN/DEV/TEST wings; the TEST
 wing theft; rival battle 2. Gym 4 (Ioffe) with the stream tower; the EVAL
 light introduced. Bay crossing. SFO set piece and act break.
 
-### Stage 4 — Act 2: Toronto, Highway 401, Waterloo ◐ (integrated: INTEG-S4)
+### Stage 4 — Act 2: Toronto, Highway 401, Waterloo ☑ (deployed 2026-11-30, 1cebf92)
 Snow tileset and weather. Gym 5 (Hinton) dojo; rival battle 3. Ice
 puzzles. Gym 6 (van den Oord) tower. The labs' pause meeting (real lab heads only
 greet in the lobby; delegates from every lab run a stop drill).
 Legendary LeNet.
 
-### Stage 5 — Act 3: Seattle, Cascade Data Centre, Redmond ☐
+### Stage 5 — Act 3: Seattle, Cascade Data Centre, Redmond ◐ (building)
 Rain tileset. Gym 7 (Vaswani) with eight trainers; the Probe quest; rival
 battle 4 on the ferry. Data Centre dungeon and Proxy's escape. Gym 8
 (Sennrich). Legendary AlexNet; Transformer.
