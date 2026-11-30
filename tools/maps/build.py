@@ -47,6 +47,10 @@ def all_maps():
     out += toronto.build_all()
     import highway401  # Stage 4c (CONTENT-S4C): Highway 401, the relay station, the pause meeting, LeNet
     out += highway401.build_all()
+    import seattle   # Stage 5a (CONTENT-S5A): Seattle, the Attention Gym (Gym 7), the Probe quest
+    out += seattle.build_all()
+    import cascade     # Stage 5c (CONTENT-S5C): the Cascade pass, Cascade Data Centre, AlexNet
+    out += cascade.build_all()
     return out
 
 

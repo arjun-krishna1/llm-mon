@@ -31,6 +31,9 @@ export const LEADERS: Record<string, { rule: boolean; allow?: Record<string, { m
   // fieldPlay). INTEG-S4: his team is at the real arrival (starter Lv42-43: ace 42) and the starters were evened
   // (GPT 5.5 xhigh bulkier and faster, Claude Opus trimmed), so no exception and the spam gate applies.
   gym6_leader: { rule: true },
+  // Vaswani (attention + copy_best_move, CONTENT-S5A). Sensible = mix your good moves so his heads' focus stays
+  // spread (gauntlet.ts attentiveMove: damage over the x0.75-x1.5 his reply would get); spam repeats one move.
+  gym7_leader: { rule: true },
 }
 
 export const STORY: Step[] = [
@@ -338,6 +341,47 @@ export const STORY: Step[] = [
   { kind: 'items', bag: { big_patch: 2 } },
   { kind: 'wild', table: 'ontario_snowfields', n: 1 },
   { kind: 'arrive', at: 'the end of Act 2', band: [42, 45] }, // FIX-S4C / INTEG-S4: Act 2's leaders were raised (L-1), and their EXP carries here
+  // ── Stage 5a (CONTENT-S5A): Seattle and the Attention Gym. The red-eye lands; the light rail into town. The
+  // typical path: Kofi on main street, Noemi on the avenue, the Sound View grass on the way to Lantern Lab, Tamsin
+  // (the probe rig's recorded battle), the market (Luz) and the fishing pier (Bruce) for the other recordings,
+  // Pilar by Seattle Center, the Hilltop Park grass and Orrin on the way to the gym. The LLMMON Centre is on main
+  // street, a short walk from everything; the gym's four rooms, two heads in each, then Vaswani.
+  { kind: 'arrive', at: 'Seattle', band: [42, 45] },
+  { kind: 'heal' },
+  { kind: 'healpoint', near: true },
+  { kind: 'items', bag: { max_patch: 2, big_patch: 2 } }, // the Token Mart (Act 3 stock) and the hidden Max Patches
+  { kind: 'trainer', id: 'sea_dev' },
+  { kind: 'trainer', id: 'sea_cyclist' },
+  { kind: 'wild', table: 'seattle_sound', n: 1 },
+  { kind: 'trainer', id: 'probe_spar' },
+  { kind: 'heal' },
+  { kind: 'trainer', id: 'sea_barista' },
+  { kind: 'trainer', id: 'sea_fisher' },
+  { kind: 'trainer', id: 'sea_student' },
+  { kind: 'heal' },
+  { kind: 'wild', table: 'seattle_park', n: 2 },
+  { kind: 'trainer', id: 'sea_hiker' },
+  { kind: 'heal' },
+  { kind: 'arrive', at: 'Attention Gym', band: [44, 47] },
+  { kind: 'items', bag: { big_patch: 2 } }, // the gym guide
+  { kind: 'trainer', id: 'gym7_a' },
+  { kind: 'trainer', id: 'gym7_b' },
+  { kind: 'heal' }, // the gym is across the avenue from the Centre
+  { kind: 'trainer', id: 'gym7_c' },
+  { kind: 'trainer', id: 'gym7_d' },
+  { kind: 'heal' },
+  { kind: 'trainer', id: 'gym7_e' },
+  { kind: 'trainer', id: 'gym7_f' },
+  { kind: 'heal' },
+  { kind: 'trainer', id: 'gym7_g' },
+  { kind: 'trainer', id: 'gym7_h' },
+  { kind: 'heal' },
+  { kind: 'items', bag: { big_patch: 2 } }, // prize money buys Big Patches for the leader
+  { kind: 'arrive', at: 'Vaswani', band: [45, 48] },
+  { kind: 'trainer', id: 'gym7_leader' },
+  { kind: 'arrive', at: 'leaving Seattle', band: [46, 49] },
+  { kind: 'heal' },
+  { kind: 'trainer', id: 'sea_sailor' }, // on the boardwalk, on the way to the ferry
 ]
 
 describe('progression: a typical player, no grinding', () => {

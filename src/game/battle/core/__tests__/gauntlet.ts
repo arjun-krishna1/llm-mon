@@ -55,7 +55,6 @@ function moveScore(b: Battle, i: number): number {
   s *= v.player.stages[atk] >= 0 ? 1 + v.player.stages[atk] / 2 : 2 / (2 - v.player.stages[atk])
   const def = m.category === 'physical' ? 'def' : 'spd'
   s /= v.enemy.stages[def] >= 0 ? 1 + v.enemy.stages[def] / 2 : 2 / (2 - v.enemy.stages[def])
-  if (v.arena?.tokenBudget) s *= Math.min(1, v.arena.tokenBudget.max / Math.max(1, tokenCost(m.name)))
   if (v.arena?.filter?.moveId === m.id) s *= v.arena.filter.mult // LeNet's filter (convolution): vary the stroke
   return s
 }
@@ -137,7 +136,46 @@ export function playerInput(b: Battle, rng: Rng, policy: PlayerPolicy, bag: Reco
   // Gym 6 counter-play: keep your own field (same type, turn after turn); when his has fused into a pair
   // of pairs, break it with a status move (or a switch): his starts over, yours holds (the panel says so).
   if (v.arena?.field) return fieldPlay(b, alive, disabled, bag)
+  // Gym 7 counter-play (CONTENT-S5A): his focus sharpens on a move you repeat; weigh each move by its damage over how
+  // hard his reply would land if you used it now (the panel's weights, one use further on).
+  if (v.arena?.attention) return { type: 'fight', moveIndex: attentiveMove(b) }
+  // Gym 8 counter-play (CONTENT-S5B): read the token meter: a move that costs more than what is left this turn is cut
+  // off (Sennrich: fails outright), so use the best move that fits.
+  if (v.arena?.tokenBudget) {
+    // nothing fits this turn (his reply took the budget): an item costs no tokens, so patch up if it helps
+    const tb = v.arena.tokenBudget
+    const left = tb.reserved !== undefined ? tb.remaining : tb.max
+    const fits = v.player.moves.some((m) => m.pp > 0 && tokenCost(m.name) <= left)
+    if (!fits && tb.cut === 'fizzle' && !disabled.includes('bag') && v.player.hp < v.player.maxHp * 0.75) {
+      const med = ['patch', 'big_patch', 'max_patch'].find((id) => (bag[id] ?? 0) > 0)
+      if (med && b.validate({ type: 'item', itemId: med }) === null) return { type: 'item', itemId: med }
+    }
+    return { type: 'fight', moveIndex: fittingMove(b) }
+  }
   return { type: 'fight', moveIndex: bestMove(b) }
+}
+
+/**
+ * Token Budget (Gym 8): weigh each move by how much of it fits what is left this turn (with `reserve`, after the
+ * trainer's typeset reply): a move that fits lands in full; one that does not lands at left/cost (default) or not at
+ * all (`cut: 'fizzle'`).
+ */
+function fittingMove(b: Battle): number {
+  const tb = b.getView().arena!.tokenBudget!
+  const left = tb.reserved !== undefined ? tb.remaining : tb.max
+  let pick = bestMove(b)
+  let best = -Infinity
+  b.getView().player.moves.forEach((m, i) => {
+    let s = moveScore(b, i)
+    if (s < 0) return
+    const cost = Math.max(1, tokenCost(m.name))
+    if (cost > left) s *= tb.cut === 'fizzle' ? 0 : left / cost < 0.25 ? 0 : left / cost
+    if (s > best) {
+      best = s
+      pick = i
+    }
+  })
+  return pick
 }
 
 const lastFieldBreak = new WeakMap<Battle, number>()
@@ -274,4 +312,30 @@ export function fight(trainerId: string, party: MonInstance[], rng: Rng, policy:
 /** Species types used by the team-building tables (sanity). */
 export function typeOf(id: string): string {
   return getSpecies(id).types[0]
+}
+
+/** Attention (Gym 7): his hits land x(floor + (cap - floor) focus); pick the move with the best damage per that. */
+export function attentionAfter(counts: Map<string, number>, used: string, sharp = 3, decay = 0.6, floor = 0.8, cap = 1.8): number {
+  const c = new Map<string, number>()
+  for (const [k, n] of counts) c.set(k, n * decay)
+  c.set(used, (c.get(used) ?? 0) + 1)
+  const vals = [...c.values()]
+  const top = Math.max(...vals)
+  const ex = vals.map((n) => Math.exp(sharp * (n - top)))
+  const wmax = 1 / ex.reduce((a, e) => a + e, 0)
+  const k = Math.max(2, vals.length)
+  const focus = Math.max(0, Math.min(1, (wmax - 1 / k) / (1 - 1 / k)))
+  return floor + (cap - floor) * focus * focus
+}
+function attentiveMove(b: Battle): number {
+  // keep his focus spread: the strongest move whose use keeps his reply at x1.15 or less; else the one that spreads it most
+  const v = b.getView()
+  const counts = new Map<string, number>(v.arena!.attention!.moves.map((m) => [m.moveId, m.count]))
+  const opts = v.player.moves.map((m, i) => ({ i, sc: moveScore(b, i), mult: attentionAfter(counts, m.id) })).filter((o) => o.sc > 0.5)
+  if (!opts.length) return bestMove(b)
+  const top = Math.max(...opts.map((o) => o.sc))
+  const good = opts.filter((o) => o.sc >= 0.5 * top)
+  const calm = good.filter((o) => o.mult <= 1.15)
+  if (calm.length) return calm.reduce((a, o) => (o.sc > a.sc ? o : a)).i
+  return good.reduce((a, o) => (o.mult < a.mult || (o.mult === a.mult && o.sc > a.sc) ? o : a)).i
 }

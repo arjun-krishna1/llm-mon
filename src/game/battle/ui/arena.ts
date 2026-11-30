@@ -14,7 +14,7 @@ import { DEPTH } from './constants'
 import { animate, heldItemIcon, tween, wait } from './util'
 import type { Stage } from './Stage'
 import type { Side } from '../core'
-import type { BigramTableView, ContextView, FieldView, OddsView } from '../core/events'
+import type { AttentionView, BigramTableView, ContextView, FieldView, OddsView } from '../core/events'
 
 const INK = 0x28222e
 const NAVY = 0x283048
@@ -546,6 +546,65 @@ export class ArenaLayer {
       if (step !== null && step !== undefined) t(cx + 41, ry + 1, `${step < 0 ? '-' : '+'}${Math.abs(step).toFixed(2).replace(/^0/, '')}`, o.last!.used === r.moveId ? GOLD : 0x9098b0)
       else t(cx + 41, ry + 1, `${Math.round(r.p * 100)}%`, hot ? 0xffb0a0 : PAPER)
     })
+  }
+
+  // ---- attention (Gym 7, CONTENT-S5A): his heads' weights over the moves you have shown, and the focus.
+  // Same strip as the odds (top right, below the foe's box): up to four cells (move, weight bar, %), then a
+  // FOCUS line: x1.5 (gold-red) when one move holds all his attention, under x1 (green) when it is spread.
+  private attnG?: Phaser.GameObjects.Graphics
+  private attnT: PxText[] = []
+
+  setAttention(o: AttentionView, name: (id: string) => string): void {
+    if (!this.attnG) {
+      this.attnG = this.scene.add.graphics().setDepth(D)
+      this.objs.push(this.attnG)
+    }
+    for (const t of this.attnT) t.destroy()
+    this.attnT = []
+    const g = this.attnG
+    g.clear()
+    if (!o.moves.length) return
+    const rows = o.moves.slice(0, 4)
+    const cw = 58
+    const w = cw * 2 + 4
+    const x = W - 2 - w
+    const y = 41
+    const h = 30
+    g.fillStyle(INK, 0.88)
+    g.fillRect(x, y, w, h)
+    const hot = o.mult >= 1.25
+    const cool = o.mult < 1
+    g.fillStyle(hot ? 0xe86848 : cool ? PROBE : LINE)
+    g.fillRect(x, y + h - 1, w, 1)
+    const t = (tx: number, ty: number, str: string, col = PAPER) => {
+      const p = mini(this.scene, tx, ty, str, col)
+      this.attnT.push(p)
+      this.objs.push(p)
+    }
+    rows.forEach((r, i) => {
+      const cx = x + 2 + (i % 2) * cw
+      const ry = y + 2 + Math.floor(i / 2) * 9
+      t(cx + 1, ry + 1, name(r.moveId).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6), i === 0 && hot ? 0xffb0a0 : PAPER)
+      const bx = cx + 27
+      const bw = 12
+      g.fillStyle(0x404868)
+      g.fillRect(bx, ry + 2, bw, 4)
+      g.fillStyle(i === 0 && hot ? 0xe86848 : 0xf0a040)
+      g.fillRect(bx, ry + 2, Math.max(1, Math.round(bw * r.w)), 4)
+      t(cx + 41, ry + 1, `${Math.round(r.w * 100)}%`)
+    })
+    t(x + 3, y + 21, 'HIS FOCUS', 0x9098b0)
+    t(x + 50, y + 21, `x${o.mult.toFixed(2)}`, hot ? 0xffb0a0 : cool ? PROBE : PAPER)
+    const fx = x + 80
+    g.fillStyle(0x404868)
+    g.fillRect(fx, y + 23, 34, 4)
+    g.fillStyle(hot ? 0xe86848 : cool ? PROBE : 0xf0a040)
+    g.fillRect(fx, y + 23, Math.max(1, Math.round(34 * o.focus)), 4)
+  }
+
+  async moveAttention(o: AttentionView, name: (id: string) => string): Promise<void> {
+    this.setAttention(o, name)
+    if (!params.fast) await wait(this.scene, 250)
   }
 
   /** The odds just took their step: show each gradient (p - 1 on the move used, p on the rest), then the new bars. */

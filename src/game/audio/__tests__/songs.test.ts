@@ -13,6 +13,9 @@ const STRICT = [
   // Stage 4
   'toronto', 'highway_401', 'waterloo', 'gym_dojo', 'gym_wave', 'ice_lake', 'pause_meeting', 'legend_lenet',
   'battle_legend', 'air_travel',
+  // Stage 5
+  'seattle', 'ferry', 'lake_crossing', 'redmond', 'gym_attention', 'gym_token', 'cascade_pass', 'data_centre',
+  'proxy_escape', 'legend_alexnet', 'battle_admin', 'act3_end',
 ]
 
 describe('music harmony audit', () => {
@@ -84,5 +87,41 @@ describe('Stage 4 soundtrack', () => {
       return Math.min(...ev.map((e) => e.dur))
     })
     expect(lens).toEqual([12, 24, 48, 96])
+  })
+})
+
+describe('Stage 5 soundtrack', () => {
+  // ids the Stage 5 (Act 3, Pacific Northwest) maps and content ask for, plus the admin battle and end card
+  const IDS = ['seattle', 'ferry', 'lake_crossing', 'redmond', 'gym_attention', 'gym_token', 'cascade_pass', 'data_centre', 'proxy_escape', 'legend_alexnet', 'battle_admin', 'act3_end']
+  const sig = (id: string) => `${SONGS[id].key}|${SONGS[id].bpm}|${(SONGS[id].sig ?? [4, 4]).join('/')}`
+  it('registers every Stage 5 id under its own name', () => {
+    for (const id of IDS) expect(SONGS[id]?.id).toBe(id)
+  })
+  it('full loops are 40-70 s; the end card is a short cue', () => {
+    for (const id of IDS) {
+      const { intro, loop } = songLengths(compileSong(SONGS[id]))
+      if (id === 'act3_end') {
+        expect(intro + loop).toBeGreaterThanOrEqual(15)
+        expect(intro + loop).toBeLessThanOrEqual(35)
+      } else {
+        expect(loop, id).toBeGreaterThanOrEqual(40)
+        expect(loop, id).toBeLessThanOrEqual(70)
+      }
+    }
+  })
+  it('each new theme has its own key, and a key/tempo/metre no other track uses', () => {
+    expect(new Set(IDS.map((id) => SONGS[id].key)).size).toBe(IDS.length)
+    const others = new Set(Object.keys(SONGS).filter((id) => !IDS.includes(id)).map(sig))
+    for (const id of IDS) expect(others.has(sig(id)), `${id} ${sig(id)}`).toBe(false)
+  })
+  it('gym_attention B is a strict canon: the second voice repeats the lead one beat later, an octave down', () => {
+    const c = compileSong(SONGS.gym_attention)
+    const bt = c.barTicks
+    const inB = (e: { tick: number }) => e.tick >= 8 * bt && e.tick < 16 * bt
+    const lead = c.loop.filter((e) => e.ch === 'p1' && e.midi >= 0 && inB(e))
+    const second = c.loop.filter((e) => e.ch === 'p2' && e.midi >= 0 && inB(e))
+    // every lead note except each bar's last beat comes back 48 ticks later, 12 semitones lower
+    const expected = lead.filter((e) => (e.tick % bt) + e.dur <= bt - 48).map((e) => `${e.tick + 48}:${e.midi - 12}:${e.dur}`)
+    expect(second.map((e) => `${e.tick}:${e.midi}:${e.dur}`)).toEqual(expected)
   })
 })

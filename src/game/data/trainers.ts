@@ -248,8 +248,15 @@ TRAINER_LIST.push(
   // No hallucinating moves (Add Noise, Sample): those decided the fight by starter, not by play.
   t({ id: 'gym5_leader', trainerClass: 'Leader', name: 'Hinton', sprite: 'hinton_front', overworldSprite: 'leader_hinton', badge: 'chain', party: [p('dropout', 31, { ivs: iv(8), moves: ['drop_units', 'quick_reply', 'fire_neuron', 'backprop'] }), p('rmsprop', 32, { ivs: iv(8), heldItem: 'cache_berry', moves: ['look_ahead', 'adaptive_step', 'descent', 'backprop'] }), p('relu', 33, { ivs: iv(8), moves: ['fire_neuron', 'rectify', 'quick_reply', 'backprop'] }), p('capsule', 36, { ivs: iv(8), heldItem: 'checkpoint', moves: ['convolve', 'max_pool', 'hidden_layer', 'regularize'] })], loseText: 'You did it by hand. That is the only way to really know.', prize: 3800, aiTier: 'leader', items: { big_patch: 1 }, arena: [{ id: 'cross_entropy' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym_dojo' }),
   t({ id: 'gym6_leader', trainerClass: 'Leader', name: 'van den Oord', sprite: 'vandenoord_front', overworldSprite: 'leader_vandenoord', badge: 'wave', party: [p('pixelcnn', 37, { ivs: iv(4), heldItem: 'cache_berry', moves: ['generate', 'convolve', 'dilate', 'sample'] }), p('lstm', 38, { ivs: iv(4), heldItem: 'cache_berry', moves: ['knowledge_transfer', 'next_token', 'recur', 'long_memory'] }), p('vq_vae', 40, { ivs: iv(4), heldItem: 'heat_sink', moves: ['merge', 'generate', 'dilate', 'hidden_layer'] }), p('wavenet', 42, { ivs: iv(4), heldItem: 'checkpoint', moves: ['dilate', 'max_pool', 'generate', 'long_memory'] })], loseText: 'Your hits fused faster than mine. Clean work.', prize: 4300, aiTier: 'leader', items: { big_patch: 1 }, arena: [{ id: 'receptive_field', params: { mults: [1, 1.1, 3.5, 5] } }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym_wave' }),
-  t({ id: 'gym7_leader', trainerClass: 'Leader', name: 'Vaswani', sprite: 'vaswani_front', overworldSprite: 'leader_vaswani', badge: 'attention', party: [p('attention_head', 45, { ivs: iv(12) }), p('bert', 46, { ivs: iv(12) }), p('t5', 46, { ivs: iv(12) }), p('adam', 47, { ivs: iv(13) }), p('transformer_base', 48, { ivs: iv(13) })], loseText: 'Attention was not all I needed, it seems.', prize: 4800, aiTier: 'leader', items: { big_patch: 2 }, arena: [{ id: 'smart_targeting' }, { id: 'copy_best_move' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym' }),
-  t({ id: 'gym8_leader', trainerClass: 'Leader', name: 'Sennrich', sprite: 'sennrich_front', overworldSprite: 'leader_sennrich', badge: 'merge', party: [p('byte', 50, { ivs: iv(14) }), p('wordpiece', 51, { ivs: iv(14) }), p('sentencepiece', 51, { ivs: iv(14) }), p('bpe', 53, { ivs: iv(15) })], loseText: 'Short, efficient, merged. You speak tokenizer.', prize: 5300, aiTier: 'leader', items: { big_patch: 2 }, arena: [{ id: 'token_budget', params: { budget: 24 } }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym' }),
+  // CONTENT-S5A: Vaswani at the no-grind arrival (BATTLE_API "Leader balance"): five LLMMON (the bible's team), fixed
+  // movesets with no hallucinating moves, held items, one Big Patch; `attention` (his heads' focus on the moves you
+  // repeat) and `copy_best_move` (his lead copies the strongest move it has seen).
+  t({ id: 'gym7_leader', trainerClass: 'Leader', name: 'Vaswani', sprite: 'vaswani_front', overworldSprite: 'leader_vaswani', badge: 'attention', party: [p('attention_head', 36, { ivs: iv(9), moves: ['multi_head', 'attend', 'next_token'] }), p('bert', 37, { ivs: iv(9), moves: ['mask_fill', 'attend', 'embed', 'long_memory'], heldItem: 'cache_berry' }), p('t5', 37, { ivs: iv(9), moves: ['seq2seq', 'attend', 'subword_split', 'next_token'] }), p('adam', 39, { ivs: iv(9), moves: ['brute_force', 'big_batch', 'look_ahead', 'adaptive_step'], heldItem: 'heat_sink' }), p('transformer_base', 44, { ivs: iv(10), moves: ['multi_head', 'attend', 'self_critique', 'long_memory'], heldItem: 'checkpoint' })], loseText: 'Well played. You kept my attention spread thin.', prize: 4800, aiTier: 'leader', items: { big_patch: 1 }, arena: [{ id: 'attention' }, { id: 'copy_best_move' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym' }),
+  // CONTENT-S5B (Leader balance, BATTLE_API): Sennrich's Token Budget in its full form. Each turn holds 18 tokens; his
+  // reply is typeset first (chosen before you choose, its tokens held back and shown on the meter), and a move whose name
+  // does not fit what is left fails outright. Long-named lab signatures mostly don't fit: read the meter and use what
+  // does. Team at the typical arrival (ace one above), every moveset fixed, held items, one Big Patch.
+  t({ id: 'gym8_leader', trainerClass: 'Leader', name: 'Sennrich', sprite: 'sennrich_front', overworldSprite: 'leader_sennrich', badge: 'merge', party: [p('byte', 49, { ivs: iv(10), heldItem: 'cache_berry', moves: ['byte_bite', 'subword_split', 'merge', 'small_talk'] }), p('wordpiece', 50, { ivs: iv(10), heldItem: 'cache_berry', moves: ['mask_fill', 'subword_split', 'merge', 'embed'] }), p('sentencepiece', 50, { ivs: iv(10), heldItem: 'heat_sink', moves: ['seq2seq', 'subword_split', 'next_token', 'merge'] }), p('bpe', 52, { ivs: iv(10), heldItem: 'checkpoint', moves: ['merge', 'brute_force', 'big_batch', 'byte_bite'] })], loseText: 'Short, efficient, merged. You speak tokenizer.', prize: 5300, aiTier: 'leader', items: { big_patch: 1 }, arena: [{ id: 'token_budget', params: { budget: 18, reserve: true, cut: 'fizzle' } }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym' }),
 )
 
 // ── The League ───────────────────────────────────────────────────────────
@@ -480,6 +487,85 @@ TRAINER_LIST.push(
     loseText: 'A hundred percent. It still says a hundred percent.', prize: 3200, aiTier: 'leader', arena: OVERFIT_UPTIME, preBattle: ['Uptime’s at a hundred. Nobody touches the console.'] }),
 )
 
+// ── Stage 5b (CONTENT-S5B): the ferry (rival battle 4), the lake crossing, Redmond, the Token Works (Gym 8) ──────
+// The ferry M/V Leschi II crosses Lake Washington from Seattle's pier; its passengers carry the city's components
+// and models (STORY_BIBLE §8: Seattle, Redmond). The lake crossing from the east landing (the floating bridge, the
+// slough trail) brings a no-grind player from the gym 7 band (leaves Seattle ~Lv47-49) toward the gym 8 band (50-53).
+// Tuned with progression.test.ts (route trainers >= 85% first try for the typical player).
+TRAINER_LIST.push(
+  // the ferry: car deck, passenger deck, cabins, top deck
+  t({ id: 'fy_trucker', trainerClass: 'Trucker', name: 'Gwen', sprite: 'trainer_f_front', overworldSprite: 'woman', party: [p('llama_maverick', 41), p('layernorm', 42)], background: 'water', loseText: 'Parking brake on. Pride off.', prize: 1760, preBattle: ['Forty minutes across, every day. I battle to stay awake.'], postBattle: ['Car deck’s the best seat. Nobody looks at the lake from here.', 'Nobody but me and the gulls.'] }),
+  t({ id: 'fy_cyclist', trainerClass: 'Cyclist', name: 'Tobias', sprite: 'trainer_m_front', overworldSprite: 'ace_m', party: [p('gelu', 43)], background: 'water', loseText: 'Flat tyre. Flat everything.', prize: 1780, preBattle: ['Bike on board, legs on standby. Let’s go!'], postBattle: ['Redmond calls itself the bicycle capital of the Northwest.', 'I ride there to check. Every week. Still true.'] }),
+  t({ id: 'fy_student', trainerClass: 'Intern', name: 'Mateo', sprite: 'ace_m_front', overworldSprite: 'techie', party: [p('qwen', 41), p('positional_encoding', 42)], background: 'water', loseText: 'My first day and I already have a bug report.', prize: 1800, preBattle: ['First day at a print shop in Redmond! Practice battle?'], postBattle: ['My manager says the shop counts everything in tokens.', 'Even the coffee. Two tokens: “cof” and “fee”.'] }),
+  t({ id: 'fy_fan', trainerClass: 'Ferry Fan', name: 'Harold', sprite: 'hiker_front', overworldSprite: 'elder', party: [p('layernorm', 42), p('bert', 41)], background: 'water', loseText: 'Steady as she goes. Not me, though.', prize: 1820, preBattle: ['There were ferries on this lake before the bridges.', 'I ride the one that’s left. Battle, and I’ll tell you about them!'], postBattle: ['The old boats ran across the lake for decades.', 'Then the floating bridges came. Now there’s just this one, on storm days.'] }),
+  t({ id: 'fy_napper', trainerClass: 'Night Owl', name: 'Otto', sprite: 'scholar_front', overworldSprite: 'scholar', party: [p('attention_head', 43)], background: 'water', loseText: 'I was awake the whole time. Mostly.', prize: 1840, preBattle: ['Mmf... who turned the light on? Fine. One battle. Then sleep.'], postBattle: ['I sleep on every crossing. Forty minutes is a whole nap.'] }),
+  t({ id: 'fy_tourist', trainerClass: 'Tourist', name: 'Keiko', sprite: 'trainer_f_front', overworldSprite: 'trainer_f', party: [p('gemini_pro', 41), p('kimi', 42)], background: 'water', loseText: 'I got a great photo of losing.', prize: 1800, preBattle: ['Rain on the lake! It’s perfect! Battle me while the light’s good!'], postBattle: ['I came for the mountain. It’s behind the clouds.', 'Everyone says it’s there. I believe them.'] }),
+  // the lake crossing: the east landing, the floating bridge, the reeds and the slough trail into Redmond
+  t({ id: 'lk_rower', trainerClass: 'Rower', name: 'Signe', sprite: 'ace_f_front', overworldSprite: 'ace_f', party: [p('qwen', 42), p('wordpiece', 42)], background: 'water', loseText: 'Out of stroke. Out of breath.', prize: 1860, preBattle: ['Eight rowers, one rhythm. You look out of sync. Battle!'], postBattle: ['Crew trains on the cut by the university, then out here.', 'Eight of us, pulling as one. Then we merge into one boat-word.'] }),
+  t({ id: 'lk_jogger', trainerClass: 'Bridge Runner', name: 'Femi', sprite: 'trainer_m_front', overworldSprite: 'ace_m', party: [p('byte', 43), p('gelu', 42)], background: 'water', loseText: 'Pace: gone.', prize: 1880, preBattle: ['A floating bridge! It moves when the wind does. Keep up!'], postBattle: ['The bridge floats on pontoons. Concrete boxes full of air.', 'It sways a bit in a storm. That’s how it doesn’t break.'] }),
+  t({ id: 'lk_fisher', trainerClass: 'Angler', name: 'Nadia', sprite: 'commuter_f_front', overworldSprite: 'woman', party: [p('layernorm', 43), p('phi', 41)], background: 'water', loseText: 'The one that got away was me.', prize: 1880, preBattle: ['Shh. Something’s biting. Oh. It’s you.'], postBattle: ['The rain brings the fish up. And the trainers.'] }),
+  t({ id: 'lk_kayaker', trainerClass: 'Kayaker', name: 'Duncan', sprite: 'trainer_m_front', overworldSprite: 'trainer_m', party: [p('kimi', 42), p('sentencepiece', 43)], background: 'water', loseText: 'Capsized. Metaphorically.', prize: 1900, preBattle: ['You came out here on a raft? Respect. Battle!'], postBattle: ['The slough runs one way. Paddle with it and you fly.', 'Against it, you learn things about yourself.'] }),
+  t({ id: 'lk_birder', trainerClass: 'Birdwatcher', name: 'Lorna', sprite: 'commuter_f_front', overworldSprite: 'woman', party: [p('byte', 43), p('phi', 42)], background: 'marsh', loseText: 'I’m logging that as a rare sighting. A loss.', prize: 1920, preBattle: ['Great blue herons nest in those trees. Quietly now... battle!'], postBattle: ['A heron stands still for an hour, then strikes once.', 'I keep telling my LLMMON. They keep striking every turn.'] }),
+  t({ id: 'lk_houseboat', trainerClass: 'Houseboater', name: 'Clem', sprite: 'hiker_front', overworldSprite: 'elder', party: [p('command_a', 42), p('qwen', 43)], background: 'water', loseText: 'Ahoy. Ahoy-no.', prize: 1940, preBattle: ['Welcome aboard! Battle, then tea. Or the other way.'], postBattle: ['The house rocks when a boat goes by. You stop noticing.', 'Then you go ashore and the ground feels wrong.'] }),
+  t({ id: 'lk_sailor', trainerClass: 'Sailor', name: 'Ezra', sprite: 'ace_m_front', overworldSprite: 'ace_m', party: [p('gemini_pro', 44), p('sentencepiece', 44)], background: 'water', aiTier: 'smart', loseText: 'Becalmed. In a storm. Impressive.', prize: 2100, preBattle: ['Rough water past the reeds. Only raft people get out here.', 'So you’re raft people. Prove it!'], postBattle: ['There’s a cove behind my mooring. I won’t say what’s in it.'] }),
+  t({ id: 'lk_cyclist', trainerClass: 'Cyclist', name: 'Zoe', sprite: 'trainer_f_front', overworldSprite: 'trainer_f', party: [p('wordpiece', 44), p('qwen', 43)], background: 'marsh', loseText: 'Chain off. Spirit off.', prize: 1960, preBattle: ['The slough trail runs straight into Redmond. Race you there!'], postBattle: ['Redmond’s print shops print the bike maps. In tokens, they say.'] }),
+  // Redmond
+  t({ id: 'rd_courier', trainerClass: 'Bike Courier', name: 'Lena', sprite: 'trainer_f_front', overworldSprite: 'ace_f', party: [p('byte', 44), p('wordpiece', 44)], background: 'rain_city', loseText: 'Delivery failed. Recipient: me.', prize: 2000, preBattle: ['Proofs for the print shops, rain or shine! Battle on the way!'], postBattle: ['Every shop on Press Row wants its proofs yesterday.'] }),
+  t({ id: 'rd_dockhand', trainerClass: 'Dockhand', name: 'Rufus', sprite: 'engineer_front', overworldSprite: 'engineer', party: [p('phi', 43), p('command_a', 44)], background: 'rain_city', loseText: 'That one goes on the manifest as “dropped”.', prize: 2040, preBattle: ['Paper in, posters out, all day. Battle while the truck backs up.'], postBattle: ['Half the trucks today were for Cascade. Paper, cable, more cable.', 'Somebody up the pass is very busy.'] }),
+  t({ id: 'rd_pressman', trainerClass: 'Pressman', name: 'Abel', sprite: 'hiker_front', overworldSprite: 'elder', party: [p('bpe', 45)], background: 'rain_city', loseText: 'Out of ink. Out of luck.', prize: 2080, preBattle: ['Forty years on the presses. Show me something new!'], postBattle: ['We set type by hand when I started. Letter by letter.', 'Then we bought blocks of common words. Faster. Same idea.'] }),
+)
+
+// Rival battle 4 (the ferry's top deck, in the rain): Yilong has decided to help. His team is at its last stage: Grok
+// Heavy, the counter-starter fully evolved, Llama Behemoth, DeepSeek Pro and Gemini Pro. A leader-class fight (BATTLE_API
+// "Leader balance"): five LLMMON, leader AI, held items, a Max Patch, every moveset fixed; levels per starter so a
+// sensible player wins 70-90% first try at the real no-grind arrival (progression.test.ts LEADERS) and a careless one
+// loses most.
+const YILONG4: Record<string, { counter: [number, string[]]; lv: [number, number, number, number] }> = {
+  // you chose Claude: he carries GPT 5.5 xhigh (OpenAI beats Anthropic)
+  claude_fable: { counter: [44, ['reasoning_effort', 'brute_force', 'big_batch', 'focus_token']], lv: [42, 42, 42, 48] },
+  // you chose GPT: he carries GLM Max (Zhipu beats OpenAI)
+  gpt_5_5: { counter: [44, ['blank_infill', 'graph_reason', 'analogy', 'thinking_mode']], lv: [42, 42, 42, 48] },
+  // you chose GLM: he carries Claude Opus (Anthropic beats Zhipu)
+  glm: { counter: [44, ['extended_thinking', 'artifact', 'embed', 'constitution']], lv: [42, 42, 42, 48] },
+}
+function yilong4(playerStarter: string): TrainerDef {
+  const evo: Record<string, string> = { gpt_5_5: 'gpt_5_5_xhigh', glm: 'glm_max', claude_fable: 'claude_opus' }
+  const starter = evo[RIVAL_STARTER_FOR[playerStarter]]
+  const k = YILONG4[playerStarter]
+  return {
+    ...YILONG,
+    id: `rival_yilong4_${playerStarter}`,
+    party: [
+      p('llama_behemoth', k.lv[0], { moves: ['herd_charge', 'behemoth_stomp', 'fleece_wall', 'long_trail'] }),
+      p('deepseek_pro', k.lv[1], { moves: ['deep_think', 'expert_mix', 'distill', 'quick_reply'] }),
+      p('gemini_pro', k.lv[2], { moves: ['grounding', 'tpu_slam', 'multimodal_beam', 'long_context'] }),
+      p(starter, k.counter[0], { heldItem: 'cache_berry', moves: k.counter[1] }),
+      p('grok_heavy', k.lv[3], { heldItem: 'lab_pin', moves: ['hot_take', 'big_brain', 'heavy_thinking', 'fun_mode'] }),
+    ],
+    preBattle: ['Not for the post. For the pass. Let’s see if we’re ready.'],
+    loseText: 'Okay. We’re ready. You more than me.',
+    postBattle: ['I’m going up the pass to help. Not to post. To help.'],
+    prize: 4200,
+    aiTier: 'leader',
+    items: { max_patch: 1 },
+    background: 'water',
+  }
+}
+for (const mine of Object.keys(RIVAL_STARTER_FOR)) TRAINER_LIST.push(yilong4(mine))
+
+// The Token Works (Gym 8): every gym fight uses Sennrich's rule in its gentle form (a 24-token turn, his trainers'
+// replies typeset first so the meter shows what is left, a move that does not fit lands scaled down), so the player
+// learns to read the meter before the leader, whose turn is shorter and whose cut is total (see gym8_leader above).
+const GYM8 = [{ id: 'token_budget', params: { budget: 24, reserve: true } }]
+TRAINER_LIST.push(
+  t({ id: 'gym8_a', trainerClass: 'Apprentice', name: 'Pip', sprite: 'kid_scientist_front', overworldSprite: 'kid_scientist', party: [p('byte', 43), p('wordpiece', 43)], loseText: 'I set that whole battle backwards.', prize: 2200, aiTier: 'smart', arena: GYM8, preBattle: ['First week at the Works! Watch the meter: my reply gets set first.'], postBattle: ['The meter shows what’s left after my move. Long names don’t fit.'] }),
+  t({ id: 'gym8_b', trainerClass: 'Typesetter', name: 'Vera', sprite: 'ace_f_front', overworldSprite: 'ace_f', party: [p('sentencepiece', 44), p('byte', 43)], loseText: 'Out of sorts. That’s a printing joke.', prize: 2240, aiTier: 'smart', arena: GYM8, preBattle: ['Every letter is a tiny block of metal. I count them in my sleep.'], postBattle: ['A good line fits the chase. A great one has room to spare.'] }),
+  t({ id: 'gym8_c', trainerClass: 'Compositor', name: 'Iggy', sprite: 'scholar_front', overworldSprite: 'scholar', party: [p('wordpiece', 44), p('phi', 43)], loseText: 'I fused the wrong pair. Again.', prize: 2280, aiTier: 'smart', arena: GYM8, preBattle: ['Three plates. Three merges. Spend one badly and the line won’t fit.'], postBattle: ['The tally never lies. My eyes do. “st” looks so common!'] }),
+  t({ id: 'gym8_d', trainerClass: 'Proofreader', name: 'Quinn', sprite: 'commuter_f_front', overworldSprite: 'commuter_f', party: [p('bpe', 44), p('qwen', 44)], loseText: 'Typo. On my side.', prize: 2320, aiTier: 'smart', arena: GYM8, preBattle: ['I read every proof backwards. Catches more mistakes. Battle!'], postBattle: ['Ask a model to spell a word backwards. It sees chunks, not letters.', 'Spelling it out letter by letter first helps.'] }),
+  t({ id: 'gym8_e', trainerClass: 'Linotype Operator', name: 'Hedda', sprite: 'engineer_front', overworldSprite: 'engineer', party: [p('sentencepiece', 45), p('wordpiece', 44)], loseText: 'Hot metal, cold result.', prize: 2360, aiTier: 'smart', arena: GYM8, preBattle: ['My machine casts a whole line at once. Bytes in, slug out.'], postBattle: ['Japanese, Hindi, emoji: more bytes per letter, so more tokens.', 'Unless the tokenizer learned their merges too.'] }),
+  t({ id: 'gym8_f', trainerClass: 'Pressmaster', name: 'Bart', sprite: 'hiker_front', overworldSprite: 'elder', party: [p('byte', 45), p('bpe', 45), p('sentencepiece', 45)], loseText: 'The press stops. So do I.', prize: 2600, aiTier: 'smart', arena: GYM8, preBattle: ['Nobody sees the leader without getting past my press.'], postBattle: ['Rico’s turn is shorter than mine, and a move that doesn’t fit just fails.', 'Know your short moves before you go up.'] }),
+)
+
 // ── The finale: Proxy (never catchable) ──────────────────────────────────
 TRAINER_LIST.push(
   t({ id: 'proxy_finale', trainerClass: '', name: 'Proxy', sprite: 'proxy', overworldSprite: 'proxy', party: [p('proxy_student', 62, { ivs: iv(15) })], loseText: '', prize: 0, aiTier: 'champion', arena: [{ id: 'proxy_finale', params: { keysAvailable: 4, keysNeeded: 4, maxFailures: 2 } }], introText: 'Proxy is at the top of the board.', music: 'battle_proxy', background: 'leaderboard' }),
@@ -491,6 +577,34 @@ TRAINER_LIST.push(
  * Champion → league + battle_champion, Team Overfit / Overfit Admin → campus + battle_overfit,
  * Rival → battle_rival, a gym arena rule (gym trainers) → gym; else grass + battle_trainer.
  */
+// ── Stage 5a (CONTENT-S5A): Seattle, the Attention Gym (Gym 7) ─────────────────────────────────────
+// Town trainers carry the area's attention components and a model each (STORY_BIBLE §8: Attention Head,
+// LayerNorm, Positional Encoding, GELU). The gym's eight trainers are "the eight heads" (A to H; fictional),
+// two per room, all under the leader's rule `attention` (his heads' weights over the moves you have shown;
+// repeat one move and the focus sharpens, x0.75 to x1.5). Vaswani adds `copy_best_move` (his lead copies the
+// strongest move it has seen) and `smart_targeting` is not used (it hit benched mons regardless of play).
+const GYM7 = [{ id: 'attention', params: { floor: 0.8, cap: 1.5 } }]
+TRAINER_LIST.push(
+  t({ id: 'sea_cyclist', trainerClass: 'Cyclist', name: 'Noemi', sprite: 'trainer_f_front', overworldSprite: 'trainer_f', party: [p('layernorm', 40), p('qwen', 41)], loseText: 'Wet brakes. That’s my story.', prize: 1640, background: 'rain_city', preBattle: ['Rain or shine, I ride. Mostly rain.'], postBattle: ['Seattle has two seasons. Rain, and the week in August.'] }),
+  t({ id: 'sea_dev', trainerClass: 'Developer', name: 'Kofi', sprite: 'trainer_m_front', overworldSprite: 'techie', party: [p('attention_head', 41), p('phi', 40)], loseText: 'Ship it. The loss, I mean.', prize: 1680, background: 'rain_city', preBattle: ['Code review! Your team. My team. Now.'], postBattle: ['My Attention Head looks at every token. It still missed you.'] }),
+  t({ id: 'sea_fisher', trainerClass: 'Angler', name: 'Bruce', sprite: 'hiker_front', overworldSprite: 'hiker', party: [p('positional_encoding', 40), p('gelu', 40), p('layernorm', 41)], loseText: 'The one that got away. Again.', prize: 1700, background: 'rain_city', preBattle: ['Nothing biting. Except you, maybe.'], postBattle: ['The market throws fish. I catch my own.'] }),
+  t({ id: 'sea_barista', trainerClass: 'Barista', name: 'Luz', sprite: 'trainer_f_front', overworldSprite: 'barista', party: [p('gelu', 41), p('command_a', 40)], loseText: 'Pulled too long. Bitter.', prize: 1720, background: 'rain_city', preBattle: ['Order up! One battle, extra hot.'], postBattle: ['Latte art is just attention with milk.'] }),
+  t({ id: 'sea_hiker', trainerClass: 'Hiker', name: 'Orrin', sprite: 'hiker_front', overworldSprite: 'hiker', party: [p('llama_maverick', 41), p('attention_head', 42)], loseText: 'Downhill from here. For me.', prize: 1760, background: 'rain_city', preBattle: ['From the hill you can see the Needle. And you.'], postBattle: ['On a clear day you see the mountain. I hear it’s nice.'] }),
+  t({ id: 'sea_student', trainerClass: 'Grad Student', name: 'Pilar', sprite: 'kid_scientist_front', overworldSprite: 'kid_scientist', party: [p('bert', 41), p('positional_encoding', 40)], loseText: 'Masked out. Completely.', prize: 1700, background: 'rain_city', preBattle: ['My BERT reads both ways. Let’s see you.'], postBattle: ['BERT fills in a blank from both sides. GPT only looks back.'] }),
+  t({ id: 'sea_sailor', trainerClass: 'Sailor', name: 'Morgan', sprite: 'trainer_m_front', overworldSprite: 'trainer_m', party: [p('mistral_large', 42), p('layernorm', 41), p('gelu', 42)], loseText: 'Man overboard. That’s me.', prize: 1800, background: 'rain_city', preBattle: ['Ferry’s not in yet. Battle while we wait!'], postBattle: ['The ferry to Redmond runs once the gym says you’re ready.'] }),
+  // Lantern Lab's sparring partner: the battle the probe rig records (the Probe quest, seattle.ts)
+  t({ id: 'probe_spar', trainerClass: 'Research Engineer', name: 'Tamsin', sprite: 'engineer_front', overworldSprite: 'engineer', party: [p('t5', 41), p('adam', 40)], loseText: 'Recording saved. And my pride, mostly.', prize: 1700, background: 'rain_city' }),
+  // the eight heads (A to H), two per room
+  t({ id: 'gym7_a', trainerClass: 'Head', name: 'Amara', sprite: 'ace_f_front', overworldSprite: 'ace_f', party: [p('attention_head', 40), p('positional_encoding', 40)], loseText: 'You spread my focus thin.', prize: 1760, aiTier: 'smart', arena: GYM7, background: 'gym' }),
+  t({ id: 'gym7_b', trainerClass: 'Head', name: 'Bo', sprite: 'scholar_front', overworldSprite: 'scholar', party: [p('bert', 41), p('layernorm', 40)], loseText: 'Nothing to lock onto. Clever.', prize: 1780, aiTier: 'smart', arena: GYM7, background: 'gym' }),
+  t({ id: 'gym7_c', trainerClass: 'Head', name: 'Cyrus', sprite: 'ace_m_front', overworldSprite: 'ace_m', party: [p('t5', 40), p('gelu', 41)], loseText: 'Two heads. Both looking the wrong way.', prize: 1800, aiTier: 'smart', arena: GYM7, background: 'gym' }),
+  t({ id: 'gym7_d', trainerClass: 'Head', name: 'Dita', sprite: 'kid_scientist_front', overworldSprite: 'kid_scientist', party: [p('positional_encoding', 41), p('attention_head', 41)], loseText: 'My weights summed to one. One loss.', prize: 1820, aiTier: 'smart', arena: GYM7, background: 'gym' }),
+  t({ id: 'gym7_e', trainerClass: 'Head', name: 'Emeka', sprite: 'engineer_front', overworldSprite: 'engineer', party: [p('layernorm', 41), p('adam', 42)], loseText: 'The highway carried you through.', prize: 1840, aiTier: 'smart', arena: GYM7, background: 'gym' }),
+  t({ id: 'gym7_f', trainerClass: 'Head', name: 'Freya', sprite: 'ace_f_front', overworldSprite: 'ace_f', party: [p('gelu', 41), p('bert', 40)], loseText: 'Faded out. Should have taken the highway.', prize: 1860, aiTier: 'smart', arena: GYM7, background: 'gym' }),
+  t({ id: 'gym7_g', trainerClass: 'Head', name: 'Goran', sprite: 'scholar_front', overworldSprite: 'scholar', party: [p('t5', 41), p('attention_head', 42)], loseText: 'Order mattered. I forgot mine.', prize: 1880, aiTier: 'smart', arena: GYM7, background: 'gym' }),
+  t({ id: 'gym7_h', trainerClass: 'Head', name: 'Hana', sprite: 'trainer_f_front', overworldSprite: 'girl', party: [p('transformer_base', 41), p('positional_encoding', 40)], loseText: 'Eight heads, and none of us saw that.', prize: 1900, aiTier: 'smart', arena: GYM7, background: 'gym' }),
+)
+
 export function trainerDefaults(t: TrainerDef): { background: string; music: string; lastMonMusic?: string } {
   const c = t.trainerClass
   const big = c === 'Leader' || c === 'Frontier Four' || c === 'Champion'

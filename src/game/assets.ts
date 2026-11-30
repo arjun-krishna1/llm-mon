@@ -37,7 +37,10 @@ export const CHAR_IDS = ['player', 'mom', 'prof', 'aide', 'boy', 'girl', 'man', 
   'labhead_a', 'labhead_b', 'labhead_c', 'labhead_d', 'labhead_e', 'labhead_f', 'labhead_g',
   'ace_m', 'ace_f', 'scholar', 'engineer', 'kid_scientist', 'ninja_student', 'hiker', 'commuter_f',
   // ART-S3: Admin Margin (SFO act-break admin; was reusing overfit_admin)
-  'admin_margin']
+  'admin_margin',
+  // ART-S5: Act 3 cast and the cameo backlog (docs/ART_CATALOG_RAIN.md §4)
+  'tess', 'sensei_cmp', 'kaiming', 'cameo_dario', 'cameo_sam', 'cameo_demis', 'cameo_arthur', 'cameo_satya',
+  'cameo_jensen', 'cameo_mark']
 
 /** Gym badge ids (systems/badges.ts): ui/badge_<id> 16×16, ui/badge_<id>_big 32×32. */
 export const BADGE_IDS = ['gradient', 'likelihood', 'embedding', 'normal', 'chain', 'wave', 'attention', 'merge']

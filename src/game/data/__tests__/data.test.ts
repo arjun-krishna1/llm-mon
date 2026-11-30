@@ -207,6 +207,10 @@ Object.assign(TABLE_AREA, { waterloo_campus: 'waterloo', waterloo_creek: 'waterl
 Object.assign(TABLE_AREA, { toronto_ravine: 'toronto', toronto_park: 'toronto' })
 // Stage 4c (CONTENT-S4C): Highway 401 (Maple Hollow sits at the Waterloo end), LeNet's sorting room
 Object.assign(TABLE_AREA, { h401_fields: 'highway_401', h401_drifts: 'highway_401', h401_ice_hole: 'highway_401', h401_hollow: 'waterloo', ontario_snowfields: 'ontario_snowfields' })
+// Stage 5b (CONTENT-S5B): the lake crossing's reeds and the Redmond slough trail (Redmond's wilds), the open lake (Seattle's)
+Object.assign(TABLE_AREA, { lake_reeds: 'redmond', redmond_trail: 'redmond', lake_water: 'seattle' })
+// Stage 5a (CONTENT-S5A): Seattle's three grass patches
+Object.assign(TABLE_AREA, { seattle_shore: 'seattle', seattle_park: 'seattle', seattle_sound: 'seattle' })
 
 describe('stage 2-3 data', () => {
   it('encounter tables use first-batch species whose areas list the table, at sensible levels', () => {

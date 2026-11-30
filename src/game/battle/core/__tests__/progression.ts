@@ -9,9 +9,9 @@
 // every heal point the map offers. A lost fight is a white-out: heal and fight it again (counted).
 
 import type { MonInstance } from '../../../types.ts'
-import { getEncounterTable, getSpecies, getTrainer } from '../../../data/index.ts'
+import { getEncounterTable, getMove, getSpecies, getTrainer } from '../../../data/index.ts'
 import { Battle } from '../battle.ts'
-import { addExp, applyItemOutsideBattle, createMon, healParty, maxHp } from '../mon.ts'
+import { addExp, applyItemOutsideBattle, calcStats, createMon, healParty, maxHp } from '../mon.ts'
 import { expForLevel } from '../stats.ts'
 import { trainerBattleRequest, tutorialBattleRequest, wildBattleRequest } from '../requests.ts'
 import { createRng, pickWeighted, randRange, type Rng } from '../rng.ts'
@@ -51,6 +51,11 @@ export type Step =
    * (Stage 4b uses it for Highway 401 until CONTENT-S4C writes the route's real steps).
    */
   | { kind: 'levels'; n: number }
+  /**
+   * A move tutor or a gift lesson (CONTENT-S5B: the Token Works' guide teaches one LLMMON a short move for free). The
+   * typical player teaches the starter, forgetting its weakest move if the new one hits harder.
+   */
+  | { kind: 'teach'; move: string | string[] }
 
 export interface FightStat {
   id: string
@@ -86,9 +91,24 @@ function battle(b: Battle, rng: Rng, bag: Record<string, number>, party: MonInst
       swapTo = -1
     }
     const err = b.validate(input)
-    b.submit(err ? { type: 'fight', moveIndex: 0 } : input)
+    // (an input the battle refuses: use a move that still has PP, CONTENT-S5B; long Token Budget fights run moves dry)
+    const safe = Math.max(0, b.getView().player.moves.findIndex((m) => m.pp > 0))
+    b.submit(err ? { type: 'fight', moveIndex: safe } : input)
   }
   return b.result!.outcome === 'win'
+}
+
+/** A move the typical player is offered: kept in a free slot, or over the weakest move if it hits harder (gauntlet.ts's learn policy). */
+function learnTypical(m: MonInstance, moveId: string): void {
+  if (m.moves.some((x) => x.id === moveId)) return
+  const mv = getMove(moveId)
+  if (m.moves.length < 4) {
+    m.moves.push({ id: moveId, pp: mv.pp })
+    return
+  }
+  const powers = m.moves.map((x) => getMove(x.id).power)
+  const low = Math.min(...powers)
+  if (mv.power > low) m.moves[powers.indexOf(low)] = { id: moveId, pp: mv.pp }
 }
 
 /** Patch whoever is below half HP (a player tidying up between fights), keeping one Patch per fight. */
@@ -199,8 +219,20 @@ function playOnce(starter: string, steps: Step[], seed: number, report: Progress
       for (const [k, v] of Object.entries(s.bag)) bag[k] = (bag[k] ?? 0) + v
     } else if (s.kind === 'levels') {
       for (const m of party) {
+        const from = m.level
         const target = Math.min(100, m.level + s.n)
         for (let k = 0; k < 200 && m.level < target; k++) addExp(m, Math.max(1, expForLevel(getSpecies(m.speciesId).growth, m.level + 1) - m.exp))
+        // CONTENT-S5B: the moves those levels teach, kept the way the typical player keeps them (in battle they would
+        // have come through the learn prompt; addExp alone skips them)
+        for (const e of getSpecies(m.speciesId).learnset) if (e.level > from && e.level <= m.level) learnTypical(m, e.move)
+      }
+    } else if (s.kind === 'teach') {
+      const m = party.find((x) => x.uid === starterUid)
+      // offered a choice: the move that suits the starter's stronger attacking stat
+      if (m) {
+        const st = calcStats(m)
+        const pick = typeof s.move === 'string' ? s.move : (s.move.find((id) => getMove(id).category === (st.atk >= st.spa ? 'physical' : 'special')) ?? s.move[0])
+        learnTypical(m, pick)
       }
     } else if (s.kind === 'arrive') {
       const lv = report.arrivals.get(s.at) ?? []

@@ -254,6 +254,25 @@ describe('gym rules', () => {
     expect(texts(ev).some((t) => /ran out/.test(t))).toBe(true)
     expect(battle.getView().arena?.tokenBudget?.max).toBe(20)
   })
+
+  it('token_budget reserve + fizzle (Sennrich): his reply is typeset first; a move that does not fit what is left fails', () => {
+    const arena = [{ id: 'token_budget', params: { budget: 20, reserve: true, cut: 'fizzle' } }]
+    // he only knows Subword Split (12 tokens): 8 are left for you before you choose
+    const { battle, intro } = setup([mon('claude_opus', 60, ['extended_thinking', 'embed'])], [mon('wordpiece', 40, ['subword_split'])], arena)
+    expect(texts(intro).some((t) => /typeset Subword Split first: 12 tokens\. 8 left for you\./.test(t))).toBe(true)
+    expect(battle.getView().arena?.tokenBudget).toMatchObject({ remaining: 8, max: 20, reserved: 12, foeMove: 'Subword Split', cut: 'fizzle' })
+    const hp = () => battle.getView().enemy.hp
+    // Extended Thinking (16) does not fit: it fails outright, no damage; his move still lands
+    const before = hp()
+    const t1 = battle.submit({ type: 'fight', moveIndex: 0 })
+    expect(texts(t1).some((t) => /Extended\.\.\. The tokens ran out mid-move!/.test(t))).toBe(true)
+    expect(hp()).toBe(before)
+    expect(ofType(t1, 'damage').some((d) => d.side === 'player')).toBe(true)
+    // Embed (5) fits in the 8 left: it lands
+    const t2 = battle.submit({ type: 'fight', moveIndex: 1 })
+    expect(ofType(t2, 'damage').some((d) => d.side === 'enemy' && d.amount > 0)).toBe(true)
+    expect(ofType(t2, 'arena_budget').find((e) => e.side === 'player')).toMatchObject({ cost: 5, remaining: 3, cutOff: false })
+  })
 })
 
 describe('League rules', () => {

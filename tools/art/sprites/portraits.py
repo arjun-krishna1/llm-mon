@@ -267,6 +267,37 @@ PEOPLE = {
         "trousers, polished black ankle boots, holding a gold clipboard against her hip with one hand "
         "and raising the other wrist to look at a big digital countdown watch that glows teal. "
         "Precise and theatrical, not scary.")),
+    # ---- ART-S5 (Act 3) ----
+    # Engineer Tess (fictional Scorewell tester; STAGE4_CRITIQUE A-4 / #10): lanyard, laptop, parka.
+    'tess_front': dict(face=dict(skin=(30, 9, 35, 13), skin_from=(32, 13), eyes=(30, 33, 10),
+                                 mouth=[(32, 13), (33, 13)]),
+                       refs=['trainer_f_front', 'overfit_grunt_f_front', 'prof_front'], p=(
+        "Tess, a friendly young test engineer at Scorewell Labs (an original character, not any real "
+        "person): short dark-brown hair in a neat bob with a side fringe, thin round glasses, a calm "
+        "focused half-smile, an open teal hooded winter PARKA with a grey fur-trimmed hood over a "
+        "plain grey sweater, a long gold lanyard with a white ID badge on her chest, dark jeans, "
+        "brown boots, holding an open silver LAPTOP in front of her on one forearm and typing with "
+        "the other hand. Competent and busy, not a villain.")),
+    # Sensei Cmp (fictional dojo master, Toronto Gym 5's sensei)
+    'sensei_cmp_front': dict(face=dict(skin=(32, 10, 38, 11), skin_from=(34, 10), eyes=(32, 36, 10),
+                                       px=[(35, 14, (244, 246, 250, 255)), (35, 15, (244, 246, 250, 255))],
+                                       mouth=[(34, 14), (35, 14)]),
+                             refs=['prof_front', 'trainer_m_front', 'ninja_student_front'], p=(
+        "Sensei Cmp, a kind old martial-arts master who teaches maths in a dojo (an original "
+        "character, not any real person): a bald head with a neat white topknot, big bushy white "
+        "eyebrows, a long white moustache and a short white beard, a warm grandfatherly smile, a "
+        "plain white training gi with a black belt and a dark navy hakama skirt-trousers, wooden "
+        "sandals, holding a small wooden ABACUS up in one hand and stroking his beard with the "
+        "other.")),
+    # Kaiming (visiting researcher cameo, gym 4): a warm, respectful role figure, not a likeness.
+    'kaiming_front': dict(face=dict(skin=(31, 8, 36, 12), skin_from=(33, 12), eyes=(31, 34, 9),
+                                    mouth=[(33, 11), (34, 11)]),
+                          refs=['trainer_m_front', 'prof_front', 'rival_front'], p=(
+        "A friendly young visiting researcher (an original character): short neat black hair, "
+        "thin dark rectangular glasses, a calm modest smile, a navy-blue zip-up jacket over a light "
+        "blue collared shirt, khaki trousers, dark sneakers, holding a rolled-up research poster "
+        "under one arm and a small round dial-shaped badge pinned to his jacket, gesturing with the "
+        "other open hand as if explaining something patiently.")),
 }
 
 

@@ -15,7 +15,7 @@ import { STATUSES, isMajorStatus, type AnyStatusId, type MajorStatusId } from '.
 import { effectiveness, effectivenessText, type TypeId } from '../../data/typechart.ts'
 import { chooseEnemyMove, type AiMoveOption } from './ai.ts'
 import { ARENA_RULES, CATCH_BOND, obedienceChance, tokenCost, type ArenaRule, type ArenaRuleId } from './arena.ts'
-import type { ActiveView, ArenaView, BattleEvent, BigramTableView, ContextView, FieldSideView, FieldView, OddsView, BattleInput, BattlePrompt, DamageSource, InputKind, MonView, MoveView, Side } from './events.ts'
+import type { ActiveView, ArenaView, AttentionView, BattleEvent, BigramTableView, ContextView, FieldSideView, FieldView, OddsView, BattleInput, BattlePrompt, DamageSource, InputKind, MonView, MoveView, Side } from './events.ts'
 import { CRIT_CHANCE, HIGH_CRIT_CHANCE, catchOdds, computeDamage, escapeChance, expYield, rollCatch, rollDamageRandom } from './formulas.ts'
 import { addBond, addExp, calcStats, displayName, evolutionTarget, evolveMon, expProgress, getBond, learnMove } from './mon.ts'
 import { chance, pick, randInt, randRange, type Rng } from './rng.ts'
@@ -142,11 +142,19 @@ export class Battle {
   // arena state
   private playerMoveHistory: string[] = []
   private budgetLeft = 0
+  /**
+   * Gym 8 `token_budget` with `reserve` (CONTENT-S5B): the trainer's action for the coming turn, chosen before you
+   * choose (its reply is typeset first); its tokens are held back from the shared budget.
+   */
+  private budgetPlan: EnemyAction | null = null
+  private budgetReserved = 0
   private temperature = 1
   private evalLight = false
   private overfitMult = 1.5
   private seenPlayerMoves = new Set<string>()
   private copiedMove = false
+  /** Gym 7 (attention, CONTENT-S5A): recency-weighted counts of the moves you used: the keys his heads read. */
+  private attnCounts = new Map<string, number>()
   private baseModelSwapped = false
   private phase = 0
   private tamperQuiet = 0
@@ -383,8 +391,16 @@ export class Battle {
       if (this.rule('context_window')) a.context = this.contextView()
       if (this.rule('receptive_field')) a.field = this.fieldView()
       if (this.rule('cross_entropy')) a.odds = this.oddsView()
+      if (this.rule('attention')) a.attention = this.attentionView()
       if (this.rule('convolution') && this.convFilter) a.filter = { moveId: this.convFilter, mult: Number(this.param('convolution', 'mult', 0.5)) }
-      if (this.rule('token_budget')) a.tokenBudget = { remaining: this.budgetLeft, max: this.budgetMax() }
+      if (this.rule('token_budget')) {
+        a.tokenBudget = { remaining: this.budgetLeft, max: this.budgetMax() }
+        if (this.budgetReserve()) {
+          a.tokenBudget.reserved = this.budgetReserved
+          a.tokenBudget.foeMove = this.budgetPlan?.kind === 'move' ? getMove(this.activeMon(this.enemy).moves[this.budgetPlan.slot]?.id ?? STRUGGLE_ID).name : ''
+        }
+        a.tokenBudget.cut = this.budgetFizzle() ? 'fizzle' : 'scale'
+      }
       if (this.rule('temperature')) a.temperature = this.temperature
       if (this.rule('eval_light') || this.phase === 1) a.evalLight = this.evalLight
       if (this.phase) a.phase = this.phase
@@ -404,7 +420,11 @@ export class Battle {
 
   private runTurn(input: Exclude<BattleInput, { type: 'learn_move' | 'evolve' | 'set_temperature' | 'set_eval_light' }>): void {
     this.turn++
-    this.budgetLeft = this.budgetMax()
+    // Gym 8 with `reserve`: the trainer's reply was typeset (and its tokens held back) before you chose
+    const planned = this.budgetReserve() ? this.budgetPlan : null
+    this.budgetPlan = null
+    if (!planned) this.budgetReserved = 0
+    this.budgetLeft = this.budgetMax() - this.budgetReserved
     this.damageTakenThisTurn = 0
     this.gdNoisy.clear()
     this.heldLine = false
@@ -423,7 +443,7 @@ export class Battle {
       this.contextBrace = r.brace
       this.contextHard = r.hard
     }
-    const enemyAction = this.chooseEnemyAction()
+    const enemyAction = planned ?? this.chooseEnemyAction()
 
     if (input.type === 'run') {
       const p = this.effectiveSpeed(this.player)
@@ -469,8 +489,9 @@ export class Battle {
     for (const plan of plans) {
       const actor = this.side(plan.side)
       if (this.activeMon(actor).hp <= 0) continue
-      if (this.rule('token_budget') && this.budgetLeft <= 0) {
+      if (this.rule('token_budget') && this.budgetLeft <= 0 && !(this.budgetReserve() && plan.side === 'enemy')) {
         this.say(`${this.nameOf(actor)} ran out of tokens mid-turn!`)
+        if (this.budgetReserve()) continue // the trainer's reply was typeset first: it still goes
         break
       }
       this.executeMove(actor, plan)
@@ -480,6 +501,7 @@ export class Battle {
     this.countBigram()
     if (this.rule('context_window')) this.emit({ type: 'arena_context', context: this.contextView() })
     if (this.rule('cross_entropy')) this.stepOdds()
+    if (this.rule('attention') && this.attnCounts.size) this.emit({ type: 'arena_attention', attention: this.attentionView() })
     if (this.ended()) return
 
     this.applyOverfit(offScript)
@@ -723,14 +745,23 @@ export class Battle {
     let budgetScale = 1
     if (this.rule('token_budget') && move.id !== STRUGGLE_ID) {
       const cost = tokenCost(move.name)
-      const cutOff = cost > this.budgetLeft
-      budgetScale = cutOff ? Math.max(0, this.budgetLeft / cost) : 1
-      this.budgetLeft = Math.max(0, this.budgetLeft - cost)
-      this.emit({ type: 'arena_budget', remaining: this.budgetLeft, max: this.budgetMax(), cost, side: actor.side, cutOff })
-      if (cutOff) {
-        const shown = move.name.slice(0, Math.max(1, Math.floor(move.name.length * budgetScale)))
-        this.say(`${name} used ${shown}... The tokens ran out mid-move!`)
-        if (move.category === 'status' || budgetScale < 0.25) return
+      if (this.budgetReserve() && actor.side === 'enemy') {
+        // its reply was typeset before you chose: it spends its own reserved tokens and always fits
+        const spent = Math.min(this.budgetReserved, cost)
+        this.budgetReserved -= spent
+        this.emit({ type: 'arena_budget', remaining: this.budgetLeft, max: this.budgetMax(), cost: spent, side: actor.side, cutOff: false, reserved: this.budgetReserved })
+      } else {
+        const before = this.budgetLeft
+        const cutOff = cost > before
+        budgetScale = cutOff ? Math.max(0, before / cost) : 1
+        const fitFrac = budgetScale
+        if (cutOff && this.budgetFizzle()) budgetScale = 0
+        this.budgetLeft = Math.max(0, before - cost)
+        this.emit({ type: 'arena_budget', remaining: this.budgetLeft, max: this.budgetMax(), cost, side: actor.side, cutOff, ...(this.budgetReserve() ? { reserved: this.budgetReserved } : {}) })
+        if (cutOff) {
+          this.say(`${name} used ${move.name.slice(0, Math.max(1, Math.floor(move.name.length * fitFrac)))}... The tokens ran out mid-move!`)
+          if (move.category === 'status' || budgetScale < 0.25) return
+        }
       }
     }
 
@@ -808,13 +839,22 @@ export class Battle {
     }
 
     const selfOnly = move.category === 'status' && !move.effect?.foe && !move.effect?.status && !move.obey && move.resetStages !== 'foe'
+    // Gym 7 (attention, CONTENT-S5A): his heads attend over the moves you have shown (keys: how often and how
+    // lately you used each; softmax weights that sum to 1). A sharp focus copies your strength: his hit lands harder.
+    if (actor.side === 'enemy' && move.category !== 'status' && this.rule('attention') && this.attnCounts.size) {
+      const av = this.attentionView()
+      budgetScale *= av.mult
+      const top = av.moves[0]
+      if (av.mult >= 1.25 && top) this.say(`${name}'s heads lock onto ${getMove(top.moveId).name}! (x${av.mult.toFixed(1)})`)
+      else if (av.mult <= 0.9) this.say(`${name}'s attention is spread thin. (x${av.mult.toFixed(1)})`)
+    }
     // Gym 7: smart targeting can strike a benched mon.
     let benchIndex = -1
     if (actor.side === 'enemy' && move.category !== 'status' && this.rule('smart_targeting')) benchIndex = this.mostDangerousBench(move)
     if (benchIndex >= 0) {
       this.say(`${name} targets the benched ${displayName(this.player.party[benchIndex])}!`)
       this.emit({ type: 'move_anim', side: actor.side, moveId: move.id, anim: move.anim, moveType: move.type, category: move.category, targetSelf: false })
-      this.hitBench(actor, move, benchIndex)
+      this.hitBench(actor, move, benchIndex, budgetScale)
       return
     }
     const target = this.activeMon(foe)
@@ -922,6 +962,7 @@ export class Battle {
     if (c.side === 'player') {
       this.playerMoveHistory.push(move.id)
       if (move.category !== 'status') this.seenPlayerMoves.add(move.id)
+      if (this.rule('attention')) this.attnNote(move.id)
     }
   }
 
@@ -1960,6 +2001,35 @@ export class Battle {
     this.emit({ type: 'arena_odds', odds: this.oddsView() })
   }
 
+  // ── Gym 7: attention (CONTENT-S5A) ───────────────────────────────────
+  // His heads ask one question of everything you have done: "what is this trainer's strongest habit?" Each
+  // move you used is a key; its score is a recency-weighted count (every use multiplies the others by `decay`
+  // and adds 1 to it). Softmax over the scores gives weights that sum to 1. Focus = how far the top weight is
+  // above an even split; his damaging moves land x(floor + (cap - floor) focus²): one move spammed is a sharp,
+  // confident lookup (x cap), a mix spreads his attention thin.
+
+  private attnNote(moveId: string): void {
+    const decay = Number(this.param('attention', 'decay', 0.6))
+    for (const [k, c] of this.attnCounts) this.attnCounts.set(k, c * decay)
+    this.attnCounts.set(moveId, (this.attnCounts.get(moveId) ?? 0) + 1)
+  }
+
+  private attentionView(): AttentionView {
+    const sharp = Number(this.param('attention', 'sharp', 3))
+    const floor = Number(this.param('attention', 'floor', 0.8))
+    const cap = Number(this.param('attention', 'cap', 1.8))
+    const keys = [...this.attnCounts.entries()]
+    if (!keys.length) return { moves: [], focus: 0, mult: 1 }
+    const top = Math.max(...keys.map(([, c]) => c))
+    const ex = keys.map(([moveId, c]) => ({ moveId, e: Math.exp(sharp * (c - top)), count: c }))
+    const sum = ex.reduce((a, o) => a + o.e, 0)
+    const moves = ex.map((o) => ({ moveId: o.moveId, w: o.e / sum, count: Math.round(o.count * 100) / 100 })).sort((a, b) => b.w - a.w)
+    const k = Math.max(2, moves.length)
+    const focus = Math.max(0, Math.min(1, (moves[0].w - 1 / k) / (1 - 1 / k)))
+    const mult = Math.round((floor + (cap - floor) * focus * focus) * 100) / 100
+    return { moves, focus: Math.round(focus * 100) / 100, mult }
+  }
+
   private oddsView(): OddsView {
     const probs = this.oddsProbs()
     const v: OddsView = { moves: probs.map((o) => ({ ...o, mult: this.oddsMult(o.p, probs.length) })) }
@@ -2061,6 +2131,31 @@ export class Battle {
     const p = this.rules.get(rule) ?? this.rules.get('proxy_finale')
     const v = p?.[key]
     return v === undefined ? fallback : (v as T)
+  }
+
+  /** Gym 8 (Sennrich): the trainer's reply is chosen before you choose and its tokens are held back. */
+  private budgetReserve(): boolean {
+    return this.rule('token_budget') && !!this.param('token_budget', 'reserve', false) && this.request.kind === 'trainer'
+  }
+  /** Gym 8: `cut: 'fizzle'`: a move that does not fit what is left fails outright (default: it lands scaled down). */
+  private budgetFizzle(): boolean {
+    return this.rule('token_budget') && String(this.param('token_budget', 'cut', 'scale')) === 'fizzle'
+  }
+  /**
+   * Gym 8 with `reserve`: once the battle waits for your next action, the trainer's reply for that turn is chosen and
+   * its tokens held back (shown on the meter and in a line of text). Runs from flush(), so the RNG is drawn at the same
+   * point whatever the UI reads in between.
+   */
+  private planBudget(): void {
+    if (!this.budgetReserve() || this.budgetPlan || this.base.kind !== 'action' || this.pending.length) return
+    if (this.activeMon(this.enemy).hp <= 0 || this.activeMon(this.player).hp <= 0) return
+    const plan = this.chooseEnemyAction()
+    this.budgetPlan = plan
+    const move = plan.kind === 'move' ? getMove(this.activeMon(this.enemy).moves[plan.slot]?.id ?? STRUGGLE_ID) : null
+    this.budgetReserved = move && move.id !== STRUGGLE_ID ? Math.min(this.budgetMax(), tokenCost(move.name)) : 0
+    this.budgetLeft = this.budgetMax() - this.budgetReserved
+    this.emit({ type: 'arena_budget', remaining: this.budgetLeft, max: this.budgetMax(), cost: 0, side: 'enemy', cutOff: false, reserved: this.budgetReserved })
+    if (move) this.say(`${this.nameOf(this.enemy)} typeset ${move.name} first: ${this.budgetReserved} tokens. ${this.budgetLeft} left for you.`)
   }
 
   private budgetMax(): number {
@@ -2195,11 +2290,11 @@ export class Battle {
     return best
   }
 
-  private hitBench(actor: Combatant, move: MoveDef, index: number): void {
+  private hitBench(actor: Combatant, move: MoveDef, index: number, scale = 1): void {
     const target = this.player.party[index]
     const eff = effectiveness(move.type, getSpecies(target.speciesId).types)
     const crit = this.rollCrit(actor, move)
-    const dmg = this.computeMoveDamage(actor, this.player, move, crit, this.rollRandom(actor), target)
+    const dmg = this.computeMoveDamage(actor, this.player, move, crit, this.rollRandom(actor), target) * scale
     this.applyDamage(this.player, dmg, eff, crit, 'move', index)
     const t = this.rule('hidden_numbers') ? null : effectivenessText(eff)
     if (t) this.say(t)
@@ -2441,6 +2536,7 @@ export class Battle {
   }
 
   private flush(): BattleEvent[] {
+    this.planBudget()
     const events = this.out
     this.out = []
     return events

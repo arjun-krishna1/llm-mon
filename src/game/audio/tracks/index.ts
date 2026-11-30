@@ -42,6 +42,18 @@ import { pause_meeting } from './pause_meeting.ts'
 import { legend_lenet } from './legend_lenet.ts'
 import { battle_legend } from './battle_legend.ts'
 import { air_travel } from './air_travel.ts'
+import { seattle } from './seattle.ts'
+import { ferry } from './ferry.ts'
+import { lake_crossing } from './lake_crossing.ts'
+import { redmond } from './redmond.ts'
+import { gym_attention } from './gym_attention.ts'
+import { gym_token } from './gym_token.ts'
+import { cascade_pass } from './cascade_pass.ts'
+import { data_centre } from './data_centre.ts'
+import { proxy_escape } from './proxy_escape.ts'
+import { legend_alexnet } from './legend_alexnet.ts'
+import { battle_admin } from './battle_admin.ts'
+import { act3_end } from './act3_end.ts'
 
 /** Every music id in docs/VERTICAL_SLICE_PLAN.md §4.7, plus round-3 additions. */
 export const SONGS: Record<string, SongDef> = {
@@ -91,4 +103,17 @@ export const SONGS: Record<string, SongDef> = {
   legend_lenet,
   battle_legend,
   air_travel,
+  // Stage 5 (Act 3, the Pacific Northwest)
+  seattle,
+  ferry,
+  lake_crossing,
+  redmond,
+  gym_attention,
+  gym_token,
+  cascade_pass,
+  data_centre,
+  proxy_escape,
+  legend_alexnet,
+  battle_admin,
+  act3_end,
 }

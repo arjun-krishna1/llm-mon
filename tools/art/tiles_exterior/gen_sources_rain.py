@@ -149,8 +149,9 @@ PROMPTS = {
         "pixel style and scale as the reference: warm cedar-wood plank walls with tall glass panels, "
         "a big low DOME of glass in the middle of the roof with a gold rim, four tall slim lamp "
         "masts on the roof corners whose warm golden spotlight beams all lean inward and meet above "
-        "the dome, a deep gold-and-teal entrance canopy, wide glass double doors centred on the "
-        "bottom edge, symmetric, friendly, no text.", [REF_GYM]),
+        "the dome, a deep gold-and-teal entrance canopy whose only emblem is a plain gold circle with four "
+        "short rays like a spotlight (absolutely no eye symbol), wide glass double doors centred on "
+        "the bottom edge, symmetric, friendly, no text.", [REF_GYM]),
     # ---------------------------------------------------------- Cascades
     'rain_datacentre': (VIEW + FOOT.format(w=12, h=4) + "In misty mountains: " +
         "a huge long low DATA CENTRE hall, same pixel style and scale as the reference: a big "

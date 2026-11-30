@@ -1265,6 +1265,38 @@ def det_backpack(g, geo, d, f):
 
 
 # --------------------------------------------------------------- the cast --
+
+# ---- ART-S5 details ----
+def det_lanyard(g, geo, d, f):
+    """A gold lanyard (acc2 colours) with a white ID badge on the chest."""
+    if d == 'down':
+        setp(g, 6, geo.t0, 'X'); setp(g, 9, geo.t0, 'X')
+        setp(g, 6, geo.t0 + 1, 'X'); setp(g, 9, geo.t0 + 1, 'X')
+        setp(g, 7, geo.t0 + 2, 'X'); setp(g, 8, geo.t0 + 2, 'X')
+        setp(g, 7, geo.t0 + 3, 'w'); setp(g, 8, geo.t0 + 3, 'w')
+    elif d == 'up':
+        hline(g, 6, 9, geo.t0, 'X')
+    else:
+        setp(g, 5, geo.t0, 'X'); setp(g, 5, geo.t0 + 1, 'X'); setp(g, 4, geo.t0 + 2, 'w')
+
+
+def det_laptop(g, geo, d, f):
+    """An open silver laptop held on the forearm in front of the body."""
+    y = geo.t1 - 2
+    if d == 'down':
+        hline(g, 3, 8, y - 1, 'o'); hline(g, 3, 8, y, 'w'); hline(g, 3, 8, y + 1, 'o'); setp(g, 4, y, 'y')
+    elif d == 'left':
+        hline(g, 2, 6, y - 1, 'o'); hline(g, 2, 6, y, 'w'); hline(g, 2, 6, y + 1, 'o')
+
+
+def det_leather(g, geo, d, f):
+    """A black leather jacket's lapels and zip over a dark T-shirt (acc = jacket shine)."""
+    if d == 'down':
+        for y in range(geo.t0, geo.t1):
+            setp(g, 5, y, 'a'); setp(g, 10, y, 'A')
+        setp(g, 6, geo.t0, 'a'); setp(g, 9, geo.t0, 'A')
+
+
 SKIN_FAIR = [P.SKIN[1], P.SKIN[2], P.SKIN[3]]
 SKIN_WARM = [P.SKIN[0], P.SKIN[1], P.SKIN[2]]
 SKIN_TAN = [P.SKIN_DEEP[2], P.SKIN_DEEP[3], P.SKIN[1]]
@@ -1509,6 +1541,45 @@ def define():
                              P.CLOTH_DARK, skin=SKIN_FAIR, adult=True, acc=TAN,
                              outfit={'top': 'coat', 'legs': 'pants'}, details=[det_bag_strap],
                              shoes=[P.CLOTH_DARK[0], P.CLOTH_DARK[1]])
+    # ---- ART-S5: Act 3 cast and the cameo backlog (STAGE3 A-8, STAGE4 A-4) ----
+    # Real people are drawn as warm, recognisable-by-role outfits only (no caricature).
+    C['tess'] = Person('tess', 'bob_long', P.HAIR_BROWN, TEALC, [P.CLOTH_DARK[1], P.CLOTH_BLUE[0]],
+                       skin=SKIN_FAIR, adult=True, acc=TEALC,
+                       acc2=[P.CLOTH_YELLOW[1], P.CLOTH_YELLOW[0], P.GLASS[3]], outfit={'top': 'coat', 'legs': 'pants'},
+                       details=[det_glasses, det_lanyard, det_laptop], shoes=BOOTS)
+    C['sensei_cmp'] = Person('sensei_cmp', 'elder', WHITEH, [P.WHITE[1], P.WHITE[2], P.WHITE[3]], NAVY[:2],
+                             skin=SKIN_WARM, adult=True, acc=[P.WHITE[1], P.WHITE[2], P.WHITE[3]],
+                             outfit={'top': 'coat', 'legs': 'pants'}, details=[det_beard], shoes=[P.WOOD[1], P.WOOD[2]])
+    C['kaiming'] = Person('kaiming', 'short', BLACKH, NAVY, TAN[:2], skin=SKIN_FAIR, adult=True,
+                          acc2=GLASSES, outfit={'top': 'shirt', 'legs': 'pants'},
+                          details=[det_zip, det_glasses], shoes=[P.CLOTH_DARK[0], P.CLOTH_DARK[1]])
+    C['cameo_dario'] = Person('cameo_dario', 'messy', BLACKH, [P.CLOTH_BLUE[1], P.CLOTH_BLUE[2], P.SKY[1]],
+                              P.CLOTH_DARK, skin=SKIN_FAIR, adult=True, acc2=GLASSES,
+                              outfit={'top': 'shirt', 'legs': 'pants'}, details=[det_collar, det_glasses],
+                              shoes=[P.CLOTH_DARK[0], P.CLOTH_DARK[1]])
+    C['cameo_sam'] = Person('cameo_sam', 'short', P.HAIR_BROWN, [P.ROCK[0], P.ROCK[1], P.ROCK[2]],
+                            [P.CLOTH_BLUE[0], P.CLOTH_BLUE[1]], skin=SKIN_FAIR, adult=True,
+                            outfit={'top': 'shirt', 'legs': 'pants'}, shoes=[P.WHITE[0], P.WHITE[2]])
+    C['cameo_demis'] = Person('cameo_demis', 'short', BLACKH, [P.WHITE[1], P.WHITE[2], P.WHITE[3]], P.CLOTH_DARK,
+                              skin=SKIN_TAN, adult=True, acc=NAVY, outfit={'top': 'coat', 'legs': 'pants'},
+                              details=[det_collar], shoes=[P.CLOTH_DARK[0], P.CLOTH_DARK[1]])
+    C['cameo_arthur'] = Person('cameo_arthur', 'neat', P.HAIR_BROWN, [P.CLOTH_DARK[1], P.CLOTH_DARK[2], P.ROOF_SLATE[2]],
+                               P.CLOTH_DARK, skin=SKIN_FAIR, adult=True, acc2=ORANGE,
+                               outfit={'top': 'coat', 'legs': 'pants'}, details=[det_collar, det_beard],
+                               shoes=BOOTS)
+    C['cameo_satya'] = Person('cameo_satya', 'short', [P.HAIR_GREY[0], P.HAIR_GREY[0], P.HAIR_GREY[1]], NAVY,
+                              P.CLOTH_DARK, skin=SKIN_TAN, adult=True, acc2=GLASSES,
+                              outfit={'top': 'shirt', 'legs': 'pants'}, details=[det_zip, det_glasses],
+                              shoes=[P.CLOTH_DARK[0], P.CLOTH_DARK[1]])
+    C['cameo_jensen'] = Person('cameo_jensen', 'swept', [P.HAIR_GREY[0], P.HAIR_GREY[1], P.HAIR_GREY[2]],
+                               [P.CLOTH_DARK[0], P.CLOTH_DARK[1], P.CLOTH_DARK[2]], P.CLOTH_DARK,
+                               skin=SKIN_TAN, adult=True, acc=[P.CLOTH_DARK[0], P.CLOTH_DARK[1], P.CLOTH_DARK[2]],
+                               outfit={'top': 'coat', 'legs': 'pants'}, details=[det_leather],
+                               shoes=[P.CLOTH_DARK[0], P.CLOTH_DARK[1]])
+    C['cameo_mark'] = Person('cameo_mark', 'short', LBROWN, [P.ROCK[0], P.ROCK[1], P.ROCK[2]],
+                             [P.CLOTH_BLUE[0], P.CLOTH_BLUE[1]], skin=SKIN_FAIR, adult=True,
+                             outfit={'top': 'shirt', 'legs': 'pants', 'sleeves': 2},
+                             shoes=[P.WHITE[0], P.WHITE[2]])
     return C
 
 

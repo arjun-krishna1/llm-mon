@@ -700,7 +700,117 @@
   "floor_post_boards_alt_shadow": 1827,
   "mail_sack": 1842,
   "envelopes_floor_1": 1843,
-  "envelopes_floor_2": 1844
+  "envelopes_floor_2": 1844,
+  "wall_datacentre_u": 1856,
+  "wall_datacentre_l": 1857,
+  "wall_datacentre_u_left": 1858,
+  "wall_datacentre_l_left": 1859,
+  "wall_datacentre_u_right": 1860,
+  "wall_datacentre_l_right": 1861,
+  "rim_datacentre_l": 1862,
+  "rim_datacentre_r": 1863,
+  "rim_datacentre_b": 1864,
+  "rim_datacentre_bl": 1865,
+  "rim_datacentre_br": 1866,
+  "rim_datacentre_tl": 1867,
+  "rim_datacentre_tr": 1868,
+  "floor_raised": 1872,
+  "floor_raised_alt": 1873,
+  "floor_raised_shadow": 1874,
+  "floor_raised_alt_shadow": 1875,
+  "floor_raised_cold": 1876,
+  "floor_raised_hot": 1877,
+  "cable_tray_end": 1952,
+  "cable_tray_n": 1953,
+  "cable_tray_e": 1954,
+  "cable_tray_s": 1955,
+  "cable_tray_w": 1956,
+  "cable_tray_ns": 1957,
+  "cable_tray_ew": 1958,
+  "cable_tray_ne": 1959,
+  "cable_tray_es": 1960,
+  "cable_tray_sw": 1961,
+  "cable_tray_nw": 1962,
+  "cable_tray_nes": 1963,
+  "cable_tray_esw": 1964,
+  "cable_tray_nsw": 1965,
+  "cable_tray_new": 1966,
+  "cable_tray_nesw": 1967,
+  "wall_press_u": 1968,
+  "wall_press_l": 1969,
+  "wall_press_u_left": 1970,
+  "wall_press_l_left": 1971,
+  "wall_press_u_right": 1972,
+  "wall_press_l_right": 1973,
+  "rim_press_l": 1974,
+  "rim_press_r": 1975,
+  "rim_press_b": 1976,
+  "rim_press_bl": 1977,
+  "rim_press_br": 1978,
+  "rim_press_tl": 1979,
+  "rim_press_tr": 1980,
+  "floor_press": 1984,
+  "floor_press_alt": 1985,
+  "floor_press_shadow": 1986,
+  "floor_press_alt_shadow": 1987,
+  "type_block": 1988,
+  "type_block_lit": 1989,
+  "type_merge_l": 1990,
+  "type_merge_m": 1991,
+  "type_merge_r": 1992,
+  "type_a": 2000,
+  "type_b": 2001,
+  "type_c": 2002,
+  "type_d": 2003,
+  "type_e": 2004,
+  "type_f": 2005,
+  "type_g": 2006,
+  "type_h": 2007,
+  "type_i": 2008,
+  "type_j": 2009,
+  "type_k": 2010,
+  "type_l": 2011,
+  "type_m": 2012,
+  "type_n": 2013,
+  "type_o": 2014,
+  "type_p": 2015,
+  "type_q": 2016,
+  "type_r": 2017,
+  "type_s": 2018,
+  "type_t": 2019,
+  "type_u": 2020,
+  "type_v": 2021,
+  "type_w": 2022,
+  "type_x": 2023,
+  "type_y": 2024,
+  "type_z": 2025,
+  "paper_stack": 2041,
+  "ink_roller": 2042,
+  "wall_attention_u": 2048,
+  "wall_attention_l": 2049,
+  "wall_attention_u_left": 2050,
+  "wall_attention_l_left": 2051,
+  "wall_attention_u_right": 2052,
+  "wall_attention_l_right": 2053,
+  "rim_attention_l": 2054,
+  "rim_attention_r": 2055,
+  "rim_attention_b": 2056,
+  "rim_attention_bl": 2057,
+  "rim_attention_br": 2058,
+  "rim_attention_tl": 2059,
+  "rim_attention_tr": 2060,
+  "floor_attention": 2064,
+  "floor_attention_alt": 2065,
+  "floor_attention_shadow": 2066,
+  "floor_attention_alt_shadow": 2067,
+  "spot_lamp_n": 2080,
+  "spot_lamp_e": 2081,
+  "spot_lamp_s": 2082,
+  "spot_lamp_w": 2083,
+  "beam_h": 2084,
+  "beam_v": 2085,
+  "beam_cross": 2086,
+  "beam_hit": 2087
  },
  "stamps": {
   "stairs_up": {
@@ -4781,6 +4891,344 @@
     ]
    },
    "note": "Brass letter chute in the wall face."
+  },
+  "rack_cold_lit": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      1890
+     ]
+    ],
+    "over": [
+     [
+      1888
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Server rack, cold face, powered (LEDs blink)."
+  },
+  "rack_cold_dark": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      1893
+     ]
+    ],
+    "over": [
+     [
+      1892
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Server rack, cold face, powered down."
+  },
+  "rack_hot_lit": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      1896
+     ]
+    ],
+    "over": [
+     [
+      1894
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Server rack, hot face, powered (LEDs blink)."
+  },
+  "rack_hot_dark": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      1899
+     ]
+    ],
+    "over": [
+     [
+      1898
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Server rack, hot face, powered down."
+  },
+  "crac_unit": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1900,
+      1902
+     ],
+     [
+      1904,
+      1905
+     ]
+    ]
+   },
+   "note": "Cooling unit (CRAC): fans turn, blue display."
+  },
+  "switchgear_on": {
+   "w": 2,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1907,
+      1908
+     ],
+     [
+      1909,
+      1910
+     ]
+    ]
+   },
+   "note": "Power switchgear, breaker up, green lamps. Swap with switchgear_off."
+  },
+  "switchgear_off": {
+   "w": 2,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1911,
+      1912
+     ],
+     [
+      1913,
+      1914
+     ]
+    ]
+   },
+   "note": "The same switchgear, breaker down, red lamps."
+  },
+  "monitor_wall": {
+   "w": 4,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1920,
+      1922,
+      1924,
+      1926
+     ],
+     [
+      1928,
+      1930,
+      1932,
+      1934
+     ]
+    ]
+   },
+   "note": "Wall of 8 monitors (graphs; one red alert pane blinks), wall rows 0-1."
+  },
+  "vault_door_closed": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1936,
+      1937
+     ],
+     [
+      1938,
+      1939
+     ]
+    ]
+   },
+   "note": "Round steel vault door in the wall face (closed). Swap with vault_door_open."
+  },
+  "vault_door_open": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      1940,
+      1941
+     ],
+     [
+      1942,
+      1943
+     ]
+    ]
+   },
+   "note": "The vault door swung open (dark lit passage). Put the warp on the floor row below."
+  },
+  "letterpress": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2032,
+      2034
+     ],
+     [
+      2035,
+      2036
+     ]
+    ]
+   },
+   "note": "Platen letterpress: the platen closes every second (2 frames)."
+  },
+  "type_case": {
+   "w": 2,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2037,
+      2038
+     ],
+     [
+      2039,
+      2040
+     ]
+    ]
+   },
+   "note": "Wooden type cabinet of shallow drawers."
+  },
+  "print_line": {
+   "w": 2,
+   "h": 1,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2043,
+      2044
+     ]
+    ]
+   },
+   "note": "Fresh prints pegged on a line (wall row 1)."
+  },
+  "statue_pedestal": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      2068
+     ]
+    ]
+   },
+   "note": "Empty stone pedestal."
+  },
+  "statue_bust": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      2070
+     ]
+    ],
+    "over": [
+     [
+      2069
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Calm marble bust on a pedestal."
+  },
+  "statue_bust_lit": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      2070
+     ]
+    ],
+    "over": [
+     [
+      2071
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "The bust in a warm spotlight glow (attended)."
   }
  },
  "autotiles": {
@@ -5109,6 +5557,26 @@
     "nsw": 1725,
     "new": 1726,
     "nesw": 1727
+   }
+  },
+  "cable_tray": {
+   "byConnection": {
+    "": 1952,
+    "n": 1953,
+    "e": 1954,
+    "s": 1955,
+    "w": 1956,
+    "ns": 1957,
+    "ew": 1958,
+    "ne": 1959,
+    "es": 1960,
+    "sw": 1961,
+    "nw": 1962,
+    "nes": 1963,
+    "esw": 1964,
+    "nsw": 1965,
+    "new": 1966,
+    "nesw": 1967
    }
   }
  },
@@ -5501,6 +5969,57 @@
    "rim_br": 1818,
    "rim_tl": 1819,
    "rim_tr": 1820,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "datacentre": {
+   "u": 1856,
+   "l": 1857,
+   "u_left": 1858,
+   "l_left": 1859,
+   "u_right": 1860,
+   "l_right": 1861,
+   "rim_l": 1862,
+   "rim_r": 1863,
+   "rim_b": 1864,
+   "rim_bl": 1865,
+   "rim_br": 1866,
+   "rim_tl": 1867,
+   "rim_tr": 1868,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "press": {
+   "u": 1968,
+   "l": 1969,
+   "u_left": 1970,
+   "l_left": 1971,
+   "u_right": 1972,
+   "l_right": 1973,
+   "rim_l": 1974,
+   "rim_r": 1975,
+   "rim_b": 1976,
+   "rim_bl": 1977,
+   "rim_br": 1978,
+   "rim_tl": 1979,
+   "rim_tr": 1980,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "attention": {
+   "u": 2048,
+   "l": 2049,
+   "u_left": 2050,
+   "l_left": 2051,
+   "u_right": 2052,
+   "l_right": 2053,
+   "rim_l": 2054,
+   "rim_r": 2055,
+   "rim_b": 2056,
+   "rim_bl": 2057,
+   "rim_br": 2058,
+   "rim_tl": 2059,
+   "rim_tr": 2060,
    "void": 96,
    "rim_door_gap": 97
   }

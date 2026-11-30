@@ -378,6 +378,8 @@ export class BattleScene extends Phaser.Scene {
           kinds: v.arena?.context ? v.player.moves.map((m) => ({ label: m.category.toUpperCase(), braced: m.category === v.arena!.context!.brace }))
             // Gym 6: does this move keep your receptive field going, or start it over?
             // Gym 5: his odds on each move (a bar at 40% or more is braced for)
+            // Gym 7: his heads' attention on each move (the top one, when sharp, is what he copies)
+            : v.arena?.attention?.moves.length ? v.player.moves.map((m) => { const w = v.arena!.attention!.moves.find((o) => o.moveId === m.id)?.w ?? 0; return { label: `HIS ATTN ${Math.round(w * 100)}%`, braced: false, warn: w >= 0.6 } })
             : v.arena?.odds ? v.player.moves.map((m) => { const p = v.arena!.odds!.moves.find((o) => o.moveId === m.id)?.p ?? 0; return { label: `HIS ODDS ${Math.round(p * 100)}%`, braced: false, warn: p >= 0.4 } })
             : v.arena?.field && (v.arena.field.player.run || v.arena.field.enemy.run) ? v.player.moves.map((m) => {
               // Gym 6: a status move breaks HIS field (yours holds); a hit of your field's type grows yours; another type restarts it
@@ -727,6 +729,7 @@ export class BattleScene extends Phaser.Scene {
     if (id === 'context_window' && a?.context) this.arena.setContext(a.context)
     if (id === 'receptive_field' && a?.field) this.arena.setField(a.field)
     if (id === 'cross_entropy' && a?.odds) this.arena.setOdds(a.odds, (mid) => safeMove(mid)?.name ?? mid)
+    if (id === 'attention' && a?.attention) this.arena.setAttention(a.attention, (mid) => safeMove(mid)?.name ?? mid)
     if (id === 'keys' && a?.keys) this.arena.setKeys({ turned: a.keys.turned, needed: a.keys.needed, available: a.keys.available })
     if (id === 'bigram_table' && a?.bigramTable) {
       this.arena.setTable(a.bigramTable, (mid) => safeMove(mid)?.name ?? mid)
@@ -1029,6 +1032,9 @@ export class BattleScene extends Phaser.Scene {
         return
       case 'arena_odds':
         await this.arena.moveOdds(e.odds, (mid) => safeMove(mid)?.name ?? mid)
+        return
+      case 'arena_attention':
+        await this.arena.moveAttention(e.attention, (mid) => safeMove(mid)?.name ?? mid)
         return
       case 'arena_budget':
         await this.arena.drainBudget(e.remaining, e.max, e.cost, e.cutOff)

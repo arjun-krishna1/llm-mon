@@ -96,6 +96,14 @@ export interface OddsView {
   last?: { used: string; step: number[]; p: number }
 }
 
+/** Gym 7 (attention, CONTENT-S5A): his heads' weights over the moves you have shown (they sum to 1), how sharp
+ * the focus is (0 = an even split, 1 = all on one move) and how hard his hits land for it. */
+export interface AttentionView {
+  moves: { moveId: string; w: number; count: number }[]
+  focus: number
+  mult: number
+}
+
 export interface FieldView {
   player: FieldSideView
   enemy: FieldSideView
@@ -107,8 +115,12 @@ export interface ArenaView {
   hideNumbers?: boolean
   /** Bigram table (Gym 2): the row of your last move, with counts of what you used next. */
   bigramTable?: BigramTableView
-  /** Token budget left this turn / per-turn size (Gym 8). */
-  tokenBudget?: { remaining: number; max: number }
+  /**
+   * Token budget left this turn / per-turn size (Gym 8). With `reserve` (Sennrich, CONTENT-S5B): `reserved` = the
+   * tokens the trainer's reply for this turn already holds (typeset before you choose), `foeMove` its name ('' for a
+   * switch or an item); `remaining` is what is left for you; `cut` = 'fizzle' when a move that does not fit fails.
+   */
+  tokenBudget?: { remaining: number; max: number; reserved?: number; foeMove?: string; cut?: 'scale' | 'fizzle' }
   /** Temperature dial value 0..2 (League 3). */
   temperature?: number
   /** EVAL light state (finale phase 1). */
@@ -126,6 +138,8 @@ export interface ArenaView {
   field?: FieldView
   /** Gym 5: the foe's odds on each of your moves (probs minus one-hot steps). */
   odds?: OddsView
+  /** Gym 7: his heads' attention over your moves (attention rule). */
+  attention?: AttentionView
   /** LeNet (convolution): the move it read as its filter, and how soft that stroke lands now. */
   filter?: { moveId: string; mult: number }
   disabled?: InputKind[]
@@ -256,7 +270,8 @@ export type BattleEvent =
   | { type: 'arena_field'; field: FieldView; fused?: Side; broke?: Side }
   /** Gym 5: the foe's odds on your moves changed (battle start, a switch, or the step after your move). */
   | { type: 'arena_odds'; odds: OddsView }
-  | { type: 'arena_budget'; remaining: number; max: number; cost: number; side: Side; cutOff: boolean }
+  | { type: 'arena_attention'; attention: AttentionView }
+  | { type: 'arena_budget'; remaining: number; max: number; cost: number; side: Side; cutOff: boolean; reserved?: number }
   | { type: 'arena_temperature'; value: number }
   /** Gym 1 gradient descent: a mon's LOSS meter (`reason`: start = sent out, step = end-of-turn descent, noise = a super-effective / status hit). */
   | { type: 'arena_loss'; side: Side; value: number; max: number; delta: number; reason: 'start' | 'step' | 'noise' }

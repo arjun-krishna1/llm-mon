@@ -219,6 +219,54 @@ BGS = {
         "near the edges."),
         floor=[(107, 70, 48), (148, 98, 64), (189, 134, 84), (224, 176, 120)],
         wall=(0.0, 0.6), fy=56, floor_kind='planks', ring=(244, 246, 250, 255)),
+    # ---- ART-S5 (Act 3) ----
+    'seattle_rain': dict(p=(
+        "A rainy harbour city waterfront in the afternoon: a row of old red-brick and cream market "
+        "buildings with green awnings and warm lit windows, a big round street clock on a post, a "
+        "white car ferry on grey-green water far behind, a tall slender observation tower with a "
+        "saucer top far away, dark green fir-covered hills and soft grey clouds, light diagonal rain "
+        "streaks; the foreground is a wide empty plaza of wet blue-grey paving stones with soft "
+        "puddle reflections."),
+        floor=[(70, 78, 100), (100, 110, 132), (136, 146, 166), (176, 186, 204)],
+        wall=(0.0, 0.5), floor_kind='asphalt', ring=(232, 184, 48, 255)),
+    'ferry_deck': dict(p=(
+        "The open upper deck of a big green-and-white car ferry crossing a wide grey-green sound on a "
+        "breezy rainy day: a white railing with orange life rings along the back, a short fat "
+        "green-and-white funnel and a white wheelhouse with dark windows on the right, distant "
+        "dark green forested islands and snowy mountains under soft grey clouds, seagulls; the "
+        "foreground is a wide empty deck of green-painted steel plates with a yellow walkway line."),
+        floor=[(28, 100, 64), (44, 116, 72), (66, 149, 80), (88, 196, 120)],
+        wall=(0.0, 0.5), floor_kind='deck', ring=(232, 184, 48, 255)),
+    'gym_attention': dict(p=(
+        "Inside Vaswani's Attention Gym, a calm hall of spotlights: deep teal walls with tall gold "
+        "light strips, a row of white marble busts on stone pedestals along the back wall, several "
+        "warm golden spotlight beams from ceiling lamps crossing the room and landing on different "
+        "busts, a big round glass skylight with rain on it; the foreground is a wide empty floor of "
+        "dark polished slate tiles with small gold inlaid dots."),
+        floor=[(40, 48, 72), (58, 66, 96), (86, 98, 124), (122, 136, 160)],
+        wall=(0.0, 0.55), floor_kind='tiles', ring=(232, 184, 48, 255)),
+    'gym_token': dict(p=(
+        "Inside Sennrich's Token Works, an old printing works used as a gym: warm red-brick walls, "
+        "tall wooden type cabinets full of tiny drawers, two big black cast-iron letterpress "
+        "machines with flywheels, strings of freshly printed paper sheets hanging to dry across the "
+        "top, sawtooth glass skylights with grey rainy light; the foreground is a wide empty floor "
+        "of worn honey-brown wooden boards with a few ink stains."),
+        floor=[(107, 70, 48), (148, 98, 64), (189, 134, 84), (224, 176, 120)],
+        wall=(0.0, 0.55), fy=54, floor_kind='planks', ring=(200, 60, 68, 255)),
+    'data_centre': dict(p=(
+        "Deep inside the Cascade Data Centre: a long cold aisle between two rows of tall black "
+        "server racks covered in tiny green and blue status lights, yellow overhead cable trays, "
+        "white cooling units with fans at the end of the aisle, cold blue ceiling lights, a red "
+        "warning beacon on a far wall; the foreground is a wide empty floor of light grey raised "
+        "floor tiles with perforated vent tiles in a neat grid."),
+        floor=[(84, 96, 118), (120, 134, 156), (162, 174, 192), (204, 212, 224)],
+        wall=(0.0, 0.55), floor_kind='tiles', ring=(72, 188, 174, 255)),
+    'cascade_forest': dict(p=(
+        "A misty Pacific Northwest mountain forest on a damp morning: very tall dark green Douglas "
+        "firs and red cedars, bigleaf maples draped in bright green moss, big ferns, a mossy boulder, "
+        "distant snowy mountain peaks between the trees, soft grey mist; the foreground is a wide "
+        "empty clearing of soft green moss and short grass with a few small ferns at the edges."),
+        floor=[(37, 107, 69), (53, 137, 76), (79, 168, 82), (121, 200, 96)], floor_y=56),
     # drawn in code (no generation): exact control of the rows, the grid and the one number
     'leaderboard': dict(proc='leaderboard',
                         floor=[(150, 162, 178), (204, 212, 222), (232, 236, 242), (250, 251, 253)],

@@ -309,6 +309,77 @@ const TABLE_LIST: EncounterTable[] = [
     ],
     arena: [{ id: 'convolution', params: { mult: 0.6 } }],
   },
+  // ── Stage 5b (CONTENT-S5B): the lake crossing (ferry landing -> the floating bridge -> the slough trail) and Redmond.
+  // STORY_BIBLE §8: Redmond's wilds are tokenizers (BPE, WordPiece, Byte); the lake's reeds carry the town's labs
+  // (Phi, Qwen, Command A), the open water the Seattle side's (Kimi, Gemini Pro, LayerNorm) while rafting.
+  // Levels sit just under the typical party's bench (starter ~48, bench ~38-41 leaving Seattle).
+  {
+    id: 'lake_reeds',
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'byte', rate: 30, minLevel: 44, maxLevel: 46 },
+      { speciesId: 'wordpiece', rate: 25, minLevel: 44, maxLevel: 46 },
+      { speciesId: 'qwen', rate: 20, minLevel: 44, maxLevel: 46 },
+      { speciesId: 'phi', rate: 15, minLevel: 45, maxLevel: 46 },
+      { speciesId: 'sentencepiece', rate: 10, minLevel: 45, maxLevel: 46 },
+    ],
+  },
+  {
+    id: 'lake_water',
+    stepChance: 0.08,
+    slots: [
+      { speciesId: 'layernorm', rate: 35, minLevel: 44, maxLevel: 46 },
+      { speciesId: 'kimi', rate: 25, minLevel: 44, maxLevel: 46 },
+      { speciesId: 'positional_encoding', rate: 25, minLevel: 44, maxLevel: 46 },
+      { speciesId: 'gemini_pro', rate: 15, minLevel: 45, maxLevel: 46 },
+    ],
+  },
+  {
+    id: 'redmond_trail',
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'byte', rate: 35, minLevel: 46, maxLevel: 48 },
+      { speciesId: 'wordpiece', rate: 30, minLevel: 46, maxLevel: 48 },
+      { speciesId: 'bpe', rate: 15, minLevel: 47, maxLevel: 48 },
+      { speciesId: 'phi', rate: 12, minLevel: 46, maxLevel: 48 },
+      { speciesId: 'command_a', rate: 8, minLevel: 47, maxLevel: 48 },
+    ],
+  },
+  // ── Stage 5a (CONTENT-S5A): Seattle (STORY_BIBLE §8: Attention Head, LayerNorm, Positional Encoding, GELU)
+  {
+    // Myrtle Shore, the tall grass by the boardwalk
+    id: 'seattle_shore',
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'positional_encoding', rate: 35, minLevel: 40, maxLevel: 42 },
+      { speciesId: 'layernorm', rate: 30, minLevel: 40, maxLevel: 42 },
+      { speciesId: 'attention_head', rate: 25, minLevel: 41, maxLevel: 42 },
+      { speciesId: 'gelu', rate: 10, minLevel: 42, maxLevel: 42 },
+    ],
+  },
+  {
+    // Hilltop Park, round the old oak
+    id: 'seattle_park',
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'attention_head', rate: 35, minLevel: 41, maxLevel: 43 },
+      { speciesId: 'gelu', rate: 25, minLevel: 42, maxLevel: 43 },
+      { speciesId: 'layernorm', rate: 25, minLevel: 41, maxLevel: 43 },
+      { speciesId: 'positional_encoding', rate: 10, minLevel: 41, maxLevel: 43 },
+      { speciesId: 'bert', rate: 5, minLevel: 43, maxLevel: 43 },
+    ],
+  },
+  {
+    // Sound View Park, south of the startups
+    id: 'seattle_sound',
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'layernorm', rate: 35, minLevel: 41, maxLevel: 43 },
+      { speciesId: 'positional_encoding', rate: 30, minLevel: 41, maxLevel: 43 },
+      { speciesId: 'attention_head', rate: 25, minLevel: 42, maxLevel: 43 },
+      { speciesId: 'gelu', rate: 10, minLevel: 42, maxLevel: 43 },
+    ],
+  },
 ]
 
 export const ENCOUNTER_TABLES: Record<string, EncounterTable> = Object.fromEntries(TABLE_LIST.map((t) => [t.id, t]))

@@ -13,7 +13,7 @@ export type ArenaRuleId =
   | 'cross_entropy' // Gym 5: the foe guesses your move as odds and braces by them; after each turn the odds step by probs minus one-hot
   | 'smart_targeting' // Gym 7: enemy hits the most dangerous party mon, bench included
   | 'copy_best_move' // Gym 7: enemy lead copies the strongest move it has seen
-  | 'token_budget' // Gym 8: shared per-turn token budget; cost = letters in move name
+  | 'token_budget' // Gym 8: shared per-turn token budget; cost = letters in move name (reserve: the trainer's reply is typeset first)
   | 'warmup' // League 1: weak for N turns, then accelerates
   | 'base_model' // League 2: lead only continues your last move, then swaps form
   | 'temperature' // League 3: temperature dial (player input); high T hallucinates moves
@@ -26,6 +26,7 @@ export type ArenaRuleId =
   | 'proxy_finale' // the four phases above in sequence with form changes
   | 'uptime' // the 401 relay station (FIX-S4C): the pilot heals its guardians each turn unless a status move blinded it
   | 'convolution' // LeNet (FIX-S4C): your first attack becomes its filter; that move lands softer afterwards
+  | 'attention' // Gym 7 (CONTENT-S5A): his heads attend over the moves you have shown; a sharp focus (one move spammed) lands harder
 
 export interface ArenaRule {
   id: ArenaRuleId | string
@@ -51,7 +52,7 @@ export const ARENA_RULES: Record<ArenaRuleId, ArenaRuleInfo> = {
   cross_entropy: { id: 'cross_entropy', name: 'Probs Minus One', text: 'They guess your move as odds: a move they bet on lands softer, one they doubt lands harder. After each turn the odds step by probs minus the one-hot answer.', params: 'lr?: number (default 0.8). Per player mon a row of logits over its moves (start 0: even odds). Your move lands x(1 + 1/n - p), at least x0.7 (n = your moves, p = the odds on it; a status move at p >= 0.5 fizzles). After it: z -= lr (p - onehot)' },
   smart_targeting: { id: 'smart_targeting', name: 'Attention', text: 'The leader\'s LLMMON attack whichever of yours matters most, even on the bench.', params: '—' },
   copy_best_move: { id: 'copy_best_move', name: 'Copy Head', text: 'The lead copies the best move it has seen this battle.', params: '—' },
-  token_budget: { id: 'token_budget', name: 'Token Budget', text: 'Every move spends tokens from a shared budget; long names cost more.', params: 'budget?: number per turn (24)' },
+  token_budget: { id: 'token_budget', name: 'Token Budget', text: 'Every move spends tokens from a shared budget; long names cost more.', params: 'budget?: number per turn (24); reserve?: boolean (CONTENT-S5B, Sennrich: the trainer\'s reply is chosen before you choose and its tokens are held back, shown on the meter); cut?: "scale" (default: a move that does not fit lands at what was left / its cost, under a quarter it fails) | "fizzle" (it fails outright, PP spent)' },
   warmup: { id: 'warmup', name: 'LR Schedule', text: 'His team warms up for two turns, then accelerates.', params: 'turns?: 2, slow?: 0.6, accel?: 0.15, max?: 1.6' },
   base_model: { id: 'base_model', name: 'Base Model', text: 'His lead only continues whatever was last said, until it is fine-tuned.', params: 'to: speciesId, hpFraction?: 0.5, turn?: 3' },
   temperature: { id: 'temperature', name: 'Temperature', text: 'Turn the dial: low is predictable, high makes moves hallucinate into others.', params: 'value?: 1 (0..2)' },
@@ -63,6 +64,7 @@ export const ARENA_RULES: Record<ArenaRuleId, ArenaRuleInfo> = {
   keys: { id: 'keys', name: 'The Keys', text: 'Hold the line while the keys turn.', params: 'keysAvailable: number, keysNeeded?: 4, maxFailures?: 3. A key turns at the end of each turn your active LLMMON passed its obedience check; each failed check counts toward maxFailures.' },
   uptime: { id: 'uptime', name: 'Uptime', text: 'The pilot tops its guardians back up every turn. A status move blinds its sensor for the turn.', params: 'heal?: 1/12 (fraction of max HP restored at the end of each turn the active enemy is below full; skipped on a turn you used a status move)' },
   convolution: { id: 'convolution', name: 'Convolution', text: 'It reads your first attack like a filter. That stroke lands softer from then on.', params: 'mult?: 0.5 (damage multiplier on the filtered move, for the rest of the battle)' },
+  attention: { id: 'attention', name: 'Attention', text: 'His heads attend to the moves you show. Use one move again and again and their focus sharpens: his hits land harder.', params: 'sharp?: 3 (softmax sharpness), decay?: 0.6 (older uses fade), floor?: 0.75 (even split), cap?: 1.5 (all on one move)' },
   proxy_finale: { id: 'proxy_finale', name: 'The Leaderboard', text: 'Four phases. It is not beaten by damage.', params: 'keysAvailable: number, keysNeeded?: 4, gates?: [0.7, 0.4, 0.15]' },
 }
 

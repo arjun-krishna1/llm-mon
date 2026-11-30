@@ -126,6 +126,9 @@ def build():
     # ===== ART-S4 (Ontario: dojo, Wave Tower, conference, house add-ons, sorting room). APPENDED ONLY.
     import stage4_snow
     stage4_snow.build(sh, st, g)
+    # ===== ART-S5 (Act 3: data centre, Token Works, Attention Gym). APPENDED ONLY.
+    import stage5_rain
+    stage5_rain.build(sh, st, g)
     os.makedirs(OUT, exist_ok=True)
     im = sh.write(os.path.join(OUT, 'interior.png'),
                   os.path.join(OUT, 'interior.tsj'),
