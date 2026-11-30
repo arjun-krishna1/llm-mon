@@ -221,17 +221,39 @@ module.exports = async function stage4a(ctx) {
   /**
    * FIX-S4A: the dojo's battles (cross_entropy) played the sensible way: the chart-reading choice (gauntlet.ts
    * 'smart', via __ptAdvice) weighted by how hard each move would land right now according to his odds panel
-   * (`mult`: the moves he bets on land softer). Heals and switches as the default careful player.
+   * (`mult`: the moves he bets on land softer). Like a person, it also uses its quiet moves when every attack is
+   * braced for: a heal (Summarize) when low, a boost (Thinking Mode...) while the bars cool down. Heals from the
+   * bag and switches as the default careful player.
    */
   async function oddsPlay(s, gg) {
     const plan = gg.defaultAction(s)
     if (plan.action !== 'fight') return plan
     const adv = s.battle.advice
-    const mults = await gg.page.evaluate(() => { const i = window.__llmmon.battleInfo && window.__llmmon.battleInfo(); const o = i && i.view && i.view.arena && i.view.arena.odds; return o ? o.moves.map((m) => m.mult) : null })
-    if (!adv || adv.err || !adv.scores || !mults) return plan
+    const o = await gg.page.evaluate(() => {
+      const L = window.__llmmon
+      const kit = window.__llmmonBattleKit
+      const i = L.battleInfo && L.battleInfo()
+      const v = i && i.view
+      const odds = v && v.arena && v.arena.odds
+      if (!odds || !kit) return null
+      const quiet = v.player.moves.map((m) => {
+        const d = m.id ? kit.core.getMove(m.id) : null
+        const self = d && d.effect && d.effect.self ? Object.values(d.effect.self).reduce((a, n) => a + Math.max(0, Number(n) || 0), 0) : 0
+        return { heal: !!(d && d.healFraction), boost: self, pp: m.pp, status: !d || d.category === 'status' }
+      })
+      return { mults: odds.moves.map((m) => m.mult), hp: v.player.hp / v.player.maxHp, quiet }
+    })
+    if (!adv || adv.err || !adv.scores || !o) return plan
+    const c = gg.curBattle || {}
     let bi = plan.move ?? adv.best
     let bv = -1
-    adv.scores.forEach((sc, i) => { const v = sc > 0 ? sc * (mults[i] ?? 1) : -1; if (v > bv) { bv = v; bi = i } })
+    adv.scores.forEach((sc, i) => { const v = sc > 1 ? sc * (o.mults[i] ?? 1) : -1; if (v > bv) { bv = v; bi = i } })
+    const raw = Math.max(...adv.scores)
+    const ok = (i) => o.quiet[i] && o.quiet[i].pp > 0 && (o.mults[i] ?? 1) >= 0.6
+    const heal = o.quiet.findIndex((q, i) => q.heal && ok(i))
+    if (heal >= 0 && o.hp < 0.45 && (c.quietHeals || 0) < 2) { c.quietHeals = (c.quietHeals || 0) + 1; return { action: 'fight', move: heal } }
+    const boost = o.quiet.reduce((b, q, i) => (q.status && q.boost > 0 && ok(i) && (b < 0 || q.boost > o.quiet[b].boost) ? i : b), -1)
+    if (boost >= 0 && bv < 0.45 * raw && o.hp > 0.5 && (c.quietBoosts || 0) < 2) { c.quietBoosts = (c.quietBoosts || 0) + 1; return { action: 'fight', move: boost } }
     return { action: 'fight', move: bi }
   }
 
@@ -252,6 +274,18 @@ module.exports = async function stage4a(ctx) {
         L.giveMon(({ glm: 'glm_plus', gpt_5_5: 'gpt_5_5_thinking', claude_fable: 'claude_sonnet' })[starter] || starter, 33)
         L.giveMon('relu', 25) // the typical player's creek-trail catch (progression.test.ts)
         L.giveMon('claude_haiku', 21)
+        L.giveMon('llama_scout', 21) // the Caltrain catch the typical player still carries
+        // FIX-S4A: the movesets the typical player has by now (progression.ts: a new move replaces the weakest when
+        // it hits harder), not the four most recent learnset entries; the weakest first, as an evolution's new move
+        // replaces the first slot
+        const MOVES = {
+          glm_plus: ['graph_reason', 'embed', 'analogy', 'blank_infill'],
+          gpt_5_5_thinking: ['backprop', 'next_token', 'big_batch', 'reasoning_effort'],
+          claude_sonnet: ['warm_nudge', 'artifact', 'knowledge_transfer', 'extended_thinking'],
+        }
+        const lead = L.state.party[0]
+        const ms = MOVES[lead.speciesId]
+        if (ms) lead.moves = ms.map((id) => ({ id, pp: 15 }))
         const f = ['arrived', 'visited_2f', 'read_notebook', 'mom_lab_call', 'met_rival', 'rival_yilong', 'met_aide', 'rescue_done', 'got_dex', 'has_run', 'rival_beaten',
           'healed_at_center', 'badge_gradient', 'badge_likelihood', 'badge_embedding', 'badge_normal', 'cal_overfit_done', 'yard_cleared', 'campus_signed', 'campus_tour_done',
           'proxy_unseen_test', 'mv_eval_done', 'eval_lamp', 'sfo_cargo_gone', 'act1_complete', 'nb_safety_fluent_wrong', 'nb_safety_fast_uneven', 'nb_safety_speeding_up',

@@ -91,13 +91,13 @@ function plate(s: S, g: Thing[], tx: number, ty: number, label: string, v: numbe
   const x0 = Math.round(cx - w / 2)
   const y0 = ty * TILE
   gr.fillStyle(0x3a2c28, 1)
-  gr.fillRoundedRect(x0, y0 + 1, w, 16, 3)
+  gr.fillRoundedRect(x0, y0, w, 17, 3)
   gr.fillStyle(mark === true ? 0x3c7a4c : mark === false ? 0x8a3430 : 0x5a3e30, 1)
-  gr.fillRoundedRect(x0, y0, w, 15, 3)
+  gr.fillRoundedRect(x0, y0 - 1, w, 17, 3)
   gr.lineStyle(1, mark === true ? GREEN : mark === false ? RED : 0xc8a070, 1)
-  gr.strokeRoundedRect(x0 + 0.5, y0 + 0.5, w - 1, 14, 3)
-  txt(s, g, cx, y0 - 1, label, { font: FONT.dialog, color: PAPER, center: true, depth: DEPTH.shadow - 1, shadow: false })
-  txt(s, g, cx, y0 + 9, v === null ? '?' : sgn(v, tenths), { color: v === null ? RED : v > 0 ? 0xffe8a0 : v < 0 ? 0xa8d0ff : PAPER, center: true, depth: DEPTH.shadow - 1, shadow: false })
+  gr.strokeRoundedRect(x0 + 0.5, y0 - 0.5, w - 1, 16, 3)
+  txt(s, g, cx, y0 - 2, label, { font: FONT.dialog, color: PAPER, center: true, depth: DEPTH.shadow - 1, shadow: false })
+  txt(s, g, cx, y0 + 10, v === null ? '?' : sgn(v, tenths), { color: v === null ? RED : v > 0 ? 0xffe8a0 : v < 0 ? 0xa8d0ff : PAPER, center: true, depth: DEPTH.shadow - 1, shadow: false })
 }
 /** A small star (the right answer). */
 function star(gr: Phaser.GameObjects.Graphics, cx: number, cy: number, r: number, color = GOLD): void {
@@ -734,7 +734,7 @@ def('gym5.k3_grid', async (s) => {
 
 def('gym5.k3_rack', async (s) => {
   if (s.flag(GYM5_FLAGS.k3a)) return say(s, 'The scrolls are rolled up. Kata three is done.')
-  if (!k3HandDone(s)) return say(s, 'Scrolls, each with its shape drawn above it.\fA note: “The grid first. By hand.”')
+  if (!k3HandDone(s) && !k3Carry(s)) return say(s, 'Scrolls, each with its shape drawn above it.\fA note: “The grid first. By hand.”')
   const id = SCROLLS[Number(ctxProps(s).idx ?? 0)]
   const carry = k3Carry(s)
   if (k3Slot(s, 'L') === id || k3Slot(s, 'R') === id) return say(s, `${SCROLL_NAME[id]} is on the table.`)
@@ -804,7 +804,7 @@ async function k3TableUse(s: S, c: Linear, redraw: () => void): Promise<void> {
 
 def('gym5.k3_table', async (s) => {
   if (s.flag(GYM5_FLAGS.k3a)) return say(s, 'The table is cleared.')
-  if (!k3HandDone(s)) return say(s, 'A low table with LEFT and RIGHT burned into it.\fA note: “The grid first. By hand.”')
+  if (!k3HandDone(s) && !k3Carry(s) && !k3Slot(s, 'L') && !k3Slot(s, 'R')) return say(s, 'A low table with LEFT and RIGHT burned into it.\fA note: “The grid first. By hand.”')
   await k3TableUse(s, K3_PRACTICE, () => drawK3(s))
 })
 
