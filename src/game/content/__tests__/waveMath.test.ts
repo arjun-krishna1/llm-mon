@@ -35,14 +35,14 @@ describe('2F: fuse in a tree', () => {
     expect(noisy(bad)).toBe(true)
     expect(screen([bad, 5, 6, 7, 8])[0].kind).toBe('noise')
   })
-  it('a misaligned pair (2 with 3) strands its neighbours: no clean whole can be built from it', () => {
+  it('a misaligned pair (2 with 3) strands its neighbours', () => {
     // 1 and 4 can only pair with a single tone next to them in time, and both of theirs are taken
     const b: ToneBlock[] = [1, fuse(2, 3), 4, 5, 6, 7, 8]
     expect(fuseCheck(1, b[1])).toBe('size')
     expect(fuseCheck(1, 4)).toBe('noise')
     expect(fuseCheck(4, 5)).toBe('ok')
   })
-  it('the only clean way to one block is the aligned tree (exhaustive over fuse orders)', () => {
+  it('the only clean whole is the aligned tree (exhaustive)', () => {
     const seen = new Set<string>()
     let solved = 0
     const solvedTrees = new Set<string>()
@@ -108,7 +108,7 @@ describe('4F: shapes', () => {
     expect(runMachine(8, [2, 2, 2], 6).ok).toBe(true)
     expect(runMachine(8, [2, 2, 2], 6).counts).toEqual([8, 4, 2, 1])
   })
-  it('machine B starts on pairs: 12, 6, 3, and then the third level jams with one left over', () => {
+  it('machine B starts on pairs: 12, 6, 3, then a jam (1 left over)', () => {
     const r = runMachine(F3.B.inputs, F3.B.start, F3.B.budget)
     expect(r.counts).toEqual([12, 6, 3])
     expect(r.jamAt).toBe(3)
@@ -131,7 +131,7 @@ describe('5F: the gauntlet', () => {
   it('the song: two phrases the same but for the last note', () => {
     expect(Array.from({ length: 16 }, (_, i) => songAt(i)).join('')).toBe('CEGECGEDCEGECGEE')
   })
-  it('1, 2, 4 hears eight back and walks all sixteen; shallow towers fall on the eighth step', () => {
+  it('1, 2, 4 walks all sixteen; shallow towers fall on step 8', () => {
     expect(lags([1, 2, 4])).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
     expect(gauntlet([1, 2, 4]).firstWrong).toBe(0)
     expect(gauntlet([4, 2, 1]).firstWrong).toBe(0)
@@ -139,7 +139,7 @@ describe('5F: the gauntlet', () => {
     expect(gauntlet([2, 4, 8]).firstWrong).toBe(8)
     expect(gauntlet([1, 2, 8]).firstWrong).toBe(8)
   })
-  it('within the parts budget, only 1, 2, 4 (any order) gets across; the wide fuser costs too much', () => {
+  it('within budget, only 1, 2, 4 (any order) gets across', () => {
     const ok: string[] = []
     for (const a of F4.options) for (const b of F4.options) for (const c of F4.options) {
       const s: Socket[] = [a, b, c]

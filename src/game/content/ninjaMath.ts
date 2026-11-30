@@ -135,7 +135,7 @@ export function matmul(a: Mat, b: Mat): Mat | null {
 /** A linear layer y = W x (W is 2x3, x a column of 3), and the gradient g = dLOSS/dy that came back. */
 export interface Linear { W: Mat; x: number[]; g: number[] }
 export const K3_PRACTICE: Linear = { W: [[1, 2, 0], [-1, 1, 3]], x: [2, -1, 1], g: [3, -2] }
-/** dW = g xᵀ (2x3, W's own shape); dx = Wᵀ g (3x1, x's own shape). */
+/** dW = g x' (2x3, W's own shape); dx = W' g (3x1, x's own shape). */
 export const k3dW = (c: Linear): Mat => matmul(col(c.g), row(c.x))!
 export const k3dx = (c: Linear): number[] => matmul(T(c.W), col(c.g))!.map((r) => r[0])
 export const k3Forward = (c: Linear): number[] => matmul(c.W, col(c.x))!.map((r) => r[0])
@@ -143,7 +143,8 @@ export const k3Forward = (c: Linear): number[] => matmul(c.W, col(c.x))!.map((r)
 /** The six scrolls on the rack: g, gᵀ, x, xᵀ, W, Wᵀ. */
 export type ScrollId = 'g' | 'gT' | 'x' | 'xT' | 'W' | 'WT'
 export const SCROLLS: ScrollId[] = ['g', 'gT', 'x', 'xT', 'W', 'WT']
-export const SCROLL_NAME: Record<ScrollId, string> = { g: 'g', gT: 'gT', x: 'x', xT: 'xT', W: 'W', WT: 'WT' }
+/** Scroll labels: a prime marks the transpose (g' is g turned on its side). */
+export const SCROLL_NAME: Record<ScrollId, string> = { g: 'g', gT: 'g\'', x: 'x', xT: 'x\'', W: 'W', WT: 'W\'' }
 export function scroll(c: Linear, id: ScrollId): Mat {
   switch (id) {
     case 'g': return col(c.g)
@@ -186,7 +187,7 @@ export const K3_EXAMS: Linear[] = [
  * LOSS. The answers, in the order the hall asks for them (walking back from LOSS):
  *   dz = p - onehot (3)          dh = sum_i W2_i dz_i (h was copied to three logits: the copies add)
  *   da = (1 - h^2) dh            dW1 = da * e (shape of W1)        de = W1 * da (shape of e)
- *   dC[A] = (A's count) * de, dC[B] = (B's count) * de  (a row used twice gets its gradient twice)
+ *   dC of row A = (how many A tokens) * de, and the same for row B (a row used twice gets it twice)
  */
 export interface Net {
   probs: number[]

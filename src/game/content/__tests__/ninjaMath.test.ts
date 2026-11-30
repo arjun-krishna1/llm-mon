@@ -29,7 +29,7 @@ describe('kata 1: probs minus one', () => {
       expect(softmax(logitsOf(r.probs)).map((p) => r1(p))).toEqual(r.probs)
     }
   })
-  it('the plate gradient (p minus one-hot) equals the numerical gradient of cross-entropy', () => {
+  it('p minus one-hot is the numerical gradient', () => {
     for (const r of [K1_PRACTICE, ...K1_EXAMS]) {
       const g = numGrad((z) => crossEntropy(z, r.answer), logitsOf(r.probs))
       rowGrad(r).forEach((v, i) => {
@@ -42,7 +42,7 @@ describe('kata 1: probs minus one', () => {
   it('the sensei’s nudge (one hundredth) reads the gradient to two places', () => {
     rowGrad(K1_PRACTICE).forEach((g, i) => expect(Math.abs(nudgeRow(K1_PRACTICE, i).slope - g)).toBeLessThan(0.005))
   })
-  it('the star is not always the tallest bar, and the exam has more rows than one try', () => {
+  it('the exam pool: stars not always tallest', () => {
     expect(K1_EXAMS.some((r) => r.probs[r.answer] < Math.max(...r.probs))).toBe(true)
     expect(K1_EXAMS.length).toBeGreaterThanOrEqual(6)
     // a blind guess of a whole row: 21^4 settings
@@ -86,7 +86,7 @@ describe('kata 3: shapes are the map', () => {
       for (const v of [...k3dW(c).flat(), ...k3dx(c)]) expect(onDial(DIAL_INT, v)).toBe(true)
     }
   })
-  it('only one scroll pair makes each shape: g @ xT for W, WT @ g for x', () => {
+  it('one scroll pair per shape: g x\' and W\' g', () => {
     for (const c of [K3_PRACTICE, ...K3_EXAMS]) {
       expect(pairsFor(c, [2, 3])).toEqual([['g', 'xT']])
       expect(pairsFor(c, [3, 1])).toEqual([['WT', 'g']])
@@ -101,7 +101,7 @@ describe('the gauntlet', () => {
   it('first hall answers (walked back from LOSS)', () => {
     expect(netAnswers(GAUNTLET_FIRST)).toEqual({ dz1: 0.1, dz2: -0.4, dz3: 0.3, dh: -0.8, da: -0.6, dW1a: -0.6, dW1b: 1.2, de1: -1.2, de2: 0.6, dCA1: -2.4, dCA2: 1.2, dCB1: -1.2, dCB2: 0.6 })
   })
-  it('every variant: answers are exact tenths on the dial, and match a numerical gradient through the real network', () => {
+  it('every hall: exact tenths, true gradients', () => {
     for (const n of GAUNTLET_POOL) {
       const a = netAnswers(n)
       const exact = netExact(n)

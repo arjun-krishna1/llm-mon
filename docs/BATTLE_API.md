@@ -518,7 +518,8 @@ combination; `TrainerDef.arena` is copied into the request). Each rule is announ
 | `bigram_table` | Bigram Table | They count which move you use after which, then guess your next one. Guessed right, it loses a third. Surprise them and it gains a third. | — |
 | `context_window` | Context Window | They read your last three moves by kind and brace for the kind you use most. Surprise them. | n?: number (default 3); x3/4 when 2 of 3 alike, x2/3 when all 3, braced status fizzles, off guard x4/3 |
 | `stage_reset` | Normalization | Batch-normalised stats: at the end of each turn every stat re-centres across the two active mons (mean 0, the gap kept). +2 vs 0 becomes +1 vs -1. | — |
-| `hidden_numbers` | No Autograd | No numbers, no hints. Read the fight from the HP bars. | — |
+| `hidden_numbers` | No Autograd | No numbers, no hints. Read the fight from the HP bars. (Planned for Gym 5; unused: Hinton uses `cross_entropy`.) | — |
+| `cross_entropy` | Probs Minus One | They guess your move as odds: a move they bet on lands softer, one they doubt lands harder. After each turn the odds step by probs minus the one-hot answer. | lr?: 0.8 |
 | `history_damage` | Receptive Field | The longer the fight runs, the harder the leader's LLMMON hit. | perTurn?: number (0.06), max?: number (1.5) |
 | `smart_targeting` | Attention | The leader's LLMMON attack whichever of yours matters most, even on the bench. | — |
 | `copy_best_move` | Copy Head | The lead copies the best move it has seen this battle. | — |
@@ -561,6 +562,15 @@ Details:
   `{ window: kinds[], brace, hard }`; the move menu marks braced moves. `BattleResult.context = { moves,
   braced }` (Bengio's post-battle line reacts to it). Every Gym 3 trainer uses the rule.
 - `stage_reset`: at end of turn, per stat, `shift = trunc((player + enemy) / 2)` is taken off both active mons (`stages_recentred` with each changed stat's from/to, then "The arena re-centred the batch! Attack: yours +1, foe -1."). The difference survives, the drift does not: a boost is half as good and also lowers the foe; a drop on the foe lifts you; +1 vs 0 stays. Nothing happens when a side has fainted. The AI sets up (or debuffs) only while its gap on that stat is under 2.
+- `cross_entropy` (Gym 5, CONTENT-S4A): the foe keeps a row of logits per player mon over that mon's moves
+  (start 0: even odds) and reads it as a softmax. Your move lands x(1 + 1/n - p), floored at x0.7 (n = your
+  moves, p = its odds); at p >= 0.4 "put 60% on X and braced!", below even - 0.1 "Caught off guard!"; a status
+  move at p >= 0.5 fizzles. After your move every logit takes one gradient step on the cross-entropy of the
+  move you used: z -= lr (p - onehot) (lr 0.8), i.e. the kata-1 rule live. `view.arena.odds` / `arena_odds` =
+  `{ moves: [{ moveId, p }], last?: { used, step: p - onehot per move, p } }` (re-emitted after each step and
+  when your active mon changes). UI: a top-right panel of four odds bars (the step shows the gradient for a
+  beat), "HIS ODDS n%" on each move in the move menu. Tests: `__tests__/crossEntropy.test.ts`; balance:
+  `gyms.test.ts` (gym5_leader, rival_yilong3_*), `progression.test.ts` (Toronto).
 - `hidden_numbers`: UI hint flag (`damage.hidden`, `view.arena.hideNumbers`); the engine drops
   effectiveness and critical-hit text.
 - `smart_targeting`: when a benched mon is ≥1.25× as dangerous to the attacker as your active one,
@@ -693,7 +703,10 @@ the Yilong ids.
 | `sfo_business` | Frequent Flyer Grant | Command A 29 |  |  | 1300 |
 | `sfo_grunt_a` | Team Overfit Juno | Entropy 28, "Hound v4.0rc" HalluciHound 29 | smart | overfit | 1300 |
 | `sfo_admin` | Overfit Admin Margin | Entropy 28, Softmax 28, "Hound v4.0" HalluciHound 30 | leader | overfit | 2800 |
-| `gym5_leader` | Leader Hinton | RMSProp 35, Boltzmann Machine 35, Capsule 36, AlexNet 37 | leader | hidden_numbers | 3800 |
+| `gym5_leader` | Leader Hinton | Dropout 28, RMSProp 28, Boltzmann Machine 28, Capsule 29 (IVs 10; one Big Patch; CONTENT-S4A: AlexNet is the Cascade DC legendary, so Dropout, which he co-wrote, takes its slot) | leader | cross_entropy | 3800 |
+| `gym5_a` / `gym5_b` / `gym5_c` | Dojo Student Ilse / Dojo Student Ravi / Black Belt Mei | Momentum 30 + RMSProp 30 / Capsule 30 + Boltzmann Machine 29 / Kimi 28 + Command A 29 | smart | cross_entropy | 1300-1400 |
+| `rival_yilong3_<yours>` | Rival Yilong | Llama Maverick 28, counter-starter (middle stage, lab move) 29, Grok Heavy 30 | smart |  | 3000 |
+| `to_skater_a` / `to_skater_b` / `path_commuter` / `path_coder` | Toronto rink and PATH | Momentum 30 + Command R 30 / Boltzmann Machine 29 + Kimi 29 / RMSProp 30 + DeepSeek Flash 30 / Capsule 31 |  |  | 1200-1240 |
 | `gym6_leader` | Leader van den Oord | PixelCNN 40, VQ-VAE 41, LSTM 41, WaveNet 42 | leader | history_damage | 4300 |
 | `gym7_leader` | Leader Vaswani | Attention Head 45, BERT 46, T5 46, Adam 47, Transformer (base) 48 | leader | smart_targeting, copy_best_move | 4800 |
 | `gym8_leader` | Leader Sennrich | Byte 50, WordPiece 51, SentencePiece 51, BPE 53 | leader | token_budget | 5300 |
@@ -769,7 +782,7 @@ lower, starter + one catch, no items, random moves. 60 runs per starter:
 | Rival 2 Yilong (Lv22-24; team 25/22) | 87 / 82 / 78 | 0 |
 | Gym 3 Bengio (Lv22-24; team 26/23) | 100 / 85 / 98 | ≤2 |
 | Gym 4 Ioffe (Lv29-32) | 100 / 100 / 100 | 0 |
-| Gym 5 Hinton (Lv35-37) | 100 / 92 / 93 | 0 |
+| Gym 5 Hinton (Lv28-29, cross_entropy; team 33/30, CONTENT-S4A) | 100 / 100 / 100 | ≤48 |
 | Gym 6 van den Oord (Lv40-42) | 98 / 78 / 87 | ≤5 |
 | Gym 7 Vaswani (Lv45-48) | 90 / 93 / 92 | ≤7 |
 | Gym 8 Sennrich (Lv50-53) | 100 / 100 / 100 | ≤18 |

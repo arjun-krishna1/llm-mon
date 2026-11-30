@@ -47,7 +47,7 @@ NB = [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)]
 KEYS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
 
 # geometry shared with toronto.ts (keep in sync)
-TRACK_Y = 22                  # tram_track row; the streetcar body is rows 21..22
+TRACK_Y = 24                  # tram_track row (the south lane, by the stops); the streetcar body is rows 23..24
 CAR_WEST, CAR_EAST = 9, 36    # the streetcar's left column at the two termini
 RINK = (30, 28, 40, 35)       # rink ice x0, y0, x1, y1 (inclusive); boards one cell outside
 RINK_GATE = (34, 35)          # gap in the north boards (y = 27)
@@ -203,8 +203,7 @@ def town():
     S('scoreboard_blank', 38, 17, tileset='exterior2')  # the transit board (base row 19)
     for (x, y) in ((24, 13), (37, 13)):
         m.tile('over', x, y - 1, 'chimney_smoke')
-    m.tile('detail', 15, 19, 'sign_wood_snow')  # Model Center / Mart sign
-    m.tile('detail', 21, 19, 'snowdrift')       # hidden item behind it (21,18)? no: drift by the mart
+    m.tile('detail', 27, 12, 'sign_wood_snow')  # Model Center / Mart / PATH sign
     # ---------------------------------------------------------------- King St (road rows 21..24)
     blob(m, rect(9, 20, 41, 20), 'snow_path')
     blob(m, rect(9, 25, 41, 25), 'snow_path')
@@ -213,15 +212,15 @@ def town():
     rs = cat()['autotiles']['road_snow']
     for x in list(range(0, 4)) + list(range(9, 42)):
         if x % 3 != 1 and x not in (17, 18, 31, 32):
-            m.set('ground', x, 23, f + rs['line_h'])
+            m.set('ground', x, 22, f + rs['line_h'])
     for x in (17, 18, 31, 32):
         for y in (21, 22, 23, 24):
             m.tile('ground', x, y, 'crosswalk', tileset='exterior')
     conn(m, {(x, TRACK_Y) for x in range(9, 42)}, 'tram_track')
     for x in range(9, 42):
-        m.tile('over', x, 20, 'trolley_wire')
-    for x in (9, 20, 27, 34):
-        S('trolley_pole', x, 19)
+        m.tile('over', x, 22, 'trolley_wire')
+    for x in (12, 24, 30, 40):
+        S('trolley_pole', x, 25)   # poles on the stops' side of King St (base on row 26)
     # the ravine bridge is out (gap floor x 4..7); a snowbank closes the far end until the 401 exists
     for y in range(21, 25):
         for x in range(GAP[0], GAP[1] + 1):
@@ -301,6 +300,8 @@ def town_objects(m):
     m.spawn('arrivals', 37, 11, facing='down')
     m.spawn('west_gate', 2, 23, facing='right')
     m.spawn('bridge_east', 9, 23, facing='left')
+    m.spawn('stop_west', 11, 25, facing='up')
+    m.spawn('stop_east', 40, 25, facing='up')
     m.door(37, 10, 'to_arrivals', 'entrance', 'arrivals_door')
     m.warp(38, 10, 'to_arrivals', 'entrance', facing='up')
     m.door(29, 10, 'to_union', 'entrance', 'union_door')
@@ -328,9 +329,10 @@ def town_objects(m):
     m.sign(3, 9, script='to.needle', anySide=True)
     m.sign(8, 20, script='to.bridge_sign', anySide=True)
     m.sign(2, 20, script='to.route_sign', anySide=True)
-    m.sign(15, 19, script='to.center_sign', anySide=True)
+    m.sign(27, 12, script='to.center_sign', anySide=True)
     for x in (38, 39, 40, 41):
-        m.sign(x, 19, script='to.transit_board')
+        m.block(x, 19)
+        m.sign(x, 19, script='to.transit_board', anySide=True)
     m.sign(14, 26, script='to.stop_west', anySide=True, name='stop_west')
     m.sign(37, 26, script='to.stop_east', anySide=True, name='stop_east')
     m.sign(15, 33, script='to.no_autograd', anySide=True)
@@ -352,14 +354,13 @@ def town_objects(m):
     m.item(41, 12, 'retry_berry', 'item_to_bench', hidden=True)
     m.item(10, 44, 'great_orb', 'item_to_rock')
     # ---------------------------------------------------------------- townsfolk
-    m.npc('to_greeter', 36, 12, 'girl', script='to.greeter', facing='up', showIfFlag='to_greeted_wait', hideIfFlag='to_greeted')
-    m.npc('to_commuter', 27, 25, 'commuter', script='to.commuter', facing='down', movement='look')
-    m.npc('to_commuter2', 12, 25, 'commuter_f', script='to.commuter2', facing='down', movement='look')
+    m.npc('to_commuter', 39, 25, 'commuter', script='to.commuter', facing='up', movement='look')
+    m.npc('to_commuter2', 12, 25, 'commuter_f', script='to.commuter2', facing='up', movement='look')
     m.npc('to_kid', 23, 38, 'boy', script='to.kid', facing='left', movement='look')
     m.npc('to_elder', 14, 37, 'elder', script='to.elder', facing='up', movement='look')
     m.npc('to_jogger', 26, 11, 'ace_m', script='to.jogger', facing='right', movement='wander', radius=2)
     m.npc('to_plough', 40, 21, 'engineer', script='to.plough', facing='left', movement='look')
-    m.npc('to_scorewell', 33, 20, 'overfit_f', script='to.scorewell_flyer', facing='down', movement='look', showIfFlag='to_greeted')
+    m.npc('to_scorewell', 33, 20, 'overfit_f', script='to.scorewell_flyer', facing='down', movement='look', showIfFlag='to_arrived')
     m.npc('to_coach', 33, 26, 'hiker', script='to.coach', facing='down', hideIfFlag='to_night')
     m.npc('to_yilong', 35, 31, 'yilong', script='to.yilong', facing='left', showIfFlag='to_night', hideIfFlag='to_rival_done')
     m.npc('to_yilong_note', 34, 26, 'yilong', script='to.yilong_after', facing='down', showIfFlag='to_rival_talk', hideIfFlag='to_rival_gone')
@@ -368,20 +369,20 @@ def town_objects(m):
     m.npc('to_skater_b', 41, 37, 'trainer_f', script='to.skater_b', facing='left', sight=4, trainer='to_skater_b',
           sightScript='to.skater_b', hideIfFlag='to_night')
     m.npc('to_student', 9, 29, 'scholar', script='to.student', facing='right', movement='look')
-    m.npc('to_dojo_greeter', 14, 33, 'girl', script='to.dojo_night', facing='down', showIfFlag='to_night')
-    m.npc('to_hinton_out', 9, 23, 'leader_hinton', script='to.hinton_bridge', facing='left',
+    m.npc('to_dojo_greeter', 13, 33, 'girl', script='to.dojo_night', facing='down', showIfFlag='to_night')
+    m.npc('to_jensen', 21, 20, 'labhead_b', script='tm.jensen', facing='left', movement='look')
+    m.npc('to_hinton_out', 10, 22, 'leader_hinton', script='to.hinton_bridge', facing='left',
           showIfFlag='to_chain_lesson', hideIfFlag='to_chain_done')
-    m.npc('to_tess_out', 36, 20, 'engineer', script='to.tess_street', facing='down', showIfFlag='to_tess_street', hideIfFlag='to_tess_inn')
     # ---------------------------------------------------------------- triggers
     # the rink at night: Yilong under the lights (the rink gate is the way in)
     m.trigger(34, 26, 2, 1, 'to.rink_gate', ifFlag='to_night', unlessFlag='to_rival_done')
-    # the dojo student greets you the first time you reach the dojo path at night
-    m.trigger(9, 33, 1, 2, 'to.dojo_path')
     # the coach's pucks (each stops a slide; collected once)
+    # a trigger cell stops a slide (forced moves are skipped when a trigger fires): each puck stops you
+    # only while the drill is on and that puck is still on the ice
     for k, (x, y) in enumerate(RINK_PUCKS):
-        m.obj('trigger', x, y, name='puck%d' % k, script='to.puck', idx=k)
-    m.trigger(RINK_GATE[0], RINK[1], 2, 1, 'to.rink_enter')
-    m.trigger(8, 21, 1, 4, 'to.bridge_east', unlessFlag='to_chain_done')
+        m.obj('trigger', x, y, name='puck%d' % k, script='to.puck', idx=k, ifFlag='to_drill', unlessFlag='to_puck_%d' % k)
+    # across the ravine with CHAIN RULE: the lesson ends on the far side
+    m.trigger(2, 21, 1, 4, 'to.crossed', ifFlag='badge_chain', unlessFlag='to_chain_done')
 
 
 # ============================================================================ interiors
@@ -438,6 +439,7 @@ def to_union():
     m.warp(15, 3, 'to_path', 'union_stairs', facing='down', sfx='stairs')
     m.spawn('from_path', 13, 3, facing='left')
     mat(m, 7, 'toronto', 'union_door', 'teal', width=2)
+    m.props['onEnter'] = 'un.enter'
     m.npc('un_dora', 4, 3, 'clerk', script='un.dora', facing='down')
     m.npc('un_rider', 11, 5, 'commuter', script='un.rider', facing='left', movement='look')
     m.npc('un_kid', 13, 8, 'girl', script='un.kid', facing='up', movement='look')
@@ -557,7 +559,6 @@ def to_mart_1f():
     m.spawn('from_path', 9, 3, facing='left')
     mat(m, 7, 'toronto', 'mart_door', 'violet')
     m.npc('tm_clerk', 2, 3, 'clerk', script='tm.clerk', facing='down')
-    m.npc('tm_jensen', 9, 8, 'labhead_b', script='tm.jensen', facing='left', movement='look')
     m.npc('tm_shopper', 7, 4, 'woman', script='tm.shopper', facing='up', movement='look')
     signs(m, [(4, 2), (5, 2), (6, 2), (7, 2)], 'tm.shelf')
     signs(m, [(6, 6), (7, 6), (8, 6), (9, 6)], 'tm.aisle')
@@ -662,23 +663,23 @@ def to_path():
     m.spawn('union_stairs', 29, 2, facing='down')
     # shops along the food court
     counter(m, 'shop', 13, 15, 6)
-    m.npc('pa_food', 14, 5, 'barista', script='pa.food', facing='down')
+    m.npc('ph_food', 14, 5, 'barista', script='ph.food', facing='down')
     counter(m, 'shop', 22, 23, 15) if False else None
-    m.npc('pa_pharmacy', 2, 12, 'nurse', script='pa.pharmacy', facing='right')
-    m.npc('pa_tourist', 14, 15, 'trainer_f', script='pa.tourist', facing='up', movement='look', hideIfFlag='path_tourist_led')
-    m.npc('pa_busker', 22, 15, 'busker', script='pa.busker', facing='up', movement='look')
-    m.npc('pa_commuter_a', 10, 8, 'commuter', script='pa.commuter_a', facing='left', sight=4, trainer='path_commuter',
-          sightScript='pa.commuter_a')
-    m.npc('pa_commuter_b', 27, 9, 'techie', script='pa.commuter_b', facing='down', sight=3, trainer='path_coder',
-          sightScript='pa.commuter_b')
+    m.npc('ph_pharmacy', 2, 12, 'nurse', script='ph.pharmacy', facing='right')
+    m.npc('ph_tourist', 14, 15, 'trainer_f', script='ph.tourist', facing='up', movement='look', hideIfFlag='path_tourist_led')
+    m.npc('ph_busker', 22, 15, 'busker', script='ph.busker', facing='up', movement='look')
+    m.npc('ph_commuter_a', 10, 8, 'commuter', script='ph.commuter_a', facing='left', sight=4, trainer='path_commuter',
+          sightScript='ph.commuter_a')
+    m.npc('ph_commuter_b', 27, 9, 'techie', script='ph.commuter_b', facing='down', sight=3, trainer='path_coder',
+          sightScript='ph.commuter_b')
     m.item(30, 15, 'big_patch', 'item_path_east_end')
     m.item(1, 16, 'great_orb', 'item_path_corner', hidden=True)
     m.item(21, 16, 'red_team_report', 'item_path_south')
     # wayfinding signs (one per junction, coloured arrows drawn by pa.sign)
     for (x, y, k) in ((4, 7, 'w'), (12, 8, 'c'), (21, 7, 'n'), (28, 7, 'e'), (15, 14, 's')):
-        m.obj('sign', x, y, name='path_sign_%s' % k, script='pa.sign', anySide=True, which=k)
+        m.obj('sign', x, y, name='path_sign_%s' % k, script='ph.sign', anySide=True, which=k)
         m.block(x, y)
-    m.props['onEnterEarly'] = 'pa.early'
+    m.props['onEnterEarly'] = 'ph.early'
     m.props['music'] = 'toronto'
     return m
 

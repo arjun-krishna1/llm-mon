@@ -67,11 +67,12 @@ export const BUILD_PAGES: PageData[] = [
   {
     id: 'build_by_hand', tab: 'build', order: 5, title: 'Backprop by hand',
     lines: [
-      'Autograd does the backward pass for you, and hides it.',
-      'By hand, each step sends its gradient back by a local rule.',
-      'Some steps fold: softmax plus loss is one short formula.',
+      'Each op passes the gradient back by its own small local rule.',
+      'Sums hand it on, copies add it up; shapes show how matrices meet.',
+      'Softmax with its loss folds to one step: probabilities minus one-hot.',
     ],
-    credit: 'Hinton / Rumelhart + Williams',
+    // Stage 4a (CONTENT-S4A): the Backprop Dojo's three kata and the gauntlet. The 1986 Nature paper.
+    credit: 'Rumelhart Hinton + Williams 1986',
     source: 'Zero to Hero 5: Backprop Ninja',
   },
   {

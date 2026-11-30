@@ -342,7 +342,7 @@ def town():
     S('bus_shelter', 25, 26)
     S('sign_401', 40, 20)
     for y in range(22, 26):
-        m.tile('detail', GATE_X, y, 'chainlink_gate_closed')     # security gates (opened by wl.early)
+        m.tile('detail', GATE_X, y, 'chainlink_gate_open')       # security gates (closed by wl.early until wl_bridge_open)
     S('food_truck', 30, 27)              # the caterers' van
     S('conference_centre', 34, 26)       # door (37,30) -> wl_conference (S4C)
     m.tile('detail', 29, 26, 'sign_wood_snow')     # OLD COVERED BRIDGE: FOOTPATH
@@ -414,8 +414,6 @@ def town_objects(m):
     m.sign(34, 48, script='wl.south_stub', anySide=True)
     m.sign(40, 21, script='wl.route_sign', anySide=True)
     m.sign(11, 21, script='wl.salt_box', anySide=True)
-    for y in range(22, 26):
-        m.sign(GATE_X, y, script='wl.gate', anySide=True, name='gate%d' % y)
     for x in (25, 26, 27):
         m.sign(x, 27, script='wl.bus_shelter', anySide=True)
     for x in range(30, 34):
@@ -450,7 +448,7 @@ def town_objects(m):
     m.npc('wl_mapleman', 35, 46, 'elder', script='wl.maple_vendor', facing='right', movement='look')
     m.npc('wl_farmer', 35, 42, 'woman', script='wl.market_farmer', facing='left', movement='look')
     m.npc('wl_kid', 36, 37, 'boy', script='wl.snow_kid', facing='down', movement='look')
-    m.npc('wl_marc', 37, 11, 'trainer_m', script='wl.marc', facing='left', sight=3, trainer='wl_hockey', sightScript='wl.marc')
+    m.npc('wl_marc', 38, 9, 'trainer_m', script='wl.marc', facing='left', sight=3, trainer='wl_hockey', sightScript='wl.marc')
     m.npc('wl_ashok', 24, 10, 'founder', script='wl.ashok', facing='down', sight=3, trainer='wl_founder', sightScript='wl.ashok')
     # ---------------------------------------------------------------- townsfolk (campus side)
     m.npc('wl_tourguide', 10, 14, 'aide', script='wl.tour_guide', facing='down', movement='look')

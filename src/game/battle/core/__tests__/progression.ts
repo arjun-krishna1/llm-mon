@@ -9,9 +9,10 @@
 // every heal point the map offers. A lost fight is a white-out: heal and fight it again (counted).
 
 import type { MonInstance } from '../../../types.ts'
-import { getEncounterTable, getTrainer } from '../../../data/index.ts'
+import { getEncounterTable, getSpecies, getTrainer } from '../../../data/index.ts'
 import { Battle } from '../battle.ts'
-import { applyItemOutsideBattle, createMon, healParty, maxHp } from '../mon.ts'
+import { addExp, applyItemOutsideBattle, createMon, healParty, maxHp } from '../mon.ts'
+import { expForLevel } from '../stats.ts'
 import { trainerBattleRequest, tutorialBattleRequest, wildBattleRequest } from '../requests.ts'
 import { createRng, pickWeighted, randRange, type Rng } from '../rng.ts'
 import { playerInput } from './gauntlet.ts'
@@ -45,6 +46,11 @@ export type Step =
   | { kind: 'lead'; policy: 'starter' | 'even' }
   /** A checkpoint: the starter's level here must fall inside `band`. */
   | { kind: 'arrive'; at: string; band: [number, number] }
+  /**
+   * PLACEHOLDER for a stretch whose fights are not built yet: every party mon gains `n` levels
+   * (Stage 4b uses it for Highway 401 until CONTENT-S4C writes the route's real steps).
+   */
+  | { kind: 'levels'; n: number }
 
 export interface FightStat {
   id: string
@@ -176,6 +182,11 @@ function playOnce(starter: string, steps: Step[], seed: number, report: Progress
       healParty(party)
     } else if (s.kind === 'items') {
       for (const [k, v] of Object.entries(s.bag)) bag[k] = (bag[k] ?? 0) + v
+    } else if (s.kind === 'levels') {
+      for (const m of party) {
+        const target = Math.min(100, m.level + s.n)
+        for (let k = 0; k < 200 && m.level < target; k++) addExp(m, Math.max(1, expForLevel(getSpecies(m.speciesId).growth, m.level + 1) - m.exp))
+      }
     } else if (s.kind === 'arrive') {
       const lv = report.arrivals.get(s.at) ?? []
       lv.push(party.find((m) => m.uid === starterUid)!.level)

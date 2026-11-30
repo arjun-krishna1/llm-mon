@@ -22,6 +22,8 @@ import './paloalto'  // Stage 3 (CONTENT-S3A): Palo Alto, the library, rival bat
 import './gym3'      // Stage 3 (CONTENT-S3A): Embedding Gym (the TEST-wing theft)
 import './waterloo'  // Stage 4b (CONTENT-S4B): Waterloo
 import './gym6'      // Stage 4b (CONTENT-S4B): the Wave Tower
+import './toronto'   // Stage 4a (CONTENT-S4A): Toronto, the PATH, rival battle 3
+import './gym5'      // Stage 4a (CONTENT-S4A): the Backprop Dojo
 
 import { CREDITS, DISCLAIMER } from './credits'
 

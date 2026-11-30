@@ -208,20 +208,20 @@ const TABLE_LIST: EncounterTable[] = [
     id: 'waterloo_campus',
     stepChance: 0.1,
     slots: [
-      { speciesId: 'rnn', rate: 35, minLevel: 35, maxLevel: 38 },
-      { speciesId: 'cnn', rate: 35, minLevel: 35, maxLevel: 38 },
-      { speciesId: 'lstm', rate: 20, minLevel: 37, maxLevel: 38 },
-      { speciesId: 'mistral_large', rate: 10, minLevel: 37, maxLevel: 38 },
+      { speciesId: 'rnn', rate: 35, minLevel: 31, maxLevel: 34 },
+      { speciesId: 'cnn', rate: 35, minLevel: 31, maxLevel: 34 },
+      { speciesId: 'lstm', rate: 20, minLevel: 33, maxLevel: 34 },
+      { speciesId: 'mistral_large', rate: 10, minLevel: 33, maxLevel: 34 },
     ],
   },
   {
     id: 'waterloo_creek',
     stepChance: 0.1,
     slots: [
-      { speciesId: 'rnn', rate: 40, minLevel: 35, maxLevel: 37 },
-      { speciesId: 'cnn', rate: 35, minLevel: 36, maxLevel: 38 },
-      { speciesId: 'pixelcnn', rate: 15, minLevel: 37, maxLevel: 39 },
-      { speciesId: 'vq_vae', rate: 10, minLevel: 37, maxLevel: 39 },
+      { speciesId: 'rnn', rate: 40, minLevel: 32, maxLevel: 34 },
+      { speciesId: 'cnn', rate: 35, minLevel: 32, maxLevel: 34 },
+      { speciesId: 'pixelcnn', rate: 15, minLevel: 33, maxLevel: 35 },
+      { speciesId: 'vq_vae', rate: 10, minLevel: 33, maxLevel: 35 },
     ],
   },
   // Stage 4a (CONTENT-S4A): Toronto. The frost-grass ravine trail (optimizers, the old Toronto-school

@@ -229,6 +229,36 @@ export const STORY: Step[] = [
   { kind: 'arrive', at: 'Hinton', band: [33, 37] },
   { kind: 'trainer', id: 'gym5_leader' },
   { kind: 'arrive', at: 'leaving Toronto', band: [34, 38] },
+  // ── PLACEHOLDER (CONTENT-S4C replaces it with Highway 401's real trainers, wilds and heals):
+  // the long snow route is worth about three levels after Hinton.
+  { kind: 'levels', n: 3 },
+  // ── Stage 4b (CONTENT-S4B): Waterloo and the Wave Tower. The typical path: the Model Center and
+  // Token Mart by the east road, Marc at the rink and Ashok by the tech park (both in sight of the road),
+  // the ponds and the covered bridge, one wild in the quad's frost grass, Priyanka and Wen on campus,
+  // Theo's LSTM (the gift; it joins the team), then the tower. The Model Center is a walk back over the
+  // (now open) road bridge from the tower.
+  { kind: 'arrive', at: 'Waterloo', band: [36, 40] },
+  { kind: 'heal' },
+  { kind: 'healpoint', near: true },
+  { kind: 'items', bag: { big_patch: 3 } }, // the Token Mart
+  { kind: 'trainer', id: 'wl_hockey' },
+  { kind: 'trainer', id: 'wl_founder' },
+  { kind: 'heal' },
+  { kind: 'wild', table: 'waterloo_campus', n: 1 },
+  { kind: 'trainer', id: 'wl_student' },
+  { kind: 'trainer', id: 'wl_mathie' },
+  { kind: 'catch', species: 'lstm', level: 33 }, // Theo's LSTM, a gift in the student house
+  { kind: 'heal' },
+  { kind: 'items', bag: { big_patch: 1 } }, // the tower tech
+  { kind: 'trainer', id: 'gym6_a' },
+  { kind: 'trainer', id: 'gym6_b' },
+  { kind: 'heal' },
+  { kind: 'trainer', id: 'gym6_c' },
+  { kind: 'heal' },
+  { kind: 'items', bag: { big_patch: 2 } }, // prize money buys Big Patches for the leader
+  { kind: 'arrive', at: 'van den Oord', band: [37, 41] },
+  { kind: 'trainer', id: 'gym6_leader' },
+  { kind: 'arrive', at: 'leaving Waterloo', band: [38, 42] },
 ]
 
 describe('progression: a typical player, no grinding', () => {

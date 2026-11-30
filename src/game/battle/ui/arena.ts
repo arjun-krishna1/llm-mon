@@ -519,7 +519,7 @@ export class ArenaLayer {
       this.oddsT.push(p)
       this.objs.push(p)
     }
-    t(x + 3, y + 2, showStep && o.last ? 'GRADIENT = P - ONE-HOT' : 'HIS ODDS ON YOUR MOVES')
+    t(x + 3, y + 2, showStep && o.last ? 'GRADIENT: P - ONE-HOT' : 'HIS ODDS ON YOUR MOVES')
     const even = 1 / Math.max(1, rows.length)
     rows.forEach((r, i) => {
       const ry = y + 10 + i * 8

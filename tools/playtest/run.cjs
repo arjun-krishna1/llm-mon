@@ -99,11 +99,28 @@ async function main() {
     return finish()
   }
 
+  // Stage 4b on its own (CONTENT-S4B): a DEBUG start at Waterloo's east road (Highway 401 is CONTENT-S4C) ->
+  // the arrival, the town, the three frozen ponds, campus errands, the Wave Tower floor by floor, van den
+  // Oord, DILATE in the steam tunnels.
+  if (FROM === 'stage4b') {
+    await require('./segments/stage4b.cjs')({ g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop })
+    return finish()
+  }
+
   // Stage 3c on its own (CONTENT-S3C): a DEBUG start at Menlo Park's south road -> El Camino Real ->
   // Route 237 + the culvert -> the Bay crossing -> SFO, the act-break boss, the Act 1 end card, Continue.
   // Gym 3 / Gym 4 badges and levels are granted by DEBUG where stages 3a / 3b did not run (noted P3).
   if (FROM === 'stage3c') {
     await require('./segments/stage3c.cjs')({ g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop, debugStart: true })
+    return finish()
+  }
+
+  // Stage 4a on its own (CONTENT-S4A): a DEBUG start at Pearson Arrivals (the Act 1 flags, the party at the
+  // act-break levels, then `toronto.arrive`, the script S4C calls from the flight) -> the first evening ->
+  // Yilong at the rink -> morning -> the city -> the rink drill -> the Backprop Dojo -> Hinton -> CHAIN RULE.
+  if (FROM === 'stage4a') {
+    if (!args.includes('--carry')) g.o.evenLead = true
+    await require('./segments/stage4a.cjs')({ g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop })
     return finish()
   }
 

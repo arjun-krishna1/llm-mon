@@ -304,9 +304,11 @@ def('gym6.block_f1', async (s) => {
   if (check === 'size') {
     bump(s, F.jam1)
     bump(s, F.fails1)
+    s.setFlag(F.sel, 0)
+    drawF1(s, false)
     s.sfx('bump')
     await s.shake(150, 1)
-    await say(s, `The fuser jams: ${label(a)} is ${size(a)} wide and ${label(b)} is ${size(b)}.`, 'Its two jaws are the same width. Fuse blocks of the same size.')
+    await say(s, 'The fuser jams!', `${label(a)} is ${size(a)} wide; ${label(b)} is ${size(b)}.`, 'Its two jaws are the same width. Fuse blocks of the same size.')
     return
   }
   s.setFlag(F.mushOn, false)
@@ -321,7 +323,7 @@ def('gym6.block_f1', async (s) => {
   if (check === 'noise') {
     bump(s, F.noise1)
     bump(s, F.fails1)
-    await say(s, `${label(a)} and ${label(b)} fuse into ${label(made)}. The screen crackles with static.`, 'They stand side by side on the floor... but not in time.')
+    await say(s, `${label(a)} and ${label(b)} fuse into ${label(made)}.`, 'The screen crackles with static. They stood side by side on the\ffloor... but they are not neighbours in time.')
     return
   }
   if (f1Solved(next)) {
@@ -329,7 +331,7 @@ def('gym6.block_f1', async (s) => {
     await say(s, 'The last two fuse. Eight tones, built up in pairs of pairs.', 'On the screen: the whole wave, clean from end to end.\fThe door upstairs slides open.')
     await opened(s, GYM6_FLAGS.f1)
     drawF1(s)
-    await say(s, 'A note on the mixer: “Eight at once: one small mixer\nsquashes it flat.”', '“Two at a time: each fuse only has to\nhandle a little.”')
+    await say(s, 'A note on the mixer: “Eight at once:\none small mixer squashes it flat.”', '“Two at a time: each fuse only has to\nhandle a little.”')
     return
   }
   if (size(made) === F1_TONES && noisy(made)) {
@@ -464,11 +466,12 @@ def('gym6.enter_f2', async (s) => {
 def('gym6.socket_f2', async (s) => {
   const k = Number(objProp(s, 'level') ?? 0)
   const d = dils2(s)
-  if (s.flag(GYM6_FLAGS.f2)) return say(s, `LEVEL ${k + 1}: stairs that skip ${d[k]}. Locked in. The listener hears everything.`)
+  if (s.flag(GYM6_FLAGS.f2)) return say(s, `LEVEL ${k + 1}: stairs that skip ${d[k]}.`, 'Locked in. The listener hears everything.')
   const left = f2Left(d)
   const kinds = F2.kinds.filter((v) => v === d[k] || left[v] > 0)
-  const labels = kinds.map((v) => `SKIP ${v}${v === d[k] ? ' (IN)' : ` (${left[v]} LEFT)`}`)
-  const i = await s.choice(`LEVEL ${k + 1}${k === 3 ? ', the top' : ''}: its stairs skip ${d[k]}.\nInstall stairs that skip...`, [...labels, 'LEAVE IT'], { cancelIndex: labels.length })
+  const labels = kinds.map((v) => { const tag = v === d[k] ? 'IN' : `${left[v]} LEFT`; return `SKIP ${v} (${tag})` })
+  const name = k === 3 ? 'TOP LEVEL' : `LEVEL ${k + 1}`
+  const i = await s.choice(`${name}: skips ${d[k]}.\nInstall stairs that skip...`, [...labels, 'LEAVE IT'], { cancelIndex: labels.length })
   if (i < 0 || i >= kinds.length || kinds[i] === d[k]) return
   d[k] = kinds[i]
   s.setFlag(F.dils, d.join(','))
@@ -503,7 +506,7 @@ def('gym6.listen', async (s) => {
   const holes = reach >= F2.inputs
   await say(s, `It hears ${n} of ${F2.inputs}.`, holes ? `It reaches back past all sixteen... but with holes: some tones fall\fbetween the stairs. Far is not the same as everything.`
     : `It only reaches ${reach} back. Every level of stairs adds its skip, no more.`)
-  if (f === 2) await say(s, 'A scribble on the listener’s plinth: “What if each level skipped\nfurther than the one below it?”')
+  if (f === 2) await say(s, 'Scribbled on the plinth: “What if each\nlevel skipped further than the last?”')
   if (f >= 3) await say(s, 'The scribble goes on: “Each level doubles. One, two, four...”')
 })
 def('gym6.board_f2', async (s) => {
@@ -583,7 +586,7 @@ async function checkMachine(s: S, id: MachId): Promise<void> {
       await say(s, `Machine A runs: ${path}. One block comes out of the top.`, `${r.cost} parts of ${c.M.budget}. The shutter to machine B rolls up.`)
       await opened(s, GYM6_FLAGS.f3a)
       drawF3(s)
-      await say(s, 'Machine B: twelve tones, 7 parts. Its dials are set\nlike A’s answer: pairs, pairs, pairs.')
+      await say(s, 'Machine B: twelve tones, 7 parts.\nIts dials are set like A’s answer: all pairs.')
       return
     }
     await say(s, `Machine B runs: ${path}. One block out of the top.`, 'The shapes fit at every level. The stairs up unlock.')
@@ -592,10 +595,10 @@ async function checkMachine(s: S, id: MachId): Promise<void> {
     return
   }
   const f = bump(s, F.fails3)
-  if (r.overBudget) await say(s, `It needs ${r.cost} parts. The rack has ${c.M.budget}. The machine won’t start.`, r.counts.length === 2 ? 'One giant fuser is a big machine.' : 'Wide fusers are expensive. Small ones, stacked, are cheap.')
+  if (r.overBudget) await say(s, `It needs ${r.cost} parts; the rack has ${c.M.budget}.`, 'The machine won’t start.', r.counts.length === 2 ? 'One giant fuser is a big machine.' : 'Wide fusers are expensive. Small ones, stacked, are cheap.')
   else if (r.jamAt) await say(s, `Level ${r.jamAt} jams: ${r.counts[r.counts.length - 1]} arrive, in groups of ${groupsOf(s, id)[r.jamAt - 1]}.\f${r.leftover} left over. Read the count on the pipe.`)
   else await say(s, `${r.counts[r.counts.length - 1]} blocks come out of the top. The output wants one.`)
-  if (f === 2) await say(s, 'A sticker on the dial: “Read the number on the pipe\nbelow you. Pick a group that divides it.”')
+  if (f === 2) await say(s, 'A sticker: “Read the count on the pipe\nbelow. Pick a group that divides it.”')
 }
 
 def('gym6.dial_f3', async (s) => {
@@ -606,7 +609,7 @@ def('gym6.dial_f3', async (s) => {
   if ((id === 'a' && s.flag(GYM6_FLAGS.f3a)) || (id === 'b' && s.flag(GYM6_FLAGS.f3))) return say(s, `MACHINE ${MACH[id].name}, LEVEL ${k + 1}: ${gName(groupsOf(s, id)[k])}. It runs.`)
   const gs = groupsOf(s, id)
   const labels = F3.options.map((v) => (v === 0 ? 'OFF' : `GROUPS OF ${v}`))
-  const i = await s.choice(`MACHINE ${MACH[id].name}, LEVEL ${k + 1}: now ${gName(gs[k])}.\nFuse what arrives in...`, [...labels, 'LEAVE IT'], { cancelIndex: labels.length })
+  const i = await s.choice(`LEVEL ${k + 1} (now ${gName(gs[k])}).\nFuse what arrives in...`, [...labels, 'LEAVE IT'], { cancelIndex: labels.length })
   if (i < 0 || i >= F3.options.length || F3.options[i] === gs[k]) return
   gs[k] = F3.options[i]
   s.setFlag(MACH[id].k, gs.join(','))
@@ -623,11 +626,12 @@ def('gym6.out_f3', async (s) => {
 def('gym6.pipe_f3', async (s) => {
   const id = String(objProp(s, 'machine') ?? 'a') as MachId
   const r = runMachine(MACH[id].M.inputs, groupsOf(s, id), MACH[id].M.budget)
-  await say(s, `THE PIPE: ${r.counts.join(', then ')}${r.jamAt ? `, then a jam (${r.leftover} left over)` : ''}.`)
+  const jam = r.jamAt ? `, then a jam (${r.leftover} left over)` : ''
+  await say(s, `THE PIPE: ${r.counts.join(', then ')}${jam}.`)
 })
 def('gym6.board_f3', async (s) => {
   await say(s, 'The board: “8 in groups of 2 makes 4. 4 in groups of 2 makes 2.”', '“A group has to fit what arrives. 3 in groups of 2? It jams.”')
-  if (num(s, F.fails3, 0) >= 2) await say(s, 'Smaller: “Parts: a fuser of 8 costs 8. Three fusers of 2 cost 6,\nand reach just as far.”')
+  if (num(s, F.fails3, 0) >= 2) await say(s, 'Smaller: “A fuser of 8 costs 8 parts.\nThree fusers of 2 cost 6. Same reach.”')
 })
 
 // ============================================================================ 5F: the gauntlet
@@ -781,7 +785,7 @@ def('gym6.note_f4', async (s) => {
   await s.warp('gym6_f4', 'start', 'up')
   const L = lags(socks(s))
   await say(s, `It heard ${lagMax(L)} notes back. The last seven notes of both phrases\fare the same: only the note eight back tells D from E.`)
-  if (f === 2) await say(s, 'A note on the panel: “To hear eight back with three fusers,\neach must skip twice as far as the last.”')
+  if (f === 2) await say(s, 'A note on the panel: “Three fusers, each\nskipping twice as far as the last.”')
 })
 
 // ============================================================================ B1: hard mode (threes)

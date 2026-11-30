@@ -157,7 +157,10 @@ export async function dial(s: S, tx: number, ty: number, d: Dial, start: number,
     txt(s, g, cx + 5, y + 17, 'A SET  B LEAVE', { color: GREY, center: true, depth: DEPTH.over + 21, shadow: false })
     draw?.(v)
   }
+  // read-only marker for the playtest autopilot (tools/playtest/segments/stage4a.cjs): which dial is open
+  const mark = (open: boolean) => { (window as unknown as { __llmmonDial?: unknown }).__llmmonDial = open ? { label, value: v, tx, ty } : null }
   paint()
+  mark(true)
   s.sfx('menu_open')
   const result = await new Promise<number | null>((resolve) => {
     let frames = 0
@@ -183,6 +186,7 @@ export async function dial(s: S, tx: number, ty: number, d: Dial, start: number,
             v = nv
             s.sfx('select')
             paint()
+            mark(true)
           } else s.sfx('bump')
         }
       })
@@ -191,6 +195,7 @@ export async function dial(s: S, tx: number, ty: number, d: Dial, start: number,
     sc.events.on('update', fn)
   })
   for (const t of g) t.destroy()
+  mark(false)
   return result
 }
 

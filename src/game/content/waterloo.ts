@@ -46,7 +46,8 @@ const OORD = 'van den Oord'
 
 // ============================================================================ town entry
 def('wl.early', async (s) => {
-  if (s.flag(WL_FLAGS.bridge)) for (let y = 22; y <= 25; y++) await s.setTile('detail', 23, y, 'exterior:chainlink_gate_open')
+  // the road bridge's security gates: shut until the player has reached campus once by the footpath
+  if (!s.flag(WL_FLAGS.bridge)) for (let y = 22; y <= 25; y++) await s.setTile('detail', 23, y, 'exterior:chainlink_gate_closed')
   // the math building's giant pink tie, hung from the roof for exam season
   const g = group(s, 'tie')
   const gr = gfx(s, g, { depth: DEPTH.over + 1 })
@@ -78,6 +79,7 @@ def('wl.arrival', async (s) => {
 def('wl.crossed', async (s) => {
   if (s.flag(WL_FLAGS.bridge)) return
   s.setFlag(WL_FLAGS.bridge)
+  for (let y = 22; y <= 25; y++) await s.setTile('detail', 23, y, 'exterior:chainlink_gate_open')
   s.sfx('stat_up')
   await say(s, 'Campus! The Wave Tower stands over the ring road to the north.', 'Up the creek, the road bridge. Security can see you made it.')
 })
@@ -177,12 +179,12 @@ def('wl.goose_kid', (s) => rotate(s, 'goosekid', [
   ['I counted the geese: two, then two more, then four.', 'Eight geese. They walk in a big V when they’re cross.'],
 ]))
 def('wl.quad_sign', (s) => say(s, 'THE QUAD', 'Please keep off the frost grass. (The LLMMON live in it.)'))
-def('wl.campus_sign', (s) => say(s, 'CAMPUS SOUTH', 'Quantum institute (west) · student houses · steam-tunnel hut'))
+def('wl.campus_sign', (s) => say(s, 'CAMPUS SOUTH', 'Quantum institute, student houses,\nthe steam-tunnel hut.'))
 def('wl.thin_ice', (s) => say(s, 'THIN ICE. KEEP OFF THE CREEK.', 'Cross at a bridge.'))
 def('wl.salt_box', (s) => say(s, 'A salt box. Someone has written on the lid: “PLEASE SALT RESPONSIBLY”.'))
 def('wl.tower_facade', (s) => say(s, 'THE WAVE TOWER. Its windows get further apart as it goes up:\fone gap, then two, then four.'))
 def('wl.math_facade', (s) => say(s, 'The math building. A giant pink tie hangs down its front.', 'A tradition, a sign says. It is wearing a smaller tie of its own.'))
-def('wl.rowhouse_locked', (s) => say(s, 'Locked. A note on the door: “GONE HOME FOR READING WEEK.\nThe cactus is fine. Do not water it.”'))
+def('wl.rowhouse_locked', (s) => say(s, 'Locked. A note: “HOME FOR READING WEEK.\nThe cactus is fine. Do not water it.”'))
 def('wl.physicist', (s) => rotate(s, 'physicist', [
   ['I work at the institute. Theoretical. We mostly think in the snow.', 'It helps. Snowflakes are very good at being symmetrical.'],
   ['Have you met the cat? It’s in the lobby.', 'Or it isn’t. That’s the whole exhibit.'],
@@ -229,7 +231,7 @@ def('wl.center_bench', (s) => say(s, 'A padded bench. Somebody’s mitts are dry
 def('wl.clerk', async (s) => {
   await s.shop(['prompt_orb', 'great_orb', 'patch', 'big_patch', 'max_patch', 'debugger', 'firewall',
     'cache_berry', 'debug_berry', 'clarity_berry', 'retry_berry', 'edge_case', 'checkpoint'],
-  'Welcome to the Token Mart! New this winter: the Checkpoint. For when it goes badly.')
+  'Welcome to the Token Mart! New this winter:\fthe Checkpoint. For when it goes badly.')
 })
 def('wl.mart_shopper', (s) => rotate(s, 'shopper', [
   ['Debug Berries. My LSTM keeps forgetting what it forgot.'],
@@ -252,7 +254,7 @@ def('wl.job_board', async (s) => {
   await say(s, ...JOBS[v % JOBS.length])
   await say(s, 'Pinned on the corner: “POSTINGS CHANGE ALL THE TIME. CHECK BACK.”')
 })
-def('wl.eng_poster', (s) => say(s, 'A poster: THE IRON RING CEREMONY.', '“Worn on the little finger of the working hand.\nA reminder to build things that hold up.”'))
+def('wl.eng_poster', (s) => say(s, 'A poster: THE IRON RING CEREMONY.', '“Worn on the working hand’s little finger.\nA reminder to build things that hold up.”'))
 def('wl.eng_ringroad', (s) => say(s, 'A map of the ring road. Every building is on it.', 'In marker: “If lost, keep walking. You will come back here.”'))
 def('wl.vending', (s) => say(s, 'A vending machine. Every slot is instant noodles, or maple candy.\fSomebody has optimised this.'))
 def('wl.eng_table', (s) => say(s, 'A lab table: a soldering iron, a robot arm, and a cold coffee\fwith a skin on it.'))
@@ -320,7 +322,7 @@ def('wl.techpark_engineer', (s) => rotate(s, 'tpeng', [
   ['My first job: make the phone vibrate exactly right.', 'Too short and you miss it. Too long and it scares the cat.'],
 ]))
 def('wl.phone_case', (s) => say(s, 'A museum case. Inside: a phone with a tiny keyboard of real\fbuttons, and a little rolling ball.',
-  'The plaque: “Once, half the business world typed on these\nwith their thumbs. Designed and built in this town.”',
+  'The plaque: “Once, half the business\nworld typed on these with their thumbs.”', '“Designed and built in this town.”',
   'Under it, smaller: “Yes, it still turns on. Yes, it has unread mail.”'))
 def('wl.techpark_poster', (s) => say(s, 'A framed poster: an old team photo in a parking lot,\fall in matching jackets. Everyone is squinting at the snow.'))
 def('wl.techpark_chart', (s) => say(s, 'A chart of the tech park: one office in the first year,\ftwo the next, then four, then eight...', 'The chart stops at the edge of the frame. Someone added more paper.'))
@@ -402,7 +404,7 @@ def('wl.dorm_roommate', async (s) => {
   await line(s, R, 'My co-op term’s in another city, and residence doesn’t allow LLMMON.', 'My LSTM needs somebody for four months. It’s gentle.\fIt remembers what matters and forgets the rest.')
   if (!(await s.yesNo('Look after Theo’s LSTM?'))) return line(s, R, 'Fair. It does sing at night.')
   s.setFlag(WL_FLAGS.lstm)
-  await s.giveMon('lstm', 36)
+  await s.giveMon('lstm', 33)
   await line(s, R, 'Thanks! It likes snow, long walks and very long sentences.')
 })
 def('wl.dorm_books', (s) => say(s, 'A shelf of textbooks, each one bought used. Highlighted in four\fdifferent colours by four different owners.'))

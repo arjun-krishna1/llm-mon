@@ -245,3 +245,56 @@ into `route_237` (offset 0). Debug entries: spawns `north_gate` (19,2), `center_
 | `gym3_honest`, `gym3_test_score` | `honestScore()` (`gym3_test` onEnter after the theft) | Bengio runs your chosen model on the copy: the one honest TEST score (MEDIUM: 91). |
 | `gym3_leader_intro`, `gym3_bengio_lost`, `gym3_bengio_gift`, `gym3_bengio_line` | `gym3.leader_intro` / `gym3.bengio` | Leader room; a loss (his line, then a scripted white-out); his Calibration Lens; post-badge rotation. |
 | `badge_embedding`, `nb_build_embeddings` | `gym3.bengio` | Embedding Badge (EMBED) and BUILD page 3, then he walks you out to the board and the archive crates. |
+
+## Stage 4b: Waterloo and the Wave Tower (CONTENT-S4B)
+
+| flag | set by | meaning |
+| --- | --- | --- |
+| `visited_waterloo` | engine (zone entry) | Town Map. Every Waterloo interior and Wave Tower floor counts as Waterloo. |
+| `wl_arrived` | `wl.arrival` (trigger at the east road, x 40) | First arrival: the camera shows the conference centre being made ready (caterer, reporter), then Officer Bell at the closed road bridge. |
+| `wl_pond_hint` | `wl.pond_hint` (28,31) | The ice hint at the top of the footpath. |
+| `wl_bridge_open` | `wl.crossed` (trigger at (10..12,40), the campus end of the ponds) | The player crossed the three frozen ponds and the covered bridge: the road bridge's security gates (x 23, rows 22..25) open on every entry (`wl.early`), the officer steps aside. |
+| `pause_meeting_open` | CONTENT-S4C | The delegates have arrived: the guard on the conference centre's step (37,31) disappears; the door (37,30) warps to `wl_conference` once that map exists. |
+| `wl_visits` | `wl.enter` (every entry to the town map) | Picks the co-op job board's posting (it changes on every visit). |
+| `wl_resumes` (bits 1 tech park, 2 quantum institute, 4 HONEY RING), `wl_resume_done` | `wl.dorm_coop` / `wl.recruiter` / `wl.quantum_resume` / `wl.honey_server` | Side quest: Hana's three co-op résumés (key item `coop_resumes`). Reward: Calibration Lens + 2000 tokens. |
+| `wl_gift_lstm` | `wl.dorm_roommate` | Theo's LSTM (Lv33), a gift. |
+| `wl_taffy` | `wl.sugarer` | First visit to the sugar shack (the forty-to-one line). Maple taffy (any time) cures every status and restores 20 HP. |
+| `wl_ring_quest`, `wl_ring_done`, `wl_dilate_done` | `wl.ring_owner` | The lost Iron Ring (key item `iron_ring`, hidden in the dark steam tunnels; DILATE shows it). Returning it ends the DILATE lesson (van den Oord leaves the hut). Reward: 2 Max Patches, 2 Great Orbs. |
+| `wl_oord_out_talk`, `wl_tunnels_intro` | `wl.oord_out` / `wl.tunnels_enter` | DILATE lesson lines. |
+| `wl_cat_seen`, `wl_nurse_talk`, `wl_r_<key>` | quantum box / nurse / `rotate()` | One-time lines and rotations. |
+| `item_wl_*` | engine | Hidden: Great Orb behind the Wave Tower (16,7), Max Patch by the institute (2,30), Max Patch on the first pond (30,37), Great Orb in the north-east corner (41,4); tunnels (dark): Iron Ring (16,2), Max Patch (4,9), Great Orb (14,9). Visible: Big Patch (40,35), Retry Berry (18,39). |
+| `trainer_wl_hockey/founder/student/mathie_defeated` | engine | Rink Rat Marc, Founder Ashok (town side); Engineering Student Priyanka, Math Student Wen (campus). |
+| `gym6_guide`, `gym6_guide_rot` | `gym6.guide` | Tower Tech Lu's intro (Big Patch) and rotation. |
+| `gym6_f1_intro`, `gym6_f1_blocks` (JSON: the blocks as nested pairs), `gym6_f1_sel` (picked block's first tone, 0 none), `gym6_f1_mush`, `gym6_f1_fails`, `gym6_f1_noise`, `gym6_f1_jam`, `gym6_f1_firstpair`, `gym6_f1` | `gym6.block_f1` / `gym6.mixer` / `gym6.reset_f1` | 2F: the tones' fusion tree (saved, so Continue resumes exactly); the mixer's smear shown; failures (noise, jams, mixer) for the board's hints; solved = one clean block of eight (latches the stairs). |
+| `gym6_f2_intro`, `gym6_f2_dils` ("1,1,1,1"), `gym6_f2_fails`, `gym6_f2` | `gym6.socket_f2` / `gym6.listen` | 3F: the four levels' stair skips; LISTEN failures; solved at 16 of 16 heard. |
+| `gym6_f3_intro`, `gym6_f3_a` / `gym6_f3_b` (group sizes "8,0,0"), `gym6_f3_fails`, `gym6_f3a`, `gym6_f3` | `gym6.dial_f3` | 4F: the two machines' dials; machine A works (the shutter), machine B works (the stairs). |
+| `gym6_f4_intro`, `gym6_f4_socks` ("1,1,1"; W = wide fuser), `gym6_f4_step` (notes walked, reset on every entry), `gym6_f4_fails`, `gym6_f4` | `gym6.socket_f4` / `gym6.walk_f4` / `gym6.note_f4` | 5F: the tower's wiring; the walk; falls; solved after sixteen notes (the path stays laid). |
+| `gym6_hard_intro`, `gym6_hard_dils`, `gym6_hard_fails`, `gym6_hard`, `gym6_hard_prize` | `gym6.hard_dial` / `gym6.hard_listen` | B1 hard mode (fusers of three); prize: a Checkpoint. |
+| `gym6_leader_intro`, `gym6_oord_lost`, `gym6_oord_line` | `gym6.leader_intro` / `gym6.oord` | Leader room; a loss (his line, scripted white-out); post-badge rotation. |
+| `badge_wave`, `nb_build_wavenet` | `gym6.oord` | Wave Badge (DILATE) and BUILD page 6 "Fusing context". |
+
+## Stage 4a: Toronto, the PATH, the Backprop Dojo (CONTENT-S4A: `toronto.ts`, `gym5.ts`, `ninjaMath.ts`, `s4aLayer.ts`; maps `tools/maps/toronto.py`)
+
+| flag | set by | meaning |
+| --- | --- | --- |
+| `visited_toronto`, `to_arrived` | `toronto.arrive` (S4C calls it from the flight; the debug start too) | The arrival: Ilse with the name sign outside Pearson Arrivals (37,11), Yilong out of the same door. Heal point `to_center/counter`. |
+| `to_night` | `toronto.arrive`; cleared by `toc.nurse` (the overnight rest) | Night: the overlay and the lit lamps (`toronto.early`), the dojo closed (Ilse at its door), Yilong on the rink. |
+| `to_rival_done`, `to_rival_lost`, `to_yilong_gift` | `to.rink_gate` (trigger at the rink gate, 34..35,26, night only) / `to.rink_bench` | Rival battle 3 (`rival_yilong3_<your starter>`); a loss is a scripted white-out; his bag on the bench (2 Max Patches). |
+| `to_rested`, `to_tess_inn` | `toc.nurse` (only after the rink) | Morning; Tess walks up with the pause-meeting invitation, then waits at the Capsule Inn. |
+| `to_transit_met`, `to_transit_tries`, `to_transit_metric` (`ontime` / `trips` / `riders`), `to_transit_fixed`, `to_transit_paid` | `un.dora` (Union Hall) | Side quest: what the city's scheduling pilot maximises. ON-TIME % cancels routes and skips stops; TRIPS RUN loops empty cars; RIDERS HOME runs late but real: the streetcar stops again and the stop signs offer a ride. Reward: Eval Report. |
+| `to_board_read`, `to_stop_read`, `to_rode_streetcar` | `to.transit_board` / `to.stop_*` | The board read; a skipped stop read; Line 5 ridden between the College and Union loops. |
+| `to_kimi_gift` | `hb.lin` | Prof. Emerita Lin's Kimi (Lv30). |
+| `to_union_seen`, `path_tourist_led`, `path_tourist_paid` | `un.enter` / `ph.tourist` / `un.tourist_found` | The lost tourist in the PATH, led to Union Hall (3 Great Orbs, 2 Clarity Berries). |
+| `to_drill`, `to_pucks` (bits 1, 2, 4), `to_puck_0..2`, `to_drill_done` | `to.coach` / `to.puck` | Coach Mel's rink drill: three pucks on the ice (each stops a glide until collected); prize Firewall Mesh. |
+| `to_chain_lesson`, `to_chain_told`, `to_chain_done` | `gym5.hinton` / `to.hinton_bridge` / `to.crossed` (trigger x 2, rows 21..24) | CHAIN RULE across the closed ravine bridge (gap x 4..7, anchors x 3 and 8); Hinton waits at (10,22). |
+| `cameo_mensch` | `ar.mensch` | Arthur Mensch in the arrivals hall (Le Chat for a Mistral LLMMON). |
+| `item_to_*`, `item_path_*` | engine | Hidden: Max Patch at the ravine trail's end (2,43), Great Orb by the park drift (21,43), Big Patch by the rink drift (41,40), Cache Berry west of the bridge (3,24), Retry Berry by the north bench (41,12); PATH Great Orb (1,16). Visible: Debug Berry (4,33), Great Orb (10,44), PATH Big Patch (30,15), Red Team Report (21,16). |
+| `trainer_to_skater_a/b_defeated`, `trainer_path_commuter/path_coder_defeated` | engine | Rink Rat Gord, Figure Skater Anouk (day only); Commuter Sanjay, Coder Mira (PATH). |
+| `gym5_guide` | `gym5.cmp_lobby` | Sensei Cmp's intro (2 Big Patches). |
+| `gym5_k1_p`, `gym5_k1_x` (dial lists "0.1,,-0.4,"), `gym5_k1_row`, `gym5_k1_checks`, `gym5_k1_pdone`, `gym5_k1_fails`, `gym5_k1_intro`, `gym5_k1` | `gym5.k1_plate` / `gym5.cmp` / `gym5.k1_lectern` | KATA 1: practice and exam plates; the exam row (a pool, advanced on every failed exam); practice matched; solved (latches the shoji). |
+| `gym5_k2_p` (w,a,b,c), `gym5_k2_x` (x,y,z), `gym5_k2_row`, `gym5_k2_checks`, `gym5_k2_pdone`, `gym5_k2_fails`, `gym5_k2_intro`, `gym5_k2` | `gym5.k2_plate` / `gym5.cmp` / `gym5.k2_lectern` | KATA 2. |
+| `gym5_k3_carry` (scroll id or `P`), `gym5_k3_L`, `gym5_k3_R`, `gym5_k3_W`, `gym5_k3_X`, `gym5_k3_rejects`, `gym5_k3_intro`, `gym5_k3a` | `gym5.k3_rack` / `gym5.k3_table` / `gym5.k3_grid` / `gym5.k3_col` | KATA 3: the carried scroll, the table's two ends, the dW grid and dx column filled; part 1 solved. |
+| `gym5_k3x_v` (9 dials), `gym5_k3x_row`, `gym5_k3x_fails`, `gym5_k3x_intro`, `gym5_k3` | `gym5.k3x_plate` / `gym5.k3x_lectern` | KATA 3 exam. |
+| `gym5_k4_v` (13 dials), `gym5_k4_net`, `gym5_k4_t0` (play time ms), `gym5_k4_fails`, `gym5_k4_rank`, `gym5_k4_intro`, `gym5_k4` | `gym5.k4_plate` / `gym5.k4_start` / `gym5.k4_lectern` | THE GAUNTLET: dials, the network in the hall (a pool), the stopwatch, rank (never a fail). |
+| `gym5_leader_intro`, `gym5_lost`, `gym5_hinton_line`, `gym5_printout` | `gym5.leader_intro` / `gym5.hinton` / `gym5.printout` | Leader room; a loss (his line, scripted white-out); post-badge rotation; the Proxy printout read. |
+| `badge_chain`, `nb_build_by_hand`, `nb_safety_seeing_inside` | `gym5.hinton` / `gym5.printout` | Chain Badge (CHAIN RULE), BUILD page 5 "Backprop by hand"; SAFETY page 8 "Seeing inside" from the printout. |

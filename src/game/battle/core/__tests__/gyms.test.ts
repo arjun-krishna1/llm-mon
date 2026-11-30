@@ -40,7 +40,9 @@ export const FIGHTS: FightSpec[] = [
   // starter ~Lv34-35, Prof. Lin's Kimi ~31, a weak bench); careless = 3 levels lower, starter + one catch, mashing.
   { id: 'gym5_leader', ace: 33, level: 30, catches: ['kimi', 'relu', 'llama_scout'], bag: BP(3), minSmart: 0.8, maxCareless: 0.5 },
   { id: 'rival_yilong3_*', ace: 33, level: 29, catches: ['kimi', 'relu', 'llama_scout'], bag: BP(3), minSmart: 0.8, maxCareless: 0.5 },
-  { id: 'gym6_leader', ace: 43, level: 40, catches: ['llama_maverick', 'mistral_large', 'relu', 'qwen_max', 'command_a'], bag: BP(5), minSmart: 0.7, maxCareless: 0.5 },
+  // CONTENT-S4B: van den Oord at the Act 2 curve (starter Lv37-39 on arrival, progression.test.ts), arena
+  // receptive_field. The typical team: the starter, Theo's LSTM, a creek ReLU, Mina's Haiku, a few Big Patches.
+  { id: 'gym6_leader', ace: 38, level: 33, catches: ['lstm', 'relu', 'claude_haiku'], bag: BP(3), minSmart: 0.85, maxCareless: 0.5 },
   { id: 'gym7_leader', ace: 48, level: 45, catches: ['llama_maverick', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: BP(5), minSmart: 0.7, maxCareless: 0.5 },
   { id: 'gym8_leader', ace: 53, level: 50, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: BP(5), minSmart: 0.7, maxCareless: 0.5 },
   { id: 'league_radford', ace: 58, level: 55, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: MP(4, 2), minSmart: 0.65, maxCareless: 0.5 },
