@@ -448,7 +448,7 @@ def town_objects(m):
     m.npc('wl_mapleman', 35, 46, 'elder', script='wl.maple_vendor', facing='right', movement='look')
     m.npc('wl_farmer', 35, 42, 'woman', script='wl.market_farmer', facing='left', movement='look')
     m.npc('wl_kid', 36, 37, 'boy', script='wl.snow_kid', facing='down', movement='look')
-    m.npc('wl_marc', 38, 9, 'trainer_m', script='wl.marc', facing='left', sight=3, trainer='wl_hockey', sightScript='wl.marc')
+    m.npc('wl_marc', 37, 9, 'trainer_m', script='wl.marc', facing='left', sight=3, trainer='wl_hockey', sightScript='wl.marc')
     m.npc('wl_ashok', 24, 10, 'founder', script='wl.ashok', facing='down', sight=3, trainer='wl_founder', sightScript='wl.ashok')
     # ---------------------------------------------------------------- townsfolk (campus side)
     m.npc('wl_tourguide', 10, 14, 'aide', script='wl.tour_guide', facing='down', movement='look')

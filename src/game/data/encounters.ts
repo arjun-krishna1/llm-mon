@@ -247,6 +247,58 @@ const TABLE_LIST: EncounterTable[] = [
       { speciesId: 'llama_maverick', rate: 10, minLevel: 30, maxLevel: 31 },
     ],
   },
+  // Stage 4c (CONTENT-S4C): Highway 401. The frost grass in the sugar bush (east), the deep drifts on
+  // the escarpment and in the whiteout (west), Maple Hollow's frost grass by Waterloo (rarer: the
+  // town's own kinds), the ice-fishing hole on Little Mud Lake (a script rolls it), and LeNet's
+  // sorting room (one legendary; the table names its PromptDex area).
+  {
+    id: 'h401_fields',
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'rnn', rate: 35, minLevel: 33, maxLevel: 35 },
+      { speciesId: 'cnn', rate: 35, minLevel: 33, maxLevel: 35 },
+      { speciesId: 'gru', rate: 20, minLevel: 34, maxLevel: 35 },
+      { speciesId: 'deepseek_flash', rate: 10, minLevel: 33, maxLevel: 35 },
+    ],
+  },
+  {
+    id: 'h401_drifts',
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'gru', rate: 40, minLevel: 35, maxLevel: 37 },
+      { speciesId: 'cnn', rate: 25, minLevel: 35, maxLevel: 37 },
+      { speciesId: 'rnn', rate: 20, minLevel: 35, maxLevel: 36 },
+      { speciesId: 'deepseek_flash', rate: 15, minLevel: 35, maxLevel: 36 },
+    ],
+  },
+  {
+    id: 'h401_hollow',
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'lstm', rate: 25, minLevel: 36, maxLevel: 38 },
+      { speciesId: 'cnn', rate: 25, minLevel: 36, maxLevel: 38 },
+      { speciesId: 'pixelcnn', rate: 20, minLevel: 36, maxLevel: 38 },
+      { speciesId: 'vq_vae', rate: 15, minLevel: 37, maxLevel: 38 },
+      { speciesId: 'mistral_large', rate: 10, minLevel: 38, maxLevel: 38 },
+      { speciesId: 'wavenet', rate: 5, minLevel: 38, maxLevel: 38 },
+    ],
+  },
+  {
+    id: 'h401_ice_hole',
+    stepChance: 1,
+    slots: [
+      { speciesId: 'deepseek_flash', rate: 55, minLevel: 35, maxLevel: 37 },
+      { speciesId: 'gru', rate: 25, minLevel: 35, maxLevel: 37 },
+      { speciesId: 'rnn', rate: 20, minLevel: 35, maxLevel: 36 },
+    ],
+  },
+  {
+    id: 'ontario_snowfields',
+    stepChance: 1,
+    slots: [
+      { speciesId: 'lenet', rate: 100, minLevel: 42, maxLevel: 42 },
+    ],
+  },
 ]
 
 export const ENCOUNTER_TABLES: Record<string, EncounterTable> = Object.fromEntries(TABLE_LIST.map((t) => [t.id, t]))

@@ -451,7 +451,12 @@ module.exports = async function stage4b(ctx) {
     for (let k = 0; k < 4 && !(await flags()).badge_wave; k++) {
       if ((await g.snap()).info.map !== 'gym6_top') { await toFloor('gym6_f4'); await walkF4ToStairs() }
       g.handlers = {
-        battle: async (b) => { if (b.battle.phase === 'command' && !g.oordShot && b.battle.view && b.battle.view.turn >= 3) { g.oordShot = true; await g.shot('oord_battle', 'van den Oord: Receptive Field') } return false },
+        battle: async (b) => {
+          const f = b.battle.view && b.battle.view.arena && b.battle.view.arena.field
+          if (f && (f.player.level >= 1 || f.enemy.level >= 1)) g.sawFuse = true
+          if (b.battle.phase === 'command' && !g.oordShot && f && (f.player.run >= 2 || f.enemy.run >= 2)) { g.oordShot = true; await g.shot('oord_battle', 'van den Oord: Receptive Field') }
+          return false
+        },
         onText: shootOn(g, [[/fused into a pair/, 'oord_fused'], [/We called it WaveNet/, 'oord_wavenet']]),
         choice: async () => 0,
       }
@@ -465,7 +470,7 @@ module.exports = async function stage4b(ctx) {
     }
     const s = await g.snap()
     check(!!s.flags.badge_wave && !!s.flags.nb_build_wavenet, 'Wave Badge, BUILD page 6 "Fusing context"', JSON.stringify(s.party.map((m) => [m.id, m.lv])))
-    check(/fused into a pair/.test(texts()), 'the arena fused hits in a pair (Receptive Field)')
+    check(!!g.sawFuse, 'the arena fused hits into a pair (Receptive Field panel: a field at level 1+)')
   })
 
   // ======================================================== DILATE

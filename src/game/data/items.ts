@@ -67,6 +67,9 @@ const ITEM_LIST: ItemDef[] = [
   // ── Stage 4b (CONTENT-S4B): Waterloo errands ─────────────────────────
   { id: 'coop_resumes', name: 'Co-op Résumés', pocket: 'key', price: 0, description: 'Three co-op applications in a folder, still warm from the printer. Deliver them before the deadline.', effect: { kind: 'key' }, usableInBattle: false, usableOnMon: false },
   { id: 'iron_ring', name: 'Iron Ring', pocket: 'key', price: 0, description: 'A plain iron ring, worn on the little finger of a working hand. Somebody is missing it.', effect: { kind: 'key' }, usableInBattle: false, usableOnMon: false },
+  // ── Stage 4c (CONTENT-S4C): Highway 401, LeNet's quest ───────────────
+  { id: 'dead_letter', name: 'Dead Letter', pocket: 'key', price: 0, description: 'An old envelope. The postal code is written by hand and smudged past reading. Nobody could deliver it.', effect: { kind: 'key' }, usableInBattle: false, usableOnMon: false },
+  { id: 'post_key', name: 'Post Office Key', pocket: 'key', price: 0, description: 'A heavy brass key on a tag: MAPLE HOLLOW P.O. SORTING ROOM.', effect: { kind: 'key' }, usableInBattle: false, usableOnMon: false },
 ]
 
 export const ITEMS: Record<string, ItemDef> = Object.fromEntries(ITEM_LIST.map((i) => [i.id, i]))

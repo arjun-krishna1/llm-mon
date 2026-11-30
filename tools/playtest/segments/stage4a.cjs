@@ -427,15 +427,15 @@ module.exports = async function stage4a(ctx) {
     s = await g.snap()
     check(!!s.flags.gym5_k2_pdone, 'practice: w +5 (the copies add), a b c +3 (the sum hands out)')
     let ex = K2_EXAMS[Number(s.flags.gym5_k2_row || 0) % K2_EXAMS.length]
-    await setPlate(13, 9, ex[0], ['up'])  // wrong: x listens to one wire only
-    await setPlate(15, 9, ex[0], ['up'])
+    await setPlate(15, 9, ex[0], ['up'])  // wrong: x listens to one wire only
+    await setPlate(13, 9, ex[0], ['up'])
     await setPlate(17, 9, ex[1], ['up'])
     await read(19, 8)
     s = await g.snap()
     check(!s.flags.gym5_k2 && Number(s.flags.gym5_k2_fails) === 1, 'exam: x taking one wire only is refused (a fresh set of gradients)')
     ex = K2_EXAMS[Number(s.flags.gym5_k2_row) % K2_EXAMS.length]
-    await setPlate(13, 9, ex[0] + ex[1] + ex[2], ['up'])
-    await setPlate(15, 9, ex[0], ['up'])
+    await setPlate(15, 9, ex[0] + ex[1] + ex[2], ['up'])
+    await setPlate(13, 9, ex[0], ['up'])
     await setPlate(17, 9, ex[1], ['up'])
     await read(19, 8)
     check(!!(await flags()).gym5_k2, 'KATA 2 exam passed')

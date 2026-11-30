@@ -54,7 +54,7 @@ const FIGHTS = [
   { id: 'gym3', rule: 'context_window', party: MID(30), req: T('gym3_leader') },
   { id: 'gym4', rule: 'stage_reset', party: MID(36), req: T('gym4_leader') },
   { id: 'gym5', rule: 'hidden_numbers', party: MID(50), req: T('gym5_leader') },
-  { id: 'gym6', rule: 'history_damage', party: MID(56), req: T('gym6_leader') },
+  { id: 'gym6', rule: 'receptive_field', party: MID(46), req: T('gym6_leader') },
   { id: 'gym7', rule: 'smart_targeting + copy_best_move', party: [['claude_haiku', 40, { bond: 200 }], ['claude_opus', 70, { bond: 200 }], ['gpt_5_5_xhigh', 66, { bond: 200 }]], req: T('gym7_leader') },
   { id: 'gym8', rule: 'token_budget', party: MID(58), req: T('gym8_leader') },
   { id: 'radford', rule: 'warmup', party: STRONG, req: T('league_radford') },

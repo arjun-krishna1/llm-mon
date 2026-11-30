@@ -268,6 +268,15 @@ def('gym6.enter_f1', async (s) => {
   }
 })
 
+/** Look up at the screen on the north wall for a moment (it is off camera from the lower pedestals). */
+async function lookAtScreen(s: S): Promise<void> {
+  const p = s.pos('player')
+  if (!p || p.y <= 5 || params.fast) return
+  await s.cameraPan(0, -(p.y - 4), 350)
+  await s.wait(700)
+  await s.cameraReset(300)
+}
+
 def('gym6.block_f1', async (s) => {
   const id = String(s.ctx.prop ?? '')
   const t = Number(id.replace('g6b_', ''))
@@ -320,6 +329,7 @@ def('gym6.block_f1', async (s) => {
   s.sfx(check === 'ok' ? 'orb_catch' : 'tamper_glitch')
   await s.flash(check === 'ok' ? 0xc0f8ff : 0xff8080, 120)
   drawF1(s)
+  await lookAtScreen(s)
   if (check === 'noise') {
     bump(s, F.noise1)
     bump(s, F.fails1)
@@ -359,6 +369,7 @@ def('gym6.mixer', async (s) => {
   s.sfx('tamper_glitch')
   await s.shake(200, 1)
   drawF1(s, false)
+  await lookAtScreen(s)
   await say(s, 'Eight tones into one small mixer. Out comes... a flat smear.', 'The ups and downs are gone. The door stays shut.')
 })
 def('gym6.screen_f1', async (s) => {

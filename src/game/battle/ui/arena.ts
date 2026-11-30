@@ -421,7 +421,7 @@ export class ArenaLayer {
   }
 
   // ---- receptive field (Gym 6): both sides' runs of same-type hits, as eight cells that fuse.
-  // Top right, where Gym 1's LOSS meter and Gym 3's context strip sit:
+  // Left, under the foe's plate (clear of both sprites and both plates):
   //   FIELD FOE [##|##|..|..] x1.2      cells lit per hit in a row; a pair joins two cells,
   //         YOU [####|....]   x1.35     a pair of pairs four (gold), the whole wave eight (pink).
   private fieldG?: Phaser.GameObjects.Graphics
@@ -440,8 +440,9 @@ export class ArenaLayer {
     g.clear()
     const cell = 5
     const w = 104
-    const x = W - 2 - w
-    const y = 11
+    // left, under the foe's plate: the top right is the foe's sprite (and the player's side is below)
+    const x = 2
+    const y = 35
     g.fillStyle(INK, 0.88)
     g.fillRect(x, y, w, 21)
     g.fillStyle(LINE)
@@ -490,9 +491,9 @@ export class ArenaLayer {
 
   // ---- probs minus one (Gym 5): the foe's odds on each of your moves, as four bars, and the step.
   // Top right, where the other gyms' strips sit:
-  //   HIS ODDS            after your move it shows each bar's gradient, p - onehot (the move you
-  //   GRAPH P ####  45%   used: p - 1, every other: p), then the bars step against it
-  //   AUTOCOM #     12%   a bar at or above 40% is braced for (red); below even odds, caught off guard
+  //   GRAPH ##  45%  AUTOC #  12%     four cells (label, bar, odds). After your move each cell shows its
+  //   PATTE #   25%  BACKP ## 18%     gradient, p - onehot (the move you used: p - 1, gold), for a beat,
+  //                                    then the bars step against it. Red = braced (40%+), green = doubted.
   private oddsG?: Phaser.GameObjects.Graphics
   private oddsT: PxText[] = []
 
@@ -505,41 +506,41 @@ export class ArenaLayer {
     this.oddsT = []
     const g = this.oddsG
     g.clear()
+    // compact: a 2x2 grid of cells (label, bar, odds or gradient), 21 px tall like the other gyms' strips
     const rows = o.moves.slice(0, 4)
-    const w = 100
+    const cw = 52
+    const w = cw * 2 + 4
     const x = W - 2 - w
     const y = 11
-    const h = 10 + rows.length * 8
+    const h = 21
     g.fillStyle(INK, 0.88)
     g.fillRect(x, y, w, h)
-    g.fillStyle(LINE)
+    g.fillStyle(showStep && o.last ? GOLD : LINE)
     g.fillRect(x, y + h - 1, w, 1)
     const t = (tx: number, ty: number, str: string, col = PAPER) => {
       const p = mini(this.scene, tx, ty, str, col)
       this.oddsT.push(p)
       this.objs.push(p)
     }
-    t(x + 3, y + 2, showStep && o.last ? 'GRADIENT: P - ONE-HOT' : 'HIS ODDS ON YOUR MOVES')
     const even = 1 / Math.max(1, rows.length)
     rows.forEach((r, i) => {
-      const ry = y + 10 + i * 8
-      const label = name(r.moveId).toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 8)
+      const cx = x + 2 + (i % 2) * cw
+      const ry = y + 2 + Math.floor(i / 2) * 9
+      const label = name(r.moveId).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5)
       const hot = r.p >= 0.4
-      t(x + 3, ry, label, hot ? 0xffb0a0 : r.p < even - 0.1 ? PROBE : PAPER)
-      const bx = x + 40
-      const bw = 34
+      const cold = r.p < even - 0.1
+      t(cx + 1, ry + 1, label, hot ? 0xffb0a0 : cold ? PROBE : PAPER)
+      const bx = cx + 22
+      const bw = 12
       g.fillStyle(0x404868)
-      g.fillRect(bx, ry + 1, bw, 4)
-      g.fillStyle(hot ? 0xe86848 : r.p < even - 0.1 ? PROBE : 0x5890f0)
-      g.fillRect(bx, ry + 1, Math.max(1, Math.round(bw * r.p)), 4)
-      // the even-odds tick
+      g.fillRect(bx, ry + 2, bw, 4)
+      g.fillStyle(hot ? 0xe86848 : cold ? PROBE : 0x5890f0)
+      g.fillRect(bx, ry + 2, Math.max(1, Math.round(bw * r.p)), 4)
       g.fillStyle(PAPER)
-      g.fillRect(bx + Math.round(bw * even), ry, 1, 6)
+      g.fillRect(bx + Math.round(bw * even), ry + 1, 1, 6)
       const step = showStep && o.last ? o.last.step[i] : null
-      if (step !== null && step !== undefined) {
-        const sv = `${step < 0 ? '-' : '+'}${Math.abs(step).toFixed(2)}`
-        t(x + 77, ry, sv, o.last!.used === r.moveId ? GOLD : 0x9098b0)
-      } else t(x + 79, ry, `${Math.round(r.p * 100)}%`, hot ? 0xffb0a0 : PAPER)
+      if (step !== null && step !== undefined) t(cx + 36, ry + 1, `${step < 0 ? '-' : '+'}${Math.abs(step).toFixed(2).replace(/^0/, '')}`, o.last!.used === r.moveId ? GOLD : 0x9098b0)
+      else t(cx + 36, ry + 1, `${Math.round(r.p * 100)}%`, hot ? 0xffb0a0 : PAPER)
     })
   }
 

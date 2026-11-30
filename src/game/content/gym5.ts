@@ -334,7 +334,7 @@ def('gym5.ilse', async (s) => gymTrainer(s, 'gym5_a', 'Ilse',
 const K2 = {
   copy: { w: [3, 5] as const, fork: [3, 3] as const, outs: [[6, 2], [6, 3], [6, 4]] as const },
   sum: { leaves: [[2, 9], [4, 9], [6, 9]] as const, plus: [4, 7] as const, s: [6, 7] as const },
-  exam: { leaves: [[13, 9], [15, 9], [17, 9]] as const, s1: [14, 6] as const, s2: [16, 6] as const, t: [12, 6] as const },
+  exam: { leaves: [[15, 9], [13, 9], [17, 9]] as const, s1: [14, 6] as const, s2: [16, 6] as const, t: [15, 6] as const }, // x, y, z
 }
 const k2Exam = (s: S) => K2_EXAMS[num(s, 'gym5_k2_row') % K2_EXAMS.length]
 
@@ -356,7 +356,7 @@ function drawK2(s: S, nudge?: { part: string; i: number; rise: number }): void {
     cell(s, g, pw(o[0]) + 1, pw(o[1]) + 2, 14, 12, `n${i + 1}`)
     chip(s, g, tc(o[0]) + 17, pw(o[1]) + 3, `G ${sgn(K2_PRACTICE.copyGiven[i], false)}`, GOLD)
   })
-  cell(s, g, pw(K2.copy.fork[0]) + 1, pw(K2.copy.fork[1]) + 2, 14, 12, 'COPY', PAPER, 0x403040)
+  cell(s, g, pw(K2.copy.fork[0]) - 3, pw(K2.copy.fork[1]) + 2, 22, 12, 'COPY', PAPER, 0x403040)
   plate(s, g, K2.copy.w[0], K2.copy.w[1], 'w', pv[0], false, mp[0] ?? null)
   // --- practice: the sum
   const [px, py] = P(K2.sum.plus)
@@ -387,10 +387,12 @@ function drawK2(s: S, nudge?: { part: string; i: number; rise: number }): void {
   cell(s, g, pw(K2.exam.s1[0]) + 2, pw(K2.exam.s1[1]) + 2, 12, 12, '+', PAPER, 0x403040)
   cell(s, g, pw(K2.exam.s2[0]) + 2, pw(K2.exam.s2[1]) + 2, 12, 12, '+', PAPER, 0x403040)
   cell(s, g, pw(K2.exam.t[0]) + 1, pw(K2.exam.t[1]) + 2, 14, 12, 't')
-  ;[K2.exam.t, K2.exam.s1, K2.exam.s2].forEach((n, i) => {
+  // the gradients that came back: s1 and s2 above their nodes, t's one row higher (between them)
+  ;[[K2.exam.s1, 0, 4], [K2.exam.s2, 1, 4], [K2.exam.t, 2, 3]].forEach(([n, i, row]) => {
+    const at = n as readonly number[]
     const gg = gfx(s, g, { depth: DEPTH.shadow - 3 })
-    wire(gg, tc(n[0]), pw(n[1]), tc(n[0]), pw(4) + 12, 0x907858)
-    chip(s, g, tc(n[0]), pw(4) + 2, `G ${sgn(ex.given[i], false)}`, GOLD)
+    wire(gg, tc(at[0]), pw(at[1]), tc(at[0]), pw(row as number) + 12, 0x907858)
+    chip(s, g, tc(at[0]), pw(row as number) + 2, `G ${sgn(ex.given[i as number], false)}`, GOLD)
   })
   K2.exam.leaves.forEach((l, i) => plate(s, g, l[0], l[1], 'xyz'[i], xv[i], false, mx[i] ?? null))
   chip(s, g, pw(15), pw(2) - 9, 'EXAM  NO SENSEI', 0xffc0a0)

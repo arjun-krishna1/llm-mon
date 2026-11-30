@@ -769,7 +769,7 @@ def gym5_k1():
 def gym5_k2():
     """KATA 2 (21x12). Practice COPY: w plate (3,5), junction (3,3), consumers (6,2),(6,3),(6,4) with
     their gradients. Practice SUM: a,b,c plates (2,9),(4,9),(6,9), '+' at (4,7), s at (6,7).
-    Exam: x,y,z plates (13,9),(15,9),(17,9); s1 '+' (14,6), s2 '+' (16,6), t (12,6); givens at y 4.
+    Exam: x (15,9), y (13,9), z (17,9); s1 = x + y '+' (14,6), s2 = x + z '+' (16,6), t = x (15,6); givens above.
     Sensei Cmp at (9,6); lectern (19,8); shoji x 18..19."""
     m = dojo('gym5_k2', 21, 12, 'DOJO: KATA 2', 505)
     m.props['onEnterEarly'] = 'gym5.early_k2'
@@ -778,12 +778,13 @@ def gym5_k2():
     S('hanging_lantern', 1, 0)
     S('scroll_equation_3', 9, 0)
     shoji(m, 18, 'gym5_k3', 'entrance', gate='k2_gate', latch='gym5_k2')
-    for c in ((3, 3), (6, 2), (6, 3), (6, 4), (7, 2), (7, 3), (7, 4), (4, 7), (6, 7), (7, 7),
-              (12, 6), (14, 6), (16, 6), (12, 4), (14, 4), (16, 4), (13, 7), (15, 7), (17, 7)):
+    for c in ((3, 3), (6, 2), (6, 3), (6, 4), (7, 2), (7, 3), (7, 4), (4, 7), (6, 7), (7, 7)):
+        m.block(*c)
+    for c in rect(13, 3, 17, 7):   # the exam graph: y and z either side of x (no crossing wires)
         m.block(*c)
     plates(m, [(3, 5)], 'gym5.k2_plate', part='copy')
     plates(m, [(2, 9), (4, 9), (6, 9)], 'gym5.k2_plate', part='sum')
-    plates(m, [(13, 9), (15, 9), (17, 9)], 'gym5.k2_plate', part='exam')
+    plates(m, [(15, 9), (13, 9), (17, 9)], 'gym5.k2_plate', part='exam')   # x, y, z
     S('statue_plaque', 19, 8)
     m.sign(19, 8, script='gym5.k2_lectern', anySide=True)
     m.sign(9, 1, script='gym5.k2_scroll')

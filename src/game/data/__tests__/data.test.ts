@@ -205,6 +205,8 @@ Object.assign(TABLE_AREA, { palo_alto_creek: 'palo_alto', palo_alto_arboretum: '
 Object.assign(TABLE_AREA, { waterloo_campus: 'waterloo', waterloo_creek: 'waterloo' })
 // Stage 4a (CONTENT-S4A): Toronto's ravine trail and Trinity Park
 Object.assign(TABLE_AREA, { toronto_ravine: 'toronto', toronto_park: 'toronto' })
+// Stage 4c (CONTENT-S4C): Highway 401 (Maple Hollow sits at the Waterloo end), LeNet's sorting room
+Object.assign(TABLE_AREA, { h401_fields: 'highway_401', h401_drifts: 'highway_401', h401_ice_hole: 'highway_401', h401_hollow: 'waterloo', ontario_snowfields: 'ontario_snowfields' })
 
 describe('stage 2-3 data', () => {
   it('encounter tables use first-batch species whose areas list the table, at sensible levels', () => {

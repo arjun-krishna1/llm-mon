@@ -45,6 +45,8 @@ def all_maps():
     out += waterloo.build_all()
     import toronto   # Stage 4 (CONTENT-S4A): Toronto, the PATH, the Backprop Dojo (Gym 5)
     out += toronto.build_all()
+    import highway401  # Stage 4c (CONTENT-S4C): Highway 401, the relay station, the pause meeting, LeNet
+    out += highway401.build_all()
     return out
 
 

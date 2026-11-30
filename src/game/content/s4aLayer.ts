@@ -141,9 +141,12 @@ export async function dial(s: S, tx: number, ty: number, d: Dial, start: number,
     g.length = 0
     const str = `${label} ${sgn(v, d.tenths)}`
     const w = Math.max(54, miniW(s, str) + 26)
-    const cx = tc(tx)
-    const x = Math.round(cx - w / 2)
-    const y = ty * TILE - 34
+    // beside the player, on the side away from the plate: never over the plate or the bars above it
+    const p = s.pos('player') ?? { x: tx, y: ty + 1 }
+    const left = tx > p.x || (tx === p.x && p.x * TILE + 18 + w > sc.cameras.main.scrollX + 240)
+    const x = left ? p.x * TILE - 2 - w : p.x * TILE + 18
+    const y = p.y * TILE - 6
+    const cx = x + w / 2 - 5
     const gr = gfx(s, g, { depth: DEPTH.over + 20 })
     gr.fillStyle(INK, 0.95)
     gr.fillRect(x, y, w, 24)
