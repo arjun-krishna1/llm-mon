@@ -709,7 +709,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.hasRule('gradient_descent')) hint = 'SUPER-EFFECTIVE: NOISE'
     if (this.hasRule('stage_reset')) hint = 'STAGES RE-CENTRE EACH TURN'
     if (this.hasRule('context_window')) hint = 'TWO OF A KIND: BRACED'
-    if (this.hasRule('receptive_field')) hint = 'STATUS OR SWITCH: BREAKS HIS'
+    if (this.hasRule('receptive_field')) hint = 'STATUS/ITEM/SWITCH: BREAKS HIS'
     if (this.hasRule('cross_entropy')) hint = 'BET ON: SOFTER'
     // only rules this battle really has (the core's list), whatever was announced before
     const live = this.plateRules.filter((r) => this.hasRule(r.id))

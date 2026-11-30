@@ -711,7 +711,7 @@ the Yilong ids.
 | `sfo_business` | Frequent Flyer Grant | Command A 29 |  |  | 1300 |
 | `sfo_grunt_a` | Team Overfit Juno | Entropy 28, "Hound v4.0rc" HalluciHound 29 | smart | overfit | 1300 |
 | `sfo_admin` | Overfit Admin Margin | Entropy 28, Softmax 28, "Hound v4.0" HalluciHound 30 | leader | overfit | 2800 |
-| `gym5_leader` | Leader Hinton | Dropout 31, RMSProp 32 (Cache Berry), ReLU 33, Capsule 36 (Checkpoint); IVs 9, every moveset fixed and free of hallucinating moves; one Big Patch (FIX-S4A, the Act 2 leader rule below; was 28-29) | leader | cross_entropy | 3800 |
+| `gym5_leader` | Leader Hinton | Dropout 31, RMSProp 32 (Cache Berry), ReLU 33, Capsule 36 (Checkpoint); IVs 8, every moveset fixed and free of hallucinating moves; one Big Patch (FIX-S4A, the Act 2 leader rule below; was 28-29) | leader | cross_entropy | 3800 |
 | `gym5_a` / `gym5_b` / `gym5_c` | Dojo Student Ilse / Dojo Student Ravi / Black Belt Mei | Momentum 30 + RMSProp 30 / Capsule 30 + Boltzmann Machine 29 / Kimi 28 + Command A 29 | smart | cross_entropy | 1300-1400 |
 | `rival_yilong3_<yours>` | Rival Yilong | Llama Maverick, DeepSeek Flash, the counter-starter (middle stage, fixed moves), Grok Heavy (Lab Pin); per your starter: Claude 25/25/25/31 (his GPT has Reasoning Effort), GPT 26/26/28/31, GLM 28/28/30/33; one Big Patch (FIX-S4A: leader-class) | leader |  | 3000 |
 | `to_skater_a` / `to_skater_b` / `path_commuter` / `path_coder` | Toronto rink and PATH | Momentum 30 + Command R 30 / Boltzmann Machine 29 + Kimi 29 / RMSProp 30 + DeepSeek Flash 30 / Capsule 31 |  |  | 1200-1240 |
@@ -806,7 +806,7 @@ lower, starter + one catch, no items, random moves. 60 runs per starter:
 | Rival 2 Yilong (Lv22-24; team 25/22) | 87 / 82 / 78 | 0 |
 | Gym 3 Bengio (Lv22-24; team 26/23) | 100 / 85 / 98 | ≤2 |
 | Gym 4 Ioffe (Lv29-32) | 100 / 100 / 100 | 0 |
-| Gym 5 Hinton (Lv31-36, cross_entropy; team 35/31, FIX-S4A; the real gate is progression.test.ts, below) | 87 / 73 / 97 | ≤3 |
+| Gym 5 Hinton (Lv31-36, cross_entropy; team 35/31, FIX-S4A; the real gate is progression.test.ts, below) | 93 / 78 / 98 | ≤3 |
 | Gym 6 van den Oord (Lv32-34; typical team: starter 38, LSTM, ReLU, Haiku) | 100 / 97 / 100 | 0 |
 | Gym 7 Vaswani (Lv45-48) | 90 / 93 / 92 | ≤7 |
 | Gym 8 Sennrich (Lv50-53) | 100 / 100 / 100 | ≤18 |
@@ -843,11 +843,11 @@ that end a dungeon when the lead says so). Route and gym trainers keep the typic
 
 | fight (FIX-S4A) | sensible (Claude / GPT / GLM) | ignores the rule | careless | mash (best move, no items) |
 | --- | --- | --- | --- | --- |
-| Hinton (31/32/33/36) | 95* / 73 / 83 | 18 / 0 / 0 | 37 / 17 / 17 | 0 / 0 / 0 |
+| Hinton (31/32/33/36) | 93* / 77 / 85 | 25 / 0 / 0 | 40 / 15 / 17 | 0 / 0 / 0 |
 | Rival 3 Yilong (per starter, no arena rule) | 75 / 78 / 88 | 73 / 78 / 93 | 52* / 10 / 25 | 100 / 87 / 80 |
 
 \* documented exceptions: against Hinton, Claude Sonnet / Opus drains (Knowledge Transfer, learned at 24) and
-cannot be made to hallucinate: 95% with the team that holds GPT and GLM at 73-83% (80% without the drain). Against
+cannot be made to hallucinate: 93-95% with the team that holds GPT and GLM at 77-85% (80% without the drain). Against
 Yilong, Claude's careless random moves are four attacks, one of them that drain. Both are starter questions for the
 lead, not Hinton's or Yilong's. Starter data changed for the rule: GPT 5.5 Thinking HP/Def/SpD 64/62/62 -> 72/70/70
 (it won ~15% of the Hinton fight Claude won 95%: no recovery, the frailest middle stage), and Claude Opus and

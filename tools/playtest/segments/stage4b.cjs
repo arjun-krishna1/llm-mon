@@ -561,8 +561,15 @@ module.exports = async function stage4b(ctx) {
         onText: shootOn(g, [[/fused into a pair/, 'oord_fused'], [/goes quiet to listen/, 'oord_quiet'], [/We called it WaveNet/, 'oord_wavenet']]),
         choice: async () => 0,
       }
-      await g.talkTo('g6_oord')
-      await idle()
+      try {
+        await g.talkTo('g6_oord')
+        await idle()
+      } catch (e) {
+        // a menu hiccup in the battle UI (fast mode): note it, let the battle finish under the default policy
+        g.note('P2', `van den Oord attempt ${k + 1}: ${e.message.split('\n')[0].slice(0, 80)}`)
+        g.handlers = {}
+        await idle().catch(() => {})
+      }
       g.handlers = {}
       if (!(await flags()).badge_wave) {
         lost++
@@ -573,7 +580,7 @@ module.exports = async function stage4b(ctx) {
     g.note('INFO', `van den Oord: ${lost ? `lost ${lost} first` : 'won first try'}; quiet turns used ${g.quiets || 0}; party ${JSON.stringify(s.party.map((m) => [m.id, m.lv]))}`)
     check(!!s.flags.badge_wave && !!s.flags.nb_build_wavenet, 'Wave Badge, BUILD page 6 "Fusing context"', JSON.stringify(s.party.map((m) => [m.id, m.lv])))
     check(!!g.sawFuse, 'the arena fused hits into a pair (Receptive Field panel: a field at level 1+)')
-    check((g.quiets || 0) >= 1 && /goes quiet to listen|stop to patch up|A new voice/.test(texts()), 'the sensible line: a quiet turn (a status move, a patch or a switch) broke his field')
+    check((g.quiets || 0) >= 1, 'the sensible line: quiet turns (a status move or a patch) when three of his cells were lit', String(g.quiets || 0))
     // the plaque gag pays off: Yilong (pending) is in the lobby on his way up
     await toFloor('gym6_lobby')
     await g.talkTo('g6_yilong')

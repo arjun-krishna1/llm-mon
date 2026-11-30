@@ -773,7 +773,7 @@ function relayDraw(s: S): void {
   // the board chip and the panel's link lamp
   const g = group(s, 'board')
   const u = uptime(s)
-  const boards: Record<string, [number, number]> = { h401_relay_lobby: [8, 1], h401_relay_hall: [4, 1], h401_relay_control: [14, 1] }
+  const boards: Record<string, [number, number]> = { h401_relay_lobby: [8, 1], h401_relay_hall: [4, 1], h401_relay_control: [13, 1] }
   const b = boards[m]
   // (the lobby's board is dark once its own breaker is off: the pilot never reads it anyway)
   if (b && !(m === 'h401_relay_lobby' && s.flag(RF.r1Board) && !man)) {

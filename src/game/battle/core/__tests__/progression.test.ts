@@ -22,9 +22,9 @@ const LEGENDARY = new Set(['wild ontario_snowfields'])
 export const LEADERS: Record<string, { rule: boolean; allow?: Record<string, { maxSensible?: number; maxCareless?: number }> }> = {
   // FIX-S4A: no arena rule. Claude's careless random moves are four attacks, one a drain (Knowledge Transfer)
   'rival_yilong3_*': { rule: false, allow: { claude_fable: { maxCareless: 0.6 } } },
-  // FIX-S4A: Claude Sonnet / Opus drains (Knowledge Transfer) and cannot be made to hallucinate: with the same
-  // team GPT and GLM sit at 75-85% while Claude stays at 95%+ (80% without the drain). A starter question for
-  // the lead (BATTLE_API "Leader balance"); the arena rule still decides it (spam ~25-40%).
+  // FIX-S4A: Claude Sonnet / Opus drains (Knowledge Transfer) and cannot be made to hallucinate: with the team
+  // that holds GPT and GLM at 77-85%, Claude stays at 93-95% (80% without the drain). A starter question for the
+  // lead (BATTLE_API "Leader balance"); the arena rule still decides it (a one-move spammer wins ~25%).
   gym5_leader: { rule: true, allow: { claude_fable: { maxSensible: 1 } } },
   // FIX-S4B: van den Oord (receptive_field). Sensible = keep your type going; when three of his cells are lit, a
   // quiet turn (a buffing status move, else a patch, else a switch) breaks his field (gauntlet.ts fieldPlay). The
