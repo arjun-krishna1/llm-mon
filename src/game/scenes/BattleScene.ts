@@ -374,7 +374,8 @@ export class BattleScene extends Phaser.Scene {
           shown: v.player.moves.map((_, i) => this.tamper.labels.get(i)),
           probe: this.probed,
           costs: budget ? v.player.moves.map((m) => tokenCost(m.name)) : undefined,
-          budget: budget ? { remaining: budget.max, max: budget.max } : undefined,
+          // Gym 8 (reserve): what is left after the trainer's typeset reply (CONTENT-S5B)
+          budget: budget ? { remaining: budget.reserved !== undefined ? budget.remaining : budget.max, max: budget.max } : undefined,
           kinds: v.arena?.context ? v.player.moves.map((m) => ({ label: m.category.toUpperCase(), braced: m.category === v.arena!.context!.brace }))
             // Gym 6: does this move keep your receptive field going, or start it over?
             // Gym 5: his odds on each move (a bar at 40% or more is braced for)
@@ -473,7 +474,7 @@ export class BattleScene extends Phaser.Scene {
       const has = ((state.bag.eval_suite ?? 0) > 0 || state.flag('eval_lamp'))
       this.arena.setLamp(a.evalLight, has ? 'C' : '')
     }
-    if (a.tokenBudget) this.arena.setBudget(a.tokenBudget.max, a.tokenBudget.max)
+    if (a.tokenBudget) this.arena.setBudget(a.tokenBudget.reserved !== undefined ? a.tokenBudget.remaining : a.tokenBudget.max, a.tokenBudget.max)
   }
 
   // ---------------------------------------------------------------- party / bag

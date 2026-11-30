@@ -108,8 +108,8 @@ function phases(ctx) {
   /** Push the block in front of the player one tile: hold the key until the block moves (kit: ~16 frames). */
   async function push(dir) {
     const before = JSON.stringify(await g.puzzleSolids())
-    for (let k = 0; k < 6; k++) {
-      await g.press(dir, FAST ? 350 : 500)
+    for (let k = 0; k < 10; k++) {
+      await g.press(dir, FAST ? 120 + 30 * k : 250 + 30 * k)
       await sleep(FAST ? 150 : 400)
       await idle()
       if (JSON.stringify(await g.puzzleSolids()) !== before) return true
@@ -118,8 +118,20 @@ function phases(ctx) {
   }
 
   // ------------------------------------------------------------------ DEBUG start (`--from stage5c`)
-  async function debugStart() {
-    await g.goto('new=1&map=cascade_pass&spawn=redmond_gate')
+  // later phases start on their own map with the earlier phases' flags (iteration only)
+  const START = {
+    pass: ['cascade_pass', 'redmond_gate', []],
+    dock: ['cascade_pass', 'dc_gate', ['s5c_pass_open', 's5c_washout_crossed', 's5c_spillway_crossed', 's5c_lodge_tess', 's5c_dc_seen']],
+    aisles: ['cdc_aisles', 'south', ['s5c_dock_open']],
+    power: ['cdc_power', 'south', ['s5c_dock_open', 's5c_aisles_ok', 's5c_tess_power']],
+    network: ['cdc_network', 'south', ['s5c_dock_open', 's5c_aisles_ok', 's5c_tess_power']],
+    ops: ['cdc_ops', 'south', ['s5c_dock_open', 's5c_aisles_ok', 's5c_tess_power', 's5c_net_ok']],
+    hall: ['cdc_hall', 'south', ['s5c_dock_open', 's5c_aisles_ok', 's5c_tess_power', 's5c_net_ok', 's5c_norm_here']],
+    vault: ['cdc_vault', 'south', ['s5c_dock_open', 's5c_aisles_ok', 's5c_tess_power', 's5c_net_ok', 's5c_norm_here', 's5c_hall_norm', 's5c_job_stopped', 's5c_rv_sched']],
+  }
+  async function debugStart(at = 'pass') {
+    const [map, spawn, later] = START[at] || START.pass
+    await g.goto(`new=1&map=${map}&spawn=${spawn}`)
     await g.page.waitForFunction(() => { const i = window.__llmmon.info(); return i.scenes.includes('Overworld') }, null, { timeout: 25000 })
     await g.waitIdle({}, 60000).catch(() => {})
     const starter = g.o.starter || 'glm'
@@ -133,7 +145,7 @@ function phases(ctx) {
       L.giveItem('notebook', 1); L.giveItem('town_map', 1); L.giveItem('max_patch', 4); L.giveItem('big_patch', 6); L.giveItem('great_orb', 10)
       L.state.money = 30000
       L.state.healPoint = { map: 'cascade_lodge', spawn: 'stove' }
-    }, [DEBUG_FLAGS, starter, EVOLVED[starter], LV])
+    }, [[...DEBUG_FLAGS, ...later], starter, EVOLVED[starter], LV])
     g.note('P3', `stage5c started by DEBUG setup (cascade_pass/redmond_gate), starter Lv${LV}; S5B's Redmond leads here in the chain`)
     await sleep(300)
     await idle()
@@ -246,6 +258,7 @@ function phases(ctx) {
         await g.face(way)
         await push(way)
         await push(way)
+        g.note('INFO', `panel ${from}->${to} ${way}: solids ${JSON.stringify((await g.puzzleSolids()).filter((c) => c.y >= 6 && c.y <= 10))}`)
       }
       const f = await flags()
       check(!!f.s5c_aisles_ok && /22C/.test(texts()), 'five blanking panels in: 22C, the hot-aisle doors open', SLOTS.map((c) => f[`s5c_slot_${c.replace(',', '_')}`] ? 1 : 0).join(''))
@@ -421,10 +434,13 @@ function phases(ctx) {
 module.exports = async function stage5c(ctx) {
   if (!process.argv.includes('--carry')) ctx.g.o.careful = true
   const P = phases(ctx)
-  await P.debugStart()
   const i = process.argv.indexOf('--s5c-phase')
   const at = i >= 0 ? process.argv[i + 1] : 'pass'
+  await P.debugStart(at)
   const order = ['pass', 'dock', 'aisles', 'power', 'network', 'ops', 'hall', 'vault', 'alexnet', 'act3']
-  for (let k = Math.max(0, order.indexOf(at)); k < order.length && !ctx.getStop(); k++) await P[order[k]]()
+  for (let k = Math.max(0, order.indexOf(at)); k < order.length && !ctx.getStop(); k++) {
+    await P[order[k]]()
+    if (process.argv.includes('--s5c-only')) break
+  }
 }
 module.exports.phases = phases

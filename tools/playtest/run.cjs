@@ -78,7 +78,7 @@ async function main() {
     const noted = checks.filter((c) => c.seg === name && !c.ok && /first try|no white-out/.test(c.what)).length
     // INTEG-S4 (lead's rule): an Act 2+ leader-class fight is won 70-90% first try by design (BATTLE_API "Leader
     // balance"); a first-attempt loss there that the run then wins is a warning, not a failed check
-    const LEADER_SEGS = ['s4a_rival', 'gym5_leader', 'gym6_leader', 'gym7_leader']
+    const LEADER_SEGS = ['s4a_rival', 'gym5_leader', 'gym6_leader', 'gym7_leader', 's5b_top', 'gym8_leader']
     wos.forEach((w, i) => {
       w.counted = true
       if (LEADER_SEGS.includes(name)) g.note('WARN', `leader-class fight lost on an attempt (in spec, 70-90% first try): ${w.kind} ${w.foe} at ${w.map} ${w.x},${w.y}`)
@@ -156,6 +156,16 @@ async function main() {
   if (FROM === 'stage5c') {
     if (!args.includes('--carry')) g.o.evenLead = true
     await require('./segments/stage5c.cjs')({ g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop })
+    return finish()
+  }
+
+  // Stage 5b on its own (CONTENT-S5B): a DEBUG start on Seattle's ferry pier (the earlier acts' flags and the Attention
+  // Badge set; the party at the typical no-grind levels leaving Seattle) -> the ferry deck by deck, rival battle 4 ->
+  // the lake crossing (gust lanes, the one-way gangway, NORMALIZE, the slough current) -> Redmond -> the Token Works,
+  // Sennrich -> MERGE at Bear Creek.
+  if (FROM === 'stage5b') {
+    if (!args.includes('--carry')) g.o.evenLead = true
+    await require('./segments/stage5b.cjs')({ g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop })
     return finish()
   }
 
@@ -342,6 +352,8 @@ async function main() {
       ['act2', () => Q.act2()],
       // Stage 5a (CONTENT-S5A): the red-eye, Seattle, the Probe, Gym 7
       ['seattle', () => require('./segments/stage5a.cjs').phases(c).all()],
+      // Stage 5b (CONTENT-S5B): the ferry, the lake crossing, Redmond, Gym 8
+      ['redmond', () => require('./segments/stage5b.cjs')(c)],
     ]
     for (let k = order.findIndex(([n]) => n === at); k < order.length && !stop; k++) {
       await checkpoint(order[k][0])

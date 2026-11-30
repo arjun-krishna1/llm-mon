@@ -328,9 +328,9 @@ const TABLE_LIST: EncounterTable[] = [
     id: 'lake_water',
     stepChance: 0.08,
     slots: [
-      { speciesId: 'layernorm', rate: 35, minLevel: 43, maxLevel: 45 },
-      { speciesId: 'kimi', rate: 25, minLevel: 43, maxLevel: 45 },
-      { speciesId: 'positional_encoding', rate: 25, minLevel: 43, maxLevel: 45 },
+      { speciesId: 'layernorm', rate: 40, minLevel: 43, maxLevel: 45 },
+      { speciesId: 'kimi', rate: 10, minLevel: 43, maxLevel: 45 },
+      { speciesId: 'positional_encoding', rate: 35, minLevel: 43, maxLevel: 45 },
       { speciesId: 'gemini_pro', rate: 15, minLevel: 44, maxLevel: 45 },
     ],
   },

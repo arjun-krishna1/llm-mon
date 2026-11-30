@@ -49,6 +49,9 @@ export const G8_FLAGS = {
 } as const
 const SEN = 'Sennrich'
 const rotate = (s: S, key: string, pages: string[][]): Promise<void> => eggLine(s, `g8_${key}`, pages)
+/** A token's label for text (the fonts have no kana): い ち ご read as I CHI GO. */
+const ROMAJI: Record<string, string> = { 'い': 'i', 'ち': 'chi', 'ご': 'go' }
+const say8 = (t: Tok): string => label(t).replace(/[いちご]/g, (c) => ROMAJI[c]).toUpperCase()
 
 // ============================================================================ glyphs: three kana and a strawberry
 // 7x7 bitmaps for the letters the font does not have (drawn as pixels, not text).
@@ -157,12 +160,24 @@ function drawRoom(s: S, st: RoomState, flash?: Set<string>): void {
   pcs.forEach((p, i) => {
     const col = i % 2
     const row = Math.floor(i / 2)
-    const lab = `${label(p.a)}+${label(p.b)}`.toUpperCase()
+    const lab = `${say8(p.a)}+${say8(p.b)}`
     const s2 = (lab.length > 9 ? lab.slice(0, 9) : lab) + ` ${p.count}`
     const isTop = p.count === top
     txt(s, g, 2 * 16 + 3 + col * 48, 12 + row * 9, isTop ? `>${s2}` : ` ${s2}`, { color: isTop ? 0x88f0a0 : 0xfcfaf0, depth: DEPTH.over + 2 })
   })
   if (!pcs.length) txt(s, g, 2 * 16 + 3, 12, 'NO PAIRS LEFT', { color: 0xfcfaf0, depth: DEPTH.over + 2 })
+  // the same tally as a screen panel (top right), so it stays in view while you work the galley
+  const tg = gfx(s, g, { hud: true })
+  const rowsT = pairCounts(st.line).slice(0, 3)
+  tg.fillStyle(0x20222e, 0.92)
+  tg.fillRect(176, 2, 62, 12 + Math.max(1, rowsT.length) * 8)
+  txt(s, g, 180, 5, 'TALLY', { hud: true, color: 0xf8d838 })
+  if (!rowsT.length) txt(s, g, 180, 14, 'NONE LEFT', { hud: true })
+  rowsT.forEach((p, i) => {
+    const lab = `${say8(p.a)}+${say8(p.b)}`
+    const isTop = p.count === top
+    txt(s, g, 180, 14 + i * 8, `${isTop ? '>' : ' '}${lab.length > 9 ? lab.slice(0, 9) : lab} ${p.count}`, { hud: true, color: isTop ? 0x88f0a0 : 0xfcfaf0 })
+  })
   // the chase: its budget over the door
   const n = tokenCount(st.line)
   const ok = fits(st.spec.room, st.line)
@@ -216,15 +231,15 @@ def('g8.bed', async (s) => {
   const word = st.line[at.w]
   const a = word[at.i]
   const b = word[at.i + 1]
-  if (!b) return say(s, `${label(a).toUpperCase()} ends its word. Fuses never cross a space.`)
-  const pair = `${label(a)}${label(b)}`.toUpperCase()
+  if (!b) return say(s, `${say8(a)} ends its word. Fuses never cross a space.`)
+  const pair = `${say8(a)}${say8(b)}`
   const n = countOf(st.line, a, b)
   const top = topCount(st.line)
   const room = st.spec.room
   if (room.plates !== undefined && platesLeft(room, st.merges) <= 0) {
     return say(s, 'No plates left. The press can’t cast another sort.\fPull the lever on the right to start the line over.')
   }
-  const ask = `Fuse ${label(a).toUpperCase()}+${label(b).toUpperCase()}? The tally counts it ${n} time${n === 1 ? '' : 's'}.`
+  const ask = `Fuse ${say8(a)}+${say8(b)}? The tally: ${n}.`
   if (!(await s.yesNo(ask))) return
   const before = tokenCount(st.line)
   const after = merge(st.line, a, b)
@@ -243,8 +258,9 @@ def('g8.bed', async (s) => {
   if (isTop) await say(s, `Every ${pair} on the bed fuses at once. The line closes up:\f${before} tokens, now ${now}.`)
   else {
     const best = pairCounts(roomLine(room, st.merges.slice(0, -1)))[0]
-    await say(s, `${pair} fuses. Only ${n} copy${n === 1 ? '' : ' each'}... the line goes from ${before} to ${now}.`,
-      `The tally had ${(label(best.a) + label(best.b)).toUpperCase()} at ${best.count}. That would have saved more.`)
+    const times = n === 1 ? 'once' : `${n} times`
+    await say(s, `${pair} fuses, but it only sat there ${times}.\fThe line goes from ${before} to ${now}.`,
+      `The tally had ${say8(best.a)}${say8(best.b)} at ${best.count}. That would have saved more.`)
     if (room.plates !== undefined) s.setFlag(G8_FLAGS.wasted(st.rid))
   }
   if (fits(room, after)) {
@@ -255,7 +271,7 @@ def('g8.bed', async (s) => {
     return
   }
   if (room.plates !== undefined && platesLeft(room, st.merges) <= 0) {
-    await say(s, `Out of plates, and the line is still ${now} tokens. The chase holds ${room.budget}.`, 'Pull the lever to start over. Fuse the pair the tally ranks first, each time.')
+    await say(s, `Out of plates, and the line is still ${now} tokens.\fThe chase holds ${room.budget}.`, 'Pull the lever to start over.\fFuse the pair the tally ranks first, each time.')
   }
 })
 
@@ -277,7 +293,7 @@ def('g8.tally', async (s) => {
   if (!st) return
   const pcs = pairCounts(st.line).slice(0, 5)
   if (!pcs.length) return say(s, 'The tally board: no pairs left to count.')
-  await say(s, 'The tally board counts every pair side by side, most first:\f' + pcs.map((p) => `${(label(p.a) + '+' + label(p.b)).toUpperCase()} ${p.count}`).join(', ') + '.')
+  await say(s, 'The tally board counts every pair side by side, most first:\f' + pcs.map((p) => `${say8(p.a)}+${say8(p.b)} ${p.count}`).join(', ') + '.')
 })
 
 // the emoji at room 3's door: one strawberry, four bytes
@@ -328,7 +344,7 @@ def('g8.typewriter', async (s) => {
   const name = s.state.playerName || 'TRAINER'
   const bytes = nameBytes(name)
   await say(s, `You type your name. The machine clacks and prints a strip:\f${bytes.join(' ')}.`)
-  await say(s, `${name}: ${[...name].length} letters, ${bytes.length} bytes. A plain letter is one byte.\fOther scripts take two to four.`)
+  await say(s, `${name}: ${[...name].length} letters, ${bytes.length} bytes.\fA plain letter is one byte. Other scripts take two to four.`)
   if (!s.flag(G8_FLAGS.typed)) {
     s.setFlag(G8_FLAGS.typed)
     await line(s, 'Typist', 'That’s where a tokenizer starts: bytes. Then it fuses pairs.\fA name it sees often might end up one token.')

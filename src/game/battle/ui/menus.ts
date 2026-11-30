@@ -224,8 +224,10 @@ export function moveMenu(scene: Phaser.Scene, stack: WidgetStack, moves: MoveVie
       costText.setText(k ? (k.braced ? `${k.label}: BRACED` : k.label) : '').setColorName(k?.braced || k?.warn ? 'red' : 'default')
     } else if (costText) {
       const c = opts.costs?.[i] ?? 0
-      const over = !!opts.budget && c > opts.budget.max
-      costText.setText(`COST ${c} TOK`).setColorName(over ? 'red' : 'default')
+      const over = !!opts.budget && c > opts.budget.remaining
+      // Gym 8 (CONTENT-S5B): with the trainer's reply typeset first, say what is left this turn
+      const left = opts.budget && opts.budget.remaining < opts.budget.max ? ` / ${opts.budget.remaining} LEFT` : ' TOK'
+      costText.setText(`COST ${c}${left}`).setColorName(over ? 'red' : 'default')
     }
     opts.onHover?.(i)
   }

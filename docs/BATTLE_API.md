@@ -524,7 +524,7 @@ combination; `TrainerDef.arena` is copied into the request). Each rule is announ
 | `receptive_field` | Receptive Field | Gym 6 (built; FIX-S4B): hit with one type turn after turn and the hits fuse: 2 in a row, 4, 8 hit harder (default x1.2 / x1.35 / x1.5; van den Oord x1.1 / x3.5 / x5, INTEG-S4). Both sides. A quiet turn (a status move, an item, a switch) breaks the OTHER side's field; yours holds. Another type restarts yours. | mults?: [1, 1.2, 1.35, 1.5], foeMults? |
 | `smart_targeting` | Attention | The leader's LLMMON attack whichever of yours matters most, even on the bench. | — |
 | `copy_best_move` | Copy Head | The lead copies the best move it has seen this battle. | — |
-| `token_budget` | Token Budget | Every move spends tokens from a shared budget; long names cost more. | budget?: number per turn (24) |
+| `token_budget` | Token Budget | Every move spends tokens from a shared budget; long names cost more. | budget?: number per turn (24); reserve?: boolean (the trainer's reply is chosen first and its tokens held back); cut?: 'scale' \| 'fizzle' |
 | `warmup` | LR Schedule | His team warms up for two turns, then accelerates. | turns?: 2, slow?: 0.6, accel?: 0.15, max?: 1.6 |
 | `base_model` | Base Model | His lead only continues whatever was last said, until it is fine-tuned. | to: speciesId, hpFraction?: 0.5, turn?: 3 |
 | `temperature` | Temperature | Turn the dial: low is predictable, high makes moves hallucinate into others. | value?: 1 (0..2) |
@@ -536,6 +536,7 @@ combination; `TrainerDef.arena` is copied into the request). Each rule is announ
 | `keys` | The Keys | Hold the line while the keys turn. | keysAvailable: number, keysNeeded?: 4, maxFailures?: 3. A key turns at the end of each turn your active LLMMON passed its obedience check; each failed check counts toward maxFailures. |
 | `uptime` | Uptime | The 401 relay station (FIX-S4C): the pilot tops its guardians back up every turn; a status move blinds its sensor for the turn. | heal?: 1/12 (of max HP, at the end of each turn the active enemy is below full; skipped the turn you used a status move) |
 | `convolution` | Convolution | LeNet (FIX-S4C): your first attack becomes its filter; that move lands softer for the rest of the battle (`view.arena.filter`). Read from the encounter table's `arena`. | mult?: 0.5 (LeNet's table uses 0.6) |
+| `dropout` | Dropout | AlexNet (CONTENT-S5C): each turn one move on each side drops out at random (`view.arena.dropped = { player, enemy }`); yours is refused by `validate` ("X dropped out this turn! Pick another move."), the AI skips its own. A side with fewer than two moves with PP drops nothing. Read from the encounter table (`cascade_alexnet`). | — |
 | `attention` | Attention | Gym 7 (CONTENT-S5A): his heads attend to the moves you show. Repeat one and their focus sharpens: his hits land harder, and a move they already focus on is braced for. | sharp?: 2, decay?: 0.5, floor?: 0.8, cap?: 2, brace?: 0.4 (his hits x(floor + (cap - floor) focus²); yours x(1 - brace focus²) when the move is his top key) |
 | `proxy_finale` | The Leaderboard | Four phases. It is not beaten by damage. | keysAvailable: number, keysNeeded?: 4, gates?: [0.7, 0.4, 0.15] |
 
@@ -596,6 +597,19 @@ Details:
 - `token_budget`: shared per-turn budget; a move costs `tokenCost(name)` = letters+digits. A move that
   costs more than what is left is cut off: power scales with what was left, status moves fail,
   and once the budget is 0 the remaining actor loses its move.
+  **`reserve: true` (Gym 8, Sennrich; CONTENT-S5B):** once the battle waits for your action, the trainer's action for
+  that turn is chosen (the AI's normal choice, made before yours, as Gym 2's guess is) and its move's tokens are held
+  back: `view.arena.tokenBudget = { remaining (what is left for YOU), max, reserved, foeMove, cut }`, an `arena_budget`
+  event (`side: 'enemy'`, `cost: 0`, `reserved`) and a line "Foe BPE typeset Merge first: 5 tokens. 15 left for you.".
+  His move always runs (it spends its own reserve, never cut); yours is charged against `remaining`. Planned in
+  `flush()`, so the RNG is drawn at the same point whatever the UI reads. **`cut: 'fizzle'`:** a move that costs more
+  than what is left fails outright ("Extended... The tokens ran out mid-move!"; PP spent); an item or a switch costs
+  nothing. Sennrich: budget 20, reserve, fizzle; his tokenizers favour long names (Subword Split 12, Smooth Curve 11,
+  Knowledge Transfer 17, Residual Strike 14) and some short multilingual ones (Le Chat), so a long lab signature (Extended
+  Thinking 16, Reasoning Effort 15, Blank Infill 11) rarely fits: read the meter and use the best move that fits
+  (`gauntlet.ts` `fittingMove`; with nothing that fits, patch up: items cost no tokens). Gym 8's trainers use
+  `{ budget: 24, reserve: true }` (cut scales). UI: the meter shows `remaining` before you choose; the move menu marks
+  a move whose cost exceeds it. Tests: `arena.test.ts` ("token_budget reserve + fizzle").
 - `receptive_field` (Gym 6, CONTENT-S4B; reworked FIX-S4B): per SIDE, `run` = consecutive turns that side hit with a damaging move of one (effective) type; level 1/2/3 at 2/4/8 in a row multiplies that side's damage. The run holds through a faint, the side's own switch, an item or its own status move. A quiet turn - a status move (breaks at once, before anyone moves), an item, or a chosen switch-in - breaks the OTHER side's run ("... goes quiet to listen. The foe's field starts over." / "A new voice!"); another type restarts your own at 1; a turn with no move ends it. Thinking trainers (smart, leader, champion) only hit, except a status move to break the challenger's run at 3. `next` in the side view = the multiplier its next same-type hit gets. `arena_field {field: {player, enemy: {run, type, level, mult}}, fused?, broke?}`, `view.arena.field`; texts "X's hits fused into a pair! (x1.2)" / "a pair of pairs" / "the whole wave".
 - `warmup`, `history_damage`, `overfit`: enemy damage multipliers (see params). `overfit` also treats
   any switch, item or status move by you as off-script: −0.15 multiplier and the enemy hallucinates.
@@ -745,7 +759,10 @@ the Yilong ids.
 | `gym7_leader` | Leader Vaswani | Attention Head 37, BERT 38 (Cache Berry), T5 38, Transformer (base) 42 (Checkpoint, IVs 12); IVs 9, Speed IV 0, fixed movesets with no boosting or hallucinating moves; one Big Patch (CONTENT-S5A, Leader balance; was 45-48 and five LLMMON: 0% for every policy at the real Lv47-48 arrival, whose bench is Lv31-34) | leader | attention, copy_best_move | 4800 |
 | `gym7_a`..`gym7_h` | Head Amara / Bo / Cyrus / Dita / Emeka / Freya / Goran / Hana (the eight heads) | two each, Lv40-42: Attention Head, Positional Encoding, BERT, LayerNorm, T5, GELU, Adam, Transformer (base) | smart | attention (floor 0.8, cap 1.5) | 1760-1900 |
 | `sea_*`, `probe_spar` | Seattle: Cyclist Noemi, Developer Kofi, Angler Bruce, Barista Luz, Hiker Orrin, Grad Student Pilar, Sailor Morgan; Research Engineer Tamsin (Lantern Lab) | Lv38-42: LayerNorm, Qwen, Attention Head, Phi, Positional Encoding, GELU, Command A, Llama Maverick, BERT, Mistral Large, T5, Adam | basic | | 1640-1800 |
-| `gym8_leader` | Leader Sennrich | Byte 50, WordPiece 51, SentencePiece 51, BPE 53 | leader | token_budget | 5300 |
+| `gym8_leader` | Leader Sennrich | Byte 41 (Cache Berry), WordPiece 42 (Cache Berry), SentencePiece 43 (Heat Sink), BPE 47 (Checkpoint); IVs 10, every moveset fixed, one Big Patch (CONTENT-S5B: under the arrival party because the rule takes the starter's STAB signature away; gated in progression.test.ts LEADERS) | leader | token_budget { budget 20, reserve, cut fizzle } | 5300 |
+| `gym8_a`..`gym8_f` | Apprentice Pip / Typesetter Vera / Compositor Iggy / Proofreader Quinn / Linotype Operator Hedda / Pressmaster Bart | tokenizers (Byte, WordPiece, SentencePiece, BPE) with Phi / Qwen, Lv41-44 | smart | token_budget { budget 24, reserve } | 2200-2600 |
+| `rival_yilong4_<yours>` | Rival Yilong (the ferry's top deck) | Llama Maverick, DeepSeek Pro, the counter-starter (final stage, Cache Berry), Grok Heavy (Lab Pin); per your starter (Maverick / DeepSeek / counter / Grok): Claude 34/34/35/44, GPT 35/35/34/44, GLM 36/36/38/47; one Max Patch | leader | | 4200 |
+| `fy_*` / `lk_*` / `rd_*` | the ferry (Gwen, Tobias, Mateo, Harold, Otto, Keiko), the lake crossing (Signe, Femi, Nadia, Duncan, Lorna, Clem, Ezra, Zoe), Redmond (Lena, Rufus, Abel) | Seattle and Redmond components and models, Lv38-44 | basic (Ezra smart) | | 1760-2100 |
 | `league_radford` | Frontier Four Radford | DCGAN 55, GPT-1 55, Whisper 56, CLIP 56, GPT-2 57 | champion | warmup | 6000 |
 | `league_howard` | Frontier Four Howard | minGPT 56, AWD-LSTM 56, LoRA 56, ULMFiT 58 | champion | base_model | 6000 |
 | `league_li` | Frontier Four Li | Softmax 57, VGG 58, ResNet 58, Temperature 59 | champion | temperature | 6000 |
@@ -770,6 +787,10 @@ the Yilong ids.
 | `overfit_grunt_6` | Team Overfit Grunt | HalluciHound 17, HalluciHound 17 | smart | overfit | 740 |
 | `overfit_admin` | Overfit Admin Tally | HalluciHound 15, Entropy 15, "Hound v2.0" HalluciHound 16 (both hounds open with Goodhart's Law) | leader | overfit | 1600 |
 | `proxy_finale` |  Proxy | Proxy 62 | champion | proxy_finale | 0 |
+| `cp_*` (11) | Cascade pass (CONTENT-S5C): Logger Gunnar, Hiker Marisol, Trail Runner Kenji, Birdwatcher Opal, Forager Wendell, Climber Bao, Team Overfit Fen / Lark (`overfit`), Angler Dot, Scorewell Driver Mott, Hydro Tech Ilka | Lv43-50 (one or two each) | basic/smart | overfit (grunts) | 2400-2680 |
+| `cd_*` (9) | Cascade Data Centre: Scorewell Techs Wes, Rowan, Imani, Basil; Team Overfit Ash, Mika, Pip, Ty, Nova (`overfit`) | Lv47-54 | smart | overfit (grunts) | 2700-2920 |
+| `cd_admin_a` | Overfit Admin Latency (network core) | Entropy 50, Quantizer 50, "Hound v5.5" 52 | leader | overfit | 5200 |
+| `cd_admin_b` | Overfit Admin Margin (the vault) | Entropy 48, Distiller 47, Softmax 48, "Hound v6.0" 50 | leader | overfit | 5600 |
 
 Gyms 3-8, the Frontier Four (`league_radford`, `league_howard`, `league_li`, `league_russell`) and
 `champion_karpathy` are also defined (later stages; balance-tested in `gyms.test.ts`).
@@ -793,6 +814,7 @@ Encounter tables (call `rollEncounter(tableId, ...)` once per grass step):
 - (Stage 3) `route_237_marsh` (10%/step): Residual 30% Lv22-24, Dropout 25% Lv22-24, BatchNorm 25% Lv22-24, Gemini Flash 20% Lv23-24
 - (Stage 3) `bay_shore` (10%/step): ReLU 25% Lv27-29, BatchNorm 20% Lv27-29, Residual 20% Lv27-29, Dropout 15% Lv27-29, Inception 15% Lv28-30, Gemini Flash 5% Lv27-27
 - (Stage 5a) `seattle_shore` (Positional Encoding 35%, LayerNorm 30% Lv40-42, Attention Head 25% Lv41-42, GELU 10% Lv42), `seattle_park` (Attention Head 35%, GELU 25%, LayerNorm 25%, Positional Encoding 10% Lv41-43, BERT 5% Lv43), `seattle_sound` (LayerNorm 35%, Positional Encoding 30% Lv41-43, Attention Head 25%, GELU 10% Lv42-43); all 10%/step, ferns
+- (Stage 5c) `cascade_road` (GELU, LayerNorm, Llama Maverick, BPE, Phi Lv41-43), `cascade_forest` (Positional Encoding, LayerNorm, Mistral Large, Gemini Pro, Byte, LoRA Lv42-44), `cascade_ridge` (LoRA, Quantizer, Distiller, Qwen Max Lv43-45), `cdc_cables` (script: Quantizer, LoRA, Distiller Lv48-50), `cascade_alexnet` (AlexNet Lv45, arena `dropout`)
 - (Stage 4c) `h401_fields` 10% (RNN, CNN 35% Lv30-32, GRU 20% Lv31-33, DeepSeek Flash 10%), `h401_drifts` 10% (GRU 40%, CNN 25% Lv35-37, RNN 20%, DeepSeek Flash 15% Lv35-36), `h401_hollow` 10% (LSTM, CNN 25%, PixelCNN 20% Lv32-34, VQ-VAE 15%, Mistral Large 10%, WaveNet 5% Lv34), `h401_ice_hole` (script: DeepSeek Flash 55%, GRU 25%, RNN 20% Lv33-35), `ontario_snowfields` (LeNet Lv34, the sorting room)
 - (Stage 3) `bay_water` (8%/step): Residual 30% Lv28-30, BatchNorm 30% Lv28-30, Dropout 25% Lv28-30, Inception 15% Lv29-30
 
@@ -823,7 +845,7 @@ lower, starter + one catch, no items, random moves. 60 runs per starter:
 | Gym 5 Hinton (Lv31-36, cross_entropy; team 35/31, FIX-S4A; the real gate is progression.test.ts, below) | 78 / 73 / 98 | 0 |
 | Gym 6 van den Oord (Lv37-42; team: starter 42, LSTM, ReLU, Kimi, GRU at 33; the real gate is progression.test.ts, below) | 95 / 95 / 88 | ≤28 |
 | Gym 7 Vaswani (Lv45-48) | 90 / 93 / 92 | ≤7 |
-| Gym 8 Sennrich (Lv50-53) | 100 / 100 / 100 | ≤18 |
+| Gym 8 Sennrich (CONTENT-S5B: 41/42/43/47, token_budget reserve + fizzle; the real gate is progression.test.ts LEADERS) | see below | ≤50 |
 | Radford / Howard / Li / Russell | 90-100 | ≤47 |
 | Champion Karpathy (Lv59-62; IVs 11) | 97 / 87 / 83 (was 95 / 62 / 63) | ≤7 |
 | Overfit Admin (Lv18-20) | 100 | ≤17 |
@@ -861,6 +883,8 @@ that end a dungeon when the lead says so). Route and gym trainers keep the typic
 | Rival 3 Yilong (per starter, no arena rule) | 73 / 78 / 80 | 75 / 75 / 87 | 40 / 7 / 43 | 98 / 88 / 75 |
 | Hinton (31/32/33/36, cross_entropy) | 70 / 87 / 88 | 7 / 0 / 0 | 17 / 13 / 18 | 0 / 0 / 0 |
 | van den Oord (37/38/40/42, receptive_field x1.1 / x3.5 / x5) | 80 / 83 / 70 | 18 / 18 / 20 | 0 / 0 / 0 | 7 / 5 / 3 |
+| Rival 4 Yilong (CONTENT-S5B, the ferry; per starter, no arena rule) | 70 / 75 / 73 | 75 / 78 / 83 | 13 / 13 / 12 | 62 / 70 / 43 |
+| Sennrich (CONTENT-S5B, 41/42/43/47, token_budget 20 reserve + fizzle) | 80 / 75 / 85 | 0 / 2 / 2 | 0 / 0 / 20 | 0 / 2 / 0 |
 | Vaswani (37/38/38/42, attention + copy_best_move; CONTENT-S5A, seed 101, 60 runs) | 70 / 87 / 85 | 18 / 3 / 0 | 20 / 23 / 23 | (see progression.test) |
 
 No per-starter exceptions (INTEG-S4 removed the FIX-S4A / FIX-S4B ones: Claude at Hinton and Yilong, GLM and

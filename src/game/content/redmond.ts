@@ -261,7 +261,7 @@ def('rd.baker', async (s) => {
       ['Spelling it out, letter by letter. It’s slower. It’s right.'],
     ])
   }
-  await line(s, B, 'Oh, a customer! One second, I’m icing an order.', 'The card says: “Strawberry tart. On top, write how many r’s are\fin STRAWBERRY.” Easy. I iced a 2.')
+  await line(s, B, 'Oh, a customer! One second, I’m icing an order.', 'The order card says: strawberry tart, and ice on top\fhow many r’s are in STRAWBERRY.', 'Easy. I iced a 2.')
   await line(s, B, 'My order book does words in chunks, see? Saves ink.')
   const chunks = bakeryTokens(word)
   drawChunks(s, chunks)
@@ -396,4 +396,4 @@ def('rd.house2_coder', (s) => rotate(s, 'coder', [
 def('rd.house2_gran', (s) => rotate(s, 'gran', [
   ['He says my birthday message cost more tokens because I used emoji.', 'I told him love is worth the bytes.'],
 ]))
-def('rd.house2_pc', (s) => say(s, 'A screen of text, coloured in chunks: “un|believ|able”.\fEach colour is one token.'))
+def('rd.house2_pc', (s) => say(s, 'A screen of text, coloured in chunks: “un/believ/able”.\fEach colour is one token.'))

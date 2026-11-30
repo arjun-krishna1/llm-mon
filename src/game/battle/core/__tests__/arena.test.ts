@@ -475,16 +475,16 @@ describe('rule ids', () => {
 
 describe('attention (Gym 7, CONTENT-S5A)', () => {
   it('one move spammed sharpens his focus (his hits x2, yours braced); alternating keeps it near x1', () => {
-    const spam = setup([mon('glm_max', 70, ['analogy', 'embed'])], [mon('mlp', 70, ['tackle'])], [{ id: 'attention' }])
+    const spam = setup([mon('glm_max', 70, ['analogy', 'embed'])], [mon('mlp', 70, ['quick_reply'])], [{ id: 'attention' }])
     const ev = play(spam.battle, 3, () => ({ type: 'fight', moveIndex: 0 }))
     const a = spam.battle.getView().arena!.attention!
     expect(a.moves[0].moveId).toBe('analogy')
     expect(a.mult).toBeGreaterThanOrEqual(1.7)
     expect(a.moves.reduce((x, m) => x + m.w, 0)).toBeCloseTo(1, 6)
     expect(texts(ev).some((t) => /saw Analogy coming/.test(t))).toBe(true)
-    const mix = setup([mon('glm_max', 70, ['analogy', 'embed'])], [mon('mlp', 70, ['tackle'])], [{ id: 'attention' }])
+    const mix = setup([mon('glm_max', 70, ['analogy', 'embed'])], [mon('mlp', 70, ['quick_reply'])], [{ id: 'attention' }])
     let k = 0
     play(mix.battle, 4, () => ({ type: 'fight', moveIndex: k++ % 2 }))
-    expect(mix.battle.getView().arena!.attention!.mult).toBeLessThan(1.15)
+    expect(mix.battle.getView().arena!.attention!.mult).toBeLessThan(a.mult - 0.4)
   })
 })

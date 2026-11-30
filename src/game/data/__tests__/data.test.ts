@@ -211,6 +211,8 @@ Object.assign(TABLE_AREA, { h401_fields: 'highway_401', h401_drifts: 'highway_40
 Object.assign(TABLE_AREA, { lake_reeds: 'redmond', redmond_trail: 'redmond', lake_water: 'seattle' })
 // Stage 5a (CONTENT-S5A): Seattle's three grass patches
 Object.assign(TABLE_AREA, { seattle_shore: 'seattle', seattle_park: 'seattle', seattle_sound: 'seattle' })
+// Stage 5c (CONTENT-S5C): the Cascade pass, the data centre's ridge and cable trays, AlexNet
+Object.assign(TABLE_AREA, { cascade_road: 'cascade_pass', cascade_forest: 'cascade_pass', cascade_ridge: 'cascade_dc', cdc_cables: 'cascade_dc', cascade_alexnet: 'cascade_dc' })
 
 describe('stage 2-3 data', () => {
   it('encounter tables use first-batch species whose areas list the table, at sensible levels', () => {

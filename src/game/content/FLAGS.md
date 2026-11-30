@@ -377,3 +377,25 @@ which needs `gym7_badge` and the Probe, then runs S5B's `s5b.ferry` (until it ex
 | `trainer_sea_*_defeated`, `trainer_probe_spar_defeated` | engine | Kofi, Noemi, Bruce, Luz, Orrin, Pilar, Morgan; Tamsin. |
 | `item_sea_*` | engine | Hidden: Max Patch (16,5), Great Orb (54,4), Big Patch (27,30), Max Patch (12,51), Great Orb (55,40), Checkpoint (39,51). Visible: Max Patch (30,3), Big Patch (55,24), Great Orb (11,41). |
 | `egg_sea_<key>` | `rot()` | Line rotations. |
+
+## Stage 5b: the ferry, the lake crossing, Redmond, the Token Works (`ferry.ts`, `redmond.ts`, `gym8.ts`; maps `tools/maps/redmond.py`)
+
+| flag | set by | meaning / used by |
+| --- | --- | --- |
+| `s5b_ferry_aboard` | `s5b.ferry` (called by Seattle's `sea.ferry_gate`), `lk.slip` | Just boarded: `fy.car_enter` sounds the horn and casts off (cleared there). |
+| `s5b_ferry_to` | `s5b.ferry` ('east'), `lk.slip` ('seattle') | Which shore the ramp (`fy.ramp`) lets you off at. |
+| `s5b_ferry_arrived` | `fy.yilong` (first crossing: the captain calls the landing after rival battle 4), boarding later | The ramp is down; until then `fy.ramp` keeps you aboard. |
+| `s5b_ferry_crossed` | `fy.ramp` | Crossed once: later crossings are short; the east slip offers a ride back. |
+| `s5b_chowder`, `s5b_top_seen`, `s5b_toddler`, `s5b_writer_joke`, `s5b_captain` | ferry NPCs | One-time first lines. The cook's chowder heals (unlimited) and sets the heal point `ferry_main`/`stairs`. |
+| `s5b_rival_done`, `s5b_rival_lost` | `fy.yilong` (trainer `rival_yilong4_<your starter>`) | Rival battle 4 won (Yilong leaves; his Max Patch) / lost once (rematch line). |
+| `s5b_lake_arrived`, `s5b_bridge_hint`, `s5b_first_aid` | lake crossing scripts | Arrival pan, the gust hint, the east terminal's first aid (heal point `east_terminal`/`entrance`). |
+| `s5b_rd_arrived`, `s5b_nurse_talk` | Redmond | Arrival pan; the nurse's first line (heal point `rd_center`/`counter`). |
+| `s5b_strawberry` | `rd.baker` | The strawberry counter: chunks, then spelled out (two Cache Berries). |
+| `s5b_page13`, `nb_safety_before_breaks` | `rd.printer` (Press Row) | The leaderboard proofs; SAFETY page 13 "Before anything breaks". |
+| `s5b_glitch`, `s5b_satya` | sign shop / visitor centre | The SolidGoldMagikarp sign; Satya Nadella's greeting (reads `pm_reception_done`). |
+| `s5b_bridge_merged` | `redmond.ts` puzzle listener (MERGE on `bear_boulder_*`) | Bear Creek bridged; the ranger and Yilong step aside. |
+| `gym8_guide`, `gym8_lesson`, `gym8_typed`, `gym8_emoji` | Token Works lobby / room 3 | Guide's Big Patch; the free short-move lesson (tutor `tutor_redmond`); the typewriter; the byte splitter. |
+| `gym8_r1_merges` … `gym8_r3_merges` | `g8.bed` (cleared by `g8.reset`) | The fuses made on that room's press (tokenMath `saveMerges`). |
+| `gym8_r1_open` … `gym8_r3_open` | engine (door `latch`) | The chase opened once (the line fitted). |
+| `gym8_r1_seen` …, `gym8_r2_wasted` | `g8.room_enter`, `g8.bed` | Intro shown; a non-top fuse spent a plate. |
+| `gym8_lost`, `badge_merge`, `gym8_badge`, `nb_build_tokens` | `g8.sennrich` | Lost once; the Merge Badge (MERGE) and the hand-off flag for the pass (S5C); BUILD page 8. |

@@ -216,7 +216,7 @@ def cascade_pass():
     S('fir', 36, 46)
     S('cedar', 42, 51)
     S('log_moss', 31, 56)
-    S('maple_moss', 26, 39)
+    S('maple_moss', 1, 44)
     # the switchbacks
     S('boulder_moss', 52, 37)
     S('log_moss', 55, 29)

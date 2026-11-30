@@ -34,6 +34,11 @@ export const LEADERS: Record<string, { rule: boolean; allow?: Record<string, { m
   // Vaswani (attention + copy_best_move, CONTENT-S5A). Sensible = mix your good moves so his heads' focus stays
   // spread (gauntlet.ts attentiveMove: damage over the x0.75-x1.5 his reply would get); spam repeats one move.
   gym7_leader: { rule: true },
+  // Rival 4 (CONTENT-S5B, the ferry's top deck; no arena rule): levels per starter in data/trainers.ts YILONG4.
+  'rival_yilong4_*': { rule: false },
+  // Sennrich (token_budget, reserve + fizzle: his reply is typeset first; a move whose name does not fit what is left
+  // fails). Sensible = the best move that fits (gauntlet.ts fittingMove); spam = the long signature every turn.
+  gym8_leader: { rule: true },
 }
 
 export const STORY: Step[] = [
@@ -382,6 +387,59 @@ export const STORY: Step[] = [
   { kind: 'arrive', at: 'leaving Seattle', band: [46, 49] },
   { kind: 'heal' },
   { kind: 'trainer', id: 'sea_sailor' }, // on the boardwalk, on the way to the ferry
+  // ── Stage 5b (CONTENT-S5B): the ferry (Gwen and Tobias on the car deck, the galley, Mateo,
+  // Keiko; Harold by the windows and Otto in cabin A are optional) on the top deck), rival battle 4 on the top deck, the lake crossing (Signe at the landing, a wild in the reeds,
+  // Femi on the bridge, the rest pontoon's lifeguard, Duncan by raft (Nadia on the pontoon's far end is optional), a wild on the water, Zoe on the
+  // slough trail; Lorna's rookery, Clem's houseboat and Ezra's cove are optional), Redmond (the Centre, the Mart, Lena, a wild
+  // on the bike trail; Rufus at the dock is optional), the Token Works (the guide's Big Patch and free lesson, four of its six trainers:
+  // Vera and Quinn stand off the path), Sennrich. Abel on Press Row is optional too.
+
+  { kind: 'arrive', at: 'the ferry', band: [46, 50] },
+  { kind: 'heal' },
+  { kind: 'healpoint', near: true },
+  { kind: 'items', bag: { big_patch: 2 } }, // the ferry: hidden Big Patch on the car deck, the crew cabin's
+  { kind: 'trainer', id: 'fy_trucker' },
+  { kind: 'trainer', id: 'fy_cyclist' },
+  { kind: 'heal' }, // the galley's chowder (unlimited)
+  { kind: 'trainer', id: 'fy_student' },
+  { kind: 'heal' },
+  { kind: 'trainer', id: 'fy_tourist' },
+  { kind: 'heal' },
+  { kind: 'arrive', at: 'Yilong 4', band: [47, 51] },
+  { kind: 'trainer', id: 'rival_yilong4_*' },
+  { kind: 'items', bag: { max_patch: 1 } }, // Yilong's Max Patch
+  { kind: 'heal' },
+  { kind: 'healpoint', near: false },
+  { kind: 'trainer', id: 'lk_rower' },
+  { kind: 'wild', table: 'lake_reeds', n: 1 },
+  { kind: 'trainer', id: 'lk_jogger' },
+  { kind: 'heal' }, // the lifeguard on the rest pontoon
+  { kind: 'trainer', id: 'lk_kayaker' },
+  { kind: 'wild', table: 'lake_water', n: 1 },
+  { kind: 'heal' },
+  { kind: 'heal' },
+  { kind: 'trainer', id: 'lk_cyclist' },
+  { kind: 'arrive', at: 'Redmond', band: [49, 53] },
+  { kind: 'heal' },
+  { kind: 'healpoint', near: true },
+  { kind: 'items', bag: { big_patch: 3 } },
+  { kind: 'trainer', id: 'rd_courier' },
+  { kind: 'heal' },
+  { kind: 'wild', table: 'redmond_trail', n: 1 },
+  { kind: 'heal' },
+  { kind: 'items', bag: { big_patch: 1 } },
+  { kind: 'teach', move: ['attend', 'merge'] }, // the guide's free lesson: a short name (Attend or Merge)
+  { kind: 'trainer', id: 'gym8_a' },
+  { kind: 'heal' },
+  { kind: 'trainer', id: 'gym8_c' },
+  { kind: 'heal' },
+  { kind: 'trainer', id: 'gym8_e' },
+  { kind: 'trainer', id: 'gym8_f' },
+  { kind: 'heal' },
+  { kind: 'items', bag: { big_patch: 2 } },
+  { kind: 'arrive', at: 'Sennrich', band: [50, 53] },
+  { kind: 'trainer', id: 'gym8_leader' },
+  { kind: 'arrive', at: 'leaving Redmond', band: [51, 54] },
 ]
 
 // ── Stage 5c (CONTENT-S5C): the Cascade pass and Cascade Data Centre. Pushed after the literal so that stages 5a/5b

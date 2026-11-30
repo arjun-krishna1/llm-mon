@@ -168,7 +168,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'gemini_pro', name: 'Gemini Pro', family: 'model', type: 'google', stage: 2,
-    areas: ['evolve', 'seattle'], ability: 'long_context',
+    areas: ['evolve', 'seattle', 'cascade_pass'], ability: 'long_context',
     baseStats: S(80, 60, 72, 108, 88, 82), catchRate: 45, expYield: 190, growth: 'medium_fast',
     concept: 'The big Gemini: long context, sharp multimodal eyes.',
     brief: 'The crystal manta grown into a twin-bodied sky ray: two mirrored blue mantas joined at the wingtips (the twins of Gemini), sharing one long tail that ends in a star. Rune fins now carry tiny image, sound and text glyphs. Gliding pose, wings spread across the full 64px width, deep blue to pale cyan.',
@@ -228,7 +228,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'mistral_large', name: 'Mistral Large', family: 'model', type: 'mistral', stage: 3,
-    areas: ['evolve', 'waterloo'], ability: 'low_latency',
+    areas: ['evolve', 'waterloo', 'cascade_pass'], ability: 'low_latency',
     baseStats: S(78, 92, 70, 88, 70, 102), catchRate: 45, expYield: 200, growth: 'medium_fast',
     concept: 'The full mistral wind.',
     brief: 'The wind-fox grown into a great orange storm-wolf whose body dissolves into a cyclone from the hips down. Four rune gusts orbit it; its scarf tail is now a long banner of wind. Howling pose, head up. Orange, cream and a cool slate-blue for the storm.',
@@ -290,7 +290,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'llama_maverick', name: 'Llama Maverick', family: 'model', type: 'meta', stage: 2,
-    evolvesTo: [{ to: 'llama_behemoth', level: 50 }], areas: ['evolve', 'toronto'], ability: 'fleece',
+    evolvesTo: [{ to: 'llama_behemoth', level: 50 }], areas: ['evolve', 'toronto', 'cascade_pass'], ability: 'fleece',
     baseStats: S(80, 82, 78, 66, 70, 64), catchRate: 90, expYield: 160, growth: 'medium_fast',
     concept: 'Many experts under one fleece.',
     brief: 'A tall blue-grey llama with a mane of braided fleece, each braid ending in a different small rune bead (many experts in one animal). Wears a short travelling cloak. Confident three-quarter stance, chest out. Same palette as Llama Scout with deeper navy accents.',
@@ -334,7 +334,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'qwen_max', name: 'Qwen Max', family: 'model', type: 'alibaba', stage: 2,
-    areas: ['evolve', 'redmond'], ability: 'polyglot',
+    areas: ['evolve', 'redmond', 'cascade_dc'], ability: 'polyglot',
     baseStats: S(84, 76, 78, 104, 82, 76), catchRate: 45, expYield: 190, growth: 'medium_fast',
     concept: 'The big Qwen.',
     brief: 'The violet dragon pup grown into a long lantern-dragon, body ringed with amber rune bands, whisker-ribbons now trailing whole sentences of glowing glyphs. S-curve flying pose. Same violet/amber palette, gold trim.',
@@ -352,7 +352,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'phi', name: 'Phi', family: 'model', type: 'microsoft', stage: 2,
-    areas: ['evolve', 'redmond'], ability: 'textbook',
+    areas: ['evolve', 'redmond', 'cascade_pass'], ability: 'textbook',
     baseStats: S(70, 60, 76, 92, 84, 78), catchRate: 60, expYield: 160, growth: 'medium_fast',
     concept: 'The grown study owl.',
     brief: 'The owlet grown into a tall scholar-owl with a sweeping cloak of feathers patterned like ruled notebook paper; three glowing rune books orbit it. Glasses now a single golden ring around each eye. Wings spread as if lecturing. Sky blue, white, gold.',
@@ -471,7 +471,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'gelu', name: 'GELU', family: 'component', type: 'classic', role: 'activation', stage: 3,
-    areas: ['evolve', 'seattle'], ability: 'clear_signal',
+    areas: ['evolve', 'seattle', 'cascade_pass'], ability: 'clear_signal',
     baseStats: S(76, 100, 72, 80, 70, 92), catchRate: 45, expYield: 200, growth: 'medium_fast',
     concept: 'A smooth ReLU, used in most Transformers.',
     brief: 'The angular lizard smoothed into a sleek dragon whose elbow is now a soft curve with a tiny dip just below zero. Lime and teal scales with a gentle gradient; rune bands along the rising back. Elegant rearing pose.',
@@ -557,7 +557,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'layernorm', name: 'LayerNorm', family: 'component', type: 'classic', role: 'normalizer', stage: 2,
-    areas: ['evolve', 'seattle'], ability: 'normalization',
+    areas: ['evolve', 'seattle', 'cascade_pass'], ability: 'normalization',
     baseStats: S(84, 64, 90, 74, 90, 56), catchRate: 60, expYield: 170, growth: 'medium_fast',
     concept: 'Normalises across one example instead of a batch.',
     brief: 'The otter grown into a sea otter floating on its back, one large flat glowing pebble on its chest with neat rune lines across it (one example, levelled). Calm, floating pose. Brown, cream, aqua.',
@@ -655,7 +655,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'positional_encoding', name: 'Positional Encoding', family: 'component', type: 'classic', role: 'architecture', stage: 1,
-    areas: ['seattle'], ability: 'attention',
+    areas: ['seattle', 'cascade_pass'], ability: 'attention',
     baseStats: S(60, 50, 64, 78, 72, 76), catchRate: 120, expYield: 120, growth: 'medium_fast',
     concept: 'Sine waves that tell a model where each token sits.',
     brief: 'A long eel whose body ripples in several sine waves of different wavelengths overlaid like stripes; small numbered rune plaques float along it. Swimming S-pose. Teal, white and a soft orange stripe.',
@@ -745,7 +745,7 @@ export const ROSTER: RosterEntry[] = [
   // ── Tokenizers: Byte -> BPE; WordPiece; SentencePiece
   {
     id: 'byte', name: 'Byte', family: 'component', type: 'classic', role: 'tokenizer', stage: 1,
-    evolvesTo: [{ to: 'bpe', level: 30 }], areas: ['redmond', 'trainer'], ability: 'dropout',
+    evolvesTo: [{ to: 'bpe', level: 30 }], areas: ['redmond', 'trainer', 'cascade_pass'], ability: 'dropout',
     baseStats: S(40, 52, 40, 52, 40, 76), catchRate: 200, expYield: 60, growth: 'fast',
     concept: 'Eight bits. The smallest piece a tokenizer falls back to.',
     brief: 'A tiny cube-shaped beetle with eight glowing dots on its back (some lit, some dark). Scurrying pose. Charcoal with bright mint dots. Many of them merge into BPE.',
@@ -753,7 +753,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'bpe', name: 'BPE', family: 'component', type: 'classic', role: 'tokenizer', stage: 2,
-    areas: ['evolve', 'redmond', 'trainer'], ability: 'caching',
+    areas: ['evolve', 'redmond', 'trainer', 'cascade_pass'], ability: 'caching',
     baseStats: S(72, 80, 70, 80, 70, 78), catchRate: 60, expYield: 170, growth: 'fast',
     concept: 'Merges the most common pair, again and again.',
     brief: 'A larger beetle made of pairs of Byte cubes fused together, the fusion seams glowing; on its back a stack of merged tiles forms a word-rune. Strong, square stance. Charcoal and mint, gold seams.',
@@ -779,7 +779,7 @@ export const ROSTER: RosterEntry[] = [
   // ── Efficiency
   {
     id: 'lora', name: 'LoRA', family: 'component', type: 'classic', role: 'efficiency', stage: 1,
-    areas: ['cascade_dc', 'trainer'], ability: 'compressed',
+    areas: ['cascade_dc', 'trainer', 'cascade_pass'], ability: 'compressed',
     baseStats: S(66, 66, 66, 76, 66, 80), catchRate: 120, expYield: 150, growth: 'medium_fast',
     concept: 'Fine-tunes a big model with two tiny matrices.',
     brief: 'A small remora fish riding on a big translucent ghost-whale outline; the remora carries two thin rune bars that steer the whale. The whale is faint, the remora bright. Lime and silver.',

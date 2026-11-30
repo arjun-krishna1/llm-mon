@@ -154,6 +154,14 @@ childhood ("I started with chess as a kid" became a line about games in
 general); Jensen's "Very good at travel. Very good at everything." became
 "A good jacket goes everywhere. So do good chips."
 
+### Who appears where (built, Act 3: the ferry and Redmond, CONTENT-S5B)
+
+| Where | Real people | Their part (every line, verbatim) |
+| --- | --- | --- |
+| Redmond, the campus visitor centre | Satya Nadella | "Hello again, {player}. Welcome to Redmond." (or "Hello. Satya. Welcome to Redmond.") / "If the rain stops, there may be cricket on the lawn later. It rarely stops." / later: "Enjoy Redmond, {player}. The rain is part of the charm." |
+| The Token Works (Gym 8) | Rico Sennrich | leader; only his public work (subword units / BPE for translation, 2016). Lines in gym8.ts `g8.sennrich`, listed in the Stage 5b report. |
+| The sign shop | (none) | SolidGoldMagikarp: a real glitch token, described as "a username, I heard, from a forum"; hedged. |
+
 ## 4. World
 
 Three regions, travelled in order, ending back home.
@@ -412,6 +420,12 @@ Three regions, travelled in order, ending back home.
 - **Team:** BPE, WordPiece, SentencePiece, Byte.
 - **Badge:** Merge Badge. **Field skill: Merge** — fuse paired boulders
   into bridges.
+- **Built (CONTENT-S5B):** the town (Press Row's leaderboard proofs, SAFETY page 13; the bakery's strawberry counter
+  shows the word as the chunks a tokenizer sees, then spelled out; the sign shop's glitch token; the visitor centre);
+  the puzzle (THE TALLY: fuse the top pair until "low lower lowest" fits a 6-token chase; THREE PLATES: a merge budget
+  that only top-pair fuses meet; BYTES: "いちご いちご" as 18 bytes, the strawberry emoji as four); the battle
+  (`token_budget` 20, his reply typeset first, a move that does not fit fails); team Byte 41, WordPiece 42,
+  SentencePiece 43, BPE 47; six gym trainers; the guide's free short-move lesson; MERGE at Bear Creek.
 
 ## 6. The League: the Frontier Four and the Champion
 

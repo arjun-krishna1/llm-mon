@@ -47,7 +47,11 @@ export const FIGHTS: FightSpec[] = [
   // "Act 2+ leaders" block of progression.test.ts at the actual no-grind arrival party.
   { id: 'gym6_leader', ace: 42, level: 33, catches: ['lstm', 'relu', 'kimi', 'gru'], bag: BP(3), minSmart: 0.7, maxCareless: 0.5 },
   { id: 'gym7_leader', ace: 48, level: 45, catches: ['llama_maverick', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: BP(5), minSmart: 0.7, maxCareless: 0.5 },
-  { id: 'gym8_leader', ace: 53, level: 50, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: BP(5), minSmart: 0.7, maxCareless: 0.5 },
+  // CONTENT-S5B: Sennrich (41/42/43/47, token_budget 20 reserve + fizzle) is a leader-class fight gated at the real no-grind
+  // arrival party in progression.test.ts LEADERS (sensible 70-90%, ignoring the meter < 35%, careless < 50%). Here, the
+  // generic strong team (createMon's learnset moves, five Lv50 catches) is only a smoke test: it wins; a careless GLM with
+  // its many short-named moves wins more often than the arrival party's careless player does.
+  { id: 'gym8_leader', ace: 53, level: 50, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: BP(5), minSmart: 0.7, maxCareless: 0.75 },
   { id: 'league_radford', ace: 58, level: 55, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: MP(4, 2), minSmart: 0.65, maxCareless: 0.5 },
   { id: 'league_howard', ace: 58, level: 55, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: MP(4, 2), minSmart: 0.65, maxCareless: 0.5 },
   { id: 'league_li', ace: 59, level: 56, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: MP(4, 2), minSmart: 0.65, maxCareless: 0.5 },

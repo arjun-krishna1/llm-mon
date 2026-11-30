@@ -129,7 +129,7 @@ function phases(ctx) {
     const a = b.view && b.view.arena && b.view.arena.attention
     if (!a || base.action !== 'fight') return base
     g.sawAttention = true
-    const moves = (b.view.player && b.view.player.moves) || []
+    const moves = (b.me && b.me.moves) || []
     const scores = (b.advice && b.advice.scores) || moves.map((m) => m.power || 0)
     const counts = new Map(a.moves.map((m) => [m.moveId, m.count]))
     const top = a.moves[0] && a.moves[0].moveId
@@ -307,6 +307,7 @@ function phases(ctx) {
       await fight('g7_bo', 'gym7_b', 'Head Bo')
     })
     await seg('gym7_r2', async () => {
+      await topUp(0.8)
       await toRoom('gym7_r2')
       await read(1, 10, pickBy(/^ANIMAL/)); await read(5, 7)
       await read(1, 10, pickBy(/^PLACE/)); await read(13, 7)
@@ -321,6 +322,7 @@ function phases(ctx) {
       await fight('g7_dita', 'gym7_d', 'Head Dita')
     })
     await seg('gym7_r3', async () => {
+      await topUp(0.8)
       await toRoom('gym7_r3')
       await g.walkTo((x, y) => x === 12 && y === 5, { stopOnInterrupt: true }).catch(() => {})
       await idle()
@@ -333,6 +335,7 @@ function phases(ctx) {
       await fight('g7_freya', 'gym7_f', 'Head Freya')
     })
     await seg('gym7_r4', async () => {
+      await topUp(0.8)
       await toRoom('gym7_r4')
       await read(8, 3)
       check(/bag of tokens/.test(texts()), 'no positions: DOG and MAN tie (attention sees a bag of tokens)')
