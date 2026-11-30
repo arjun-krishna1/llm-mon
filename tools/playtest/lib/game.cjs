@@ -849,7 +849,8 @@ class Game {
     this.hpDirty = false
     let s = await this.snap()
     if (s.battle || s.info.busy || !s.info.scenes.includes('Overworld') || !s.party.length || s.party.some((m) => !m.max)) return
-    const low = (q) => q.party.some((m) => m.hp > 0 && m.hp < m.max * 0.5)
+    // someone below half, or the strongest (the one switch-training and the sweeper) below 60%
+    const low = (q) => q.party.some((m) => m.hp > 0 && m.hp < m.max * 0.5) || (() => { const t = q.party.reduce((a, m) => (m.lv > a.lv ? m : a)); return t.hp > 0 && t.hp < t.max * 0.6 })()
     const meds = (q) => ['patch', 'big_patch', 'max_patch'].reduce((a, id) => a + (q.bag[id] || 0), 0)
     const outdoor = !this.map(s.info.map).props.indoor
     // a rest on this very map (Route 101's angler by the pond): a careful player sits down when anyone is hurt

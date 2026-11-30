@@ -129,7 +129,7 @@ export const LEARNSETS: Record<string, L> = {
   nanochat: [[1, 'multi_head'], [1, 'self_critique'], [1, 'knowledge_transfer'], [1, 'zero_to_hero']],
   // ── Legendaries ──
   perceptron_mk1: [[1, 'fire_neuron'], [1, 'hidden_layer'], [1, 'backprop'], [1, 'ancestral_light']],
-  lenet: [[1, 'convolve'], [1, 'max_pool'], [1, 'backprop'], [1, 'ancestral_light']],
+  lenet: [[1, 'backprop'], [1, 'convolve'], [1, 'max_pool'], [1, 'ancestral_light'], [36, 'pattern_guard']],
   alexnet: [[1, 'convolve'], [1, 'max_pool'], [1, 'brute_force'], [1, 'imagenet_roar']],
   transformer: [[1, 'attend'], [1, 'multi_head'], [1, 'self_critique'], [1, 'self_attention']],
   alphago: [[1, 'look_ahead'], [1, 'sample'], [1, 'reward_model'], [1, 'move_37']],

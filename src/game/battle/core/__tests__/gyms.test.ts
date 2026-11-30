@@ -20,6 +20,9 @@ interface FightSpec {
   /** Careless setup: same fight, no items, button-mashing. */
   minSmart: number
   maxCareless: number
+  /** Leader balance (Act 2+, docs/BATTLE_API.md): the sensible player's first-try ceiling, and the rule-ignoring move-spammer's. */
+  maxSmart?: number
+  maxSpam?: number
   badges?: string[]
   bond?: number
 }
@@ -40,9 +43,12 @@ export const FIGHTS: FightSpec[] = [
   // starter ~Lv34-35, Prof. Lin's Kimi ~31, a weak bench); careless = 3 levels lower, starter + one catch, mashing.
   { id: 'gym5_leader', ace: 33, level: 30, catches: ['kimi', 'relu', 'llama_scout'], bag: BP(3), minSmart: 0.8, maxCareless: 0.5 },
   { id: 'rival_yilong3_*', ace: 33, level: 29, catches: ['kimi', 'relu', 'llama_scout'], bag: BP(3), minSmart: 0.8, maxCareless: 0.5 },
-  // CONTENT-S4B: van den Oord at the Act 2 curve (starter Lv37-39 on arrival, progression.test.ts), arena
-  // receptive_field. The typical team: the starter, Theo's LSTM, a creek ReLU, Mina's Haiku, a few Big Patches.
-  { id: 'gym6_leader', ace: 38, level: 33, catches: ['lstm', 'relu', 'claude_haiku'], bag: BP(3), minSmart: 0.85, maxCareless: 0.5 },
+  // FIX-S4B: van den Oord (34 / 34 / 36 / 38, held items, two Big Patches, leader AI that reads the field), arena
+  // receptive_field, at the typical arrival (starter Lv38; Theo's LSTM, a creek ReLU, Mina's Haiku, the 401's GRU,
+  // Big Patches). Sensible = keeps its own type going and goes quiet (a buffing status move) to break his field
+  // before it fuses a pair of pairs: 70-90% first try. The spammer (best move every turn) lets his field fuse to
+  // x2 / x3 and loses most; careless loses.
+  { id: 'gym6_leader', ace: 38, level: 33, catches: ['lstm', 'relu', 'claude_haiku', 'gru'], bag: BP(3), minSmart: 0.7, maxSmart: 0.92, maxSpam: 0.35, maxCareless: 0.2 },
   { id: 'gym7_leader', ace: 48, level: 45, catches: ['llama_maverick', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: BP(5), minSmart: 0.7, maxCareless: 0.5 },
   { id: 'gym8_leader', ace: 53, level: 50, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: BP(5), minSmart: 0.7, maxCareless: 0.5 },
   { id: 'league_radford', ace: 58, level: 55, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: MP(4, 2), minSmart: 0.65, maxCareless: 0.5 },
@@ -65,8 +71,9 @@ function rate(spec: FightSpec, starter: string, policy: PlayerPolicy, seed: numb
   for (let i = 0; i < N; i++) {
     const rng = createRng(seed + i * 101)
     // Careless = under-prepared button-masher: 3 levels lower, only the starter and one catch, no items.
-    const party = policy === 'smart' ? buildTeam(starter, spec.ace, spec.catches, spec.level, rng, bond) : buildTeam(starter, spec.ace - 3, spec.catches.slice(0, 1), spec.level - 3, rng, bond)
-    const bag = policy === 'smart' ? { ...spec.bag } : { eval_suite: 1 }
+    // (The spammer brings the sensible team and bag: only its move choice ignores the arena.)
+    const party = policy !== 'careless' ? buildTeam(starter, spec.ace, spec.catches, spec.level, rng, bond) : buildTeam(starter, spec.ace - 3, spec.catches.slice(0, 1), spec.level - 3, rng, bond)
+    const bag = policy !== 'careless' ? { ...spec.bag } : { eval_suite: 1 }
     const r = fight(spec.id.replace('*', starter), party, rng, policy, bag, { badges: spec.badges })
     if (r.win) wins++
     turns += r.turns
@@ -81,8 +88,11 @@ describe('gym / League / finale balance', () => {
       for (const starter of STARTER_IDS) {
         const smart = rate(spec, starter, 'smart', 11)
         const careless = rate(spec, starter, 'careless', 17)
-        lines.push(`${starter} smart ${(smart.win * 100).toFixed(0)}% (${smart.turns.toFixed(0)}t) careless ${(careless.win * 100).toFixed(0)}%`)
+        const spam = spec.maxSpam !== undefined ? rate(spec, starter, 'spam', 11) : undefined
+        lines.push(`${starter} smart ${(smart.win * 100).toFixed(0)}% (${smart.turns.toFixed(0)}t)${spam ? ` spam ${(spam.win * 100).toFixed(0)}%` : ''} careless ${(careless.win * 100).toFixed(0)}%`)
         expect.soft(smart.win, `${spec.id} ${starter} smart`).toBeGreaterThanOrEqual(spec.minSmart)
+        if (spec.maxSmart !== undefined) expect.soft(smart.win, `${spec.id} ${starter} smart (a leader is a test)`).toBeLessThanOrEqual(spec.maxSmart)
+        if (spam && spec.maxSpam !== undefined) expect.soft(spam.win, `${spec.id} ${starter} spam (ignores the arena)`).toBeLessThanOrEqual(spec.maxSpam)
         expect.soft(careless.win, `${spec.id} ${starter} careless`).toBeLessThanOrEqual(spec.maxCareless)
       }
       console.log(`${spec.id}: ${lines.join(' | ')}`)

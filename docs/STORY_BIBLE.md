@@ -69,6 +69,14 @@ well-known public figures of the AI world appear as cameos. Ground rules:
   no real person or company is cast as an antagonist.
 - The credits carry a line that the game is an affectionate parody and
   tribute, and is not endorsed by anyone named.
+- **No policy acts by real people** (FIX-S4C, after STAGE4_CRITIQUE R-1;
+  binding). A real person is never shown executing, endorsing, refusing or
+  voting on a policy (a pause, a drill, a key, a signature), even with
+  pleasantry lines: the staging itself would be the endorsement. What a lab
+  *does* in the story is done by **fictional** delegates, staff or
+  operations leads. Real people near such a scene appear only before it,
+  with a warm public-persona greeting, and the scene opens with an in-game
+  fiction card.
 - The owner has approved using real public executives and researchers as
   characters, including as the rival. A rival competes with the player and
   loses battles; that is as adversarial as any real person's role gets.
@@ -87,8 +95,8 @@ player shows them a LLMMON of their type.
 | OpenAI | Sam Altman | SoMa Node, passing through |
 | Google | Demis Hassabis | Mountain View's Go club, beside a Go board (built: two Great Orbs; teaches GROUNDING to a Gemma or Gemini) |
 | Meta | Mark Zuckerberg | A later town far from the villains (TBD, e.g. Seattle). **Not Menlo Park:** beside Scorewell Labs' campus the cameo reads as "the villains are Meta", so it was removed from Stage 2 (rework, 2026-11-29). Keep the brisket and Long Trail; the bench joke becomes a real bench he built. |
-| Mistral | Arthur Mensch | Toronto airport lounge, between flights |
-| Microsoft | Satya Nadella | Redmond |
+| Mistral | Arthur Mensch | Toronto airport lounge, between flights (built); the Waterloo summit's reception (greeting only) |
+| Microsoft | Satya Nadella | Redmond; the Waterloo summit's reception (greeting only) |
 | Compute (shop supplier) | Jensen Huang | Outside Token Marts, in a leather jacket (built: SoMa Node, Mountain View) |
 
 Heads for the remaining labs are added as those labs' creatures appear.
@@ -109,6 +117,37 @@ real events, rivals, business or politics.
 | Mountain View | Ioffe; Kaiming He (a visiting researcher, not tower staff); Demis Hassabis; Jensen Huang | leader, batch normalization (credits Szegedy); Kaiming built the optional basement puzzle (his note gives his own rule correctly: weight spread = √(2 / fan-in) for ReLU), comes down on 3F once the player has seen x1.0 drift, teaches NORMALIZE at the creek and hands over the Skip Link (ResNet); the Go club; "same jacket, different town" |
 | Mountain View museum | Rosenblatt, Weizenbaum, the six ENIAC programmers, Ioffe and Szegedy, He and colleagues | factual exhibit labels only |
 | SFO | Hinton (mentioned) | "Toronto next: Hinton's dojo" |
+
+### Who appears where (built, Act 2: the 401 and the Waterloo summit, FIX-S4C)
+
+Toronto (Hinton, Mensch at arrivals, Jensen, Karpathy named) and Waterloo's gym
+(van den Oord) are listed by their own stages. The Waterloo summit is staged so
+that no real person executes a policy (the rule above):
+
+| Where | Real people | Their part (every line, verbatim) |
+| --- | --- | --- |
+| Summit reception (lobby, before the session; after an in-game fiction card) | Dario Amodei | "Hello again, {player}. I finished the essay. It got longer." (or "Hello. Dario. Pleased to meet you.") |
+| | Sam Altman | "Hey. Good to see you again." (or "Hey. Nice to meet you.") Normal sentence case. |
+| | Demis Hassabis | "Good to see you again. Still playing Go?" (or "Hello. Demis. Good to meet you.") |
+| | Arthur Mensch | "Hello again! I did say Waterloo was next." (or "Hello. Arthur Mensch. Pleased to meet you.") |
+| | Satya Nadella | "Hello. Satya. I came in from Redmond this morning." |
+| | Geoffrey Hinton | "Hello again, {player}. I'm only here for the opening." |
+| | Karpathy (named) | Chair Roy: "So did Professor Karpathy, by email. Twice." |
+| Maple Hollow post office | LeCun, Bottou, Bengio, Haffner (cited) | the plaque: the 1998 paper and the 1989 zip-code network |
+
+After the greetings the chair thanks the guests "for opening the summit", they
+leave, and the hall doors close. Nobody real sits at the table, says "my key",
+or reacts to anything that follows.
+
+**The working session's cast (all fictional).** Chair Marguerite Roy; one
+delegate per lab, in console order: Hollis Marsh (Anthropic), Teo Ramírez
+(OpenAI), Annika Brandt (Google), Gao Ming (Zhipu), Fang Rui (DeepSeek), Élodie
+Garnier (Mistral), Shen Yue (Moonshot), Dev Bhatt (Cohere), Rosa Quintero (xAI,
+with Yilong behind her as an intern who talked his way in), Tomasz Nowak (Meta),
+Ruth Okafor (Microsoft), Zhou Jie (Alibaba); Engineer Tess at Scorewell's card and
+Director Norm on video. The console is a STOP DRILL of each lab's own published
+safety commitments (no specific attributed to any real company); twelve of
+thirteen cells arm, Scorewell's cannot (its evaluations never read below 100%).
 
 Lines rewritten in the INTEG-S3 pass: Demis no longer recounts his own
 childhood ("I started with chess as a kid" became a line about games in

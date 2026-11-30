@@ -72,24 +72,27 @@ export interface ContextView {
 }
 
 /**
- * Gym 6's receptive field, per side: how many turns in a row the active mon has hit with moves of
- * one type (`run`), that type, and the fusion level it has reached (0: none, 1: a pair at 2 in a
- * row, 2: a pair of pairs at 4, 3: the whole wave at 8) with its damage multiplier.
+ * Gym 6's receptive field, per side: how many turns in a row that side has hit with moves of one type
+ * (`run`; it holds through a faint, a chosen switch by either side starts both over), that type, and the
+ * fusion level it has reached (0: none, 1: a pair at 2 in a row, 2: a pair of pairs at 4, 3: the whole
+ * wave at 8) with its damage multiplier; `next`: the multiplier its next same-type hit would get.
  */
 export interface FieldSideView {
   run: number
   type: string | null
   level: number
   mult: number
+  next: number
 }
 /**
  * Gym 5's cross-entropy guess (CONTENT-S4A, rule `cross_entropy`): the foe's odds on each of your
  * active mon's moves (a softmax over one row of logits, kept per player mon). Before you move it braces
- * by them (your move lands x(1 - p/2)); after it, every logit takes one gradient step, z -= lr (p - y):
+ * by them (your move lands x`mult`, lower the surer it is); after it, every logit takes one gradient step, z -= lr (p - y):
  * the move you used rises by lr (1 - p), every other falls by lr p. `last.step` = p - y per move.
  */
 export interface OddsView {
-  moves: { moveId: string; p: number }[]
+  /** `mult`: how hard that move would land right now (the brace, from the odds). */
+  moves: { moveId: string; p: number; mult: number }[]
   last?: { used: string; step: number[]; p: number }
 }
 
@@ -123,6 +126,8 @@ export interface ArenaView {
   field?: FieldView
   /** Gym 5: the foe's odds on each of your moves (probs minus one-hot steps). */
   odds?: OddsView
+  /** LeNet (convolution): the move it read as its filter, and how soft that stroke lands now. */
+  filter?: { moveId: string; mult: number }
   disabled?: InputKind[]
 }
 

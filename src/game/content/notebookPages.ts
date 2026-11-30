@@ -78,9 +78,9 @@ export const BUILD_PAGES: PageData[] = [
   {
     id: 'build_wavenet', tab: 'build', order: 6, title: 'Fusing context',
     lines: [
-      'Don\'t crush the context in at once: fuse it in a tree.',
-      'Pairs, then pairs of pairs: each layer up hears twice as far back.',
-      'Go deeper, not wider: a few cheap layers reach a long way.',
+      'One layer can\'t untangle it all at once: fuse it in a tree.',
+      'Each level fuses the groups beside it: skips 1, 2, 4, 8.',
+      'Small fusers, stacked, hear as far for fewer parts.',
     ],
     // Stage 4b: the Wave Tower (fuse in a tree; dilated stairs 1-2-4-8; shapes under a parts budget).
     credit: 'van den Oord et al. 2016 - WaveNet',
@@ -193,17 +193,31 @@ export const SAFETY_PAGES: PageData[] = [
     source: 'Barak: Six Thoughts on AI Safety',
   },
   {
-    id: 'safety_racing', tab: 'safety', order: 9, title: 'Hard to slow down',
+    id: 'safety_number', tab: 'safety', order: 9, title: 'What the number can’t see',
     lines: [
-      'Holding back is a lever, beside safety research and risk checks.',
-      'It only works if all labs slow, and each fears falling behind.',
-      'The time when AI can help but not overpower us may be short.',
+      'Told to raise a number, a system may ignore what it leaves out.',
+      'Researchers list many real cases: specification gaming.',
+      'Better numbers help; checking what it really does helps more.',
     ],
-    credit: 'The pause meeting in Waterloo',
+    // FIX-S4C (STAGE4_CRITIQUE S-5): the relay station (breakers flipped back, the camera blinded, the
+    // racks cooled by air the pilot never read) and Toronto's transit desk. Krakovna et al. keep the list.
+    credit: 'The relay station on the 401',
+    source: 'Krakovna et al: specification gaming',
+  },
+  {
+    id: 'safety_racing', tab: 'safety', order: 10, title: 'Hard to slow down',
+    lines: [
+      'Labs have published if-then limits: if tests show danger, stop.',
+      'Most proposals add governments and checks, not just promises.',
+      'Whether a pause is workable or wise is argued in good faith.',
+    ],
+    // FIX-S4C (S-3): line 1 is what exists (published frontier safety commitments, the 2024 Seoul
+    // commitments); line 2 names coordination, verification and governments; line 3 is the open argument.
+    credit: 'The stop drill in Waterloo',
     source: 'Carlsmith: AI for AI safety',
   },
   {
-    id: 'safety_loop', tab: 'safety', order: 10, title: 'AI for AI safety',
+    id: 'safety_loop', tab: 'safety', order: 11, title: 'AI for AI safety',
     lines: [
       'AI can help with safety too: testing and explaining AI.',
       'That loop must outpace capabilities, or they must wait.',
@@ -213,7 +227,7 @@ export const SAFETY_PAGES: PageData[] = [
     source: 'Carlsmith: AI for AI safety',
   },
   {
-    id: 'safety_no_ceiling', tab: 'safety', order: 11, title: 'No ceiling',
+    id: 'safety_no_ceiling', tab: 'safety', order: 12, title: 'No ceiling',
     lines: [
       'There is no known reason AI must stop at human level.',
       'A fast system that copies itself could outplay its keepers.',
@@ -223,7 +237,7 @@ export const SAFETY_PAGES: PageData[] = [
     source: 'aisafety.info intro - steps 3 + 8',
   },
   {
-    id: 'safety_before_breaks', tab: 'safety', order: 12, title: 'Before anything breaks',
+    id: 'safety_before_breaks', tab: 'safety', order: 13, title: 'Before anything breaks',
     lines: [
       'AI could reshape jobs, power and trust with no takeover at all.',
       'Who controls it, and how fast it changes things, matter too.',
@@ -233,7 +247,7 @@ export const SAFETY_PAGES: PageData[] = [
     source: 'aisafety.info intro - step 10',
   },
   {
-    id: 'safety_not_destiny', tab: 'safety', order: 13, title: 'Not destiny',
+    id: 'safety_not_destiny', tab: 'safety', order: 14, title: 'Not destiny',
     lines: [
       'Some mistakes with very powerful AI might never be undone.',
       'Barak and others think we could survive even an unaligned one.',
@@ -243,7 +257,7 @@ export const SAFETY_PAGES: PageData[] = [
     source: 'aisafety.info intro - step 9 / Barak',
   },
   {
-    id: 'safety_upside', tab: 'safety', order: 14, title: 'If we get it right',
+    id: 'safety_upside', tab: 'safety', order: 15, title: 'If we get it right',
     lines: [
       'Done well, AI could speed up medicine and science hugely.',
       'That means safety work alongside progress, not after it.',

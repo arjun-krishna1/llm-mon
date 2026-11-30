@@ -15,7 +15,7 @@ import { addExp, applyItemOutsideBattle, createMon, healParty, maxHp } from '../
 import { expForLevel } from '../stats.ts'
 import { trainerBattleRequest, tutorialBattleRequest, wildBattleRequest } from '../requests.ts'
 import { createRng, pickWeighted, randRange, type Rng } from '../rng.ts'
-import { playerInput } from './gauntlet.ts'
+import { playerInput, type PlayerPolicy } from './gauntlet.ts'
 
 export type Step =
   /** The rescue fight (Lv2 HalluciHound, cannot be lost). */
@@ -75,11 +75,11 @@ export interface ProgressionReport {
  * (Theo's tip on the Caltrain Line): on the first command it swaps for party[swapTo], so both share
  * the first foe's EXP without the catch taking a hit.
  */
-function battle(b: Battle, rng: Rng, bag: Record<string, number>, party: MonInstance[], swapTo = -1): boolean {
+function battle(b: Battle, rng: Rng, bag: Record<string, number>, party: MonInstance[], swapTo = -1, policy: PlayerPolicy = 'smart'): boolean {
   b.start()
   for (let steps = 0; b.getPrompt().kind !== 'end'; steps++) {
     if (steps > 600) return false
-    let input = playerInput(b, rng, 'smart', bag)
+    let input = playerInput(b, rng, policy, bag)
     if (swapTo >= 0 && b.getPrompt().kind === 'action') {
       const sw = { type: 'switch' as const, partyIndex: swapTo }
       if (b.validate(sw) === null && party[swapTo].hp > 0) input = sw
@@ -127,8 +127,16 @@ function rollWild(table: string, rng: Rng): MonInstance {
   return createMon(slot.speciesId, randRange(rng, slot.minLevel, slot.maxLevel), rng)
 }
 
+/**
+ * Called just before the typical player fights trainer step `id` (as written in the STORY, `*` kept),
+ * with COPIES of the party (healed the way the player would heal for it) and the bag: the leader gates
+ * (Act 2+, docs/BATTLE_API.md "Leader balance") replay that fight with other player policies at the
+ * real no-grind arrival party. `run` is the playthrough's index.
+ */
+export type Probe = (id: string, at: { party: MonInstance[]; bag: Record<string, number>; badges: string[]; run: number }) => void
+
 /** One playthrough of `steps` with `starter`. Mutates the report. */
-function playOnce(starter: string, steps: Step[], seed: number, report: ProgressionReport): void {
+function playOnce(starter: string, steps: Step[], seed: number, report: ProgressionReport, probe?: Probe, run = 0): void {
   const rng = createRng(seed)
   const party: MonInstance[] = [createMon(starter, 5, rng)]
   const bag: Record<string, number> = {}
@@ -160,7 +168,7 @@ function playOnce(starter: string, steps: Step[], seed: number, report: Progress
       healParty(party)
     } else if (s.kind === 'wild') {
       for (let i = 0; i < s.n; i++) {
-        fightOnce(`wild ${s.table}`, () => new Battle({ request: wildBattleRequest(rollWild(s.table, rng)), party, bag, rng, context: { badges } }), true)
+        fightOnce(`wild ${s.table}`, () => new Battle({ request: wildBattleRequest(rollWild(s.table, rng), { arena: getEncounterTable(s.table).arena }), party, bag, rng, context: { badges } }), true)
       }
     } else if (s.kind === 'catch') {
       if (s.box) {
@@ -171,6 +179,13 @@ function playOnce(starter: string, steps: Step[], seed: number, report: Progress
     } else if (s.kind === 'trainer') {
       const id = s.id.replace('*', starter)
       if (s.heal) healParty(party)
+      if (probe) {
+        const copy = party.map((m) => structuredClone(m))
+        const bagCopy = { ...bag }
+        if (near) healParty(copy)
+        else patchUp(copy, bagCopy)
+        probe(s.id, { party: copy, bag: bagCopy, badges: [...badges], run })
+      }
       fightOnce(s.id, () => new Battle({ request: trainerBattleRequest(id, rng), party, bag, rng, context: { badges } }))
       const badge = getTrainer(id).badge
       if (badge) badges.push(badge)
@@ -197,9 +212,26 @@ function playOnce(starter: string, steps: Step[], seed: number, report: Progress
   }
 }
 
-export function playProgression(starter: string, steps: Step[], runs: number, seed = 1): ProgressionReport {
+/**
+ * Replays trainer `trainerId` from a probe's copies with another player policy. The starter leads (a big
+ * fight is no place to switch-train). smart = the sensible player (type chart, switches, medicine, the
+ * arena's counter-play); spam = the same player ignoring the arena rule (its best move every turn);
+ * careless = random moves, no items, no voluntary switches; mash = its best move every turn, no items, no
+ * voluntary switches.
+ */
+export function replayFight(trainerId: string, starter: string, at: { party: MonInstance[]; bag: Record<string, number>; badges: string[] }, policy: PlayerPolicy, seed: number): boolean {
+  const rng = createRng(seed)
+  const party = at.party.map((m) => structuredClone(m))
+  const bag = policy === 'careless' || policy === 'mash' ? {} : { ...at.bag }
+  const starterUid = party.find((m) => m.uid.startsWith(`${starter}-`))?.uid ?? party[0].uid
+  chooseLead(party, 'starter', false, starterUid)
+  const b = new Battle({ request: trainerBattleRequest(trainerId.replace('*', starter), rng), party, bag, rng, context: { badges: at.badges } })
+  return battle(b, rng, bag, party, -1, policy)
+}
+
+export function playProgression(starter: string, steps: Step[], runs: number, seed = 1, probe?: Probe): ProgressionReport {
   const report: ProgressionReport = { starter, fights: new Map(), arrivals: new Map(), parties: new Map(), bands: new Map() }
-  for (let i = 0; i < runs; i++) playOnce(starter, steps, seed + i * 7919, report)
+  for (let i = 0; i < runs; i++) playOnce(starter, steps, seed + i * 7919, report, probe, i)
   return report
 }
 

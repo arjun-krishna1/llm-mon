@@ -379,7 +379,12 @@ export class BattleScene extends Phaser.Scene {
             // Gym 6: does this move keep your receptive field going, or start it over?
             // Gym 5: his odds on each move (a bar at 40% or more is braced for)
             : v.arena?.odds ? v.player.moves.map((m) => { const p = v.arena!.odds!.moves.find((o) => o.moveId === m.id)?.p ?? 0; return { label: `HIS ODDS ${Math.round(p * 100)}%`, braced: false, warn: p >= 0.4 } })
-            : v.arena?.field?.player.run ? v.player.moves.map((m) => (m.category === 'status' || m.type !== v.arena!.field!.player.type ? { label: 'BREAKS FIELD', braced: false, warn: true } : { label: 'KEEPS FIELD', braced: false }))
+            : v.arena?.field && (v.arena.field.player.run || v.arena.field.enemy.run) ? v.player.moves.map((m) => {
+              // Gym 6: a status move breaks HIS field (yours holds); a hit of your field's type grows yours; another type restarts it
+              const f = v.arena!.field!
+              if (m.category === 'status') return f.enemy.run ? { label: 'BREAKS HIS', braced: false } : { label: 'HOLDS YOURS', braced: false }
+              return !f.player.run || m.type === f.player.type ? { label: 'KEEPS YOURS', braced: false } : { label: 'RESTARTS YOURS', braced: false, warn: true }
+            })
               : undefined,
           onHover: (i) => {
             if (this.arena.tableOpen) this.arena.showTable(true, { now: this.lastPlayerMove, next: v.player.moves[i]?.id })
@@ -704,7 +709,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.hasRule('gradient_descent')) hint = 'SUPER-EFFECTIVE: NOISE'
     if (this.hasRule('stage_reset')) hint = 'STAGES RE-CENTRE EACH TURN'
     if (this.hasRule('context_window')) hint = 'TWO OF A KIND: BRACED'
-    if (this.hasRule('receptive_field')) hint = 'SAME TYPE IN A ROW FUSES'
+    if (this.hasRule('receptive_field')) hint = 'STATUS OR SWITCH: BREAKS HIS'
     if (this.hasRule('cross_entropy')) hint = 'BET ON: SOFTER'
     // only rules this battle really has (the core's list), whatever was announced before
     const live = this.plateRules.filter((r) => this.hasRule(r.id))

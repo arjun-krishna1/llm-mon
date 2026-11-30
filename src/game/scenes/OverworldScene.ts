@@ -504,7 +504,8 @@ export class OverworldScene extends Phaser.Scene implements WorldApi {
     this.light.update(this.player.px + TILE / 2 - cam.scrollX, this.player.py + TILE / 2 - 4 - cam.scrollY)
     this.light.updateSpots(cam.scrollX, cam.scrollY)
     this.weather.update(cam.scrollX, cam.scrollY)
-    this.ui.hud.lampShown = state.flag('eval_lamp') || state.itemCount('eval_suite') > 0 || tamper.isFaked('eval_lamp')
+    // a puzzle room whose own HUD sits top-right can ask for the badge to step aside (map prop hideEval)
+    this.ui.hud.lampShown = (state.flag('eval_lamp') || state.itemCount('eval_suite') > 0 || tamper.isFaked('eval_lamp')) && (!this.map?.props.hideEval || tamper.isFaked('eval_lamp'))
     this.ui.hud.lampOn = tamper.isFaked('eval_lamp') && !tamper.probe ? tamper.shown('eval_lamp', 0) > 0 : state.evalLight
     if (!this.player.moving && !this.transitioning) {
       state.x = this.player.tx

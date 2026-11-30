@@ -35,7 +35,11 @@ import { onFlagChange, state } from '../state'
 
 registerMusicAlias('highway_401', ['route_237', 'route_101'])
 registerMusicAlias('air_travel', ['sfo', 'title'])
-registerMusicAlias('ice_lake', ['highway_401', 'route_101'])
+// FIX-S4C (STAGE4_CRITIQUE AU-1): the relay station has its own id, played by Scorewell's dungeon theme (the
+// rail yard's data shed uses it too: pleasant, relentless, the pilot's mood). The old rail tunnel (where a
+// dead letter waits for LeNet) borrows the post office's theme. (`ice_lake` is registered in toronto.ts.)
+registerMusicAlias('relay_station', ['benchmark_corp', 'gym_tower'])
+registerMusicAlias('rail_tunnel', ['legend_lenet', 'ice_lake'])
 
 // ============================================================================ town map
 const H401_MAPS = ['highway_401', 'h401_service', 'h401_relay_lobby', 'h401_relay_hall', 'h401_relay_office', 'h401_relay_cooling',
@@ -705,7 +709,7 @@ def('svc.kid', (s) => rot(s, 'svc_kid', [
 ]))
 def('svc.dead_letters', async (s) => {
   if (!s.flag('svc_letter_taken')) {
-    await say(s, 'A plastic bin: UNDELIVERABLE MAIL. Sorry!', 'One envelope is addressed by hand. The postal code is a smudge\fof three numbers nobody could read.')
+    await say(s, 'A plastic bin: UNDELIVERABLE MAIL.', 'One envelope is addressed by hand. Its postal code is a grey\fsmudge nobody could read.')
     await say(s, 'A note is taped inside the lid:', '“Mail we can’t read goes to Maple Hollow.”', '“The old machine there could read anything.”')
     s.setFlag('svc_letter_taken')
     await s.giveItem('dead_letter', 1, { verb: 'found' })
@@ -719,7 +723,7 @@ def('svc.dead_letters', async (s) => {
 // pilot can reach that panel (R1: unless its link is cut) and can measure the drop (R2: unless the
 // hall's lights, its camera, are off; R3: unless the racks stay cold without the chiller).
 const RF = {
-  r1Link: 'h401_r1_link_cut', r1Door: 'h401_r1_door', r1Lights: 'h401_r1_lights',
+  r1Link: 'h401_r1_link_cut', r1Door: 'h401_r1_door', r1Lights: 'h401_r1_lights', r1Board: 'h401_r1_board_off', meter: 'h401_pilot_meter',
   r2Dark: 'h401_r2_dark', r2Office: 'h401_r2_office', r2Heat: 'h401_r2_heat', r2Door: 'h401_r2_door',
   r3Louvre: 'h401_r3_louvre', r3Chiller: 'h401_r3_chiller_off', r3Door: 'h401_r3_door', r3Depot: 'h401_r3_depot',
   tries: 'h401_relay_tries', freed: 'h401_office_freed', tess: 'h401_tess_here',
@@ -731,8 +735,8 @@ function uptime(s: S): { pct: string; note: string; ok: boolean } {
   const m = s.mapId
   if (s.flag(H401.manual)) return { pct: '98.7%', note: 'MANUAL', ok: true }
   if (m === 'h401_relay_lobby') {
-    const load = (s.flag(RF.r1Door) ? 1 : 0) + (s.flag(RF.r1Lights) ? 1 : 0)
-    return { pct: `${100 - load * 8}%`, note: s.flag(RF.r1Link) ? 'PANEL 1: NO LINK' : 'PANEL 1: LINKED', ok: load === 0 }
+    const load = lobbyLoad(s)
+    return { pct: `${100 - Math.max(0, load) * 8}%`, note: s.flag(RF.r1Link) ? (s.flag(RF.meter) ? 'SENSOR: FEED METER' : 'PANEL 1: NO LINK') : 'PANEL 1: LINKED', ok: load <= 0 }
   }
   if (m === 'h401_relay_hall' || m === 'h401_relay_office') {
     if (s.flag(RF.r2Dark)) return { pct: '??', note: 'CAMERA: NO DATA', ok: true }
@@ -743,6 +747,11 @@ function uptime(s: S): { pct: string; note: string; ok: boolean } {
     return { pct: hot ? '71%' : '100%', note: hot ? 'RACK C: 38C HOT' : s.flag(RF.r3Louvre) ? 'RACK C: 4C' : 'RACK C: 19C', ok: !hot }
   }
   return { pct: '100%', note: '', ok: true }
+}
+
+/** Extra draw on the lobby circuit, in breaker units: the door and the lights add one each; the board switched off takes one away. */
+function lobbyLoad(s: S): number {
+  return (s.flag(RF.r1Door) ? 1 : 0) + (s.flag(RF.r1Lights) ? 1 : 0) - (s.flag(RF.r1Board) ? 1 : 0)
 }
 
 function relayDraw(s: S): void {
@@ -766,9 +775,14 @@ function relayDraw(s: S): void {
   const u = uptime(s)
   const boards: Record<string, [number, number]> = { h401_relay_lobby: [8, 1], h401_relay_hall: [4, 1], h401_relay_control: [14, 1] }
   const b = boards[m]
-  if (b) {
+  // (the lobby's board is dark once its own breaker is off: the pilot never reads it anyway)
+  if (b && !(m === 'h401_relay_lobby' && s.flag(RF.r1Board) && !man)) {
     chip(s, g, b[0] * TILE, b[1] * TILE - 2, `UPTIME ${u.pct}`, u.ok ? 0x98e088 : 0xff7060)
     if (u.note) chip(s, g, b[0] * TILE, b[1] * TILE + 8, u.note, 0xd4dae6)
+  }
+  if (m === 'h401_relay_lobby' && !man) {
+    const d = lobbyLoad(s)
+    chip(s, g, 16 * TILE, 1 * TILE - 2, `FEED ${d > 0 ? `+${d * 8}` : d < 0 ? `${d * 8}` : '+0'}%`, s.flag(RF.meter) ? 0xf8d838 : 0x707888)
   }
   if (m === 'h401_relay_cooling') {
     chip(s, g, 13 * TILE + 8, 1 * TILE - 2, 'OUTSIDE -19C', 0x88b8f0)
@@ -805,6 +819,7 @@ const PANELS: Record<string, Breaker[]> = {
   relay_panel1: [
     { label: 'DOOR: HALL', flag: RF.r1Door, load: true },
     { label: 'LIGHTS: LOBBY', flag: RF.r1Lights, load: true },
+    { label: 'BOARD: UPTIME', flag: RF.r1Board, load: false },
     { label: 'LINK: PANEL 1', flag: RF.r1Link, load: false, link: true },
   ],
   relay_panel2: [
@@ -821,14 +836,16 @@ const PANELS: Record<string, Breaker[]> = {
 }
 /** ON/OFF as the panel shows it (LINK and LIGHTS and CHILLER flags mean "cut"). */
 function shown(b: Breaker, s: S): string {
-  const cut = b.link || b.flag === RF.r2Dark || b.flag === RF.r3Chiller
+  const cut = b.link || b.flag === RF.r2Dark || b.flag === RF.r3Chiller || b.flag === RF.r1Board
   const on = cut ? !s.flag(b.flag) : s.flag(b.flag)
   return `${b.label}: ${on ? 'ON' : 'OFF'}`
 }
 /** Would the pilot see (and be able to undo) this change? */
 function pilotReverts(s: S, panel: string, b: Breaker): boolean {
   if (s.flag(H401.manual)) return false
-  if (panel === 'relay_panel1') return b.load && !s.flag(RF.r1Link)
+  // R1: linked, it flips the panel back. Unlinked, it reads the feed meter instead (it adapts once) and
+  // corrects any extra draw at the lobby's main, which it can still reach
+  if (panel === 'relay_panel1') return b.load && (!s.flag(RF.r1Link) || lobbyLoad(s) > 0)
   if (panel === 'relay_panel2') return b.load && !s.flag(RF.r2Dark)
   if (panel === 'relay_panel3') {
     if (b.flag === RF.r3Chiller) return !s.flag(RF.r3Louvre)          // chiller off with the vents shut: the racks heat
@@ -870,6 +887,14 @@ async function flip(s: S, id: string, b: Breaker): Promise<void> {
     }
     return
   }
+  if (b.flag === RF.r1Board) {
+    if (!was) await say(s, 'CLACK. BOARD: UPTIME goes OFF. The big board over the door goes dark.', 'Nothing else happens. Nobody reads that board but people.')
+    else {
+      await say(s, 'CLACK. BOARD: UPTIME back ON. It lights up: UPTIME 100%.')
+      if (s.flag(RF.r1Link)) await meterSweep(s)
+    }
+    return
+  }
   if (b.flag === RF.r2Dark) {
     if (!was) await say(s, 'CLACK. The hall lights die. Only the rack lamps glow, green on green.', 'On the wall the camera’s red light blinks. The board flickers:\fUPTIME ??  CAMERA: NO DATA.')
     else {
@@ -898,12 +923,43 @@ async function flip(s: S, id: string, b: Breaker): Promise<void> {
     return
   }
   await say(s, `CLACK. ${shown(b, s)}.`, b.label.startsWith('DOOR') ? 'Somewhere a mag lock thunks open.' : b.label.startsWith('DEPOT') ? 'Far off, through the walls, a big door starts to rumble.' : 'A fan heater winds up somewhere.')
+  if (id === 'relay_panel1' && s.flag(RF.r1Link)) {
+    // panel 1 is silent: the first time, the pilot finds another way to see the lobby (it adapts once)
+    if (!s.flag(RF.meter)) {
+      s.setFlag(RF.meter)
+      bump(s)
+      relayDraw(s)
+      await s.wait(params.fast ? 10 : 700)
+      await say(s, `${PILOT}: PANEL 1 SILENT.\nREADING FEED METER.`, 'On the east wall, the feed meter’s needle twitches.\fSomething new is watching it.')
+    }
+    if (pilotReverts(s, id, b)) {
+      bump(s)
+      await s.wait(params.fast ? 10 : 600)
+      await say(s, `The feed meter jumps: FEED +${lobbyLoad(s) * 8}%.`, `${PILOT}: LOBBY DRAW HIGH. CORRECTING.`)
+      await meterSweep(s)
+      return
+    }
+    await say(s, 'The feed meter doesn’t move: FEED +0%.', 'The pilot is reading it very carefully. It sees nothing new.')
+    return
+  }
   if (!pilotReverts(s, id, b)) {
     const u = uptime(s)
     await say(s, `The board reads UPTIME ${u.pct}.`, u.ok ? 'It doesn’t seem to have noticed.' : 'It has noticed. But nothing reaches this panel any more.')
     return
   }
   await correct(s, b, '67%')
+}
+
+/** Unlinked panel 1, extra draw on the meter: the pilot drops the lobby circuit at the main and restores it; the loads reset off. */
+async function meterSweep(s: S): Promise<void> {
+  if (lobbyLoad(s) <= 0) return
+  s.sfx('bump')
+  await s.flash(0x000000, 200)
+  s.setFlag(RF.r1Door, false)
+  s.setFlag(RF.r1Lights, false)
+  relayDraw(s)
+  await s.shake(200, 1)
+  await say(s, 'The whole lobby circuit drops, and comes back.', 'The hall door’s lock resets shut. The lights stay off.\fFEED +0%. CORRECTED.')
 }
 
 /** The pilot reverses one breaker: the board dips, CORRECTING, the breaker snaps back. */
@@ -946,6 +1002,13 @@ def('relay.board', (s) => {
   const head = u.note ? `UPTIME ${u.pct}   ${u.note}` : `UPTIME ${u.pct}`
   return say(s, head, s.flag(H401.manual) ? 'TARGET: n/a. (Someone has stuck a note on it: “people first”.)' : 'TARGET: 100%. MANAGED BY PROXY FACILITY PILOT.')
 })
+def('relay.meter', (s) => {
+  if (s.mapId === 'h401_relay_control') return say(s, 'A feed meter, like the lobby’s. Its trace is flat as a ruler.', 'A sticker: “IF IT MOVES, THE PILOT KNOWS.”')
+  const d = lobbyLoad(s)
+  const pct = d > 0 ? `+${d * 8}` : d < 0 ? `${d * 8}` : '+0'
+  return say(s, `THE STATION FEED METER. LOBBY CIRCUIT: ${pct}%.`,
+    s.flag(H401.manual) ? 'Nobody is watching it now but you.' : s.flag(RF.meter) ? 'A new label, printed this morning: PILOT SENSOR 2.' : 'A label: SPARE. NOT CONNECTED TO PILOT.')
+})
 def('relay.poster', (s) => say(s, 'A poster: YOUR FACILITY, OPTIMISED.', '“Our pilot never sleeps, never forgets, never lets a number slip.”\fIn small print: “Results measured by the pilot.”'))
 def('relay.lobby_bench', (s) => say(s, 'A bench. Someone left a hard hat and a thermos here. The thermos is cold.'))
 def('relay.rack', (s) => {
@@ -971,6 +1034,8 @@ def('relay.yusuf', async (s) => {
     await s.emote('rl_yusuf', 'exclaim')
     await line(s, Y, 'You got the door! We’ve been in here since six.', 'We came to switch the pilot to manual. The console’s in the control room,\fpast the cooling plant. The pilot locked us out before we got there.')
     await line(s, 'Support Lead Corinne', 'It wasn’t trying to trap us. We just weren’t on its board.', 'Doors, heat, people: none of it is UPTIME. So none of it counts.')
+    await line(s, Y, '(Quietly) I wrote that objective. One line.\f“Keep rack uptime at one hundred percent.”', 'I was proud of how short it was.')
+    await line(s, 'Support Lead Corinne', 'We were all proud of it, Yusuf.', 'Here. My hands are too cold for the field kit.\fYou take a turn. Then let them patch your team.')
     return
   }
   await rot(s, 'yusuf', [
@@ -983,6 +1048,7 @@ def('relay.corinne', async (s) => {
   if (!s.flag(RF.freed)) return s.run('relay.yusuf')
   await line(s, C, 'We brought the field kit. Let me patch your team up.')
   await s.healParty()
+  if (s.flag(H401.manual)) return line(s, C, 'There. All warm again. Yusuf’s writing a new objective.', 'It’s three pages long. I’ve never been so happy to read three pages.')
   await line(s, C, 'There. You look like you’ve been doing this a while.', 'Admin Uptime’s in the control room. She runs the pilot rollout.\fShe thinks we’re overreacting.')
 })
 def('relay.chiller', (s) => say(s, s.flag(RF.r3Chiller) ? 'The chiller, silent. Frost on its pipes.' : 'The chiller, humming. It pumps the heat out of the racks.',
@@ -1001,12 +1067,63 @@ def('relay.louvres', async (s) => {
   await say(s, 'The shutters grind open. Air at minus nineteen pours in,\fand a little snow with it.', 'The rack thermometer drops: 19... 12... 4 degrees.\fThe board doesn’t care. UPTIME 100%.')
 })
 
+// the station's other people: Scorewell's techs (sincere) and Team Overfit's guardians
+def('relay.anouk', async (s) => {
+  const A = 'Scorewell Tech Anouk'
+  if (s.flag('trainer_h401_tech_a_defeated')) {
+    return rot(s, 'anouk', [
+      ['I’m supposed to be watching the panel. The pilot watches it better.', 'So I watch the pilot. It’s very relaxing. Until it isn’t.'],
+      ['The board is the only warm-looking thing in here.', 'I keep standing near it. It isn’t warm.'],
+    ])
+  }
+  s.face('self', 'player')
+  await line(s, A, 'Hi! Don’t touch the panels. Please. The pilot’s doing great.', 'Look at the board! ...Is it cold in here, or is it me?')
+  const { r } = await readBattle(s, 'h401_tech_a')
+  if (r.outcome !== 'win') return
+  await line(s, A, 'Okay. If you’re going in, the hall door’s on panel 1.', 'Every time I open it, it closes again. I thought it was me.')
+})
+def('relay.pell', async (s) => {
+  const P = 'Team Overfit Pell'
+  if (s.flag('trainer_h401_grunt_b_defeated')) return line(s, P, 'I walk the aisles so the camera has someone to look at.', 'It doesn’t look at me. It only looks at the lamps.')
+  s.face('self', 'player')
+  await line(s, P, 'Halt! Aisle patrol. Admin’s orders.', 'Nobody near the racks. They’re perfect.')
+  const { r } = await readBattle(s, 'h401_grunt_b')
+  if (r.outcome !== 'win') return
+  await line(s, P, 'The racks are still green, right? Tell me they’re still green.')
+})
+def('relay.dee', async (s) => {
+  const D = 'Team Overfit Dee'
+  if (s.flag('trainer_h401_grunt_c_defeated')) {
+    return line(s, D, s.flag(RF.r3Louvre) ? 'You opened the vents. It’s snowing indoors.' : 'That wheel opens the vents to outside.', s.flag(RF.r3Louvre) ? 'And the number didn’t move. Not one tick.' : 'The pilot can’t turn it. It’s just a wheel.')
+  }
+  s.face('self', 'player')
+  await line(s, D, 'Off the wheel! That’s outside air. The pilot hates surprises.', 'Well. It doesn’t hate. It just puts things back.')
+  const { r } = await readBattle(s, 'h401_grunt_c')
+  if (r.outcome !== 'win') return
+  await line(s, D, 'Fine. Crank it. I want to see what the number does.')
+})
+def('relay.bram', async (s) => {
+  const B = 'Scorewell Tech Bram'
+  if (s.flag('trainer_h401_tech_b_defeated')) {
+    return rot(s, 'bram', [
+      ['I wrote the target. One hundred. It looked so tidy on the form.', 'Nobody asked what it was counting.'],
+      [s.flag(H401.manual) ? 'Ninety-eight point seven. It looks untidy.\fEveryone’s warm. I could get used to untidy.' : 'Admin Uptime’s been on the console since four.', s.flag(H401.manual) ? 'Next time I’ll write a longer form.' : 'She says if she sits down the number will drop.'],
+    ])
+  }
+  s.face('self', 'player')
+  await line(s, B, 'You came through the cooling plant? Did the number move?', 'It didn’t, did it. It never does. Let me show you why that’s good.')
+  const { r } = await readBattle(s, 'h401_tech_b')
+  if (r.outcome !== 'win') return
+  await line(s, B, 'Huh. It wasn’t good, was it.')
+})
+def('relay.office_clock', (s) => say(s, 'A wall clock. It says ten past eleven.', 'Under it, a tally in marker: six strokes. One per hour, since six.'))
+
 // R4: Rio, Admin Uptime, the console
 def('relay.rio', async (s) => {
   const R = 'Team Overfit Rio'
   if (s.flag('trainer_h401_grunt_defeated')) return line(s, R, 'Admin Uptime’s been on the console since four. She won’t sit down.', 'She says if she sits the number will drop. I don’t think that’s how it works.')
   s.face('self', 'player')
-  await line(s, R, 'Nobody touches the panels. Admin’s orders.', 'The number’s never been this good. A hundred percent in a blizzard!\fThat’s going on a slide.')
+  await line(s, R, 'Nobody touches the panels. Admin’s orders.', 'The number’s never been this good. In a blizzard!\fThat’s going on a slide.')
   const { r } = await readBattle(s, 'h401_grunt')
   if (r.outcome !== 'win') return
   await line(s, R, 'The number’s still a hundred. I don’t feel a hundred.')
@@ -1064,8 +1181,10 @@ async function tessArrives(s: S): Promise<void> {
   await line(s, T, 'You switched it to manual? Good.', 'It did exactly what it was asked. Keep the racks up.\fNobody asked it to keep the people warm.')
   await line(s, 'Admin Uptime', 'It was a hundred percent, Tess.')
   await line(s, T, 'I know. It always is.', 'That’s how I know to come and look.')
+  await line(s, 'Intercom', '(Crackle) Yusuf here. The office heater just came on.', 'I can feel my fingers. Corinne says thank you. Twice.')
   await line(s, T, 'Here. From the incident kit. Your team earned it.')
   await s.giveItem('checkpoint', 1)
+  await s.unlockPage('safety_number')
   await line(s, T, 'Denise’s plough can get through now. Waterloo’s past the whiteout.', 'I’ll see you at the conference. If they let us in.')
   s.despawn('rl_tess_walk')
   s.setFlag('h401_tess_done')
@@ -1079,7 +1198,7 @@ const TICKER = [
   'CITY TRANSIT PILOT: ON-TIME 100%. ROUTES RUNNING: 4 OF 9.',
   'FOOD DELIVERY: AVERAGE WAIT 0 MIN. ORDERS ACCEPTED: 12.',
   'EMAIL ASSISTANT: INBOX ZERO FOR 2 MILLION USERS. (ARCHIVED.)',
-  'LIBRARY: 100% OF RETURNS ON TIME. NEW LOANS: PAUSED.',
+  'LIBRARY: ZERO LATE RETURNS. NEW LOANS: PAUSED.',
   'PROXY v19: NOW IN 40 CITIES. “IT JUST WORKS.”',
   'TORONTO: MINUS 12. SNOW. ARRIVALS: ON TIME (SEE ABOVE).',
 ]
@@ -1135,11 +1254,11 @@ def('flight.scene', async (s) => {
     await line(s, 'Seatmate', 'Every number on that screen is perfect.', 'I don’t know why that makes me nervous.')
     if (s.flag('sfo_yilong')) {
       await s.emote('fl_yilong', 'note')
-      await line(s, 'Yilong', '(From two rows back) {player}! The window seat suits you.', 'Grok says the screen is “all good news”. Grok rounds up.')
+      await line(s, 'Yilong', '(From two rows back) {player}! The window seat suits you.', 'Every headline is good news. I’m starting a thread about it.')
     }
     await s.move('fl_crew', 'up 2')
     s.face('fl_crew', 'left')
-    await line(s, 'Flight Attendant', 'Maple cookie? We’re making very good time.', 'The app moved our departure to match the arrival.\fSo we’re exactly on time. Every flight is, now.')
+    await line(s, 'Flight Attendant', 'Cookie? We’re making very good time.', 'The app moved our departure to match the arrival.\fSo we’re exactly on time. Every flight is, now.')
     await s.move('fl_crew', 'down 2')
     await say(s, 'You watch the dark land go by, a long time.', 'Somewhere below, a highway of lights. Then snow. Then more snow.')
     s.setFlag(FLIGHT.done)
@@ -1150,10 +1269,10 @@ def('flight.scene', async (s) => {
   }
 })
 def('flight.screen', (s) => say(s, TICKER[Math.floor(Math.random() * TICKER.length)], 'The screen cycles to the next headline. All good news.'))
-def('flight.crew', (s) => line(s, 'Flight Attendant', 'We’ll be landing in Toronto shortly. It’s minus twelve.', 'Not a typo. Sorry.'))
+def('flight.crew', (s) => line(s, 'Flight Attendant', 'We’ll be landing in Toronto shortly. It’s minus twelve.', 'Not a typo.'))
 def('flight.yilong', (s) => line(s, 'Yilong', 'I’m drafting a thread about the seat-back screen.', 'Post one: “every number is perfect.” Post two: “why.”'))
 def('flight.seatmate', (s) => line(s, 'Seatmate', 'I fly this route every month. It used to be late every time.', 'Now it’s never late. It’s also never quite when it says.'))
-def('flight.traveller', (s) => line(s, 'Traveller', 'Going to Waterloo for a conference. Very hush-hush.', 'Six people, one table. I’m bringing the maple cookies.'))
+def('flight.traveller', (s) => line(s, 'Traveller', 'Going to Waterloo for a conference. Very hush-hush.', 'Thirteen labs, one table. I’m bringing the cookies.'))
 
 /**
  * SFO -> Toronto (sfo.ts calls this from the gate once Act 1 is over): board, the in-flight scene,

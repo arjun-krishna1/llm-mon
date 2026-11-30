@@ -7,11 +7,26 @@
 
 import { describe, expect, it } from 'vitest'
 import { STARTER_IDS } from '../../../data/index.ts'
-import { median, playProgression, type Step } from './progression.ts'
+import { median, playProgression, replayFight, type Step } from './progression.ts'
+import type { PlayerPolicy } from './gauntlet.ts'
 
 const RUNS = 60
 /** Legendary encounters (fight ids as the report names them): a band instead of the 85% floor. */
 const LEGENDARY = new Set(['wild ontario_snowfields'])
+/**
+ * Act 2+ leaders and leader-class fights (docs/BATTLE_API.md "Leader balance (Act 2+)"). Not held to the
+ * typical player's 85% floor: each is replayed at the real no-grind arrival party (the probe below) and must
+ * be won 70-90% first try by a sensible player, under 35% by one who ignores the arena rule (`rule`: the
+ * fight has one) and under 50% by a careless one. `allow`: a documented per-starter exception.
+ */
+export const LEADERS: Record<string, { rule: boolean; allow?: Record<string, { maxSensible?: number; maxCareless?: number }> }> = {
+  // FIX-S4A: no arena rule. Claude's careless random moves are four attacks, one a drain (Knowledge Transfer)
+  'rival_yilong3_*': { rule: false, allow: { claude_fable: { maxCareless: 0.6 } } },
+  // FIX-S4A: Claude Sonnet / Opus drains (Knowledge Transfer) and cannot be made to hallucinate: with the same
+  // team GPT and GLM sit at 75-85% while Claude stays at 95%+ (80% without the drain). A starter question for
+  // the lead (BATTLE_API "Leader balance"); the arena rule still decides it (spam ~25-40%).
+  gym5_leader: { rule: true, allow: { claude_fable: { maxSensible: 1 } } },
+}
 
 export const STORY: Step[] = [
   // ── the slice: Hayes Valley → Route 101 → SoMa Node
@@ -229,6 +244,7 @@ export const STORY: Step[] = [
   { kind: 'heal' }, // the dojo is across the street from the Model Center
   { kind: 'trainer', id: 'gym5_c' },
   { kind: 'heal' },
+  { kind: 'items', bag: { big_patch: 3 } }, // FIX-S4A: the dojo's prize money buys Big Patches for the leader (the Token Mart is across King St)
   { kind: 'arrive', at: 'Hinton', band: [33, 37] },
   { kind: 'trainer', id: 'gym5_leader' },
   { kind: 'arrive', at: 'leaving Toronto', band: [34, 38] },
@@ -254,9 +270,15 @@ export const STORY: Step[] = [
   { kind: 'trainer', id: 'h401_trucker' }, // Bev in the jam, a few steps east along the road
   { kind: 'items', bag: { big_patch: 2 } }, // Vending Tech Omar's shelf
   { kind: 'healpoint', near: true }, // the service centre is just across the lot from the station
-  { kind: 'trainer', id: 'h401_grunt' },
-  { kind: 'heal' }, // Corinne's field kit, once the back office is open
-  { kind: 'arrive', at: 'Admin Uptime', band: [35, 38] },
+  // the relay station (FIX-S4C: six fights under the pilot's `uptime` rule)
+  { kind: 'trainer', id: 'h401_tech_a' }, // Scorewell Tech Anouk in the dark lobby
+  { kind: 'trainer', id: 'h401_grunt_b' }, // Team Overfit Pell in the data hall's rack aisles
+  { kind: 'trainer', id: 'h401_grunt' }, // Rio at panel 2
+  { kind: 'heal' }, // Corinne's field kit, once the back office is open (she patches you up as often as you ask)
+  { kind: 'trainer', id: 'h401_grunt_c' }, // Dee at the louvre wheel in the cooling plant
+  { kind: 'trainer', id: 'h401_tech_b' }, // Bram at the control-room door
+  { kind: 'heal' }, // back to Corinne (two rooms) before the console
+  { kind: 'arrive', at: 'Admin Uptime', band: [35, 39] }, // FIX-S4C: four more (single-mon) fights in the station
   { kind: 'trainer', id: 'h401_admin' },
   { kind: 'items', bag: { max_patch: 3, big_patch: 2 } }, // the route's hidden items a typical player finds (the drifts, the hall, the lot, the control room)
   { kind: 'heal' }, // past the service centre again on the way west
@@ -290,7 +312,7 @@ export const STORY: Step[] = [
   { kind: 'trainer', id: 'wl_mathie' },
   { kind: 'catch', species: 'lstm', level: 33 }, // Theo's LSTM, a gift in the student house
   { kind: 'heal' },
-  { kind: 'items', bag: { big_patch: 1 } }, // the tower tech
+  { kind: 'items', bag: { big_patch: 2 } }, // the tower tech; Yilong at the tower door (FIX-S4B: "I took two. Have one.")
   { kind: 'trainer', id: 'gym6_a' },
   { kind: 'trainer', id: 'gym6_b' },
   { kind: 'heal' },
@@ -330,6 +352,7 @@ describe('progression: a typical player, no grinding', () => {
           expect.soft(f.firstTry / f.runs, `${starter} ${f.id} (legendary: hard)`).toBeLessThanOrEqual(0.95)
           continue
         }
+        if (LEADERS[f.id]) continue // gated below at the arrival party
         expect.soft(f.firstTry / f.runs, `${starter} ${f.id}`).toBeGreaterThanOrEqual(0.85)
       }
       for (const [at, lv] of r.arrivals) {
@@ -338,5 +361,35 @@ describe('progression: a typical player, no grinding', () => {
         expect.soft(median(lv), `${starter} arrives at ${at}`).toBeLessThanOrEqual(hi)
       }
     }, 120_000)
+  }
+})
+
+describe('Act 2+ leaders: a sensible player wins 70-90% first try, a spammer and a careless player lose', () => {
+  const POLICIES: PlayerPolicy[] = ['smart', 'spam', 'careless', 'mash']
+  const last = Math.max(...Object.keys(LEADERS).map((id) => STORY.findIndex((s) => s.kind === 'trainer' && s.id === id)))
+  for (const starter of STARTER_IDS) {
+    it(`${starter}: every leader at the real no-grind arrival party`, () => {
+      const wins: Record<string, Record<string, number>> = {}
+      const seen: Record<string, number> = {}
+      playProgression(starter, STORY.slice(0, last + 1), RUNS, 101, (id, at) => {
+        if (!LEADERS[id]) return
+        seen[id] = (seen[id] ?? 0) + 1
+        wins[id] ??= {}
+        POLICIES.forEach((p, k) => { wins[id][p] = (wins[id][p] ?? 0) + (replayFight(id, starter, at, p, 1000 + at.run * 31 + k) ? 1 : 0) })
+      })
+      const lines: string[] = []
+      for (const [id, spec] of Object.entries(LEADERS)) {
+        const n = seen[id] ?? 0
+        expect(n, `${id} reached`).toBe(RUNS)
+        const r = (p: PlayerPolicy) => (wins[id]?.[p] ?? 0) / Math.max(1, n)
+        const allow = spec.allow?.[starter] ?? {}
+        lines.push(`  ${id}: sensible ${Math.round(100 * r('smart'))}%, spam one move ${Math.round(100 * r('spam'))}%, careless ${Math.round(100 * r('careless'))}%, mash (best move, no items) ${Math.round(100 * r('mash'))}%`)
+        expect.soft(r('smart'), `${starter} ${id} sensible`).toBeGreaterThanOrEqual(0.7)
+        expect.soft(r('smart'), `${starter} ${id} sensible (not a pushover)`).toBeLessThanOrEqual(allow.maxSensible ?? 0.9)
+        if (spec.rule) expect.soft(r('spam'), `${starter} ${id} ignoring the arena rule`).toBeLessThan(0.35)
+        expect.soft(r('careless'), `${starter} ${id} careless`).toBeLessThan(allow.maxCareless ?? 0.5)
+      }
+      console.log(`${starter} (leaders)\n${lines.join('\n')}`)
+    }, 180_000)
   }
 })

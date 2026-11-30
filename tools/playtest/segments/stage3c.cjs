@@ -122,8 +122,8 @@ function phases(ctx) {
   /** Pick up a (hidden) item: stand next to it, face it, A. */
   async function pick(x, y, flag, label) {
     await ensure()
-    const s0 = await g.snap()
-    if (!s0.flags[flag]) {
+    // (twice: under load a step can land a tile short and the A meets nothing; FIX-CHAIN claude_fable seed 7)
+    for (let k = 0; k < 2 && !(await g.snap()).flags[flag]; k++) {
       await g.approach(x, y, { run: true, avoid: g.avoidCells })
       await g.interact()
       await idle()

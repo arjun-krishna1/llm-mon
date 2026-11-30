@@ -13,7 +13,13 @@ import { trainerBattleRequest } from '../requests.ts'
 import { randInt, type Rng } from '../rng.ts'
 import { tokenCost } from '../arena.ts'
 
-export type PlayerPolicy = 'smart' | 'careless'
+/**
+ * smart: the sensible player (type chart, switches, medicine, the arena's counter-play). careless: random
+ * moves, no items, no voluntary switches. spam: as smart (chart, switches, medicine) but ignores the arena
+ * rule and uses its best move every turn (the Act 2+ leader gate: docs/BATTLE_API.md "Leader balance").
+ * mash: the careless player of the leader gate: its best move every turn, no items, no voluntary switches.
+ */
+export type PlayerPolicy = 'smart' | 'careless' | 'spam' | 'mash'
 
 function getItemHeal(id: string): number {
   const e = getItem(id).effect
@@ -50,6 +56,7 @@ function moveScore(b: Battle, i: number): number {
   const def = m.category === 'physical' ? 'def' : 'spd'
   s /= v.enemy.stages[def] >= 0 ? 1 + v.enemy.stages[def] / 2 : 2 / (2 - v.enemy.stages[def])
   if (v.arena?.tokenBudget) s *= Math.min(1, v.arena.tokenBudget.max / Math.max(1, tokenCost(m.name)))
+  if (v.arena?.filter?.moveId === m.id) s *= v.arena.filter.mult // LeNet's filter (convolution): vary the stroke
   return s
 }
 
@@ -92,11 +99,12 @@ export function playerInput(b: Battle, rng: Rng, policy: PlayerPolicy, bag: Reco
   if (p.kind === 'evolve') return { type: 'evolve', accept: true }
   const alive = v.playerParty.map((m, i) => ({ m, i })).filter(({ m, i }) => m.hp > 0 && i !== v.player.partyIndex && !m.uid.startsWith('proxy-copy'))
   if (p.kind === 'switch') {
-    if (policy === 'careless') return { type: 'switch', partyIndex: alive[0].i }
+    if (policy === 'careless' || policy === 'mash') return { type: 'switch', partyIndex: alive[0].i }
     alive.sort((a, c) => matchup(b, c.i) - matchup(b, a.i))
     return { type: 'switch', partyIndex: alive[0].i }
   }
   if (policy === 'careless') return { type: 'fight', moveIndex: randInt(rng, v.player.moves.length) }
+  if (policy === 'mash') return { type: 'fight', moveIndex: bestMove(b) }
   const disabled = p.kind === 'action' ? p.disabled ?? [] : []
   // Arena counter-play.
   if (v.arena?.temperature !== undefined && v.arena.temperature > 0.4) return { type: 'set_temperature', value: 0.2 }
@@ -119,16 +127,63 @@ export function playerInput(b: Battle, rng: Rng, policy: PlayerPolicy, bag: Reco
     const best = healthy.length ? healthy.reduce((a, c) => (matchup(b, c.i, false) > matchup(b, a.i, false) ? c : a)) : undefined
     if (best && matchup(b, best.i, false) >= here * 2 && b.validate({ type: 'switch', partyIndex: best.i }) === null) return { type: 'switch', partyIndex: best.i }
   }
+  if (policy === 'spam') return { type: 'fight', moveIndex: bestMove(b) }
   // Gym 2 counter-play: be surprising. Among the good moves, use the one your row predicts least.
   if (v.arena?.bigramTable) return { type: 'fight', moveIndex: surprisingMove(b) }
   // Gym 3 counter-play: read the context window and don't use the kind it braces for, unless it still wins.
   if (v.arena?.context) return { type: 'fight', moveIndex: unbracedMove(b) }
-  // Gym 5 counter-play: read his odds bars; a move he bets on lands x(1 - p/2), so use the best bet.
+  // Gym 5 counter-play: read his odds bars; a move lands x(its `mult`), lower the surer he is: use the best bet.
   if (v.arena?.odds) return { type: 'fight', moveIndex: unexpectedMove(b) }
+  // Gym 6 counter-play: keep your own field (same type, turn after turn); when his has fused into a pair
+  // of pairs, break it with a status move (or a switch): his starts over, yours holds (the panel says so).
+  if (v.arena?.field) return fieldPlay(b, alive, disabled)
   return { type: 'fight', moveIndex: bestMove(b) }
 }
 
-/** Probs minus one (Gym 5): weigh each move by 1 + 1/n - p, p = his odds on it. Repeating a move raises its odds. */
+const lastFieldBreak = new WeakMap<Battle, number>()
+/**
+ * Receptive field (Gym 6), as the panel reads it: keep your own type going; when his next hit would fuse a
+ * pair of pairs, break his field with a move that isn't a hit (the status move that buffs you most: his
+ * starts over, yours holds), or else a switch. Not when his LLMMON is nearly down (finish it), and not two
+ * turns running.
+ */
+function fieldPlay(b: Battle, alive: Array<{ m: { hp: number; maxHp: number }; i: number }>, disabled: string[]): BattleInput {
+  const v = b.getView()
+  const f = v.arena!.field!
+  const recently = (lastFieldBreak.get(b) ?? -9) >= b.turn - 1
+  // three of his cells lit: his next hit would fuse a pair of pairs
+  if (f.enemy.run >= 3 && !recently && v.enemy.hp / v.enemy.maxHp > 0.4) {
+    // the quiet move worth the most: the one that raises the most of your own stats (a buff, not a wasted turn)
+    const gain = (id: string) => Object.values(getMove(id).effect?.self ?? {}).reduce((a: number, n) => a + Math.max(0, Number(n) || 0), 0)
+    const quiet = v.player.moves.map((m, i) => ({ m, i })).filter(({ m }) => m.category === 'status' && m.pp > 0)
+    const st = quiet.length ? quiet.reduce((a, c) => (gain(c.m.id) > gain(a.m.id) ? c : a)).i : -1
+    if (st >= 0) {
+      lastFieldBreak.set(b, b.turn)
+      return { type: 'fight', moveIndex: st }
+    }
+    const here = matchup(b, v.player.partyIndex, false)
+    const fresh = alive.filter(({ m }) => m.hp / m.maxHp > 0.5)
+    const to = fresh.length ? fresh.reduce((a, c) => (matchup(b, c.i, false) > matchup(b, a.i, false) ? c : a)) : undefined
+    if (to && !disabled.includes('switch') && matchup(b, to.i, false) >= here * 0.7 && b.validate({ type: 'switch', partyIndex: to.i }) === null) {
+      lastFieldBreak.set(b, b.turn)
+      return { type: 'switch', partyIndex: to.i }
+    }
+  }
+  let pick = bestMove(b)
+  let best = -Infinity
+  v.player.moves.forEach((m, i) => {
+    let s = moveScore(b, i)
+    if (s <= 0 || m.category === 'status') return
+    if (m.type === f.player.type) s *= f.player.next
+    if (s > best) {
+      best = s
+      pick = i
+    }
+  })
+  return { type: 'fight', moveIndex: pick }
+}
+
+/** Probs minus one (Gym 5): weigh each move by how hard the odds panel says it will land. Repeating a move raises its odds. */
 function unexpectedMove(b: Battle): number {
   const v = b.getView()
   const odds = v.arena!.odds!.moves
@@ -137,7 +192,7 @@ function unexpectedMove(b: Battle): number {
   v.player.moves.forEach((m, i) => {
     let s = moveScore(b, i)
     if (s <= 0) return
-    s *= Math.max(0.7, 1 + 1 / odds.length - (odds.find((o) => o.moveId === m.id)?.p ?? 0))
+    s *= odds.find((o) => o.moveId === m.id)?.mult ?? 1
     if (s > best) {
       best = s
       pick = i

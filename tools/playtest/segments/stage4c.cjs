@@ -7,17 +7,21 @@
 //                  (maple taffy heals, Chantal, Luc), the millpond (P1, slid key by key), the trestle on
 //                  CHAIN RULE, the escarpment ledges (Ingrid), the jam (Bev)
 //   s4c_service    KM 278 SERVICE CENTRE: the bench (heal point), the dead-letter bin, Denise and her plough
-//   s4c_relay      the relay station: R1 (a breaker the pilot flips back; cut its LINK; the door holds),
-//                  R2 (Rio at panel 2; the camera's LIGHTS off: it can't see; the office, Corinne's field kit), R3 (the
-//                  chiller flipped back while the racks heat; the vents opened; chiller off holds; the
-//                  control door), R4 (Admin Uptime, PILOT: MANUAL, Tess)
+//   s4c_relay      the relay station (FIX-S4C: six fights, its own music): R1 (Scorewell Tech Anouk; a breaker
+//                  the pilot flips back; cut its LINK and it adapts, reading the FEED METER; switch the UPTIME
+//                  board off and the door holds), R2 (Pell in the aisles, Rio at panel 2; the camera's LIGHTS
+//                  off: it can't see; the office, Yusuf and Corinne's field kit), R3 (Dee at the wheel; the
+//                  chiller flipped back while the racks heat; the vents opened; chiller off holds; the control
+//                  door), R4 (Bram, Admin Uptime, PILOT: MANUAL, Tess, SAFETY page 9)
 //   s4c_plough     the plough clears the drift (the set piece), the transport is towed
 //   s4c_401_west   the whiteout (the white circle, the poles, Sal), Little Mud Lake (the hut heals, Walt,
 //                  Marie, an ice hole), the upper pond (Petra, P3 with two blocks), the Grand River
 //                  (P2, one block; the bridge barrier lifts), Maple Hollow (Mrs. Beaulieu), the
 //                  carpool (Jun, Bea), into Waterloo at the east road (S4B's arrival trigger next)
-//   s4c_meeting    the conference centre: the keys, the dark cell, the lever, the camera off, the board;
-//                  SAFETY page 9; the delegates' dead letter
+//   s4c_meeting    the conference centre (FIX-S4C restaging): the disclaimer card, the reception (real people:
+//                  one greeting each, lobby only), the doors close; the STOP DRILL run by fictional delegates
+//                  (twelve cells arm, Scorewell's stays dark), the lever, the camera off, the main board held
+//                  on screen until A; SAFETY page 10; Yilong in the lobby; the delegates' dead letter
 //   s4c_lenet      the rail tunnel (DILATE, the third dead letter), Mrs. Beaulieu's key, the sorting room
 //                  (letter 1 by hand, 2 and 3 by the machine), LeNet
 //   s4c_act2       Tess in the lobby: leave for Seattle, the Act 2 card, the title, Continue (Ontario
@@ -105,9 +109,9 @@ const DEBUG_FLAGS = ['arrived', 'visited_2f', 'read_notebook', 'mom_lab_call', '
   'nb_build_gradients', 'nb_build_bigrams', 'nb_build_embeddings', 'nb_build_norm', 'cameo_dario', 'cameo_sam', 'cameo_demis']
 const LATER = { east: ['s4c_flown', 'to_arrived', 'badge_chain', 'to_chain_done', 'nb_build_by_hand', 'nb_safety_seeing_inside', 'cameo_mensch'] }
 LATER.relay = [...LATER.east, 'h401_p1_done', 'h401_trestle_crossed', 'h401_denise_met', 'h401_mireille_met', 'svc_seen', 'svc_letter_taken']
-LATER.west = [...LATER.relay, 'h401_manual', 'h401_ploughed', 'h401_towed', 'h401_tess_done']
+LATER.west = [...LATER.relay, 'h401_manual', 'h401_ploughed', 'h401_towed', 'h401_tess_done', 'nb_safety_number']
 LATER.meeting = [...LATER.west, 'trainer_h401_coop_a_defeated', 'trainer_h401_coop_b_defeated', 'h401_p2_done', 'h401_river_done', 'h401_crossed', 'wl_arrived', 'wl_bridge_open', 'badge_wave', 'nb_build_wavenet', 'wl_dilate_done']
-LATER.lenet = [...LATER.meeting, 'pause_meeting_open', 'pause_meeting_done', 'nb_safety_racing', 'pm_letter_taken']
+LATER.lenet = [...LATER.meeting, 'pause_meeting_open', 'pause_meeting_done', 'pm_reception_done', 'nb_safety_racing', 'pm_letter_taken']
 LATER.act2 = [...LATER.lenet]
 const PARTY = { flight: 33, east: 35, relay: 36, west: 37, meeting: 40, lenet: 41, act2: 41 }
 const EVOLVED = { glm: ['glm_plus', 'glm_max'], gpt_5_5: ['gpt_5_5_thinking', 'gpt_5_5_xhigh'], claude_fable: ['claude_sonnet', 'claude_opus'] }
@@ -411,15 +415,21 @@ function phases(ctx) {
       await g.takeWarp('h401_relay_lobby', { run: true })
       await idle()
       await g.shot('relay_lobby', 'R1, the dark lobby')
+      await musicIs('benchmark_corp', 'in the relay station (relay_station -> the Scorewell dungeon theme)')
+      await fight('rl_anouk', 'trainer_h401_tech_a_defeated', 'Scorewell Tech Anouk')
       await panel(2, 2, ['DOOR: HALL'])
       check(!(await flags()).h401_r1_door && /CORRECTING/.test(texts()), 'R1: the hall door opens, then the pilot flips it back')
-      await panel(2, 2, ['LINK', 'DOOR: HALL', 'LIGHTS'])
+      await panel(2, 2, ['LINK', 'DOOR: HALL'])
+      const f0 = await flags()
+      check(!!f0.h401_r1_link_cut && !!f0.h401_pilot_meter && !f0.h401_r1_door && /READING FEED METER/.test(texts()), 'R1: LINK cut; the pilot adapts (reads the feed meter) and drops the door again')
+      await panel(2, 2, ['BOARD', 'DOOR: HALL'])
       const f1 = await flags()
-      check(!!f1.h401_r1_link_cut && !!f1.h401_r1_door, 'R1: LINK cut (no reaction); the door stays open')
-      await g.shot('relay_lobby_open', 'R1: the link cut, the door held')
+      check(!!f1.h401_r1_board_off && !!f1.h401_r1_door, 'R1: the UPTIME board switched off, the door on: the meter sees no change, the door holds')
+      await g.shot('relay_lobby_open', 'R1: the board dark, the door held')
       await g.takeWarp('h401_relay_hall')
       await idle()
-      // Team Overfit Rio guards panel 2 (Corinne's field kit, in the office, is between him and the Admin)
+      // Team Overfit Pell walks the aisles; Rio guards panel 2 (Corinne's field kit, in the office, is between him and the Admin)
+      await fight('rl_pell', 'trainer_h401_grunt_b_defeated', 'Team Overfit Pell')
       await fight('rl_rio', 'trainer_h401_grunt_defeated', 'Team Overfit Rio')
       await panel(1, 7, ['DOOR: COOLING'])
       check(!(await flags()).h401_r2_door, 'R2: the cooling door flipped back (the camera reads the racks)')
@@ -431,11 +441,12 @@ function phases(ctx) {
       await idle()
       await talk('rl_yusuf')
       await talk('rl_corinne')
-      check(!!(await flags()).h401_office_freed, 'R2: Scorewell\'s incident team freed; Corinne\'s field kit')
+      check(!!(await flags()).h401_office_freed && /I wrote that objective/.test(texts()), 'R2: Scorewell\'s incident team freed; Yusuf wrote the objective; Corinne\'s field kit')
       await g.takeWarp('h401_relay_hall')
       await idle()
       await g.takeWarp('h401_relay_cooling')
       await idle()
+      await fight('rl_dee', 'trainer_h401_grunt_c_defeated', 'Team Overfit Dee')
       await panel(19, 7, ['CHILLER'])
       check(!(await flags()).h401_r3_chiller_off && /38 degrees/.test(texts()), 'R3: chiller off with the vents shut: the racks heat; flipped back')
       await read(3, 1)
@@ -445,11 +456,16 @@ function phases(ctx) {
       await g.shot('relay_cooling', 'R3: the vents open')
       await g.takeWarp('h401_relay_control')
       await idle()
+      await fight('rl_bram', 'trainer_h401_tech_b_defeated', 'Scorewell Tech Bram')
+      // a careful player walks back to Corinne (two rooms) before the console
+      for (const m of ['h401_relay_cooling', 'h401_relay_hall', 'h401_relay_office']) { await g.takeWarp(m); await idle() }
+      await talk('rl_corinne')
+      for (const m of ['h401_relay_hall', 'h401_relay_cooling', 'h401_relay_control']) { await g.takeWarp(m); await idle() }
       await fight('rl_uptime', 'trainer_h401_admin_defeated', 'Admin Uptime')
       await read(8, 2)
       const f4 = await flags()
       check(!!f4.h401_manual && !!f4.h401_tess_done, 'R4: PILOT: MANUAL; Tess arrives')
-      check(((await g.snap()).bag.checkpoint || 0) >= 1, 'Tess\'s reward (Checkpoint)')
+      check(((await g.snap()).bag.checkpoint || 0) >= 1 && !!(await flags()).nb_safety_number, 'Tess\'s reward (Checkpoint); SAFETY page 9 "What the number can\'t see"')
       await g.shot('relay_manual', 'R4: manual')
       // out through the station
       for (const m of ['h401_relay_cooling', 'h401_relay_hall', 'h401_relay_lobby', 'highway_401']) { await g.takeWarp(m); await idle() }
@@ -533,17 +549,38 @@ function phases(ctx) {
       await g.takeWarp('wl_conference')
       await idle()
       await g.shot('conference', 'The conference centre')
-      g.handlers = { onText: shootOn(g, [[/^My key/, 'meeting_key'], [/at the end of the console, two keyholes/i, 'meeting_dark_cell'], [/doesn’t move/, 'meeting_lever'], [/CALL ENDED/, 'meeting_camera_off'], [/That’s not Menlo/, 'meeting_board']]) }
-      await go(12, 10)
+      const cards = []
+      g.handlers = {
+        onText: shootOn(g, [[/I finished the essay|Hello\. Dario/, 'reception_dario'], [/Still playing Go|Hello\. Demis/, 'reception_demis'], [/Thank you all for opening/, 'reception_roy'],
+          [/published safety commitments/, 'drill_roy'], [/Intern-adjacent/, 'drill_yilong'], [/never fires/, 'drill_norm'], [/riddle wrong/, 'drill_tess'],
+          [/Twelve stopped on the word/, 'drill_done'], [/minute after the stream ends/, 'after_board']]),
+        // the disclaimer card and the main board are held until A (plain widgets): shoot them, log their text
+        widget: async (q) => {
+          const t = await g.page.evaluate(() => window.__llmmonCard || null)
+          if (t && !cards.includes(t)) {
+            cards.push(t)
+            g.textLog(t)
+            await g.shot(/fiction/.test(t) ? 'meeting_disclaimer' : 'meeting_board', t.slice(0, 38))
+          }
+          await sleep(g.readMs('x'.repeat(30)))
+          await g.press('A')
+        },
+      }
+      await go(12, 15) // a step into the lobby
       await idle()
       g.handlers = {}
       const s = await g.snap()
-      check(!!s.flags.pause_meeting_done && !!s.flags.nb_safety_racing, 'the meeting: ten keys, one lab dark, the lever won\'t go; SAFETY page 9 "Hard to slow down"')
-      check(/CASCADE/.test(texts()) && /STREAM ENDED/.test(texts()), 'the turn, on the board: the run moved to Cascade a minute after the stream ended')
-      // (the text log folds repeated identical boxes, so three "My key." in a row log once)
-      check(/My key\./.test(texts()) && /my key\./.test(texts()) && /Five cells glow/.test(texts()), 'the lab heads at the console: "My key." each; five cells glow, the sixth dark')
+      check(cards.some((t) => /The summit that follows is fiction/.test(t)), 'the disclaimer card before the lobby (A to continue)')
+      check(!!s.flags.pm_reception_done && /I did say Waterloo was next|Arthur Mensch/.test(texts()) && /Redmond this morning/.test(texts()), 'the reception: the guests greet you in the lobby, then leave before the session')
+      check(!/My key|my key/.test(texts()), 'no real person turns a key or speaks at the table')
+      check(!!s.flags.pause_meeting_done && !!s.flags.nb_safety_racing, 'the stop drill: twelve labs armed, Scorewell dark, the drill runs for twelve; SAFETY page 10 "Hard to slow down"')
+      check(cards.some((t) => /MOVED BY proxy-agent/.test(t) && /CASCADE/.test(t)) && /Twenty-one oh three/.test(texts()), 'the reveal on the main board (held until A): the run moved to Cascade a minute after the stream ended')
       await musicIs('waterloo', 'map music back after the meeting (pause_meeting during it)')
-      for (const id of ['pm_dario', 'pm_sam', 'pm_demis', 'pm_arthur', 'pm_satya', 'pm_hinton', 'pm_roy', 'pm_aide_b']) await talk(id)
+      for (const id of ['pm_roy', 'pm_d_deepseek', 'pm_d_cohere', 'pm_d_moonshot']) await talk(id)
+      g.handlers = { choice: async (p, labels) => labels.findIndex((l) => /Go and look/.test(l)) }
+      await talk('pm_yilong_lobby')
+      g.handlers = {}
+      check(!!(await flags()).pm_yilong_asked, 'Yilong in the lobby asks what to do (his Act 2 turn)')
       await read(5, 14)
       check(((await g.snap()).bag.dead_letter || 0) >= 1 && !!(await flags()).pm_letter_taken, 'the delegates\' unclaimed letter (LeNet clue)')
     })
@@ -594,13 +631,20 @@ function phases(ctx) {
       await g.shot('envelope_lit', 'Letter 1: the UPRIGHT stamp walked over the ink')
       await read(14, 7)
       await g.shot('pooled', 'The press: the pooled map')
-      await read(13 + 7, 2)
-      check(/RETURN TO SENDER/.test(texts()), 'a wrong hole sends it back')
       await read(13 + L.digit, 2)
       check(Number((await flags()).ln_letter) === 1 && !!(await flags()).ln_awake, 'letter 1 posted in hole 4; the machine wakes')
       for (const [i, Lk] of [[1, LETTERS[1]], [2, LETTERS[2]]]) {
         await read(14, 7, pickBy(/UPRIGHT/))
         await read(14, 7, pickBy(/FLAT/))
+        if (i === 1) {
+          // a wrong hole sends it back and scuffs the floor: the stamps have to be run again
+          await read(13 + 7, 2)
+          check(/RETURN TO SENDER/.test(texts()) && /run again/.test(texts()), 'a wrong hole sends it back; the lit map fades (no free guessing)')
+          await read(13 + Lk.digit, 2)
+          check(/won’t take a letter nobody has read/.test(texts()), 'the slot refuses a letter until a stamp is pressed again')
+          await read(14, 7, pickBy(/UPRIGHT/))
+          await read(14, 7, pickBy(/FLAT/))
+        }
         await g.shot(`letter${i + 1}`, `Letter ${i + 1}: two stamps run by the machine`)
         g.handlers = { onText: shootOn(g, [[/unfolds|Every pigeonhole rings/, 'lenet_appears']]) }
         await read(13 + Lk.digit, 2)
@@ -618,6 +662,7 @@ function phases(ctx) {
       }
       const enc = (g.encounters || []).filter((e) => /lenet/i.test(JSON.stringify(e)))
       check(enc.length > 0 || s.flags.lenet_beaten || s.flags.lenet_caught, 'LeNet battle (legendary, sorting_room)', JSON.stringify(enc.map((e) => e.outcome)))
+      check(enc.some((e) => (e.texts || []).some((t) => /like a filter/.test(t))) || !enc.length, 'LeNet reads the first attack like a filter (convolution)', JSON.stringify(enc.map((e) => [e.foe && e.foe.lv, e.turns, e.outcome])))
       await g.takeWarp('h401_post')
       await idle()
       await g.takeWarp('highway_401')

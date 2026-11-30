@@ -13,6 +13,9 @@ export interface EncounterTable {
   /** Chance (0..1) that one step on a grass tile starts a battle. */
   stepChance: number
   slots: EncounterSlot[]
+  /** Arena rules for a scripted encounter that has its own (LeNet's `convolution`); the game's script and the
+   * progression sim both read them from here. */
+  arena?: Array<{ id: string; params?: Record<string, unknown> }>
 }
 
 const TABLE_LIST: EncounterTable[] = [
@@ -298,9 +301,13 @@ const TABLE_LIST: EncounterTable[] = [
   {
     id: 'ontario_snowfields',
     stepChance: 1,
+    // FIX-S4C: a legendary that feels like one (STAGE4_CRITIQUE L-1: Lv34 fell in four turns). It reads your
+    // first attack like a filter and resists that stroke after; tuned in progression.test.ts (a prepared
+    // team at the end of Act 2 wins first time 50-80% of the time; it can always be met again).
     slots: [
-      { speciesId: 'lenet', rate: 100, minLevel: 34, maxLevel: 34 },
+      { speciesId: 'lenet', rate: 100, minLevel: 40, maxLevel: 40 },
     ],
+    arena: [{ id: 'convolution', params: { mult: 0.6 } }],
   },
 ]
 

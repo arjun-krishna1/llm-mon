@@ -12,7 +12,7 @@
     wl_dorm         a student rowhouse (the co-op roommates, the gift LSTM)
     wl_tunnels      the steam tunnels under campus (dark: DILATE's first use, the Iron Ring)
     gym6_lobby      Wave Tower 1F                       gym6_hard  B1 hard mode (threes)
-    gym6_f1         2F ALL AT ONCE IS MUSH (fuse eight tones in a tree)
+    gym6_f1         2F ONE LAYER, OR A TREE (fuse eight tones in a tree, not all at once)
     gym6_f2         3F HOW FAR CAN YOU HEAR (dilated stairs, 16 inputs)
     gym6_f3         4F SHAPES (fusing machines: group sizes, counts on the pipes, a parts budget)
     gym6_f4         5F THE GAUNTLET (wire the tower, walk its predictions)
@@ -457,6 +457,8 @@ def town_objects(m):
     m.npc('wl_priyanka', 7, 22, 'trainer_f', script='wl.priyanka', facing='right', sight=4, trainer='wl_student', sightScript='wl.priyanka')
     m.npc('wl_wen', 15, 15, 'kid_scientist', script='wl.wen', facing='left', sight=2, trainer='wl_mathie', sightScript='wl.wen')
     m.npc('wl_ringer', 6, 39, 'engineer', script='wl.ring_owner', facing='right', movement='look')
+    # W-1: Yilong got to Waterloo first (he said he would): at the tower door, until the Wave Badge
+    m.npc('wl_yilong', 16, 13, 'yilong', script='wl.yilong', facing='left', hideIfFlag='badge_wave')
     # after the badge: van den Oord waits outside the tunnel hut (DILATE lesson)
     m.npc('wl_oord_out', 5, 39, 'leader_vandenoord', script='wl.oord_out', facing='up',
           showIfFlag='badge_wave', hideIfFlag='wl_dilate_done')
@@ -464,6 +466,7 @@ def town_objects(m):
     m.trigger(W - 4, 23, 1, 2, 'wl.arrival', unlessFlag='wl_arrived')
     m.trigger(10, 40, 3, 1, 'wl.crossed', unlessFlag='wl_bridge_open')
     m.trigger(28, 31, 1, 1, 'wl.pond_hint', unlessFlag='wl_pond_hint')
+    m.trigger(13, 13, 2, 1, 'wl.yilong_door', unlessFlag='wl_yilong_met')
 
 
 # ============================================================================ interiors
@@ -699,7 +702,7 @@ def wl_dorm():
 def wl_tunnels():
     """The steam tunnels under campus: dark (light radius 1; DILATE: 4). A loop of pipes with two
     dead ends; the Iron Ring (hidden) glints at the far end, a hidden Max Patch on the way."""
-    m = room('wl_tunnels', 18, 12, 'culvert', 'culvert', 'waterloo', 'STEAM TUNNELS', seed=181)
+    m = room('wl_tunnels', 18, 12, 'culvert', 'culvert', 'ice_lake', 'STEAM TUNNELS', seed=181)  # a dungeon theme, not the town's
     m.props['dark'] = True
     m.props['lightRadius'] = 1
     m.props['onEnter'] = 'wl.tunnels_enter'
@@ -725,6 +728,7 @@ def wl_tunnels():
 # ============================================================================ the Wave Tower
 def tower(id, w, h, name, seed, floor_no):
     m = room(id, w, h, 'wave', 'wave', 'gym_wave', name, seed=seed)
+    m.props['hideEval'] = True   # A-1: the EVAL badge steps aside; the floors' boards and chips sit at the top
     if floor_no and floor_no <= 5:
         m.tile('detail', w // 2, 0, 'floor_plaque_%d' % floor_no)
     return m
@@ -741,10 +745,18 @@ def stairs_up(m, x, to_map, gate=None, latch=None):
 
 def gym6_lobby():
     m = tower('gym6_lobby', 15, 12, 'WAVE TOWER', 191, 1)
+    m.props['onEnterEarly'] = 'gym6.early_lobby'
     S = m.stamp
     S('oscilloscope', 2, 0)
     S('oscilloscope', 11, 0)
     stairs_up(m, 6, 'gym6_f1')
+    # L-5: "the lift is for the speakers" - until 5F is solved; then it runs to 6F (gym6.ts swaps the doors open)
+    S('elevator_closed', 9, 0)
+    for x in (9, 10):
+        m.sign(x, 1, script='gym6.lift_sign', name='lift_sign%d' % x)
+    m.obj('door', 9, 2, 2, 1, name='lift', id='lift', when='flag:gym6_f4', latch='gym6_f4')
+    for x in (9, 10):
+        m.warp(x, 2, 'gym6_top', 'challenger', facing='up', sfx='door', name='lift%d' % x)
     conn_cable(m, {(8, y) for y in range(3, 10)} | {(x, 9) for x in range(8, 12)})
     S('speaker', 2, 3)
     S('speaker', 12, 3)
@@ -759,6 +771,8 @@ def gym6_lobby():
     mat(m, 6, 'waterloo', 'gym_door', 'violet')
     m.spawn('leader_return', 6, 4, facing='down')
     m.npc('g6_guide', 5, 6, 'engineer', script='gym6.guide', facing='right')
+    # after the badge Yilong is in the lobby, on his way up (the plaque gag pays off)
+    m.npc('g6_yilong', 12, 6, 'yilong', script='gym6.yilong', facing='left', showIfFlag='badge_wave')
     m.sign(4, 8, script='gym6.plaque_leader', anySide=True)
     m.sign(10, 8, script='gym6.plaque_badges', anySide=True)
     m.sign(3, 8, script='gym6.statue', anySide=True)
@@ -784,7 +798,7 @@ F1HOME = {5: (4, 5), 2: (6, 5), 7: (8, 5), 4: (10, 5), 1: (4, 8), 6: (6, 8), 3: 
 
 
 def gym6_f1():
-    """2F ALL AT ONCE IS MUSH (17x13). The screen is drawn by gym6.ts over the wall (x 3..12, rows
+    """2F ONE LAYER, OR A TREE (17x13). The screen is drawn by gym6.ts over the wall (x 3..12, rows
     0..1). Tone blocks (props) sit on the pedestals F1HOME. The mixer ring at (13..15, 5..7), its
     lever at (14,9). Reset pad (2,10). Stairs gated by gym6_f1."""
     m = tower('gym6_f1', 17, 13, 'WAVE TOWER 2F', 193, 2)

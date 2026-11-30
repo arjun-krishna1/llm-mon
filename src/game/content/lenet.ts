@@ -27,8 +27,14 @@ import { params } from '../params'
 import { gfx, group, ticker, txt, type Thing } from './highway401'
 import { DIGITS, FILTERS, LETTERS, featureMap, matchAt, pool, type FilterId } from './lenetMath'
 import { rollEncounter, wildRequest } from '../adapters/monInfo'
+import { ENCOUNTER_TABLES } from '../data/encounters'
 
-const BATTLE = { background: 'sorting_room', music: 'battle_legend', introText: 'LeNet unfolds from the letter chute!' }
+// FIX-S4C: LeNet fights under its own arena rule (`convolution`: your first attack becomes its filter, and
+// that stroke lands softer after), read from its encounter table so the progression sim fights the same thing.
+const BATTLE = {
+  background: 'sorting_room', music: 'battle_legend', introText: 'LeNet unfolds from the letter chute!',
+  arena: ENCOUNTER_TABLES.ontario_snowfields?.arena,
+}
 
 const ENV = { x: 5, y: 4, w: 6, h: 8 }        // tools/maps/highway401.py ENVELOPE
 const PIGEON_X = 13                           // hole for digit d at x = PIGEON_X + d, row 2
@@ -37,6 +43,7 @@ const LN = {
   beaten: 'lenet_beaten', done: 'ln_sorted', wrong: 'ln_wrong', key: 'post_key',
 } as const
 const FNAME: Record<FilterId, string> = { V: 'UPRIGHT', H: 'FLAT', D: 'SLANT' }
+const PW = 32 // one squeezed map's width in the HUD panel (room for UPRIGHT)
 const FCOL: Record<FilterId, number> = { V: 0x48d8e8, H: 0xf8d838, D: 0xf88898 }
 const BEAULIEU = 'Mrs. Beaulieu'
 
@@ -173,19 +180,19 @@ function drawHud(s: S): void {
   // the squeezed maps so far (bottom-right): one 2x3 grid per stamp pressed
   const shown = FILTERS.filter((f) => pooledShown[f])
   if (!shown.length) return
-  const w = shown.length * 22 + 4
+  const w = shown.length * PW + 4
   const x0 = 240 - w - 4
   const y0 = 160 - 34
   gr.fillStyle(0x20222e, 0.9)
   gr.fillRect(x0, y0, w, 30)
   shown.forEach((f, k) => {
     const p = pool(featureMap(LETTERS[i].rows, f, lit(s, i, f)))
-    const bx = x0 + 4 + k * 22
+    const bx = x0 + 4 + k * PW
     for (let py = 0; py < 3; py++) for (let px = 0; px < 2; px++) {
       gr.fillStyle(p[py][px] ? FCOL[f] : 0x343848, 1)
-      gr.fillRect(bx + 2 + px * 7, y0 + 3 + py * 6, 6, 5)
+      gr.fillRect(bx + 8 + px * 7, y0 + 3 + py * 6, 6, 5)
     }
-    txt(s, g, bx + 8, y0 + 22, FNAME[f].slice(0, 4), FCOL[f], 791, { hud: true, center: true })
+    txt(s, g, bx + 14, y0 + 22, FNAME[f], FCOL[f], 791, { hud: true, center: true })
   })
 }
 
@@ -229,7 +236,7 @@ def('sort.enter', async (s) => {
   if (s.flag('ln_sort_seen')) return
   s.setFlag('ln_sort_seen')
   s.playMusic('legend_lenet')
-  await say(s, 'The sorting room. Pigeonholes along the far wall, numbered 0 to 9.', 'On the floor, an envelope as big as a rug: the first dead letter,\fits three smudged digits blown up to the size of the room.')
+  await say(s, 'The sorting room. Pigeonholes along the far wall, numbered 0 to 9.', 'On the floor, an envelope as big as a rug: the first dead letter,\fits smudged digit blown up to the size of the room.')
   await say(s, 'Over each pigeonhole, a little card of coloured squares.', 'By the door, a rack of rubber stamps. In the middle, an old iron press.')
   s.resumeMapMusic()
 })
@@ -245,6 +252,10 @@ def('sort.rack', async (s) => {
   if (letterIdx(s) >= LETTERS.length) return say(s, 'The stamp rack. Three rubber stamps, hung up neatly.')
   const cur = String(s.getFlag(LN.stamp) ?? '')
   await say(s, 'A rack of rubber stamps. Each is three little squares in a line.')
+  if (!s.flag('ln_rack_note')) {
+    s.setFlag('ln_rack_note')
+    await say(s, 'A note pinned to the rack:', '“The machine learned these stamps itself.”', '“From thousands of letters. We only hung them up.”')
+  }
   const i = await s.choice('Take which stamp?', ['UPRIGHT (down)', 'FLAT (across)', 'SLANT (up-right)', 'None'], { cancelIndex: 3 })
   if (i === null || i === 3) return
   const f = FILTERS[i]
@@ -280,7 +291,7 @@ async function runStamp(s: S, f: FilterId): Promise<void> {
 
 def('sort.machine', async (s) => {
   const i = letterIdx(s)
-  if (i >= LETTERS.length) return say(s, 'The old press, cold and quiet. A brass plate: READER No. 5.')
+  if (i >= LETTERS.length) return say(s, 'The old press, cold and quiet. A brass plate: READER No. 5.', 'A card inside the lid: “The first readers averaged each block.”', '“This press keeps the brightest.\nEither way, the map gets smaller.”')
   if (!s.flag(LN.awake)) {
     const f = String(s.getFlag(LN.stamp) ?? '') as FilterId | ''
     if (!f || !lit(s, i, f)) {
@@ -332,11 +343,16 @@ def('sort.pigeon', async (s) => {
   }
   const card = FILTERS.map((f) => `${FNAME[f]}: ${describe(pool(featureMap(DIGITS[d], f)))}`)
   await say(s, `Pigeonhole ${d}. Its card:`, `${card[0]}.\n${card[1]}.`, `${card[2]}.`)
+  if (!FILTERS.some((f) => pooledShown[f])) return say(s, 'The slot won’t take a letter nobody has read yet.', 'Press a stamp’s map first: the card that drops out is what you match.')
   if (!(await s.yesNo(`Post letter ${i + 1} in hole ${d}?`))) return
   if (d !== LETTERS[i].digit) {
     s.sfx('bump')
     s.setFlag(LN.wrong, Number(s.getFlag(LN.wrong) ?? 0) + 1)
+    for (const f of FILTERS) s.setFlag(litKey(i, f), 0)
+    pooledShown = {}
+    drawRoom(s)
     await say(s, 'The envelope slides in... and straight back out. RETURN TO SENDER.',
+      'A gust from the chute scuffs the floor. The lit squares fade:\fthe stamps will have to be run again.',
       Number(s.getFlag(LN.wrong)) >= 2 ? 'Every stamp you press adds a card. Match all of them, not just one.' : 'Its squares didn’t match that card.')
     return
   }
@@ -364,6 +380,26 @@ def('sort.pigeon', async (s) => {
   await s.run('sort.lenet')
 })
 
+/** The reveal: the cards over the pigeonholes flicker, and the dust of 1998 lifts off the floor. */
+async function flicker(s: S): Promise<void> {
+  const g = group(s, 'dust')
+  const gr = gfx(s, g, DEPTH.over + 14)
+  const motes = Array.from({ length: 28 }, (_, k) => ({ x: 40 + ((k * 53) % 300), y: 40 + ((k * 37) % 170), v: 0.3 + (k % 5) * 0.15 }))
+  for (let t = 0; t < (params.fast ? 2 : 24); t++) {
+    gr.clear()
+    gr.fillStyle(0xe8e0c8, 0.6)
+    for (const m of motes) gr.fillRect(Math.round(m.x + Math.sin(t / 3 + m.y) * 2), Math.round(m.y - t * m.v * 2), 1, 1)
+    const chart = group(s, 'chart')
+    if (t % 3 === 0) drawChart(s)
+    else for (const c of chart) c.destroy()
+    if (t % 4 === 0) s.sfx('select')
+    await s.wait(params.fast ? 5 : 70)
+  }
+  drawChart(s)
+  for (const c of g) c.destroy()
+  g.length = 0
+}
+
 /** LeNet unfolds from the letter chute (or, after a knock-out, from the pigeonholes). */
 def('sort.lenet', async (s) => {
   if (s.flag(LN.caught)) return
@@ -372,6 +408,7 @@ def('sort.lenet', async (s) => {
     s.playMusic('legend_lenet')
     const again = s.flag(LN.met)
     if (!again) {
+      await flicker(s)
       await say(s, 'Every pigeonhole rings at once. The letter chute exhales a long white breath.')
       await s.shake(600, 1)
     } else {
@@ -387,7 +424,7 @@ def('sort.lenet', async (s) => {
     await s.wait(params.fast ? 10 : 400)
     // LeNet's level comes from its table (data/encounters.ts `ontario_snowfields`, tuned in progression.test.ts)
     const mon = rollEncounter('ontario_snowfields')
-    const req = mon ? wildRequest(mon, mon.level, BATTLE) : wildRequest('lenet', 34, BATTLE)
+    const req = mon ? wildRequest(mon, mon.level, BATTLE) : wildRequest('lenet', 40, BATTLE)
     const r = await s.startBattle(req)
     if (r.outcome === 'lose') return
     s.despawnProp('ln_lenet')

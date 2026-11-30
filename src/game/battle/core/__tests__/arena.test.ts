@@ -180,10 +180,10 @@ describe('gym rules', () => {
     expect(hits[8]).toBeGreaterThan(hits[0] * 1.5)
   })
 
-  it('receptive_field: same-type hits in a row fuse (2, 4, 8 hit harder); a status move breaks the run', () => {
+  it('receptive_field: same-type hits in a row fuse (2, 4, 8 hit harder); a move that is not a hit breaks the OTHER side\'s', () => {
     // a sturdy target, the same Classic move every turn: the run climbs 1, 2, 3, 4...
-    const { battle, intro } = setup([mon('glm', 60, ['recur', 'small_talk'])], [mon('guardrail', 45, ['forget_gate'])], [{ id: 'receptive_field' }], fixed(0.5))
-    expect(ofType(intro, 'arena_field')[0].field.player).toMatchObject({ run: 0, level: 0, mult: 1 })
+    const { battle, intro } = setup([mon('glm', 60, ['recur', 'thinking_mode'])], [mon('guardrail', 45, ['quick_reply'])], [{ id: 'receptive_field' }], fixed(0.5))
+    expect(ofType(intro, 'arena_field')[0].field.player).toMatchObject({ run: 0, level: 0, mult: 1, next: 1 })
     const ev = play(battle, 4)
     const hits = ofType(ev, 'damage').filter((d) => d.side === 'enemy').map((d) => d.amount)
     expect(hits.length).toBe(4)
@@ -192,24 +192,41 @@ describe('gym rules', () => {
     expect(texts(ev).some((t) => /fused into a pair!/.test(t))).toBe(true)
     expect(texts(ev).some((t) => /fused into a pair of pairs!/.test(t))).toBe(true)
     expect(battle.getView().arena?.field?.player).toMatchObject({ run: 4, level: 2, type: 'classic' })
-    // the enemy only used status moves: no field
-    expect(battle.getView().arena?.field?.enemy.run).toBe(0)
-    // a status move is a gap: the run is gone
+    // the foe hit back with Classic every turn: its field fused too
+    expect(battle.getView().arena?.field?.enemy).toMatchObject({ run: 4, level: 2 })
+    // a status move: yours holds (no growth, no break), the other side's starts over before anyone moves
     const ev2 = play(battle, 1, () => ({ type: 'fight', moveIndex: 1 }))
-    expect(battle.getView().arena?.field?.player.run).toBe(0)
-    expect(texts(ev2).some((t) => /field broke/.test(t))).toBe(true)
+    expect(battle.getView().arena?.field?.player.run).toBe(4)
+    expect(texts(ev2).some((t) => /goes quiet to listen/.test(t))).toBe(true)
+    expect(battle.getView().arena?.field?.enemy.run).toBe(1) // broken, then its one hit this turn
     const ev3 = play(battle, 1)
-    expect(ofType(ev3, 'damage').filter((d) => d.side === 'enemy')[0].amount).toBe(hits[0])
+    expect(battle.getView().arena?.field?.player.run).toBe(5)
+    expect(texts(ev3).some((t) => /field broke|starts over/.test(t))).toBe(false)
   })
 
-  it('receptive_field: another type starts over, and so does a switch', () => {
-    const { battle } = setup([mon('glm', 40, ['recur', 'graph_reason']), mon('gemma_4', 40, ['small_talk'])], [mon('guardrail', 80, ['forget_gate'])], [{ id: 'receptive_field' }], fixed(0.5))
+  it('receptive_field: another type starts yours over; your switch keeps yours and breaks theirs', () => {
+    const { battle } = setup([mon('glm', 60, ['recur', 'graph_reason']), mon('gemma_4', 60, ['small_talk'])], [mon('guardrail', 60, ['quick_reply'])], [{ id: 'receptive_field' }], fixed(0.5))
     play(battle, 3)
     expect(battle.getView().arena?.field?.player.run).toBe(3)
     play(battle, 1, () => ({ type: 'fight', moveIndex: 1 }))
     expect(battle.getView().arena?.field?.player).toMatchObject({ run: 1, type: 'zhipu' })
-    play(battle, 1, () => ({ type: 'switch', partyIndex: 1 }))
-    expect(battle.getView().arena?.field?.player.run).toBe(0)
+    expect(battle.getView().arena?.field?.enemy.run).toBe(4)
+    const ev = play(battle, 1, () => ({ type: 'switch', partyIndex: 1 }))
+    expect(texts(ev).some((t) => /A new voice/.test(t))).toBe(true)
+    expect(battle.getView().arena?.field?.player).toMatchObject({ run: 1, type: 'zhipu' }) // held through the switch
+    expect(battle.getView().arena?.field?.enemy.run).toBe(1) // broken by the switch, then one hit
+  })
+
+  it('receptive_field: a side\'s field holds through a faint, and patching up holds it too', () => {
+    const { battle, bag } = setup([mon('glm', 60, ['recur'])], [mon('guardrail', 20, ['quick_reply']), mon('guardrail', 60, ['quick_reply'])], [{ id: 'receptive_field' }], fixed(0.5), {}, { patch: 1 })
+    for (let i = 0; i < 8 && battle.getView().enemy.partyIndex === 0; i++) play(battle, 1)
+    const run = battle.getView().arena!.field!.player.run
+    expect(run).toBeGreaterThanOrEqual(1)
+    play(battle, 1, () => ({ type: 'item', itemId: 'patch' }))
+    expect(bag.patch ?? 0).toBe(0)
+    expect(battle.getView().arena?.field?.player.run).toBe(run)
+    play(battle, 1)
+    expect(battle.getView().arena?.field?.player.run).toBe(run + 1)
   })
 
   it('smart_targeting: hits the most dangerous benched mon', () => {
@@ -292,6 +309,29 @@ describe('League rules', () => {
     const t2 = battle.submit({ type: 'switch', partyIndex: 1 })
     expect(texts(t1).concat(texts(t2)).some((t) => /never saw that/.test(t))).toBe(true)
     expect(battle.getView().enemy.hallucinating).toBe(true)
+  })
+
+  it('uptime (relay station): the pilot tops its guardian up each turn, unless a status move blinded it', () => {
+    const { battle } = setup([mon('claude_opus', 40, ['autocomplete', 'small_talk'])], [mon('hallucihound', 40, ['glitch_bite'])], [{ id: 'uptime' }])
+    const hit = battle.submit({ type: 'fight', moveIndex: 0 })
+    expect(texts(hit)).toContain('PILOT: BELOW TARGET. CORRECTING.')
+    const blind = battle.submit({ type: 'fight', moveIndex: 1 })
+    expect(texts(blind).some((t) => /can't see the drop/.test(t))).toBe(true)
+    expect(texts(blind)).not.toContain('PILOT: BELOW TARGET. CORRECTING.')
+  })
+
+  it('convolution (LeNet): the first attack becomes its filter; repeating it lands at half', () => {
+    const dmg = (events: BattleEvent[]) => ofType(events, 'damage').filter((e) => e.side === 'enemy').reduce((a, e) => a + e.amount, 0)
+    const run = (moves: number[]) => {
+      const { battle } = setup([mon('claude_opus', 40, ['autocomplete', 'quick_reply'])], [mon('lenet', 60, ['small_talk'])], [{ id: 'convolution' }], fixed(0.5))
+      return moves.map((i) => battle.submit({ type: 'fight', moveIndex: i }))
+    }
+    const same = run([0, 0])
+    expect(texts(same[0]).some((t) => /like a filter/.test(t))).toBe(true)
+    expect(texts(same[1]).some((t) => /filter matched/.test(t))).toBe(true)
+    expect(dmg(same[1])).toBeLessThan(dmg(same[0]) * 0.7)
+    const varied = run([0, 1])
+    expect(texts(varied[1]).some((t) => /filter matched/.test(t))).toBe(false)
   })
 })
 
@@ -393,7 +433,7 @@ describe('finale rules', () => {
 
 describe('rule ids', () => {
   it('every rule in ARENA_RULES is exercised above', () => {
-    const covered: ArenaRuleId[] = ['gradient_descent', 'bigram_table', 'context_window', 'stage_reset', 'hidden_numbers', 'history_damage', 'receptive_field', 'cross_entropy', 'smart_targeting', 'copy_best_move', 'token_budget', 'warmup', 'base_model', 'temperature', 'refusal', 'overfit', 'eval_light', 'tamper', 'power_seeking', 'keys', 'proxy_finale']
+    const covered: ArenaRuleId[] = ['gradient_descent', 'bigram_table', 'context_window', 'stage_reset', 'hidden_numbers', 'history_damage', 'receptive_field', 'cross_entropy', 'smart_targeting', 'copy_best_move', 'token_budget', 'warmup', 'base_model', 'temperature', 'refusal', 'overfit', 'eval_light', 'tamper', 'power_seeking', 'keys', 'proxy_finale', 'uptime', 'convolution']
     expect(Object.keys(ARENA_RULES).sort()).toEqual([...covered].sort())
   })
 })

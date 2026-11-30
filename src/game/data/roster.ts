@@ -106,7 +106,9 @@ export const ROSTER: RosterEntry[] = [
   {
     id: 'claude_opus', name: 'Claude Opus', family: 'model', type: 'anthropic', stage: 3,
     areas: ['evolve'], ability: 'constitutional',
-    baseStats: S(92, 68, 85, 112, 100, 55), catchRate: 25, expYield: 220, growth: 'slow',
+    // FIX-S4A: growth matches the rest of the starter line (was 'slow': after evolving at 36 its EXP sat ~18k short
+    // of Lv37 on the slow curve, so this starter stalled at 36 behind GLM Max through Act 2)
+    baseStats: S(92, 68, 85, 112, 100, 55), catchRate: 25, expYield: 220, growth: 'medium_slow',
     concept: 'The flagship Claude: slow, bulky, deep.',
     brief: 'Existing sprite (keep): a great bronze-shelled tortoise-kirin carrying a library of rune tablets on its shell. Evolution line link: the cream flame now smoulders along the shell rim and the gold spirals are engraved on the plates.',
     dex: { category: 'Grand Fable', lines: ['Writes the essay, the code and the', 'thank-you note. All of them long.'], stats: lab('200K tokens', 'Anthropic') },
@@ -132,7 +134,10 @@ export const ROSTER: RosterEntry[] = [
   {
     id: 'gpt_5_5_thinking', name: 'GPT 5.5 Thinking', family: 'model', type: 'openai', stage: 2,
     evolvesTo: [{ to: 'gpt_5_5_xhigh', level: 36 }], areas: ['evolve'], ability: 'tool_use',
-    baseStats: S(64, 82, 62, 74, 62, 68), catchRate: 45, expYield: 142, growth: 'medium_slow', firstBatch: true,
+    // FIX-S4A: HP/Def/SpD 64/62/62 -> 72/70/70. The GPT line was the weakest starter in every leader table and
+    // has no recovery (Claude Sonnet drains with Knowledge Transfer, GLM Plus learns Summarize): at Hinton it won
+    // ~15% where Claude won ~95% with the same team. Offence unchanged.
+    baseStats: S(72, 82, 70, 74, 70, 68), catchRate: 45, expYield: 142, growth: 'medium_slow', firstBatch: true,
     concept: 'GPT that pauses to reason before it answers.',
     brief: 'The teal-and-white fox-dragon, now dog-sized and sitting upright in a thinking pose, chin on one paw. Small teal wings folded; a ring of rotating rune-gears (abstract glyph wheels, not machinery) orbits its head like a halo of thought. Ribbon tail curls into a question-mark. Gold accents begin at the wing tips, foreshadowing GPT 5.5 xhigh.',
     dex: { category: 'Ponder Fox', lines: ['Goes quiet for a moment, then', 'returns with a numbered plan.'], stats: lab('400K tokens', 'OpenAI') },
@@ -140,7 +145,9 @@ export const ROSTER: RosterEntry[] = [
   {
     id: 'gpt_5_5_xhigh', name: 'GPT 5.5 xhigh', family: 'model', type: 'openai', stage: 3,
     areas: ['evolve'], ability: 'tool_use',
-    baseStats: S(86, 110, 76, 106, 84, 45), catchRate: 25, expYield: 230, growth: 'slow',
+    // FIX-S4A: growth matches the rest of the starter line (was 'slow': after evolving at 36 its EXP sat ~18k short
+    // of Lv37 on the slow curve, so this starter stalled at 36 behind GLM Max through Act 2)
+    baseStats: S(86, 110, 76, 106, 84, 45), catchRate: 25, expYield: 230, growth: 'medium_slow',
     concept: 'Reasoning effort turned all the way up.',
     brief: 'Existing sprite (keep): a teal-and-gold winged dragon in a wide-wing pose. The halo of glyph wheels from GPT 5.5 Thinking is now a crown of gold runes.',
     dex: { category: 'Deep Think', lines: ['Thinks so hard you can hear the fans.', 'Slow to start, scary once it does.'], stats: lab('400K tokens', 'OpenAI') },
@@ -905,7 +912,8 @@ export const ROSTER: RosterEntry[] = [
   {
     id: 'lenet', name: 'LeNet', family: 'legendary', type: 'classic', role: 'vision', stage: 1,
     areas: ['ontario_snowfields'], ability: 'pioneer',
-    baseStats: S(90, 110, 100, 90, 100, 90), catchRate: 3, expYield: 290, growth: 'slow',
+    // catchRate 12 (FIX-S4C): low but not miserable (a Great Orb at low HP: about 1 in 14; asleep, 1 in 7)
+    baseStats: S(90, 110, 100, 90, 100, 90), catchRate: 12, expYield: 290, growth: 'slow',
     concept: 'Ancestor 2: the network that read handwritten digits.',
     brief: 'A great white snow-lynx whose fur pattern is a field of handwritten digit runes, with a 5x5 filter-grid glowing on its forehead. Stalking in deep snow. White, ice blue and ink black for the digits.',
     dex: { category: 'Ancestor', lines: ['Read handwritten numbers on bank', 'cheques long before it was cool.'], stats: paper('1989', 'LeCun et al.') },

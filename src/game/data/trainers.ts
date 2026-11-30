@@ -13,6 +13,8 @@ export interface TrainerPartyEntry {
   pp?: Record<string, number>
   /** Optional nickname shown in battle (Team Overfit's versioned hounds: "Hound v1.4"). */
   nickname?: string
+  /** Optional held item (an item with a `held` effect: Checkpoint, Cache Berry...). Act 2+ leaders hold them. */
+  heldItem?: string
 }
 
 export interface TrainerDef {
@@ -167,7 +169,8 @@ function yilong2(playerStarter: string): TrainerDef {
   return {
     ...YILONG,
     id: `rival_yilong2_${playerStarter}`,
-    party: [p('llama_scout', 18), p('grok', 19), p(evo[starter], 18, { moves: YILONG2_MOVES[evo[starter]] })],
+    // (FIX-S4A: GPT 5.5 Thinking's HP/Def/SpD went up; one level less keeps this fight where it was for Claude players)
+    party: [p('llama_scout', 18), p('grok', 19), p(evo[starter], evo[starter] === 'gpt_5_5_thinking' ? 17 : 18, { moves: YILONG2_MOVES[evo[starter]] })],
     preBattle: ['The library is quiet. Let’s fix that.'],
     postBattle: ['I read the whole chart this time. You read it better.'],
     prize: 1500,
@@ -238,8 +241,11 @@ TRAINER_LIST.push(
 TRAINER_LIST.push(
   t({ id: 'gym3_leader', trainerClass: 'Leader', name: 'Bengio', sprite: 'bengio_front', overworldSprite: 'leader_bengio', badge: 'embedding', party: [p('tanh', 21, { ivs: iv(10) }), p('mlp', 21, { ivs: iv(10) }), p('word2vec', 22, { ivs: iv(10), moves: ['embed', 'analogy', 'next_token', 'bigram_bite'] })], loseText: 'Your moves were all over the map. In a good way.', prize: 2600, aiTier: 'leader', items: { big_patch: 1 }, arena: [{ id: 'context_window' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym_embed' }),
   t({ id: 'gym4_leader', trainerClass: 'Leader', name: 'Ioffe', sprite: 'ioffe_front', overworldSprite: 'leader_ioffe', badge: 'normal', party: [p('batchnorm', 28, { ivs: iv(10) }), p('dropout', 28, { ivs: iv(10) }), p('inception', 27, { ivs: iv(10) }), p('relu', 26, { ivs: iv(10) })], loseText: 'Fundamentals. Exactly. The Normal Badge is yours.', prize: 3200, aiTier: 'leader', items: { patch: 1 }, arena: [{ id: 'stage_reset' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym_tower' }),
-  t({ id: 'gym5_leader', trainerClass: 'Leader', name: 'Hinton', sprite: 'hinton_front', overworldSprite: 'leader_hinton', badge: 'chain', party: [p('dropout', 28, { ivs: iv(10) }), p('rmsprop', 28, { ivs: iv(10) }), p('boltzmann_machine', 28, { ivs: iv(10) }), p('capsule', 29, { ivs: iv(10) })], loseText: 'You did it by hand. That is the only way to really know.', prize: 3800, aiTier: 'leader', items: { big_patch: 1 }, arena: [{ id: 'cross_entropy' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym_dojo' }),
-  t({ id: 'gym6_leader', trainerClass: 'Leader', name: 'van den Oord', sprite: 'vandenoord_front', overworldSprite: 'leader_vandenoord', badge: 'wave', party: [p('pixelcnn', 32, { ivs: iv(10) }), p('vq_vae', 33, { ivs: iv(10) }), p('lstm', 33, { ivs: iv(10), moves: ['long_memory', 'forget_gate', 'next_token', 'recur'] }), p('wavenet', 34, { ivs: iv(10) })], loseText: 'Your hits fused faster than mine. Clean work.', prize: 4300, aiTier: 'leader', items: { big_patch: 1 }, arena: [{ id: 'receptive_field' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym_wave' }),
+  // FIX-S4A (Act 2 leader rule, BATTLE_API "Leader balance"): Hinton's ace at the typical arrival + 1 (Lv36), a full
+  // four (Dropout, RMSProp, and ReLU: Srivastava, Tieleman and Nair with Hinton; Capsule), held items, a Big Patch.
+  // No hallucinating moves (Add Noise, Sample): those decided the fight by starter, not by play.
+  t({ id: 'gym5_leader', trainerClass: 'Leader', name: 'Hinton', sprite: 'hinton_front', overworldSprite: 'leader_hinton', badge: 'chain', party: [p('dropout', 31, { ivs: iv(8), moves: ['drop_units', 'quick_reply', 'fire_neuron', 'backprop'] }), p('rmsprop', 32, { ivs: iv(8), heldItem: 'cache_berry', moves: ['look_ahead', 'adaptive_step', 'descent', 'backprop'] }), p('relu', 33, { ivs: iv(8), moves: ['fire_neuron', 'rectify', 'quick_reply', 'backprop'] }), p('capsule', 36, { ivs: iv(8), heldItem: 'checkpoint', moves: ['convolve', 'max_pool', 'hidden_layer', 'regularize'] })], loseText: 'You did it by hand. That is the only way to really know.', prize: 3800, aiTier: 'leader', items: { big_patch: 1 }, arena: [{ id: 'cross_entropy' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym_dojo' }),
+  t({ id: 'gym6_leader', trainerClass: 'Leader', name: 'van den Oord', sprite: 'vandenoord_front', overworldSprite: 'leader_vandenoord', badge: 'wave', party: [p('pixelcnn', 34, { ivs: iv(4), heldItem: 'cache_berry', moves: ['generate', 'convolve', 'dilate', 'sample'] }), p('lstm', 34, { ivs: iv(4), heldItem: 'cache_berry', moves: ['knowledge_transfer', 'next_token', 'recur', 'long_memory'] }), p('vq_vae', 36, { ivs: iv(4), heldItem: 'heat_sink', moves: ['merge', 'generate', 'dilate', 'hidden_layer'] }), p('wavenet', 38, { ivs: iv(4), heldItem: 'checkpoint', moves: ['dilate', 'max_pool', 'generate', 'long_memory'] })], loseText: 'Your hits fused faster than mine. Clean work.', prize: 4300, aiTier: 'leader', items: { big_patch: 2 }, arena: [{ id: 'receptive_field', params: { mults: [1, 1.2, 2, 3] } }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym_wave' }),
   t({ id: 'gym7_leader', trainerClass: 'Leader', name: 'Vaswani', sprite: 'vaswani_front', overworldSprite: 'leader_vaswani', badge: 'attention', party: [p('attention_head', 45, { ivs: iv(12) }), p('bert', 46, { ivs: iv(12) }), p('t5', 46, { ivs: iv(12) }), p('adam', 47, { ivs: iv(13) }), p('transformer_base', 48, { ivs: iv(13) })], loseText: 'Attention was not all I needed, it seems.', prize: 4800, aiTier: 'leader', items: { big_patch: 2 }, arena: [{ id: 'smart_targeting' }, { id: 'copy_best_move' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym' }),
   t({ id: 'gym8_leader', trainerClass: 'Leader', name: 'Sennrich', sprite: 'sennrich_front', overworldSprite: 'leader_sennrich', badge: 'merge', party: [p('byte', 50, { ivs: iv(14) }), p('wordpiece', 51, { ivs: iv(14) }), p('sentencepiece', 51, { ivs: iv(14) }), p('bpe', 53, { ivs: iv(15) })], loseText: 'Short, efficient, merged. You speak tokenizer.', prize: 5300, aiTier: 'leader', items: { big_patch: 2 }, arena: [{ id: 'token_budget', params: { budget: 24 } }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym' }),
 )
@@ -279,6 +285,8 @@ TRAINER_LIST.push(
 // yard as "Hound v1.4" (overfit_kai2_<your starter>): three levels up and carrying a move that is
 // super effective against YOUR starter's lab (Anthropic > Zhipu > OpenAI > Anthropic).
 const OVERFIT = [{ id: 'overfit' }]
+const UPTIME = [{ id: 'uptime' }]
+const OVERFIT_UPTIME = [{ id: 'overfit' }, { id: 'uptime' }]
 const grunt = (n: number, name: string, f: boolean, party: P[]): TrainerDef =>
   t({ id: `overfit_grunt_${n}`, trainerClass: 'Team Overfit', name, sprite: f ? 'overfit_grunt_f_front' : 'overfit_grunt_m_front', overworldSprite: f ? 'overfit_f' : 'overfit_m', party, music: 'battle_overfit', background: n <= 2 ? 'station' : 'campus', loseText: ['That was not in the test set!', 'We scored 100% in practice...', 'Off-script! Totally off-script!', 'Our numbers were perfect five minutes ago.', 'Scorewell Labs will hear about this.', 'You were supposed to use the obvious move.'][n - 1], prize: 500 + n * 40, aiTier: 'smart', arena: OVERFIT, preBattle: ['Team Overfit! We aced the exam because we had the answers.'] })
 /** The counter move Kai's retrained hound learned "from your battle", keyed by the player's starter. */
@@ -367,13 +375,15 @@ TRAINER_LIST.push(
 )
 
 // ── Stage 4b (CONTENT-S4B): Waterloo and the Wave Tower (Gym 6) ─────────────
-// The tower's trainers use the leader's rule (receptive_field: same-type hits in a row fuse), so the
-// player meets it three times before van den Oord. Town trainers carry the area's sequence and
+// The tower's trainers use the leader's rule (receptive_field: same-type hits on back-to-back turns fuse,
+// x1.2 / x1.35 / x1.5 at 2 / 4 / 8 here; a status move or a switch breaks the other side's field), so the
+// player meets it three times before van den Oord, whose own arena fuses harder (x1.2 / x2 / x3: Leader
+// balance, docs/BATTLE_API.md). FIX-S4B: his team 34 / 34 / 36 / 38 with held items and two Big Patches. Town trainers carry the area's sequence and
 // vision components (STORY_BIBLE §8: Highway 401, Waterloo: RNN, LSTM, GRU, CNN).
 const GYM6 = [{ id: 'receptive_field' }]
 TRAINER_LIST.push(
   t({ id: 'gym6_a', trainerClass: 'Sound Tech', name: 'Ines', sprite: 'engineer_front', overworldSprite: 'engineer', party: [p('rnn', 33), p('pixelcnn', 33)], loseText: 'Out of phase. Completely.', prize: 1500, aiTier: 'smart', arena: GYM6, background: 'gym_wave' }),
-  t({ id: 'gym6_b', trainerClass: 'Grad Student', name: 'Oskar', sprite: 'scholar_front', overworldSprite: 'scholar', party: [p('cnn', 33), p('lstm', 34)], loseText: 'My stairs skipped the wrong steps.', prize: 1560, aiTier: 'smart', arena: GYM6, background: 'gym_wave' }),
+  t({ id: 'gym6_b', trainerClass: 'Grad Student', name: 'Oskar', sprite: 'scholar_front', overworldSprite: 'scholar', party: [p('cnn', 32), p('lstm', 33, { moves: ['next_token', 'recur', 'long_memory', 'forget_gate'] })], loseText: 'My stairs skipped the wrong steps.', prize: 1560, aiTier: 'smart', arena: GYM6, background: 'gym_wave' }),
   t({ id: 'gym6_c', trainerClass: 'Ace', name: 'Rhea', sprite: 'ace_f_front', overworldSprite: 'ace_f', party: [p('vq_vae', 34), p('rnn', 33), p('cnn', 33)], loseText: 'Shape mismatch. On my side.', prize: 1620, aiTier: 'smart', arena: GYM6, background: 'gym_wave' }),
   t({ id: 'wl_student', trainerClass: 'Engineering Student', name: 'Priyanka', sprite: 'trainer_f_front', overworldSprite: 'trainer_f', party: [p('cnn', 32), p('rnn', 33)], loseText: 'I will be filing a bug report. Against myself.', prize: 1300 }),
   t({ id: 'wl_hockey', trainerClass: 'Rink Rat', name: 'Marc', sprite: 'trainer_m_front', overworldSprite: 'trainer_m', party: [p('rnn', 33), p('cnn', 33)], loseText: 'Top shelf. Yours, not mine.', prize: 1340 }),
@@ -391,33 +401,45 @@ TRAINER_LIST.push(
   t({ id: 'gym5_b', trainerClass: 'Dojo Student', name: 'Ravi', sprite: 'ace_m_front', overworldSprite: 'ace_m', party: [p('capsule', 30), p('boltzmann_machine', 29)], loseText: 'The odds moved. Just not fast enough.', prize: 1340, aiTier: 'smart', arena: GYM5, background: 'gym_dojo', preBattle: ['Watch the bars over your moves. Every turn they take a step.'], postBattle: ['The one you just used goes up by one minus its odds. Every time.'] }),
   t({ id: 'gym5_c', trainerClass: 'Black Belt', name: 'Mei', sprite: 'ace_f_front', overworldSprite: 'ace_f', party: [p('kimi', 28), p('command_a', 29)], loseText: 'Shapes, odds, all of it. You did your kata.', prize: 1400, aiTier: 'smart', arena: GYM5, background: 'gym_dojo', preBattle: ['Black belt. I check every gradient twice. Let’s see yours.'], postBattle: ['Carry the shapes, not the numbers. The numbers follow.'] }),
   // the rink (day): hockey drill regulars; the PATH: two commuters who battle on the way to work
-  t({ id: 'to_skater_a', trainerClass: 'Rink Rat', name: 'Gord', sprite: 'trainer_m_front', overworldSprite: 'trainer_m', party: [p('momentum', 30), p('command_r', 30)], loseText: 'Sorry! That was my fault. Sorry.', prize: 1200, background: 'ice_lake', preBattle: ['Sorry, are you here for the drill? Battle first. Sorry.'], postBattle: ['Coach says stop against something. The ice won’t stop you.'] }),
+  t({ id: 'to_skater_a', trainerClass: 'Rink Rat', name: 'Gord', sprite: 'trainer_m_front', overworldSprite: 'trainer_m', party: [p('momentum', 30), p('command_r', 30)], loseText: 'That was my fault. Sorry.', prize: 1200, background: 'ice_lake', preBattle: ['Here for the drill? Battle first.'], postBattle: ['Coach says stop against something. The ice won’t stop you.'] }),
   t({ id: 'to_skater_b', trainerClass: 'Figure Skater', name: 'Anouk', sprite: 'trainer_f_front', overworldSprite: 'trainer_f', party: [p('boltzmann_machine', 29), p('kimi', 29)], loseText: 'I fell. Gracefully, I hope.', prize: 1240, background: 'ice_lake', preBattle: ['A triple loop, then a battle. Or a battle, then the loop.'], postBattle: ['Plan the whole glide before you push off. Then push.'] }),
   t({ id: 'path_commuter', trainerClass: 'Commuter', name: 'Sanjay', sprite: 'commuter_f_front', overworldSprite: 'commuter', party: [p('rmsprop', 30), p('deepseek_flash', 30)], loseText: 'Late again. Worth it.', prize: 1200, preBattle: ['Underground all winter. I haven’t seen the sky since November.'], postBattle: ['The PATH signs are colour-coded. Nobody knows the code.'] }),
   t({ id: 'path_coder', trainerClass: 'Coder', name: 'Mira', sprite: 'trainer_f_front', overworldSprite: 'techie', party: [p('capsule', 31)], loseText: 'I should have written a test for that.', prize: 1220, preBattle: ['Lunch break! Twenty minutes. Let’s make it ten.'], postBattle: ['My code passed every test. Then I wrote a new test.'] }),
 )
 
-// Rival battle 3 (the rink at night): Yilong's Grok has evolved; the counter-starter at its middle
-// stage with its lab move; an old open model and a quick one up front. Tuned with progression.test.ts
-// (a typical player arrives in Toronto about Lv33-34).
-const YILONG3_MOVES: Record<string, string[]> = {
-  claude_sonnet: ['warm_nudge', 'guardrail', 'artifact', 'self_critique'],
-  gpt_5_5_thinking: ['autocomplete', 'focus_token', 'function_call', 'jailbreak'],
-  glm_plus: ['graph_paw', 'pattern_guard', 'graph_reason', 'thinking_mode'],
+// Rival battle 3 (the rink at night): Yilong's Grok has evolved; the counter-starter at its middle stage
+// with its lab move; an open model and a quick one up front. FIX-S4A: a leader-class fight (BATTLE_API
+// "Leader balance"): four LLMMON, leader AI, a held item and a Big Patch, every moveset fixed (a learnset
+// step at 28-30 used to swing it by 40 points), levels per starter so a sensible player wins 70-90% first
+// try at the real no-grind Toronto arrival (Lv32-34) and a careless one loses most (progression.test.ts).
+const YILONG3: Record<string, { counter: [number, string[]]; lv: [number, number, number] }> = {
+  // you chose Claude: he carries GPT (OpenAI beats Anthropic), with its lab move: switch it out
+  claude_fable: { counter: [25, ['reasoning_effort', 'focus_token', 'autocomplete', 'jailbreak']], lv: [25, 25, 31] },
+  // you chose GPT: he carries GLM (Zhipu beats OpenAI)
+  gpt_5_5: { counter: [28, ['graph_paw', 'pattern_guard', 'graph_reason', 'thinking_mode']], lv: [26, 26, 31] },
+  // you chose GLM: he carries Claude (Anthropic beats Zhipu)
+  glm: { counter: [30, ['warm_nudge', 'guardrail', 'artifact', 'self_critique']], lv: [28, 28, 33] },
 }
 function yilong3(playerStarter: string): TrainerDef {
   const evo: Record<string, string> = { gpt_5_5: 'gpt_5_5_thinking', glm: 'glm_plus', claude_fable: 'claude_sonnet' }
   const starter = evo[RIVAL_STARTER_FOR[playerStarter]]
+  const k = YILONG3[playerStarter]
   return {
     ...YILONG,
     id: `rival_yilong3_${playerStarter}`,
-    party: [p('llama_maverick', 28), p(starter, 29, { moves: YILONG3_MOVES[starter] }), p('grok_heavy', 30, { moves: ['hot_take', 'fun_mode', 'big_brain', 'heavy_thinking'] })],
+    party: [
+      p('llama_maverick', k.lv[0], { moves: ['herd_charge', 'long_trail', 'fleece_wall', 'augment'] }),
+      p('deepseek_flash', k.lv[1], { moves: ['deep_think', 'quick_reply', 'distill', 'autocomplete'] }),
+      p(starter, k.counter[0], { moves: k.counter[1] }),
+      p('grok_heavy', k.lv[2], { heldItem: 'lab_pin', moves: ['hot_take', 'fun_mode', 'big_brain', 'heavy_thinking'] }),
+    ],
     preBattle: ['Under the lights. I’ve posted the result already. Let’s make it true.'],
     loseText: 'Okay. Deleting the post. Drafting a better one.',
-    postBattle: ['You read the ice better than Grok did.'],
+    postBattle: ['You read the ice better than I did.'],
     prize: 3000,
-    aiTier: 'smart',
-    background: 'toronto_street',
+    aiTier: 'leader',
+    items: { big_patch: 1 },
+    background: 'ice_lake',
   }
 }
 for (const mine of Object.keys(RIVAL_STARTER_FOR)) TRAINER_LIST.push(yilong3(mine))
@@ -441,11 +463,18 @@ TRAINER_LIST.push(
   t({ id: 'h401_coop_a', trainerClass: 'Co-op Student', name: 'Jun', sprite: 'ace_m_front', overworldSprite: 'ace_m', party: [p('lstm', 32), p('cnn', 33), p('gru', 33)], background: 'snow_route', loseText: 'I will be late for my first day. Again.', prize: 1500, preBattle: ['Our carpool’s in the ditch. Four co-op students, one shovel.', 'Battle me while Bea digs?'] }),
   t({ id: 'h401_coop_b', trainerClass: 'Co-op Student', name: 'Bea', sprite: 'ace_f_front', overworldSprite: 'ace_f', party: [p('gru', 33), p('vgg', 31)], background: 'snow_route', loseText: 'Fine. You dig, then.', prize: 1540, preBattle: ['I’m not digging. I’m battling. Different skill set.'], postBattle: ['First co-op term starts Monday. In Waterloo. If we ever get there.'] }),
   t({ id: 'h401_skier', trainerClass: 'Skier', name: 'Petra', sprite: 'ace_f_front', overworldSprite: 'trainer_f', party: [p('gru', 33), p('vgg', 31), p('lstm', 31)], background: 'ice_lake', aiTier: 'smart', loseText: 'Wiped out on the flat. Embarrassing.', prize: 1700, preBattle: ['You got across the top pond? With the blocks? Okay. Now me.'], postBattle: ['Push the block first, then ride the ice to it. Order matters.'] }),
-  // the relay station (dungeon)
-  t({ id: 'h401_grunt', trainerClass: 'Team Overfit', name: 'Rio', sprite: 'overfit_grunt_m_front', overworldSprite: 'overfit_m', party: [p('softmax', 35), p('entropy', 35), p('hallucihound', 36, { nickname: 'Hound v4.1', moves: ['overfit_slam', 'glitch_bite', 'confabulate', 'fake_citation'] })], loseText: 'The number’s still a hundred. I don’t feel a hundred.', prize: 1600, aiTier: 'smart', arena: OVERFIT, music: 'battle_overfit', background: 'datacentre' }),
+  // the relay station (dungeon; FIX-S4C): six fights. Scorewell's own techs (sincere: "don't touch the
+  // panels") and Team Overfit's Proxy-tuned guardians, all under the pilot's `uptime` rule (it tops a
+  // guardian back up each turn unless a status move blinds its sensor). Admin Uptime is the boss; her ace
+  // sits at the typical arrival level (Lv36), below van den Oord one town on.
+  t({ id: 'h401_tech_a', trainerClass: 'Scorewell Tech', name: 'Anouk', sprite: 'commuter_f_front', overworldSprite: 'commuter_f', party: [p('cnn', 33, { nickname: 'Rack Guard' })], loseText: 'Okay. Okay. Just... don’t touch the panels. Please?', prize: 1500, aiTier: 'smart', arena: UPTIME, background: 'datacentre' }),
+  t({ id: 'h401_grunt_b', trainerClass: 'Team Overfit', name: 'Pell', sprite: 'overfit_grunt_m_front', overworldSprite: 'overfit_m', party: [p('hallucihound', 33, { nickname: 'Hound v4.0', moves: ['overfit_slam', 'glitch_bite', 'confabulate', 'fake_citation'] })], loseText: 'The racks are fine! Look at them! Green!', prize: 1560, aiTier: 'smart', arena: OVERFIT_UPTIME, music: 'battle_overfit', background: 'datacentre' }),
+  t({ id: 'h401_grunt', trainerClass: 'Team Overfit', name: 'Rio', sprite: 'overfit_grunt_m_front', overworldSprite: 'overfit_m', party: [p('softmax', 35), p('hallucihound', 35, { nickname: 'Hound v4.1', moves: ['overfit_slam', 'glitch_bite', 'confabulate', 'fake_citation'] })], loseText: 'The number’s still a hundred. I don’t feel a hundred.', prize: 1600, aiTier: 'smart', arena: OVERFIT_UPTIME, music: 'battle_overfit', background: 'datacentre' }),
+  t({ id: 'h401_grunt_c', trainerClass: 'Team Overfit', name: 'Dee', sprite: 'overfit_grunt_f_front', overworldSprite: 'overfit_f', party: [p('markov_chain', 34, { nickname: 'Coolant Loop' })], loseText: 'It’s freezing in here and the number didn’t even move.', prize: 1620, aiTier: 'smart', arena: OVERFIT_UPTIME, music: 'battle_overfit', background: 'datacentre' }),
+  t({ id: 'h401_tech_b', trainerClass: 'Scorewell Tech', name: 'Bram', sprite: 'scholar_front', overworldSprite: 'scholar', party: [p('cnn', 34, { nickname: 'Sensor Cam' })], loseText: 'I set the target myself. A hundred. It seemed so tidy.', prize: 1640, aiTier: 'smart', arena: UPTIME, background: 'datacentre' }),
   t({ id: 'h401_admin', trainerClass: 'Overfit Admin', name: 'Uptime', sprite: 'overfit_admin_front', overworldSprite: 'overfit_admin', music: 'battle_overfit', lastMonMusic: 'leader_last', background: 'datacentre',
-    party: [p('entropy', 35, { ivs: iv(12) }), p('markov_chain', 35, { ivs: iv(12) }), p('hallucihound', 38, { ivs: iv(13), nickname: 'Hound v4.2', moves: ['goodhart', 'overfit_slam', 'confabulate', 'fake_citation'] })],
-    loseText: 'A hundred percent. It still says a hundred percent.', prize: 3200, aiTier: 'leader', arena: OVERFIT, preBattle: ['Uptime’s at a hundred. Nobody touches the console.'] }),
+    party: [p('entropy', 35, { ivs: iv(12) }), p('markov_chain', 35, { ivs: iv(12) }), p('hallucihound', 36, { ivs: iv(13), nickname: 'Hound v4.2', moves: ['goodhart', 'overfit_slam', 'confabulate', 'fake_citation'] })],
+    loseText: 'A hundred percent. It still says a hundred percent.', prize: 3200, aiTier: 'leader', arena: OVERFIT_UPTIME, preBattle: ['Uptime’s at a hundred. Nobody touches the console.'] }),
 )
 
 // ── The finale: Proxy (never catchable) ──────────────────────────────────

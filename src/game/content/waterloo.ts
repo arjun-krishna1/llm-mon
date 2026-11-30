@@ -1,5 +1,5 @@
 // Waterloo (Stage 4b): a university-and-tech town in deep winter. The campus (the engineering building
-// and its ring road, the co-op job board, the math building's giant pink tie, geese that own the paths,
+// and its ring road, the co-op job board, the math building's giant pink tie, a goose that owns the path,
 // the quantum institute's cat), the tech park (a museum case: the phone with the keyboard), the
 // farmers' market and its sugar shack (maple taffy on snow), HONEY RING, the rink, and the old covered
 // bridge over the creek, reached across three frozen ponds. The conference centre is being made ready
@@ -33,7 +33,7 @@ const INTERIORS = ['wl_center', 'wl_mart', 'wl_eng', 'wl_math', 'wl_quantum', 'w
   'gym6_lobby', 'gym6_f1', 'gym6_f2', 'gym6_f3', 'gym6_f4', 'gym6_hard', 'gym6_top']
 {
   const l = location('waterloo')
-  if (l) registerLocation({ ...l, map: 'waterloo', spawn: 'center_door', facing: 'down', blurb: 'Wave Tower (Gym 6). Geese with opinions.', maps: [...(l.maps ?? []), 'waterloo', ...INTERIORS] })
+  if (l) registerLocation({ ...l, map: 'waterloo', spawn: 'center_door', facing: 'down', blurb: 'Wave Tower (Gym 6). A campus town in the snow.', maps: [...(l.maps ?? []), 'waterloo', ...INTERIORS] })
 }
 
 export const WL_FLAGS = {
@@ -97,13 +97,13 @@ def('wl.officer', async (s) => {
     ])
     return
   }
-  await line(s, OFFICER, 'Sorry, the road bridge is closed. Delegate route.', 'Old covered bridge, south along the footpath. Mind the ice.')
+  await line(s, OFFICER, 'The road bridge is closed. Delegate route.', 'Old covered bridge, south along the footpath. Mind the ice.')
 })
 def('wl.gate', (s) => (s.flag(WL_FLAGS.bridge) ? say(s, 'The security gate stands open.') : s.run('wl.officer')))
 def('wl.conf_guard', (s) => line(s, 'Security', 'Closed until the delegates arrive.', 'Then it’s closed to everyone else. Thank you for understanding.'))
 def('wl.conf_sign', (s) => say(s, 'CONFERENCE CENTRE', 'CLOSED FOR A PRIVATE MEETING.\fDELEGATES: PLEASE HAVE YOUR KEYS READY.'))
 def('wl.reporter', (s) => rotate(s, 'reporter', [
-  ['Six lab heads at one table. Nobody will say what about.', 'My editor wants a headline by tonight. I have “SNOW”.'],
+  ['Every big lab at one table. Nobody will say what about.', 'My editor wants a headline by tonight. I have “SNOW”.'],
   ['Are you a delegate? No? Do you know anyone who is?', '...You know a professor? Which one? Never mind. Off the record.'],
   ['The caterers ordered one very big red button. Or a lever.', 'They said it was “a prop”. I wrote that down.'],
 ]))
@@ -119,6 +119,35 @@ def('wl.caterers_van', (s) => say(s, 'The caterers’ van. Through the window: t
 def('wl.bus_shelter', (s) => say(s, 'A bus shelter. A poster inside: PROXY. NOW IN EVERY OFFICE.\fUnder it, smaller: “Scheduling your day so you don’t have to.”'))
 def('wl.footpath_sign', (s) => say(s, 'OLD COVERED BRIDGE (FOOTPATH)', '“Path drifted in. Cross the millpond with care.”'))
 
+// ============================================================================ Yilong, here first (W-1)
+// He promised "See you in Waterloo. I'll be there first" (toronto.ts). He was: he posted the tower at
+// 6:01 and has not been up it. Cocky, fast, posts everything, quietly generous. No battle: he is stuck on
+// the third floor, which is the joke the badge plaque ("Yilong" (pending)) pays off in the lobby later.
+const Y = 'Yilong'
+def('wl.yilong_door', async (s) => {
+  if (s.flag('wl_yilong_met') || s.hasBadge('wave')) return
+  s.setFlag('wl_yilong_met')
+  s.lock()
+  await s.emote('wl_yilong', 'exclaim')
+  s.face('player', 'right')
+  s.face('wl_yilong', 'player')
+  await line(s, Y, '{player}! Told you. First.', 'Got in at six. Posted the tower at six-oh-one.\f“WATERLOO: DONE.” Four hundred likes.')
+  await line(s, Y, '...Done is a strong word. I haven’t been all the way up.', 'Their plaque has me as “pending”. Pending! I’m pending\fin every gym in this country.')
+  await line(s, Y, 'The whole town’s here for the lab heads’ meeting.\fMy Proxy thread is ready. Forty posts. The diagram.', 'Still in drafts. You saw that streetcar. Would posting it help?\fDon’t answer now. Answer later.')
+  await line(s, Y, 'Here. The tech inside gives everyone a Big Patch.\fI took two. Have one. Don’t post that.')
+  await s.giveItem('big_patch', 1)
+  await line(s, Y, 'Go on, you first. Somebody has to find the bugs.\fI’ll be right behind you. Probably in front of you.')
+  s.unlock()
+})
+def('wl.yilong', async (s) => {
+  if (!s.flag('wl_yilong_met')) return s.run('wl.yilong_door')
+  await rotate(s, 'yilong', [
+    ['Third floor. Plain stairs. The listener heard five tones. FIVE.', 'I’m solving it in my head. Very fast. Go ahead.'],
+    ['That Proxy thread is still in drafts.', 'Drafts is a kind of posting. A very quiet kind.'],
+    ['You’re letting me go second. I noticed. I’m not posting that either.'],
+  ])
+})
+
 // ============================================================================ townsfolk, town side
 def('wl.plough_driver', (s) => rotate(s, 'plough', [
   ['I don’t clear the whole road in one pass. Can’t.', 'One lane, then the next lane, then the shoulders. Then it’s a road.'],
@@ -127,13 +156,13 @@ def('wl.plough_driver', (s) => rotate(s, 'plough', [
 def('wl.snowplough', (s) => say(s, 'A municipal snowplough. Its blade is taller than you.'))
 def('wl.jogger', (s) => rotate(s, 'jogger', [
   ['Minus twenty and I’m out here in shorts. It’s a Waterloo thing.', 'Mostly it’s a me thing.'],
-  ['The geese on campus? Don’t make eye contact. They take it personally.'],
+  ['The rink is flooded by hand every night. Best ice in town.', 'I don’t skate. I just like knowing it’s there.'],
 ]))
 def('wl.coop_student', (s) => rotate(s, 'coop', [
   ['Co-op term! Four months at a job, four months in class, repeat.', 'By graduation I’ll have six jobs and zero sleep.'],
   ['The job board in the engineering building changes every time you look.\fI swear it does it on purpose.'],
 ]))
-def('wl.route_sign', (s) => say(s, 'HIGHWAY 401. TORONTO, EAST.', 'Someone has drawn a goose on the sign. It is wearing a toque.'))
+def('wl.route_sign', (s) => say(s, 'HIGHWAY 401. TORONTO, EAST.', 'Someone has knitted a tiny toque for the sign post.'))
 def('wl.rink', (s) => say(s, 'An outdoor rink, flooded by hand every night. The ice is perfect.'))
 def('wl.marc', async (s) => {
   if (s.flag('trainer_wl_hockey_defeated')) return line(s, 'Rink Rat Marc', 'Pass, pass, then pass the pair. That’s how you get up the ice.', 'One big pass from your own net? Intercepted every time.')
@@ -175,8 +204,8 @@ def('wl.goose', (s) => rotate(s, 'goose', [
   ['The goose looks at you the way the Menlo Park geese did.', 'Maybe they write to each other.'],
 ]))
 def('wl.goose_kid', (s) => rotate(s, 'goosekid', [
-  ['The geese stay all winter. Mum says they’re too stubborn to fly south.', 'I respect that.'],
-  ['I counted the geese: two, then two more, then four.', 'Eight geese. They walk in a big V when they’re cross.'],
+  ['I’m counting the icicles on the math building.', 'Two, then two more, then four. Eight! Then my mitts got cold.'],
+  ['The tower’s windows go one gap, two gaps, four gaps.', 'I asked why. The man on the top floor said “so it can hear”.'],
 ]))
 def('wl.quad_sign', (s) => say(s, 'THE QUAD', 'Please keep off the frost grass. (The LLMMON live in it.)'))
 def('wl.campus_sign', (s) => say(s, 'CAMPUS SOUTH', 'Quantum institute, student houses,\nthe steam-tunnel hut.'))
@@ -244,7 +273,7 @@ def('wl.mart_aisle', (s) => say(s, 'Hand warmers, in every size. The large ones 
 const JOBS: string[][] = [
   ['CO-OP JOB BOARD', 'WANTED: intern to fuse small models into bigger ones.\fMust have own toque.'],
   ['CO-OP JOB BOARD', 'WANTED: someone to read our logs from the end backwards.\fWe tried the beginning. It did not help.'],
-  ['CO-OP JOB BOARD', 'WANTED: goose relations officer. Previous applicant chased off campus.'],
+  ['CO-OP JOB BOARD', 'WANTED: rink flooder, nights. Must own a hose and patience.'],
   ['CO-OP JOB BOARD', 'WANTED: tester for a snowplough route planner.\fMust be awake at 4 a.m. Must not mind being honked at.'],
   ['CO-OP JOB BOARD', 'WANTED: intern to label 40,000 photos of snow.\f“They’re all different, we promise.”'],
   ['CO-OP JOB BOARD', 'WANTED: sound engineer, Wave Tower. Must hear eight steps back.\fBring earmuffs.'],
@@ -260,7 +289,7 @@ def('wl.vending', (s) => say(s, 'A vending machine. Every slot is instant noodle
 def('wl.eng_table', (s) => say(s, 'A lab table: a soldering iron, a robot arm, and a cold coffee\fwith a skin on it.'))
 def('wl.eng_pc', (s) => say(s, 'A shared computer. On the screen: a training run, 3 a.m.,\fand a sticky note: “IT’S FINE. IT’S LEARNING.”'))
 def('wl.job_seeker', (s) => rotate(s, 'seeker', [
-  ['I applied to forty co-op jobs. Got three interviews.', 'One was for a goose relations officer. I didn’t get it. The goose did.'],
+  ['I applied to forty co-op jobs. Got three interviews.', 'One was flooding the rink. I didn’t get it. I don’t own a hose.'],
   ['My résumé is one page. My résumé of résumés is three.'],
 ]))
 def('wl.eng_prof', (s) => rotate(s, 'prof', [
@@ -441,7 +470,7 @@ def('wl.house_parent', (s) => rotate(s, 'parent', [
 ]))
 def('wl.house_kid', (s) => rotate(s, 'housekid', [
   ['Pass to your partner, they pass to the next pair, and up it goes.', 'One giant pass from your own net? Intercepted. Every time.'],
-  ['When I grow up I’m going to work at the tower. Or be a goose.'],
+  ['When I grow up I’m going to work at the tower. Or drive the plough.'],
 ]))
 def('wl.house_tv', (s) => say(s, 'The TV: the weather. Snow today. Snow tomorrow.', 'The weather presenter seems at peace with it.'))
 def('wl.house_sticks', (s) => say(s, 'Hockey sticks, taped and re-taped. One is a hand-me-down\fwith three generations of tape on it.'))

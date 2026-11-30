@@ -4,46 +4,58 @@
 //
 // HOW THIS GYM TEACHES (Zero to Hero 6, "building a WaveNet" - by doing)
 //
-//  2F ALL AT ONCE IS MUSH. Eight tones (blocks numbered 1..8 by TIME) stand scattered on pedestals,
-//    wired into one big mixer. On arrival the mixer is running: the screen on the wall shows the
-//    eight squashed together in one go, a flat smear, and the door stays shut. The player fuses
-//    blocks two at a time (A on one, A on another): two neighbours in time (3 and 4) fuse clean and
-//    the screen draws a joined line over them; a pair can then fuse with the pair next to it (1-2 +
-//    3-4), and so on up to one block of eight: a clean wave, the door opens. Strangers fuse into
-//    noise (1 and 5 sit side by side on the floor as a lure: static on the screen), and blocks of
-//    different widths jam the fuser. Splitting undoes one fuse; the red pad undoes all. The only
-//    clean whole is the aligned tree (proved exhaustively in waveMath.test.ts). The aha: fuse
-//    gradually, neighbours first.
+//  2F ONE LAYER, OR A TREE. Eight tones (blocks numbered 1..8 by TIME) stand scattered on pedestals,
+//    wired into one big mixer: ONE layer that takes all eight at once. On arrival it is running: the
+//    screen shows only a blocky outline (the wave through one narrow layer, three levels: up, middle,
+//    down) and the tower's test score (waveMath MIXER_TEST, a real tiny experiment: one layer with all
+//    eight at once vs three layers fusing two at a time, on songs neither practised on). The player
+//    fuses blocks two at a time (A on one, A on another): two neighbours in time (3 and 4) fuse and the
+//    screen draws a joined line over them; a pair fuses with the pair beside it (1-2 + 3-4), and so on
+//    up to one block of eight: the clean wave and the tree's score; the door opens. The fuser only takes
+//    neighbours in time of the same width (the lecture's FlattenConsecutive(2)): 1 and 5 stand side by
+//    side on the floor as a lure and JAM it ("fuse each with the one next to it first"), as does a 2
+//    with a 1. Splitting undoes one fuse; the red pad undoes all. The only whole is the aligned tree
+//    (proved exhaustively in waveMath.test.ts). The aha: don't squeeze it all through one layer at once;
+//    fuse neighbours, then fuse what you fused.
 //  3F HOW FAR CAN YOU HEAR. A listener on the top level of four. Each level's stairs skip 1, 2, 4
 //    or 8 steps (wave_stair_dN), and the floor draws the tree from the listener down to the sixteen
 //    inputs: an input lights only if a path of stairs reaches it. Plain 1-step stairs everywhere
 //    (the start) hear 5 of 16. The rack holds what can be swapped in; LISTEN plays the song. Reach
-//    is not enough (2, 2, 4, 8 reaches 17 and hears every other input): only 1, 2, 4 and 8, one per
-//    level, hears all sixteen. The aha: each layer doubles the reach.
+//    is not enough (2, 2, 4, 8 reaches 17 and hears every other input). 2F's rule carries up: a
+//    level fuses a GROUP with the group right beside it, so its skip is the width of the groups
+//    below (1, then 2, 4, 8) and every node holds a solid run. Any order of 1, 2, 4, 8 hears all
+//    sixteen (the set never depends on order: 1 + 1 + 2 + 4 + 8 = 16), and the floor says so; but
+//    8, 4, 2, 1 makes the middle levels combs with holes (drawn red, "COMB 8 16"), and the door
+//    wants the tree. Only 1, 2, 4, 8 bottom to top opens it. The aha: each level doubles the run.
 //  4F SHAPES. Two fusing machines. Blocks come up a pipe; each level fuses them in groups (a dial:
 //    OFF, 2, 3, 4, 6, 8, 12); a group that does not divide what arrives JAMS (the leftovers glow
-//    red); a level costs as many parts as its group, and the rack is short. Machine A (8 tones, 6
-//    parts) starts on one giant fuse of 8: too many parts. Machine B (12 tones, 7 parts) starts on
-//    pairs: the pipe reads 12, 6, 3, and the third level jams with 1 left over; the player reads the
-//    3 and sets that level to 3. Every count on every pipe is printed. The aha: watch the shapes,
-//    and a hierarchy is cheaper than one wide fuse.
+//    red, "1 LEFT OVER"); a level costs as many parts as its group, and the rack is short. Machine A
+//    (8 tones, 6 parts) starts on one giant fuse of 8: too many parts. Machine B (12 tones, 7 parts)
+//    starts on pairs: the pipe reads 12, 6, 3, and the third level jams with 1 left over; the player
+//    reads the 3 and sets that level to 3. Every count on every pipe is printed. The aha: watch the
+//    shapes, and small fusers stacked hear as far as one wide fuse for fewer parts (WaveNet's point).
 //  5F THE GAUNTLET. The tower must sing the next note from what it has heard. Its song is two
 //    phrases that match for seven notes and differ only in the eighth (D or E); which one comes is
-//    decided eight notes back. The player wires three sockets under a parts budget (a pair layer
-//    1, 2, 4 or 8 apart costs 2; the wide fuser, all eight at once, costs 8 of 6), then walks:
-//    on each step the tower lays ONE tile, its prediction, and every other lane is a drop. A tower
-//    that cannot hear eight back (the start: 1, 1, 1, four back) lays D where the song says E on
-//    the eighth step and the tile gives way. 1, 2, 4 hears 1..8 back and walks all sixteen. Only
-//    that wiring works (waveMath.test.ts). The floor combines 2F (fuse in pairs), 3F (doubling
-//    reach) and 4F (budget).
+//    decided eight notes back. The player wires three sockets (bottom to top) under a parts budget
+//    (a pair layer 1, 2, 4 or 8 apart costs 2; the wide fuser, all eight at once, costs 8 of 6), then
+//    walks: on each step the tower lays ONE tile, its prediction, and every other lane is a drop. A
+//    tower that cannot hear eight back (the start: 1, 1, 1, four back) lays D where the song says E on
+//    the eighth step and the tile gives way. A wiring that skips past the group below (4, 2, 1) jams
+//    before the first note (3F's rule). 1, 2, 4 hears 1..8 back and walks all sixteen. Only that
+//    wiring works (waveMath.test.ts). Once solved every lane is laid, so the floor can be crossed
+//    both ways. The floor combines 2F (fuse in pairs), 3F (doubling runs) and 4F (budget).
 //  B1 HARD MODE (optional, off the lobby). The same listener, but the fusers join THREE at a time:
 //    27 inputs, three levels, dials 1, 2, 3, 4, 6, 9. Only 1, 3, 9 hears every input. Prize: a
 //    Checkpoint.
 //  LEADER. van den Oord's arena rule `receptive_field` (both sides): damaging hits of one type on
-//    back-to-back turns fuse - 2 in a row x1.2 (a pair), 4 x1.35 (a pair of pairs), 8 x1.5 (the
-//    whole wave); a switch, a status move, a turn without a hit or another type starts the field
-//    over. A panel shows both fields as eight cells that join into pairs and quads; the move menu
-//    marks each move KEEPS FIELD / BREAKS FIELD. His trainers use the same rule.
+//    back-to-back turns fuse - 2 in a row a pair, 4 a pair of pairs, 8 the whole wave (his arena:
+//    x1.2 / x2 / x3; the tower trainers' x1.2 / x1.35 / x1.5). The field is the side's: it holds through
+//    a faint, an item, your own switch or your own status move. A status move (chosen: it breaks before
+//    anyone moves) or a switch-in breaks the OTHER side's field; another type restarts your own. The panel
+//    shows both fields as eight cells that join into pairs and quads; the move menu marks each move KEEPS
+//    YOURS / RESTARTS YOURS / BREAKS HIS; the plate says STATUS OR SWITCH: BREAKS HIS. He (leader AI) goes
+//    quiet to break yours at three cells; the sensible line is the same. Leader balance (BATTLE_API.md):
+//    34 / 34 / 36 / 38, held items, two Big Patches; gyms.test.ts locks smart / spam / careless.
 //  Then BUILD page 6 "Fusing context", the Wave Badge, and DILATE taught in the steam tunnels.
 //
 // Every floor's state is in flags (FLAGS.md, Stage 4b) and redrawn on entry (onEnterEarly), so save /
@@ -53,11 +65,11 @@
 import { DEPTH } from '../config'
 import { params } from '../params'
 import { def, line, say, type S } from './util'
-import { blankTexture, bump, chip, gfx, group, hud, num, objProp, txt } from './waveDraw'
+import { blankTexture, bump, chip, gfx, group, hud, num, objProp, txt, type Thing } from './waveDraw'
 import {
-  F1_TONES, F1_WAVE, F2, F3, F4, HARDM, NOTES, decodeBlocks, encodeBlocks, f1Solved, f1Start, f2Left, fuse, fuseCheck,
-  gauntlet, heardCount, heardInputs, label, lags, level, members, mush, noisy, runMachine, screen, size, songAt,
-  type Note, type Socket, type ToneBlock, f4Cost, hardSolved,
+  F1_TONES, F1_WAVE, F2, F3, F4, HARDM, MIXER_TEST, NOTES, combAt, decodeBlocks, encodeBlocks, f1Solved, f1Start, f2Left, f4Comb, fuse,
+  fuseCheck, gauntlet, heardCount, heardInputs, holdsLabel, label, lags, level, members, outline, runMachine, screen, size, songAt,
+  reach, treeLevels, type Note, type Socket, type ToneBlock, f4Cost, hardSolved,
 } from './waveMath'
 
 const OORD = 'van den Oord'
@@ -97,6 +109,10 @@ def('gym6.guide', async (s) => {
     await line(s, GUIDE, 'The Wave Badge! The whole tower is humming in tune.', 'If you’re looking for him, he’s outside the steam-tunnel hut.\fSouth of the rowhouses.')
     return
   }
+  if (s.flag('gym6_guide') && s.flag(GYM6_FLAGS.f4)) {
+    await line(s, GUIDE, 'You walked the fifth floor! The lift’s yours now:\fstraight up to the top, no stairs.')
+    return
+  }
   if (s.flag('gym6_guide')) {
     const i = bump(s, 'gym6_guide_rot')
     const pages = [
@@ -116,13 +132,36 @@ def('gym6.guide', async (s) => {
   await s.giveItem('big_patch', 1)
 })
 def('gym6.plaque_leader', (s) => say(s, 'WAVE TOWER\nLeader: van den Oord', 'GYM MOTTO: Fuse it gradually.'))
-def('gym6.plaque_badges', (s) => say(s, 'BADGE HOLDERS',
-  'A goose (honked at the leader; was awarded the badge to make it stop).\f“Yilong” (pending verification). Scratched underneath: “an hour ago, obviously”.'))
+def('gym6.plaque_badges', async (s) => {
+  if (!s.hasBadge('wave')) return say(s, 'BADGE HOLDERS', '“Yilong” (pending). Scratched underneath:\n“here first, obviously”.')
+  await say(s, 'BADGE HOLDERS', '{player}. Freshly engraved; the brass is still warm.',
+    '“Yilong” (pending). Fresh scratches:\n“3F: 1, 2, 4, 8. 4F: next.”')
+})
+// The lift (L-5): "the lift is for the speakers" until 5F is solved; then it runs to the top.
+def('gym6.early_lobby', async (s) => {
+  if (s.flag(GYM6_FLAGS.f4)) await s.swapStamp('elevator_open', 9, 0, { tileset: 'interior' })
+})
+def('gym6.lift_sign', (s) => say(s, s.flag(GYM6_FLAGS.f4) ? 'THE LIFT. Up to the sixth floor.\fThe doors stand open for you now.' : 'THE LIFT. A sign: “SPEAKERS ONLY.\nChallengers, please use the stairs.”'))
+// After the badge: Yilong in the lobby, on his way up (he is fought in Act 3, not here).
+def('gym6.yilong', async (s) => {
+  const Y = 'Yilong'
+  if (!s.flag('gym6_yilong_talk')) {
+    s.setFlag('gym6_yilong_talk')
+    await line(s, Y, 'You beat him? Already? ...Okay. Okay. I’m going up.', 'The plaque still says pending. Not for long.\fProbably.')
+    return
+  }
+  const i = bump(s, 'gym6_yilong_rot')
+  const pages = [
+    ['One, two, four, eight. I KNEW that.', 'I was testing the stairs.'],
+    ['Don’t post that I’m still on the third floor.', 'I’ll post it later. From the fourth.'],
+  ]
+  await line(s, Y, ...pages[i % pages.length])
+})
 def('gym6.statue', (s) => say(s, 'A statue of a jellyfish whose tendrils join in pairs,\fthen pairs of pairs, up into one bell.', 'The plinth reads: EACH LAYER HEARS TWICE AS FAR.'))
 def('gym6.scope', (s) => say(s, 'An oscilloscope. A clean green wave rolls across it,\fover and over, never quite the same.'))
 def('gym6.speaker', (s) => say(s, 'A speaker cabinet. It hums a low note,\fthen the note an octave above, then the next.'))
 
-// ============================================================================ 2F: all at once is mush
+// ============================================================================ 2F: one layer, or a tree
 /** Where each tone's pedestal is (mirrors F1HOME in waterloo.py). A block sits on the home of its first tone. */
 const F1HOME: Record<number, { x: number; y: number }> = {
   5: { x: 4, y: 5 }, 2: { x: 6, y: 5 }, 7: { x: 8, y: 5 }, 4: { x: 10, y: 5 }, 1: { x: 4, y: 8 }, 6: { x: 6, y: 8 }, 3: { x: 8, y: 8 }, 8: { x: 10, y: 8 },
@@ -130,8 +169,11 @@ const F1HOME: Record<number, { x: number; y: number }> = {
 const blocks1 = (s: S): ToneBlock[] => decodeBlocks(s.getFlag(F.blocks)) ?? f1Start()
 const anchor = (b: ToneBlock): number => members(b)[0]
 const SCREEN = { x: 3 * 16 + 2, y: 2, w: 10 * 16 - 4, h: 28 }
+const T = MIXER_TEST
+/** The screen's captions sit just under it (on the wall's foot), so the wave itself is never covered. */
+const CAP_Y = SCREEN.y + SCREEN.h + 2
 
-function drawScreen1(s: S, list: ToneBlock[], mode: 'live' | 'mush'): void {
+function drawScreen1(s: S, list: ToneBlock[], mode: 'live' | 'gate'): void {
   const g = group(s, 'screen')
   const gr = gfx(s, g, { depth: DEPTH.over + 1 })
   gr.fillStyle(0x10141c, 1)
@@ -143,27 +185,27 @@ function drawScreen1(s: S, list: ToneBlock[], mode: 'live' | 'mush'): void {
   const yOf = (v: number) => Math.round(mid - v * 3.3)
   gr.fillStyle(0x283040)
   gr.fillRect(SCREEN.x, mid, SCREEN.w, 1)
-  if (mode === 'mush') {
-    const m = mush()
-    gr.lineStyle(2, PINK, 0.85)
-    gr.beginPath()
-    m.forEach((v, i) => { const x = SCREEN.x + colW * (i + 0.5); if (i) gr.lineTo(x, yOf(v)); else gr.moveTo(x, yOf(v)) })
-    gr.strokePath()
-    for (let i = 0; i < 40; i++) {
-      // the smear: soft dots around the flat line
-      const x = SCREEN.x + ((i * 37) % SCREEN.w)
-      gr.fillStyle(PINK, 0.35)
-      gr.fillRect(x, mid - 3 + ((i * 7) % 6), 2, 1)
-    }
-    chip(s, g, SCREEN.x + SCREEN.w - 16, SCREEN.y + 1, 'MUSH', PINK, 0x10141c, DEPTH.over + 3)
+  if (mode === 'gate') {
+    // one narrow layer, all eight at once: only a coarse outline gets through (three levels: up, middle, down)
+    const m = outline()
+    gr.fillStyle(PINK, 0.9)
+    m.forEach((v, i) => {
+      const x = Math.round(SCREEN.x + colW * i + 2)
+      const y = yOf(v)
+      gr.fillRect(x, Math.min(y, mid), Math.round(colW) - 4, Math.max(2, Math.abs(y - mid)))
+    })
+    // the real wave, faint, for comparison
+    F1_WAVE.forEach((v, i) => { gr.fillStyle(0x7880a0, 1); gr.fillRect(Math.round(SCREEN.x + colW * (i + 0.5)) - 1, yOf(v) - 1, 2, 2) })
+    chip(s, g, SCREEN.x + 34, CAP_Y, '1 LAYER, 8 AT ONCE', PINK, 0x10141c, DEPTH.over + 3)
+    chip(s, g, SCREEN.x + SCREEN.w - 30, CAP_Y, `TEST ${T.flat}% RIGHT`, PINK, 0x10141c, DEPTH.over + 3)
     return
   }
   const cells = screen(list)
-  // loose tones: dim dots; clean blocks: a joined line, brighter per level; noisy blocks: static
+  // loose tones: dim dots; fused blocks: a joined line, brighter per level
   for (const b of list) {
     const m = members(b)
     const lv = level(b)
-    if (size(b) > 1 && !noisy(b)) {
+    if (size(b) > 1) {
       gr.lineStyle(lv >= 3 ? 2 : 1, LV_COL[lv], 1)
       gr.beginPath()
       m.forEach((t, i) => { const x = SCREEN.x + colW * (t - 0.5); if (i) gr.lineTo(x, yOf(F1_WAVE[t - 1])); else gr.moveTo(x, yOf(F1_WAVE[t - 1])) })
@@ -172,23 +214,18 @@ function drawScreen1(s: S, list: ToneBlock[], mode: 'live' | 'mush'): void {
   }
   cells.forEach((c, i) => {
     const x = Math.round(SCREEN.x + colW * (i + 0.5))
-    if (c.kind === 'raw') {
-      gr.fillStyle(0x7880a0)
-      gr.fillRect(x - 1, yOf(F1_WAVE[i]) - 1, 2, 2)
-    } else if (c.kind === 'noise') {
-      for (let k = 0; k < 9; k++) {
-        gr.fillStyle(k % 2 ? RED : 0xc8c8d8, 0.8)
-        gr.fillRect(x - 6 + ((k * 5 + i * 3) % 12), SCREEN.y + 3 + ((k * 11 + i * 7) % 22), 3, 1)
-      }
-    } else {
-      gr.fillStyle(LV_COL[c.level])
-      gr.fillRect(x - 1, yOf(F1_WAVE[i]) - 1, 2, 2)
-    }
-    txt(s, g, x, SCREEN.y + SCREEN.h - 7, String(i + 1), { color: 0x506078, center: true, depth: DEPTH.over + 2, shadow: false })
+    gr.fillStyle(c.kind === 'raw' ? 0x7880a0 : LV_COL[c.level])
+    gr.fillRect(x - 1, yOf(F1_WAVE[i]) - 1, 2, 2)
+    txt(s, g, x, SCREEN.y + SCREEN.h - 7, String(i + 1), { color: 0x8890a8, center: true, depth: DEPTH.over + 2, shadow: false })
   })
   const solved = f1Solved(list)
-  const anyNoise = cells.some((c) => c.kind === 'noise')
-  chip(s, g, SCREEN.x + SCREEN.w - 18, SCREEN.y + 1, solved ? 'CLEAN' : anyNoise ? 'NOISE' : 'BUILDING', solved ? GREEN : anyNoise ? RED : DIM, 0x10141c, DEPTH.over + 3)
+  if (solved) {
+    chip(s, g, SCREEN.x + 40, CAP_Y, '3 LAYERS, 2 AT A TIME', GREEN, 0x10141c, DEPTH.over + 3)
+    chip(s, g, SCREEN.x + SCREEN.w - 30, CAP_Y, `TEST ${T.tree}% RIGHT`, GREEN, 0x10141c, DEPTH.over + 3)
+  } else {
+    const top = Math.max(0, ...list.map(level))
+    chip(s, g, SCREEN.x + SCREEN.w - 24, CAP_Y, top ? `LEVEL ${top} OF 3` : 'LOOSE TONES', top ? LV_COL[top] : DIM, 0x10141c, DEPTH.over + 3)
+  }
 }
 
 function drawBlocks1(s: S, list: ToneBlock[]): void {
@@ -205,17 +242,16 @@ function drawBlocks1(s: S, list: ToneBlock[]): void {
     const x = h.x * 16
     const y = h.y * 16
     const lv = level(b)
-    const bad = noisy(b)
     const tall = 9 + lv * 2
     gr.fillStyle(0x20222e, 1)
     gr.fillRect(x + 1, y + 15 - tall - 1, 14, tall + 2)
-    gr.fillStyle(bad ? 0x804050 : lv ? 0x2c4a60 : 0x484868, 1)
+    gr.fillStyle(lv ? 0x2c4a60 : 0x484868, 1)
     gr.fillRect(x + 2, y + 15 - tall, 12, tall)
-    gr.fillStyle(bad ? RED : LV_COL[lv], 1)
+    gr.fillStyle(LV_COL[lv], 1)
     gr.fillRect(x + 2, y + 15 - tall, 12, 2)
     // the tone's own wiggle on the block's face
     const m = members(b)
-    gr.fillStyle(bad ? 0xffc0c0 : PAPER, 1)
+    gr.fillStyle(PAPER, 1)
     m.forEach((t, i) => {
       const px = x + 3 + Math.round((i * 10) / Math.max(1, m.length - 1 || 1))
       gr.fillRect(Math.min(x + 12, px), y + 9 - Math.round(F1_WAVE[t - 1] * 0.8), 1, 1)
@@ -224,7 +260,7 @@ function drawBlocks1(s: S, list: ToneBlock[]): void {
       gr.lineStyle(1, GOLD, 1)
       gr.strokeRect(x + 0.5, y + 15 - tall - 1.5, 15, tall + 3)
     }
-    chip(s, g, x + 8, y + 15 - tall - 11, label(b), bad ? RED : sel === anchor(b) ? GOLD : lv ? LV_COL[lv] : PAPER, 0x20222e, DEPTH.shadow - 1)
+    chip(s, g, x + 8, y + 15 - tall - 11, label(b), sel === anchor(b) ? GOLD : lv ? LV_COL[lv] : PAPER, 0x20222e, DEPTH.shadow - 1)
   }
 }
 
@@ -241,7 +277,7 @@ function drawF1(s: S, setProps = true): void {
   const list = blocks1(s)
   if (setProps) placeBlocks1(s, list)
   drawBlocks1(s, list)
-  drawScreen1(s, list, s.flag(F.mushOn) && !s.flag(GYM6_FLAGS.f1) ? 'mush' : 'live')
+  drawScreen1(s, list, s.flag(F.mushOn) && !s.flag(GYM6_FLAGS.f1) ? 'gate' : 'live')
   const sel = num(s, F.sel, 0)
   const sb = list.find((b) => anchor(b) === sel)
   hud(s, s.flag(GYM6_FLAGS.f1) ? [] : [{ t: `BLOCKS ${list.length}`, c: CYAN }, ...(sb ? [{ t: `PICKED ${label(sb)}`, c: GOLD }] : [])])
@@ -251,10 +287,12 @@ function drawF1(s: S, setProps = true): void {
   const on = s.flag(F.mushOn) && !s.flag(GYM6_FLAGS.f1)
   gr.lineStyle(1, on ? PINK : 0x585868, 1)
   gr.strokeCircle(14 * 16 + 8, 6 * 16 + 8, 13)
-  chip(s, g, 14 * 16 + 8, 4 * 16 + 4, on ? 'ALL 8 AT ONCE' : 'MIXER', on ? PINK : DIM, 0x20222e, DEPTH.shadow - 1)
+  chip(s, g, 14 * 16 + 8, 4 * 16 + 4, on ? 'ONE LAYER' : 'MIXER', on ? PINK : DIM, 0x20222e, DEPTH.shadow - 1)
 }
 
 def('gym6.early_f1', (s) => {
+  // a floor saved by an older build with a block of strangers starts over (those fuses are refused now)
+  if (s.getFlag(F.blocks) && !decodeBlocks(s.getFlag(F.blocks))) s.clearFlag(F.blocks)
   if (!s.flag('gym6_f1_intro')) s.setFlag(F.mushOn)
   drawF1(s)
 })
@@ -263,17 +301,18 @@ def('gym6.enter_f1', async (s) => {
   if (!s.flag('gym6_f1_intro') && !s.flag(GYM6_FLAGS.f1)) {
     s.setFlag('gym6_f1_intro')
     s.sfx('tamper_glitch')
-    await say(s, 'Eight tones, numbered by when they play, stand on pedestals.\fCables run from every one into the big mixer.',
-      'The mixer squashes all eight together at once.\fOn the screen: a smear. The door upstairs stays shut.')
+    await say(s, 'Eight tones, numbered by when they play, stand on pedestals.\fCables run from every one into the big mixer.')
+    await lookAtScreen(s, true)
+    await say(s, 'The mixer is one layer: it takes all eight at once, in one step.\fOn the screen: a blocky outline. The door upstairs stays shut.')
   }
 })
 
 /** Look up at the screen on the north wall for a moment (it is off camera from the lower pedestals). */
-async function lookAtScreen(s: S): Promise<void> {
+async function lookAtScreen(s: S, long = false): Promise<void> {
   const p = s.pos('player')
   if (!p || p.y <= 5 || params.fast) return
   await s.cameraPan(0, -(p.y - 4), 350)
-  await s.wait(700)
+  await s.wait(long ? 1600 : 700)
   await s.cameraReset(300)
 }
 
@@ -294,7 +333,7 @@ def('gym6.block_f1', async (s) => {
   const a = sel ? list.find((x) => anchor(x) === sel) : undefined
   if (!a) {
     const opts = size(b) > 1 ? ['PICK IT', 'SPLIT IT', 'LEAVE IT'] : ['PICK IT', 'LEAVE IT']
-    const what = size(b) === 1 ? `Tone ${t}.` : noisy(b) ? `Block ${label(b)}. It crackles: those tones don’t belong together.` : `Block ${label(b)}: ${size(b)} tones, fused.`
+    const what = size(b) === 1 ? `Tone ${t}.` : `Block ${label(b)}: ${size(b)} tones, fused.`
     const i = await s.choice(`${what}\nPick it to fuse with another?`, opts, { cancelIndex: opts.length - 1 })
     if (opts[i] === 'PICK IT') {
       s.setFlag(F.sel, t)
@@ -310,14 +349,21 @@ def('gym6.block_f1', async (s) => {
   }
   // fuse the picked block (a) with this one (b)
   const check = fuseCheck(a, b)
-  if (check === 'size') {
-    bump(s, F.jam1)
+  if (check !== 'ok') {
+    bump(s, check === 'size' ? F.jam1 : F.noise1)
     bump(s, F.fails1)
     s.setFlag(F.sel, 0)
     drawF1(s, false)
     s.sfx('bump')
     await s.shake(150, 1)
-    await say(s, 'The fuser jams!', `${label(a)} is ${size(a)} wide; ${label(b)} is ${size(b)}.`, 'Its two jaws are the same width. Fuse blocks of the same size.')
+    if (check === 'size') await say(s, 'The fuser jams!', `${label(a)} is ${size(a)} wide; ${label(b)} is ${size(b)}.`, 'Its two jaws are the same width. Fuse blocks of the same size.')
+    else {
+      const [lo, hi] = [members(a), members(b)].sort((x, y) => x[0] - y[0])
+      const between = hi[0] - lo[lo.length - 1] - 1
+      const gap = between === 1 ? 'one tone comes' : `${between} tones come`
+      await say(s, 'The fuser jams!', `${label(a)} and ${label(b)} stand side by side on the floor,\fbut not in time: ${gap} between them.`,
+        'It only fuses neighbours in time. Fuse each with the one\fright next to it first.')
+    }
     return
   }
   s.setFlag(F.mushOn, false)
@@ -326,27 +372,18 @@ def('gym6.block_f1', async (s) => {
   const next = [...list.filter((x) => x !== a && x !== b), made]
   s.setFlag(F.blocks, encodeBlocks(next))
   s.setFlag(F.sel, 0)
-  s.sfx(check === 'ok' ? 'orb_catch' : 'tamper_glitch')
-  await s.flash(check === 'ok' ? 0xc0f8ff : 0xff8080, 120)
+  s.sfx('orb_catch')
+  await s.flash(0xc0f8ff, 120)
   drawF1(s)
   await lookAtScreen(s)
-  if (check === 'noise') {
-    bump(s, F.noise1)
-    bump(s, F.fails1)
-    await say(s, `${label(a)} and ${label(b)} fuse into ${label(made)}.`, 'The screen crackles with static. They stood side by side on the\ffloor... but they are not neighbours in time.')
-    return
-  }
   if (f1Solved(next)) {
     s.sfx('graph_solved')
     await say(s, 'The last two fuse. Eight tones, built up in pairs of pairs.', 'On the screen: the whole wave, clean from end to end.\fThe door upstairs slides open.')
     await opened(s, GYM6_FLAGS.f1)
     drawF1(s)
-    await say(s, 'A note on the mixer: “Eight at once:\none small mixer squashes it flat.”', '“Two at a time: each fuse only has to\nhandle a little.”')
-    return
-  }
-  if (size(made) === F1_TONES && noisy(made)) {
-    bump(s, F.fails1)
-    await say(s, 'All eight in one block... and the screen is full of static where\fstrangers were fused. Split them, or step on the red pad.')
+    await say(s, 'The screen flashes the tower’s test: 80 new songs,\f“steady or jumpy?”',
+      `One layer, all eight at once: ${T.flat}% right.\fThree layers, two at a time: ${T.tree}% right.`,
+      'Each fuse only had to handle two things.\fThe one big layer had to untangle all eight in one step.')
     return
   }
   if (level(made) >= 1 && !s.flag('gym6_f1_firstpair')) {
@@ -356,13 +393,13 @@ def('gym6.block_f1', async (s) => {
 })
 
 def('gym6.mixer', async (s) => {
-  if (s.flag(GYM6_FLAGS.f1)) return say(s, 'THE MIXER. Unplugged. A sticker on it: “ALL AT ONCE = MUSH”.')
+  if (s.flag(GYM6_FLAGS.f1)) return say(s, `THE MIXER. Unplugged. A sticker on it:\f“ONE LAYER, ALL AT ONCE: TOO MUCH\nIN ONE STEP. TEST: ${T.flat}%.”`)
   const list = blocks1(s)
   if (list.some((b) => size(b) > 1)) {
     await say(s, 'THE MIXER: it only takes loose tones.', 'Split your blocks, or step on the red pad, to feed it again.')
     return
   }
-  if (!(await s.yesNo('THE MIXER: squash all eight tones together, at once?'))) return
+  if (!(await s.yesNo('THE MIXER: one layer. Feed it all eight tones at once?'))) return
   s.setFlag(F.mushOn)
   s.setFlag(F.sel, 0)
   bump(s, F.fails1)
@@ -370,14 +407,13 @@ def('gym6.mixer', async (s) => {
   await s.shake(200, 1)
   drawF1(s, false)
   await lookAtScreen(s)
-  await say(s, 'Eight tones into one small mixer. Out comes... a flat smear.', 'The ups and downs are gone. The door stays shut.')
+  await say(s, 'Eight tones into one narrow layer, all in one step.\fOut comes a blocky outline: up, middle, down.',
+    `The detail is gone. On the tower’s test it gets ${T.flat}% right.\fThe door stays shut.`)
 })
 def('gym6.screen_f1', async (s) => {
-  const list = blocks1(s)
-  if (s.flag(GYM6_FLAGS.f1)) return say(s, 'THE SCREEN: one clean wave, end to end.')
-  if (s.flag(F.mushOn)) return say(s, 'THE SCREEN: a smear. Every tone squashed into one flat line.')
-  const n = screen(list).filter((c) => c.kind === 'noise').length
-  await say(s, n ? `THE SCREEN: clean lines where tones were fused well.\fStatic over ${n} of them.` : 'THE SCREEN: dots for loose tones, joined lines where they are fused.\fThe brighter the line, the bigger the block.')
+  if (s.flag(GYM6_FLAGS.f1)) return say(s, 'THE SCREEN: one clean wave, end to end.', `3 LAYERS, 2 AT A TIME. TEST: ${T.tree}% RIGHT.`)
+  if (s.flag(F.mushOn)) return say(s, 'THE SCREEN: a blocky outline. One layer took all eight\fat once and kept only up, middle and down.', `1 LAYER, 8 AT ONCE. TEST: ${T.flat}% RIGHT.`)
+  await say(s, 'THE SCREEN: dots for loose tones, joined lines where they are fused.\fThe brighter the line, the bigger the block.')
 })
 def('gym6.reset_f1', async (s) => {
   if (s.flag(GYM6_FLAGS.f1)) return
@@ -390,7 +426,10 @@ def('gym6.reset_f1', async (s) => {
 })
 def('gym6.board_f1', async (s) => {
   const fails = num(s, F.fails1, 0)
-  await say(s, 'The board: a row of eight dots, then a bracket over all eight\fat once. It is crossed out.')
+  await say(s, 'The board: a row of eight dots, then one bracket over all eight\fat once, labelled “1 LAYER”. It is crossed out.')
+  await say(s, `THE TOWER’S TEST: 160 songs of high and low notes.\fSteady (pairs repeat) or jumpy? Practise on 80, test on 80.`,
+    `1 layer, 8 at once (${T.flatKnobs} knobs): ${T.flatPractice}% on practice,\f${T.flat}% on new songs. It learned them by heart.`,
+    `3 layers, 2 at a time (${T.treeKnobs} knobs): ${T.tree}% on new songs.\fThe question is built like the tree: neighbours, then the whole.`)
   if (fails >= 2) await say(s, 'Under it, smaller: brackets over 1-2, 3-4, 5-6, 7-8...\fand a bracket over each two brackets.')
   if (num(s, F.noise1, 0) >= 1) await say(s, 'In the corner: “NEIGHBOURS IN TIME. Not neighbours on the floor.”')
   if (num(s, F.jam1, 0) >= 1) await say(s, 'And: “The jaws are the same width: 1 with 1, 2 with 2.”')
@@ -409,10 +448,16 @@ async function drawStairs2(s: S, dils: number[]): Promise<void> {
     await s.swapStamp(`wave_stair_d${dils[k]}`, 19, row, { tileset: 'interior' })
   }
 }
+/**
+ * The listener's tree, from the top down to the inputs. A level whose node holds a comb with holes
+ * (waveMath treeLevels 'gap': its skip jumps past the group beside it) is drawn in red, and so is
+ * everything above it: the groups it fused were not neighbours.
+ */
 function drawTree(s: S, groupName: string, dils: number[], n: number, kernel: number, rows: number[], inY: number, xOf: (t: number) => number, upTo = n): void {
   const g = group(s, groupName)
   const gr = gfx(s, g, { depth: DEPTH.shadow - 3 })
-  // every node faintly; then the listener's tree in cyan
+  const tl = treeLevels(dils, kernel)
+  // every node faintly; then the listener's tree
   for (let k = 0; k <= rows.length; k++) {
     const y = k === 0 ? inY : rows[k - 1]
     for (let t = 1; t <= n; t++) {
@@ -425,16 +470,18 @@ function drawTree(s: S, groupName: string, dils: number[], n: number, kernel: nu
     const d = dils[k] || 0
     const yTop = rows[k] * 16 + 8
     const yBot = (k === 0 ? inY : rows[k - 1]) * 16 + 8
+    const comb = tl[k]?.fuse === 'gap'
+    const col = comb ? RED : CYAN
     const below = new Set<number>()
     for (const t of nodes) {
       for (let j = 0; j < kernel; j++) {
         const u = t - j * d
         if (u < 1 || (j > 0 && !d)) continue
         below.add(u)
-        gr.lineStyle(1, CYAN, 0.9)
+        gr.lineStyle(comb ? 2 : 1, col, 0.9)
         gr.lineBetween(xOf(t) * 16 + 8, yTop, xOf(u) * 16 + 8, yBot)
       }
-      gr.fillStyle(CYAN, 1)
+      gr.fillStyle(col, 1)
       gr.fillCircle(xOf(t) * 16 + 8, yTop, 2.5)
     }
     nodes = below
@@ -447,8 +494,16 @@ function drawTree(s: S, groupName: string, dils: number[], n: number, kernel: nu
     gr.fillRect(x + 2, inY * 16 + 2, 12, 12)
     gr.fillStyle(lit ? GOLD : 0x403a58, 1)
     gr.fillRect(x + 3, inY * 16 + 3, 10, 10)
-    txt(s, g, x + 8, inY * 16 + 5, String(t), { center: true, color: lit ? 0x20222e : 0x8880a8, depth: DEPTH.shadow - 2, shadow: false })
+    txt(s, g, x + 8, inY * 16 + 5, String(t), { center: true, color: lit ? 0x20222e : 0xa8a0c8, depth: DEPTH.shadow - 2, shadow: false })
   }
+}
+
+/** The chip beside a level: its skip, and what one node there holds ("RUN 13-16" or "COMB 8 16"). */
+function levelChip(s: S, g: Thing[], x: number, y: number, k: number, dils: number[], n: number, kernel: number, top: boolean): void {
+  const l = treeLevels(dils, kernel)[k]
+  const what = l.fuse === 'gap' ? `COMB ${holdsLabel(l.holds, n)}` : `RUN ${holdsLabel(l.holds, n)}`
+  chip(s, g, x, y, `SKIP ${dils[k]}`, top ? GOLD : CYAN)
+  chip(s, g, x, y + 9, what, l.fuse === 'gap' ? RED : l.fuse === 'overlap' ? DIM : GREEN)
 }
 
 async function drawF2(s: S, upTo: number = F2.inputs): Promise<void> {
@@ -456,11 +511,12 @@ async function drawF2(s: S, upTo: number = F2.inputs): Promise<void> {
   await drawStairs2(s, d)
   drawTree(s, 'tree2', d, F2.inputs, 2, ROWS2, IN_Y, inX, upTo)
   const g = group(s, 'sockets2')
-  ROWS2.forEach((row, k) => chip(s, g, 18 * 16 + 8, row * 16 - 9, `SKIP ${d[k]}`, k === 3 ? GOLD : CYAN))
+  ROWS2.forEach((row, k) => levelChip(s, g, 22 * 16 + 8, row * 16 - 14, k, d, F2.inputs, 2, k === 3))
   const left = f2Left(d)
-  chip(s, g, 23 * 16 + 8, 10 * 16 + 4, `RACK 1:${left[1]} 2:${left[2]} 4:${left[4]} 8:${left[8]}`, PAPER)
+  chip(s, g, 23 * 16 + 8, 10 * 16 + 6 + 16, `RACK 1:${left[1]} 2:${left[2]} 4:${left[4]} 8:${left[8]}`, PAPER)
   const n = heardCount(d, F2.inputs)
-  hud(s, s.flag(GYM6_FLAGS.f2) ? [] : [{ t: `HEARS ${n} OF ${F2.inputs}`, c: n === F2.inputs ? GREEN : GOLD }, { t: `STAIRS ${d.join(' ')}`, c: CYAN }], true)
+  const comb = combAt(d)
+  hud(s, s.flag(GYM6_FLAGS.f2) ? [] : [{ t: `HEARS ${n} OF ${F2.inputs}`, c: n === F2.inputs ? GREEN : GOLD }, { t: `STAIRS ${d.join(' ')}`, c: CYAN }, ...(comb ? [{ t: `COMB AT LEVEL ${comb}`, c: RED }] : [])], true)
 }
 
 def('gym6.early_f2', async (s) => { await drawF2(s) })
@@ -469,8 +525,9 @@ def('gym6.enter_f2', async (s) => {
   if (!s.flag('gym6_f2_intro') && !s.flag(GYM6_FLAGS.f2)) {
     s.setFlag('gym6_f2_intro')
     await say(s, 'Sixteen tones along the floor. Four levels of stairs above them,\fand a listener at the top.',
-      'Every level joins two things: the one right below it, and one a few\fsteps back. How far back is up to the stairs you put in.',
-      'A gold tile is a tone the listener can hear. Five of sixteen.\fThe stairs up open when it hears the whole song.')
+      'Each level fuses two groups from the level below: the one right\fbelow it, and one a few steps back. The stairs set how far back.',
+      'Downstairs you fused neighbours. Here too: a level should fuse a\fgroup with the group right beside it, so each holds a solid RUN.',
+      'A gold tile is a tone the listener can hear. Five of sixteen.\fThe stairs up open when it hears the whole song, in runs.')
   }
 })
 
@@ -481,7 +538,7 @@ def('gym6.socket_f2', async (s) => {
   const left = f2Left(d)
   const kinds = F2.kinds.filter((v) => v === d[k] || left[v] > 0)
   const labels = kinds.map((v) => { const tag = v === d[k] ? 'IN' : `${left[v]} LEFT`; return `SKIP ${v} (${tag})` })
-  const name = k === 3 ? 'TOP LEVEL' : `LEVEL ${k + 1}`
+  const name = k === 3 ? 'TOP LEVEL' : k === 0 ? 'LEVEL 1 (BOTTOM)' : `LEVEL ${k + 1}`
   const i = await s.choice(`${name}: skips ${d[k]}.\nInstall stairs that skip...`, [...labels, 'LEAVE IT'], { cancelIndex: labels.length })
   if (i < 0 || i >= kinds.length || kinds[i] === d[k]) return
   d[k] = kinds[i]
@@ -495,7 +552,7 @@ def('gym6.rack_f2', async (s) => {
 })
 def('gym6.listen', async (s) => {
   const d = dils2(s)
-  if (s.flag(GYM6_FLAGS.f2)) return say(s, 'THE LISTENER. It hears all sixteen tones, one layer per doubling.')
+  if (s.flag(GYM6_FLAGS.f2)) return say(s, 'THE LISTENER. It hears all sixteen tones: runs of 2, 4, 8, 16,\fone level per doubling.')
   if (!(await s.yesNo('THE LISTENER. Play the song and see what it hears?'))) return
   s.sfx('gate_open')
   for (let u = 1; u <= F2.inputs; u++) {
@@ -504,24 +561,36 @@ def('gym6.listen', async (s) => {
     await s.wait(params.fast ? 5 : 70)
   }
   const n = heardCount(d, F2.inputs)
-  if (n === F2.inputs) {
+  const comb = combAt(d)
+  const f = n === F2.inputs && !comb ? 0 : bump(s, F.fails2)
+  if (n === F2.inputs && !comb) {
     s.sfx('graph_solved')
-    await say(s, 'Every tile lights. The listener hears all sixteen.', `Skips of ${d.join(', ')}: each level reaches twice as far back as the one below.`)
+    await say(s, 'Every tile lights. The listener hears all sixteen.', `Skips of ${d.join(', ')}: each level fuses the run below with the run\fright beside it, so the runs grow 2, 4, 8, 16.`)
     await opened(s, GYM6_FLAGS.f2)
     await drawF2(s)
     await say(s, 'Four levels, sixteen tones. With plain stairs it would take fifteen.')
     return
   }
-  const f = bump(s, F.fails2)
-  const reach = 1 + d.reduce((a, v) => a + v, 0)
-  const holes = reach >= F2.inputs
+  if (n === F2.inputs) {
+    // every tile lights, but the tree is a comb: the same set, built from strangers (any order of 1, 2, 4, 8 hears all sixteen)
+    const l = treeLevels(d)[comb - 1]
+    s.sfx('bump')
+    await say(s, `Every tile lights: skips of ${d.join(', ')} reach all sixteen too.\fIn any order, 1 + ${d.join(' + ')} = 16 steps back.`,
+      `But level ${comb} skips past the group right beside it.\fOne node there holds tones ${holdsLabel(l.holds, F2.inputs)}: a comb, not a run.`,
+      'The stairs stay shut. Downstairs’ rule: fuse a group with the one\fright beside it. Small skips first, then each level doubles.')
+    if (f >= 2) await say(s, 'Scribbled on the plinth:', '“Level 1 groups are 1 wide.\nLevel 2 groups are 2 wide...”')
+    return
+  }
+  const reachN = reach(d)
+  const holes = reachN >= F2.inputs
   await say(s, `It hears ${n} of ${F2.inputs}.`, holes ? `It reaches back past all sixteen... but with holes: some tones fall\fbetween the stairs. Far is not the same as everything.`
-    : `It only reaches ${reach} back. Every level of stairs adds its skip, no more.`)
+    : `It only reaches ${reachN} back. Every level of stairs adds its skip, no more.`)
   if (f === 2) await say(s, 'Scribbled on the plinth: “What if each\nlevel skipped further than the last?”')
   if (f >= 3) await say(s, 'The scribble goes on: “Each level doubles. One, two, four...”')
 })
 def('gym6.board_f2', async (s) => {
   await say(s, 'The board: a tree of dots, each joined to two below it.', '“Plain stairs: every level hears ONE more step.”')
+  await say(s, '“A level’s neighbours are the GROUPS below it.”', '“Level 1 fuses tones 1 apart. Level 2\nfuses pairs: it skips 2. Then 4, 8.”')
   if (num(s, F.fails2, 0) >= 2) await say(s, 'Underneath: “Doubling stairs: every level hears TWICE as far.”')
 })
 
@@ -562,7 +631,7 @@ function drawMachine(s: S, id: MachId): void {
     gr.fillStyle(jam ? RED : on ? CYAN : 0x585868, 1)
     gr.fillRect(cx - 7, row * 16 + 6, 14, 4)
     chip(s, g, c.dialX * 16 + 8, row * 16 - 9, gName(gs[k]), on ? CYAN : DIM)
-    if (jam) chip(s, g, cx + (id === 'a' ? 20 : -20), row * 16 + 4, `JAM +${r.leftover}`, RED)
+    if (jam) chip(s, g, cx + (id === 'a' ? 26 : -26), row * 16 + 4, `${r.leftover} LEFT OVER`, RED)
   })
   chip(s, g, cx, 12 * 16 + 2, `PARTS ${r.cost}/${c.M.budget}`, r.overBudget ? RED : GREEN)
   chip(s, g, cx, 2 * 16 + 4, r.ok ? 'OUT: 1' : 'OUT', r.ok ? GREEN : DIM)
@@ -708,12 +777,20 @@ function drawF4(s: S): void {
   hud(s, s.flag(GYM6_FLAGS.f4) ? [] : [{ t: `PARTS ${cost}/${F4.budget}`, c: cost > F4.budget ? RED : GREEN }, { t: `STEPS ${st}/16`, c: GOLD }], true)
 }
 
+/** Once 5F is solved every note cell is floor (both directions, any lane): the song's notes keep their letters. */
+async function layAll(s: S): Promise<void> {
+  const g = gauntlet([1, 2, 4])
+  for (let k = 0; k < 16; k++) for (const n of NOTES) {
+    const c = noteCell(k, n)
+    await s.setTile('ground', c.x, c.y, 'interior:floor_wave')
+    await s.setTile('detail', c.x, c.y, n === g.truth[k] ? `interior:letter_${n}` : 0)
+  }
+}
 def('gym6.early_f4', async (s) => {
-  await clearNotes(s)
   if (s.flag(GYM6_FLAGS.f4)) {
-    const g = gauntlet([1, 2, 4])
-    for (let k = 0; k < 16; k++) await layNote(s, k, g.truth[k])
+    await layAll(s)
   } else {
+    await clearNotes(s)
     // a walk never survives leaving the floor (or a reload): it starts again at the panel
     s.setFlag(F.step, 0)
   }
@@ -737,7 +814,8 @@ def('gym6.socket_f4', async (s) => {
   if (s.flag(GYM6_FLAGS.f4)) return say(s, `SOCKET ${i + 1}: ${sockName(cur[i])}. The tower sang the whole song.`)
   const opts = F4.options
   const labels = opts.map((v) => `${sockName(v)} (${v === 'W' ? F4.wideCost : v ? F4.pairCost : 0})`)
-  const k = await s.choice(`SOCKET ${i + 1}: ${sockName(cur[i])}.\nPlug in... (parts in brackets)`, [...labels, 'LEAVE IT'], { cancelIndex: labels.length })
+  const nm = `${i + 1}${i === 0 ? ' (BOTTOM)' : i === 2 ? ' (TOP)' : ''}`
+  const k = await s.choice(`SOCKET ${nm}: ${sockName(cur[i])}.\nPlug in... (parts in brackets)`, [...labels, 'LEAVE IT'], { cancelIndex: labels.length })
   if (k < 0 || k >= opts.length || opts[k] === cur[i]) return
   const next = [...cur]
   next[i] = opts[k]
@@ -763,7 +841,21 @@ def('gym6.walk_f4', async (s) => {
   const col = Number(objProp(s, 'col') ?? 3)
   const k = band === 1 ? (col - 3) / 2 : col === 20 ? 8 : 8 + (19 - col) / 2
   if (!Number.isInteger(k) || k < 0 || k > 15 || k !== stepped(s)) return
-  const g = gauntlet(socks(s))
+  const sk = socks(s)
+  const jam = f4Comb(sk)
+  if (k === 0 && jam) {
+    // 3F's rule: a fuser that skips past the group below it builds a comb, and the tower jams
+    const d = sk.map(Number).filter((v) => v > 0)
+    const w = jam === 1 ? 1 : treeLevels(d).at(jam - 2)?.holds.length ?? 1
+    bump(s, F.fails4)
+    s.sfx('bump')
+    await s.shake(150, 1)
+    await say(s, 'The tower jams before the first note.', `The fuser in socket ${jam} skips ${d[jam - 1]}.`, `The group below it is only ${w} wide: not neighbours.`,
+      'As on 3F: small skips at the bottom, each one doubling.')
+    await s.warp('gym6_f4', 'start', 'up')
+    return
+  }
+  const g = gauntlet(sk)
   await layNote(s, k, g.preds[k])
   s.sfx('node_up')
 })
@@ -783,7 +875,7 @@ def('gym6.note_f4', async (s) => {
       await say(s, 'The sixteenth note. The tower sang both phrases, D and E,\feach one remembered from eight notes back.')
       await opened(s, GYM6_FLAGS.f4)
       drawF4(s)
-      await say(s, 'Three small fusers, each twice as far apart as the last.\fSix parts, and it hears eight back. The stairs unlock.')
+      await say(s, 'Three small fusers: 1, 2 and 4 apart, each fusing the group\fright beside it. Six parts, and it hears eight back. The stairs unlock.')
     }
     return
   }
@@ -796,7 +888,7 @@ def('gym6.note_f4', async (s) => {
   await s.warp('gym6_f4', 'start', 'up')
   const L = lags(socks(s))
   await say(s, `It heard ${lagMax(L)} notes back. The last seven notes of both phrases\fare the same: only the note eight back tells D from E.`)
-  if (f === 2) await say(s, 'A note on the panel: “Three fusers, each\nskipping twice as far as the last.”')
+  if (f === 2) await say(s, 'A note on the panel:', '“Three fusers. The bottom one skips 1,\nand each skips twice as far as the last.”')
 })
 
 // ============================================================================ B1: hard mode (threes)
@@ -809,7 +901,8 @@ function drawHard(s: S, upTo: number = HARDM.inputs): void {
   const g = group(s, 'hdials')
   HROWS.forEach((row, k) => chip(s, g, 29 * 16 + 8, row * 16 - 9, `SKIP ${d[k]}`, CYAN))
   const n = heardCount(d, HARDM.inputs, HARDM.kernel)
-  hud(s, s.flag(GYM6_FLAGS.hard) ? [] : [{ t: `HEARS ${n} OF ${HARDM.inputs}`, c: n === HARDM.inputs ? GREEN : GOLD }, { t: 'FUSERS OF 3', c: PINK }], true)
+  const comb = combAt(d, HARDM.kernel)
+  hud(s, s.flag(GYM6_FLAGS.hard) ? [] : [{ t: `HEARS ${n} OF ${HARDM.inputs}`, c: n === HARDM.inputs ? GREEN : GOLD }, { t: 'FUSERS OF 3', c: PINK }, ...(comb ? [{ t: `COMB AT LEVEL ${comb}`, c: RED }] : [])], true)
 }
 def('gym6.early_hard', (s) => drawHard(s))
 def('gym6.enter_hard', async (s) => {
@@ -849,6 +942,11 @@ def('gym6.hard_listen', async (s) => {
     return
   }
   const f = bump(s, F.hfails)
+  const comb = combAt(d, HARDM.kernel)
+  if (heardCount(d, HARDM.inputs, HARDM.kernel) === HARDM.inputs && comb) {
+    await say(s, `All twenty-seven light, in this order too. But level ${comb} skips\fpast the group beside it: its node holds a comb, not a run.`, 'The case stays shut. Small skips at the bottom.')
+    return
+  }
   await say(s, `It hears ${heardCount(d, HARDM.inputs, HARDM.kernel)} of ${HARDM.inputs}.`)
   if (f >= 2) await say(s, 'Etched on the plinth: “Upstairs it doubled. Here?”')
 })
@@ -870,7 +968,7 @@ async function gymTrainer(s: S, id: string, name: string, pre: string[], post: s
 def('gym6.ines', (s) => gymTrainer(s, 'gym6_a', 'Sound Tech Ines',
   ['Up here the arena listens to how you fight.', 'Same type, turn after turn, and your hits fuse. Mine too!'],
   ['You kept your field going longer than I did. Annoying.'],
-  ['A status move breaks your field. So does a switch.', 'Sometimes that’s still worth it. Usually not.']))
+  ['Go quiet for a turn (a status move) and MY field falls apart.\fYours just waits. So does a switch.', 'Watch my cells on the panel. Three lit? Break it.']))
 def('gym6.oskar', (s) => gymTrainer(s, 'gym6_b', 'Grad Student Oskar',
   ['I spent a week stacking plain stairs. My listener heard five tones.', 'Let’s see if your hits stack better.'],
   ['Two in a row, four in a row... you fused faster than me.'],
@@ -924,18 +1022,19 @@ def('gym6.oord', async (s) => {
   }
   s.face('self', 'player')
   if (s.flag(GYM6_FLAGS.lost)) {
-    await line(s, OORD, 'Welcome back. Same arena: keep your field, break mine. Shall we?')
+    await line(s, OORD, 'Welcome back. Same arena: keep your field, break mine.\fWhen three of my cells are lit, go quiet. Shall we?')
   } else {
     await line(s, OORD,
       'Hello. I’m van den Oord. Thank you for climbing;\fthe lift is for the speakers.',
-      'Downstairs you fused tones in pairs, then pairs of pairs.\fEach layer up heard twice as far as the one below.',
+      'Downstairs you fused tones in pairs, then pairs of pairs.\fEach level’s run was twice as long as the one below.',
       'My arena does that with turns. Hit with one type, turn after turn,\fand your hits fuse: two in a row, then four, then eight.',
-      'It works for both of us. A switch, a status move or a new type\fstarts a field over. Mine take a while to build. Shall we listen?')
+      'Mine fuse harder up here: a pair of pairs hits twice as hard,\fthe whole wave three times. Yours too.',
+      'A quiet turn, a status move, or a switch breaks the OTHER side’s\ffield, and keeps your own. Watch the panel. Shall we listen?')
   }
   const r = await s.trainerBattle('gym6_leader', { scriptWhiteOut: true })
   if (r.outcome !== 'win') {
     s.setFlag(GYM6_FLAGS.lost)
-    await line(s, OORD, 'A good fight. Rest, and come back. The tower will wait.')
+    await line(s, OORD, 'A good fight. Rest, and come back. The lift will bring you up.')
     await s.whiteOut()
     return
   }
@@ -945,7 +1044,7 @@ def('gym6.oord', async (s) => {
     if (q && q.y <= 5) { await s.move('player', 'down'); s.face('player', 'up') }
   }
   await line(s, OORD,
-    'Well played. You kept your hits together long enough to fuse.',
+    'Well played. You kept your field, and you broke mine.',
     'That is the whole tower. Don’t squash all the context in at once.\fFuse neighbours, then fuse what you fused.',
     'Each layer doubles how far back the top can hear.\fA few cheap layers hear a very long way.',
     'My colleagues and I described it in 2016, for raw audio.\fWe called it WaveNet. A small one works on names, too.',

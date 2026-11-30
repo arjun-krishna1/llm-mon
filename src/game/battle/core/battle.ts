@@ -158,6 +158,10 @@ export class Battle {
   /** Keys phase: the player's mon passed its obedience check this turn (a key may turn). */
   private heldLine = false
   private damageTakenThisTurn = 0
+  /** Relay station `uptime` (FIX-S4C): a player status move this turn blinds the pilot's sensor. */
+  private uptimeBlind = false
+  /** LeNet `convolution` (FIX-S4C): the player's first attack, read like a filter. */
+  private convFilter: string | null = null
   /** Gym 1 `gradient_descent`: each mon's LOSS (by uid) and the mons that took noise this turn. */
   private gdLoss = new Map<string, number>()
   private gdNoisy = new Set<string>()
@@ -379,6 +383,7 @@ export class Battle {
       if (this.rule('context_window')) a.context = this.contextView()
       if (this.rule('receptive_field')) a.field = this.fieldView()
       if (this.rule('cross_entropy')) a.odds = this.oddsView()
+      if (this.rule('convolution') && this.convFilter) a.filter = { moveId: this.convFilter, mult: Number(this.param('convolution', 'mult', 0.5)) }
       if (this.rule('token_budget')) a.tokenBudget = { remaining: this.budgetLeft, max: this.budgetMax() }
       if (this.rule('temperature')) a.temperature = this.temperature
       if (this.rule('eval_light') || this.phase === 1) a.evalLight = this.evalLight
@@ -437,11 +442,16 @@ export class Battle {
     } else if (input.type === 'item') {
       this.useItem(input.itemId, input.target)
       if (this.ended()) return
+      // Gym 6: patching up holds your receptive field (it neither grows nor breaks this turn)
+      if (this.rule('receptive_field') && this.player.fieldRun > 0) this.player.fieldTurn = this.turn
     }
 
     if (enemyAction.kind === 'idle') this.say(enemyAction.text)
     else if (enemyAction.kind === 'switch') this.switchIn(this.enemy, enemyAction.index, true)
-    else if (enemyAction.kind === 'item') this.enemyUseItem(enemyAction.itemId)
+    else if (enemyAction.kind === 'item') {
+      this.enemyUseItem(enemyAction.itemId)
+      if (this.rule('receptive_field') && this.enemy.fieldRun > 0) this.enemy.fieldTurn = this.turn
+    }
 
     const plans: PlannedMove[] = []
     if (input.type === 'fight') {
@@ -453,6 +463,8 @@ export class Battle {
     }
     if (enemyAction.kind === 'move') plans.push({ side: 'enemy', slot: enemyAction.slot, moveId: this.baseModelMove() })
     this.orderPlans(plans)
+    // Gym 6: a side that chose a move that isn't a hit breaks the other side's field at once (before anyone moves)
+    if (this.rule('receptive_field')) for (const plan of plans) this.fieldQuietTurn(plan)
 
     for (const plan of plans) {
       const actor = this.side(plan.side)
@@ -571,6 +583,19 @@ export class Battle {
       this.say('It only looked hurt while you were watching.')
       this.applyHeal(this.enemy, this.damageTakenThisTurn)
     }
+    // Relay station: the pilot tops its guardian back up towards its target, unless its sensor is blind.
+    if (this.rule('uptime')) {
+      const mon = this.activeMon(this.enemy)
+      const max = calcStats(mon).hp
+      if (mon.hp > 0 && mon.hp < max) {
+        if (this.uptimeBlind) this.say('The pilot can\'t see the drop. No correction.')
+        else {
+          this.say('PILOT: BELOW TARGET. CORRECTING.')
+          this.applyHeal(this.enemy, Math.max(1, Math.floor(max * Number(this.param('uptime', 'heal', 0.125)))))
+        }
+      }
+      this.uptimeBlind = false
+    }
   }
 
   private speedOrder(): Combatant[] {
@@ -588,6 +613,8 @@ export class Battle {
       if (mon.hp > 0 || this.faintHandled.has(mon.uid)) continue
       this.faintHandled.add(mon.uid)
       c.hallucinatingTurns = 0
+      // Gym 6: the field is the side's, not the mon's: it holds through a faint (the next one picks up the tune)
+      if (c.fieldRun > 0 && this.rule('receptive_field')) c.fieldTurn = this.turn
       const fled = c.side === 'enemy' && !!this.request.fleeOnDefeat
       if (fled) this.say(this.request.defeatText ?? `${this.nameOf(c)} ran away!`)
       else this.say(`${this.nameOf(c)} fainted!`)
@@ -607,7 +634,7 @@ export class Battle {
       }
       const trainer = this.request.trainer
       const mon = this.enemy.party[next]
-      this.resetCombatant(this.enemy, next)
+      this.resetCombatant(this.enemy, next, true)
       this.say(`${trainer?.name ?? 'The foe'} sent out ${displayName(mon)}!`)
       this.emit({ type: 'send_out', side: 'enemy', partyIndex: next, mon: monView(mon), fromOrb: true })
       if (!playerDown) this.markParticipant()
@@ -765,6 +792,19 @@ export class Battle {
         this.say(`${this.nameOf(foe)} only put ${Math.round(p * 100)}% on ${move.name}. Caught off guard!`)
       }
       budgetScale *= this.oddsMult(p, probs.length)
+    }
+
+    // Relay station (uptime): a status move blinds the pilot's sensor for the turn. LeNet (convolution):
+    // the first attack it sees becomes its filter; that stroke lands softer from then on.
+    if (actor.side === 'player' && move.category === 'status' && this.rule('uptime')) this.uptimeBlind = true
+    if (actor.side === 'player' && move.category !== 'status' && move.id !== STRUGGLE_ID && this.rule('convolution')) {
+      if (!this.convFilter) {
+        this.convFilter = move.id
+        this.say(`${this.nameOf(foe)} read ${move.name} like a filter. It will know that stroke again.`)
+      } else if (this.convFilter === move.id && this.activeMon(foe).hp > 0) {
+        this.say(`${this.nameOf(foe)}'s filter matched ${move.name}. A familiar stroke!`)
+        budgetScale *= Number(this.param('convolution', 'mult', 0.5))
+      }
     }
 
     const selfOnly = move.category === 'status' && !move.effect?.foe && !move.effect?.status && !move.obey && move.resetStages !== 'foe'
@@ -1163,7 +1203,7 @@ export class Battle {
     if (mon.heldItem === 'lab_pin' && stab) m *= 1.2
     if (mon.heldItem === 'overclock_chip') m *= 1.3
     if (c.side === 'enemy') m *= this.enemyArenaMultiplier()
-    if (this.rule('receptive_field') && move.category !== 'status') m *= this.fieldMult(this.fieldRunIf(c, move))
+    if (this.rule('receptive_field') && move.category !== 'status') m *= this.fieldMult(this.fieldRunIf(c, move), c)
     return m
   }
 
@@ -1386,7 +1426,8 @@ export class Battle {
     this.say(STATUSES[status].cureText.replace('{name}', this.nameFor(c, mon)))
   }
 
-  private resetCombatant(c: Combatant, index: number): void {
+  /** `keepField`: the side keeps its receptive field (Gym 6: through a faint or its own switch). */
+  private resetCombatant(c: Combatant, index: number, keepField = false): void {
     c.active = index
     c.stages = ZERO_STAGES()
     c.hallucinatingTurns = 0
@@ -1395,6 +1436,7 @@ export class Battle {
     c.turnsActive = 0
     c.protectChain = 0
     c.forcedSlot = undefined
+    if (keepField && this.rule('receptive_field')) return
     const hadField = c.fieldRun > 0
     c.fieldRun = 0
     c.fieldType = undefined
@@ -1412,7 +1454,16 @@ export class Battle {
         this.applyHeal(c, Math.floor(calcStats(old).hp / 8))
       }
     }
-    this.resetCombatant(c, partyIndex)
+    // Gym 6: the field is the side's: it holds through your own switch (the switch turn neither grows nor
+    // breaks it), and a new voice on the floor starts the OTHER side's field over.
+    this.resetCombatant(c, partyIndex, true)
+    if (withdraw && this.rule('receptive_field')) {
+      if (c.fieldRun > 0) c.fieldTurn = this.turn
+      if (this.other(c).fieldRun > 0) {
+        this.say(`A new voice! ${this.other(c).side === 'enemy' ? 'The foe\'s' : 'Your'} field starts over.`)
+        this.fieldBreak(this.other(c))
+      }
+    }
     const mon = this.activeMon(c)
     this.say(c.side === 'player' ? `Go! ${displayName(mon)}!` : `${this.request.trainer?.name ?? 'The foe'} sent out ${displayName(mon)}!`)
     this.emit({ type: 'send_out', side: c.side, partyIndex, mon: monView(mon), fromOrb: true })
@@ -1775,6 +1826,14 @@ export class Battle {
     })
     const kind = tier === 'wild' ? (this.request.kind === 'trainer' ? 'trainer' : this.request.kind) : 'trainer'
     const randomness = this.request.aiRandomness ?? (tier === 'basic' ? 0.1 : tier === 'smart' ? 0.05 : tier === 'leader' ? 0.03 : tier === 'champion' ? 0 : undefined)
+    // Gym 6, thinking trainers read the field panel too: go quiet (a status move) to break the challenger's
+    // field just before it fuses a pair of pairs; otherwise keep hitting, so their own field keeps fusing.
+    if (this.rule('receptive_field') && (tier === 'smart' || tier === 'leader' || tier === 'champion')) {
+      const quiet = options.find((o) => getMove(o.moveId).category === 'status')
+      if (quiet && this.player.fieldRun >= 3) return { kind: 'move', slot: quiet.index }
+      const hits = options.filter((o) => getMove(o.moveId).category !== 'status')
+      if (hits.length) options.splice(0, options.length, ...hits)
+    }
     return {
       kind: 'move',
       slot: chooseEnemyMove({ kind, options, targetHp: target.hp, selfHpFraction: ratio, randomness, setupAware: tier === 'smart' || tier === 'leader' || tier === 'champion' || undefined }, this.rng),
@@ -1877,9 +1936,15 @@ export class Battle {
     return ids.map((id, i) => ({ moveId: id, p: e[i] / sum }))
   }
 
-  /** How hard a move it put odds `p` on lands (n = how many moves your mon has). */
+  /**
+   * How hard a move it put odds `p` on lands (n = how many moves your mon has): x(1 + k (1/n - p)),
+   * clamped to [floor, cap]. Even odds land x1; a move it is sure of lands at the floor.
+   */
   private oddsMult(p: number, n: number): number {
-    return Math.max(0.7, 1 + 1 / Math.max(1, n) - p)
+    const k = Number(this.param('cross_entropy', 'sharp', 5))
+    const floor = Number(this.param('cross_entropy', 'floor', 0.25))
+    const cap = Number(this.param('cross_entropy', 'cap', 2))
+    return Math.min(cap, Math.max(floor, 1 + k * (1 / Math.max(1, n) - p)))
   }
 
   private stepOdds(): void {
@@ -1896,24 +1961,27 @@ export class Battle {
   }
 
   private oddsView(): OddsView {
-    const v: OddsView = { moves: this.oddsProbs() }
+    const probs = this.oddsProbs()
+    const v: OddsView = { moves: probs.map((o) => ({ ...o, mult: this.oddsMult(o.p, probs.length) })) }
     if (this.ceLast) v.last = { ...this.ceLast, step: [...this.ceLast.step] }
     return v
   }
 
   // ── Gym 6: receptive field ───────────────────────────────────────────
-  // Damaging hits of one type on back-to-back turns by the same active mon fuse, like WaveNet's
+  // Damaging hits of one type on back-to-back turns by one side fuse, like WaveNet's
   // layers: 2 in a row make a pair, 4 a pair of pairs, 8 the whole wave, each hitting harder.
 
-  private fieldMults(): number[] {
-    const m = this.param('receptive_field', 'mults', null) as unknown
+  /** x1 / pair / pair of pairs / whole wave; `foeMults` (optional) for the trainer's side (a leader's own field). */
+  private fieldMults(c?: Combatant): number[] {
+    const foe = c?.side === 'enemy' ? (this.param('receptive_field', 'foeMults', null) as unknown) : null
+    const m = Array.isArray(foe) && foe.length === 4 ? foe : (this.param('receptive_field', 'mults', null) as unknown)
     return Array.isArray(m) && m.length === 4 ? m.map(Number) : [1, 1.2, 1.35, 1.5]
   }
   private fieldLevel(run: number): number {
     return run >= 8 ? 3 : run >= 4 ? 2 : run >= 2 ? 1 : 0
   }
-  private fieldMult(run: number): number {
-    return this.fieldMults()[this.fieldLevel(run)]
+  private fieldMult(run: number, c?: Combatant): number {
+    return this.fieldMults(c)[this.fieldLevel(run)]
   }
   /** The run this hit would make (or made, once committed this turn). */
   private fieldRunIf(c: Combatant, move: MoveDef): number {
@@ -1923,7 +1991,12 @@ export class Battle {
     return (c.fieldType === type && c.fieldTurn === this.turn - 1 ? c.fieldRun : 0) + 1
   }
   private fieldCommit(c: Combatant, move: MoveDef): void {
-    if (move.category === 'status' || move.id === STRUGGLE_ID || move.typeless) {
+    if (move.category === 'status') {
+      // a move that isn't a hit holds your own field (the other side's broke when it was chosen: fieldQuietTurn)
+      if (c.fieldRun > 0) c.fieldTurn = this.turn
+      return
+    }
+    if (move.id === STRUGGLE_ID || move.typeless) {
       if (c.fieldRun > 0) this.fieldBreak(c)
       return
     }
@@ -1937,8 +2010,19 @@ export class Battle {
     this.emit({ type: 'arena_field', field: this.fieldView(), ...(up ? { fused: c.side } : {}) })
     if (up) {
       const what = run >= 8 ? 'the whole wave' : run >= 4 ? 'a pair of pairs' : 'a pair'
-      this.say(`${this.nameOf(c)}'s hits fused into ${what}! (x${this.fieldMult(run)})`)
+      this.say(`${this.nameOf(c)}'s hits fused into ${what}! (x${this.fieldMult(run, c)})`)
     }
+  }
+  /** A move that isn't a hit, chosen this turn: the other side loses the thread (its field starts over). */
+  private fieldQuietTurn(plan: PlannedMove): void {
+    const c = this.side(plan.side)
+    const mon = this.activeMon(c)
+    const id = plan.moveId ?? (plan.slot < 0 ? STRUGGLE_ID : mon.moves[plan.slot]?.id ?? STRUGGLE_ID)
+    const move = getMove(id)
+    const o = this.other(c)
+    if (move.category !== 'status' || mon.hp <= 0 || o.fieldRun <= 0) return
+    this.say(`${this.nameOf(c)} goes quiet to listen. ${o.side === 'enemy' ? 'The foe\'s' : 'Your'} field starts over.`)
+    this.fieldBreak(o)
   }
   private fieldBreak(c: Combatant): void {
     const was = c.fieldRun
@@ -1950,7 +2034,7 @@ export class Battle {
   }
   private fieldSide(c: Combatant): FieldSideView {
     const lv = this.fieldLevel(c.fieldRun)
-    return { run: c.fieldRun, type: c.fieldType ?? null, level: lv, mult: this.fieldMults()[lv] }
+    return { run: c.fieldRun, type: c.fieldType ?? null, level: lv, mult: this.fieldMults(c)[lv], next: this.fieldMult(c.fieldRun + 1, c) }
   }
   private fieldView(): FieldView {
     return { player: this.fieldSide(this.player), enemy: this.fieldSide(this.enemy) }

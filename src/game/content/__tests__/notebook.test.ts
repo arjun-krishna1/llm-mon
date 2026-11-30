@@ -46,9 +46,9 @@ const mini = (t: string) => t.replace(/&/g, '+').replace(/,/g, '').replace(/[\u2
 
 describe('notebook pages', () => {
   const all = [...BUILD_PAGES, ...SAFETY_PAGES]
-  it('has eight BUILD pages and fourteen SAFETY pages with unique ids and orders', () => {
+  it('has eight BUILD pages and fifteen SAFETY pages with unique ids and orders', () => {
     expect(BUILD_PAGES.map((p) => p.order)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
-    expect(SAFETY_PAGES.map((p) => p.order)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])
+    expect(SAFETY_PAGES.map((p) => p.order)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15])
     expect(new Set(all.map((p) => p.id)).size).toBe(all.length)
   })
   for (const p of all) {
