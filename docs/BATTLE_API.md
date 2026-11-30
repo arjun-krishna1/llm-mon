@@ -885,7 +885,7 @@ that end a dungeon when the lead says so). Route and gym trainers keep the typic
 | van den Oord (37/38/40/42, receptive_field x1.1 / x3.5 / x5) | 80 / 83 / 70 | 18 / 18 / 20 | 0 / 0 / 0 | 7 / 5 / 3 |
 | Rival 4 Yilong (CONTENT-S5B, the ferry; per starter, no arena rule) | 70 / 75 / 73 | 75 / 78 / 83 | 13 / 13 / 12 | 62 / 70 / 43 |
 | Sennrich (CONTENT-S5B, 38/39/40/45, token_budget 19 reserve + fizzle) | see the S5B report | | | |
-| Vaswani (37/38/38/42, attention + copy_best_move; CONTENT-S5A, seed 101, 60 runs) | 75 / 85 / 83 | 13 / 5 / 0 | 23 / 20 / 18 | 5 / 7 / 0 |
+| Vaswani (37/38/38/42, attention + copy_best_move; CONTENT-S5A, seed 101, 60 runs) | 75 / 83 / 87 | 12 / 7 / 0 | 22 / 28 / 18 | 8 / 5 / 2 |
 
 No per-starter exceptions (INTEG-S4 removed the FIX-S4A / FIX-S4B ones: Claude at Hinton and Yilong, GLM and
 Claude at van den Oord, and van den Oord's missing spam gate). A second seed (5003, 120 runs) gives the same picture:

@@ -498,10 +498,12 @@ module.exports = async function stage5b(ctx) {
     }
     // the lesson: Attend for a special attacker, Merge for a physical one (as progression.test's typical player)
     const physical = STARTER === 'gpt_5_5'
-    await g.talkTo('g8_guide', { choice: async (p, labels) => { const i = labels.findIndex((l) => (physical ? /MERGE/i : /ATTEND/i).test(l)); return i < 0 ? 0 : i }, screen })
+    let tries = 0
+    // (a lesson the starter would not keep, its four moves all hitting harder, is declined at the forget screen: then CANCEL)
+    await g.talkTo('g8_guide', { choice: async (p, labels) => { if (tries++ > 0) return labels.length - 1; const i = labels.findIndex((l) => (physical ? /MERGE/i : /ATTEND/i).test(l)); return i < 0 ? 0 : i }, screen })
     const f = await flags()
     check(f.gym8_guide === true, 'the guide: the Works explained, a Big Patch')
-    check(f.gym8_lesson === true, 'the free lesson: a move with a short name', JSON.stringify((await g.snap()).party.find((m) => m.id === FINAL)))
+    check(f.gym8_lesson === true || /did not learn/.test(texts()), 'the free lesson: a move with a short name (taken, or declined for four stronger moves)', JSON.stringify((await g.snap()).party.find((m) => m.id === FINAL)))
     await g.readAt(12, 3).catch(() => g.readAt(13, 3))
     check(/bytes/.test(texts()), 'the typewriter: your name as bytes')
   })
