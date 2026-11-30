@@ -486,12 +486,18 @@ module.exports = async function stage5b(ctx) {
         return
       }
       if (top.cls === 'ForgetMoveScreen') {
-        const p = top.powers || []
-        const known = p.slice(0, 4)
+        // forget the weakest known move when the lesson hits harder (the sim's learn policy), else keep all four
+        const me = (await g.snap()).party.find((m) => m.id === FINAL) || {}
+        const known = top.powers ? top.powers.slice(0, 4) : (me.pow || [])
+        const lessonPow = top.powers ? top.powers[4] : (physical ? 65 : 70)
         const low = Math.min(...known)
-        const slot = p[4] > low ? known.indexOf(low) : 4
-        if ((top.index ?? 0) !== slot) { await g.press(slot > (top.index ?? 0) ? 'down' : 'up'); await sleep(80); return }
+        const slot = lessonPow > low ? known.indexOf(low) : 4
+        if (typeof top.index === 'number') {
+          if (top.index !== slot) { await g.press(slot > top.index ? 'down' : 'up'); await sleep(80); return }
+        } else if (!g.forgetMoved) { g.forgetMoved = true; for (let k = 0; k < slot; k++) { await g.press('down'); await sleep(80) } }
+        g.forgetMoved = false
         await g.press('A')
+        await sleep(200)
         return
       }
       await g.press('B')
@@ -500,7 +506,15 @@ module.exports = async function stage5b(ctx) {
     const physical = STARTER === 'gpt_5_5'
     let tries = 0
     // (a lesson the starter would not keep, its four moves all hitting harder, is declined at the forget screen: then CANCEL)
-    await g.talkTo('g8_guide', { choice: async (p, labels) => { if (tries++ > 0) return labels.length - 1; const i = labels.findIndex((l) => (physical ? /MERGE/i : /ATTEND/i).test(l)); return i < 0 ? 0 : i }, screen })
+    await g.talkTo('g8_guide', {
+      choice: async (p, labels) => {
+        if (labels.includes('YES')) return labels.indexOf('YES') // "Forget a move to make room?"
+        if (tries++ > 0) return labels.length - 1 // back at the move list: CANCEL
+        const i = labels.findIndex((l) => (physical ? /MERGE/i : /ATTEND/i).test(l))
+        return i < 0 ? 0 : i
+      },
+      screen,
+    })
     const f = await flags()
     check(f.gym8_guide === true, 'the guide: the Works explained, a Big Patch')
     check(f.gym8_lesson === true || /did not learn/.test(texts()), 'the free lesson: a move with a short name (taken, or declined for four stronger moves)', JSON.stringify((await g.snap()).party.find((m) => m.id === FINAL)))

@@ -58,6 +58,13 @@ node tools/playtest/run.cjs --fast --from stage4a [--starter glm|claude_fable|gp
 # Waterloo (4b) are hopped over by DEBUG; --s4c-only stops after the first phase.
 node tools/playtest/run.cjs --fast --from stage4c [--starter glm|claude_fable|gpt_5_5] [--s4c-phase west] [--s4c-only]
 
+# Stage 5b on its own (CONTENT-S5B): DEBUG start on Seattle's ferry pier (party at the typical no-grind levels leaving
+# Seattle) -> the ferry deck by deck (chowder, cabins, rival battle 4 on the top deck) -> the lake crossing (gust lanes,
+# the one-way gangway, NORMALIZE and the slough current) -> Redmond (bakery, Press Row, visitor centre) -> the Token
+# Works (three press rooms played by the tally, one deliberate wrong fuse and a wasted plate each reset) -> Sennrich
+# (the token meter read before each choice) -> MERGE at Bear Creek. Segment file: segments/stage5b.cjs.
+node tools/playtest/run.cjs --fast --from stage5b [--starter glm|claude_fable|gpt_5_5] [--dist DIR --port 5421 --no-build]
+
 # targeted tests (white-out, level-up/learn, full party, Hayes escape/edges, mashing,
 # NPC-walk menu/talk, resize, reload mid-cutscene, animation strips)
 node tools/playtest/tests.cjs [--only whiteout,levelup,fullparty,escape,mash,npcwalk,resize,reload,anims,saves,menus,grass4]
