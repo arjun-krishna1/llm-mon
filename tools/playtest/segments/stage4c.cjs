@@ -322,6 +322,10 @@ function phases(ctx) {
       const L = window.__llmmon
       L.state.party.length = 0
       L.giveMon(lv >= 36 ? evo[1] : evo[0], lv); L.giveMon('kimi', lv - 3); L.giveMon('gru', lv - 4); L.giveMon('relu', lv - 7)
+      // (a typical team has five by the relay station: progression.test.ts; from the 401's west end the LSTM
+      // from Maple Hollow takes the fifth place)
+      if (lv >= 37) L.giveMon('lstm', lv - 4)
+      else if (lv >= 35) L.giveMon('cnn', lv - 4)
       for (const k of flags) L.setFlag(k, true)
       L.setFlag('starter', starter)
       L.giveItem('notebook', 1); L.giveItem('town_map', 1); L.giveItem('max_patch', 4); L.giveItem('big_patch', 4); L.giveItem('great_orb', 10)
