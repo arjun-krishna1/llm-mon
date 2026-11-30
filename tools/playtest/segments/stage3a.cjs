@@ -290,7 +290,7 @@ module.exports = async function stage3a(ctx) {
     await g.readAt(14, 5, { choice: shelve('A FIELD') })
     await g.talkTo('pl_librarian')
     const s = await g.snap()
-    check(!!s.flags.pa_books_done && (s.bag.skip_link || 0) > 0, 'all three shelved by meaning: Skip Link')
+    check(!!s.flags.pa_books_done && (s.bag.eval_report || 0) > 0, 'all three shelved by meaning: Eval Report (Kaiming keeps the only Skip Link)')
     await g.takeWarp('palo_alto')
   })
 

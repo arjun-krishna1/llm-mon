@@ -412,9 +412,9 @@ def('pa.librarian', async (s) => {
     s.setFlag('pa_books_done')
     await line(s, L, 'All three, shelved, and every one in the right neighbourhood.',
       'You read the shelves the way the books want to be read. Thank you.',
-      'A graduate left this in the returns box years ago. Her thesis was on shortcuts.\fShe said: give it to someone who finds things by their neighbours.')
-    await s.giveItem('skip_link', 1)
-    await line(s, L, 'An MLP that holds it can become a ResNet.\fShortcuts, you see. She did love a shortcut.')
+      'A graduate left this in the returns box years ago: her thesis report.\fShe said: give it to someone who finds things by their neighbours.')
+    await s.giveItem('eval_report', 1)
+    await line(s, L, 'Let an LLMMON hold it. It learns more from every battle.\fShe always said the report was where she learned the most.')
     return
   }
   await line(s, L, 'Still out: ' + left.map((b) => b.title).join(', ') + '.',
