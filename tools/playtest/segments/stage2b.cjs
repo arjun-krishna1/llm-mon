@@ -86,7 +86,7 @@ module.exports = async function stage2b(ctx) {
     const room = s.info.map
     const hp = s.party.reduce((a, m) => a + Math.max(0, m.hp), 0) / s.party.reduce((a, m) => a + (m.max || 1), 0)
     const top = s.party.reduce((a, m) => (m.lv > a.lv ? m : a))
-    if (hp >= min && top.hp >= (top.max || top.hp) * 0.6 && !s.party.some((m) => m.hp <= 0)) return false
+    if (hp >= min && top.hp >= (top.max || top.hp) * 0.6 && !s.party.some((m) => m.hp <= 0) && !(g.ppLow ? g.ppLow(s) : false)) return false
     await heal()
     await toRoom(room)
     return true
@@ -532,7 +532,7 @@ module.exports = async function stage2b(ctx) {
       if (q.party.some((m) => m.hp < m.max * 0.6)) {
         const ok = await g.healAtPoint(3)
         g.note('INFO', `menlo: heal before the sampled wild: ${ok ? 'healed' : 'no'}`)
-        if (ok) await go(36, 33)
+        if (ok) { await go(36, 33); await step('down'); await idle() }
       }
     }
     const before = g.encounters.length

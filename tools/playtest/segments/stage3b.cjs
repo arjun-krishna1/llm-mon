@@ -103,7 +103,7 @@ module.exports = async function stage3b(ctx) {
     const hp = s.party.reduce((a, m) => a + Math.max(0, m.hp), 0) / s.party.reduce((a, m) => a + (m.max || 1), 0)
     // a careful player also heals when the strongest LLMMON is low (progression.ts: below 40-50%)
     const top = s.party.reduce((a, m) => (m.lv > a.lv ? m : a))
-    if (hp >= min && !s.party.some((m) => m.hp <= 0) && (!top.max || top.hp >= top.max * 0.5)) return
+    if (hp >= min && !s.party.some((m) => m.hp <= 0) && (!top.max || top.hp >= top.max * 0.5) && !(g.ppLow ? g.ppLow(s) : false)) return
     await heal()
     if (FLOORS.includes(room)) await toFloor(room)
   }

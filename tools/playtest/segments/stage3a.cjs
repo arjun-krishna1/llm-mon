@@ -72,7 +72,7 @@ module.exports = async function stage3a(ctx) {
   async function topUp(min = 0.6) {
     const s = await g.snap()
     const hp = s.party.reduce((a, m) => a + Math.max(0, m.hp), 0) / s.party.reduce((a, m) => a + (m.max || 1), 0)
-    if (hp >= min && !s.party.some((m) => m.hp <= 0)) return false
+    if (hp >= min && !s.party.some((m) => m.hp <= 0) && !(g.ppLow ? g.ppLow(s) : false)) return false
     const room = s.info.map
     await heal()
     return room

@@ -60,7 +60,7 @@ const PROBE = () => {
       music: window.__llmmonAudio ? window.__llmmonAudio.currentMusic() : null,
       money: L.state.money,
       flags: { ...L.state.flags },
-      party: L.state.party.map((m) => ({ id: m.speciesId, lv: m.level, hp: m.hp, max: m.maxHp ?? m.stats?.hp ?? (window.__llmmonBattleKit ? window.__llmmonBattleKit.core.maxHp(m) : undefined), moves: (m.moves || []).map((x) => x.id), status: m.status && m.status !== 'none' ? m.status : undefined })),
+      party: L.state.party.map((m) => ({ id: m.speciesId, lv: m.level, hp: m.hp, max: m.maxHp ?? m.stats?.hp ?? (window.__llmmonBattleKit ? window.__llmmonBattleKit.core.maxHp(m) : undefined), moves: (m.moves || []).map((x) => x.id), pp: (m.moves || []).map((x) => x.pp), pow: (m.moves || []).map((x) => (window.__llmmonBattleKit ? window.__llmmonBattleKit.core.getMove(x.id).power || 0 : 0)), status: m.status && m.status !== 'none' ? m.status : undefined })),
       lastBattleOutcome: L.lastBattleOutcome,
       bag: { ...L.state.bag },
       title: active('Title') ? (g.scene.getScene('Title').phase || 'x') : null,
@@ -499,7 +499,7 @@ class Game {
       }
       let plan = H.battleAction ? await H.battleAction(s, this) : this.defaultAction(s)
       // INTEG-S4: a compact action log per battle (result.json encounters[].actions; printed when a fight is lost)
-      if (c0 && c0.actions) { const me = b.me || {}; const foe = b.foe || {}; c0.actions.push(`${me.name || me.id}:${me.lv}:${me.hp}/${me.maxHp} vs ${foe.name}:${foe.lv}:${foe.hp}/${foe.maxHp} -> ${plan.action}${plan.move !== undefined ? ':' + ((me.moves || [])[plan.move] || {}).name : ''}${plan.item ? ':' + plan.item : ''}${plan.index !== undefined ? ':' + plan.index : ''}`) }
+      if (c0 && c0.actions) { const me = b.me || {}; const foe = b.foe || {}; c0.actions.push(`${me.name || me.id}:${me.lv}:${me.hp}/${me.maxHp} vs ${foe.name}:${foe.lv}:${foe.hp}/${foe.maxHp} pp${JSON.stringify((me.moves || []).map((m) => m.pp))} sc${JSON.stringify(((b.advice && b.advice.scores) || []).map((x) => Math.round(x)))} -> ${plan.action}${plan.move !== undefined ? ':' + ((me.moves || [])[plan.move] || {}).name : ''}${plan.item ? ':' + plan.item : ''}${plan.index !== undefined ? ':' + plan.index : ''}`) }
       // greyed-out commands (finale phase 3): a real player picks something else
       const CMD = { fight: 'fight', bag: 'bag', party: 'switch', run: 'run' }
       if (plan.action in CMD && (b.disabled || []).includes(CMD[plan.action]) && !(plan.action === 'bag' && /probe/i.test(plan.item || ''))) plan = { action: 'fight' }
@@ -866,12 +866,28 @@ class Game {
    * or the team is below 40% with nothing left in the bag, walk back to the heal point (a Model Center, Mom,
    * Nurse Rosa) a few maps away and back, instead of walking on into the grass.
    */
+  /**
+   * INTEG-S4: the strongest LLMMON's strongest attack is nearly out of PP (<= 3). A careful player heals at a Model
+   * Center for that too: a Claude line whose only strong move is Extended Thinking, run dry over a gym's
+   * back-to-back fights, was left with Warm Nudge against a Sp. Atk-dropping ELIZA (the sim heals PP at every heal
+   * point, the autopilot's medicine between fights does not).
+   */
+  ppLow(s) {
+    if (!s || !s.party || !s.party.length) return false
+    const top = s.party.reduce((a, m) => (m.lv > a.lv ? m : a))
+    if (!top.pp || !top.pow) return false
+    let best = -1
+    top.pow.forEach((p, i) => { if (p > 0 && (best < 0 || p > top.pow[best])) best = i })
+    return best >= 0 && top.pp[best] <= 3
+  }
+
   async carefulTidy() {
     this.hpDirty = false
     let s = await this.snap()
     if (s.battle || s.info.busy || !s.info.scenes.includes('Overworld') || !s.party.length || s.party.some((m) => !m.max)) return
     // someone below half, or the strongest (the one switch-training and the sweeper) below 60%
     const low = (q) => q.party.some((m) => m.hp > 0 && m.hp < m.max * 0.5) || (() => { const t = q.party.reduce((a, m) => (m.lv > a.lv ? m : a)); return t.hp > 0 && t.hp < t.max * 0.6 })()
+    // (PP: only a Model Center restores it, so it counts for the trip below, not for medicine)
     const meds = (q) => ['patch', 'big_patch', 'max_patch'].reduce((a, id) => a + (q.bag[id] || 0), 0)
     const outdoor = !this.map(s.info.map).props.indoor
     // a rest on this very map (Route 101's angler by the pond): a careful player sits down when anyone is hurt
@@ -879,7 +895,7 @@ class Game {
     if (here && s.party.some((m) => m.hp < m.max * 0.75) && (await this.healAtPoint(0))) return
     // a Model Center (or home) a map or two away heals for free and cures a status (context rot keeps biting):
     // a careful player walks there rather than spend Patches or carry the rot into the next sight line
-    if (outdoor && (low(s) || s.party.some((m) => m.hp <= 0 || (m.hp > 0 && m.status))) && (await this.healAtPoint(2))) return
+    if (outdoor && (low(s) || this.ppLow(s) || s.party.some((m) => m.hp <= 0 || (m.hp > 0 && m.status))) && (await this.healAtPoint(2))) return
     s = await this.snap()
     if (low(s) && meds(s) > 1) {
       this.resting = true
@@ -896,6 +912,9 @@ class Game {
     const hp = s.party.reduce((a, m) => a + Math.max(0, m.hp), 0) / s.party.reduce((a, m) => a + m.max, 0)
     // outdoors only: a gym or a dungeon has its own way out and back (and its puzzles), the segments handle those
     if ((s.party.some((m) => m.hp <= 0) || hp < 0.4) && outdoor) await this.healAtPoint()
+    // INTEG-S4: indoors (a gym after its leader) nothing was done: look again on the next walk, so the team is not
+    // carried out of the gym and into the next grass with three LLMMON fainted
+    else if ((s.party.some((m) => m.hp <= 0) || hp < 0.4 || this.ppLow(s)) && !outdoor) this.hpDirty = true
   }
 
   /** Walk to the heal point (state.healPoint: a Model Center, home, Nurse Rosa), heal, and walk back. */

@@ -218,7 +218,7 @@ module.exports = async function stage2a(ctx) {
   async function topUp(room, min = 0.65) {
     const s = await g.snap()
     const top = s.party.reduce((a, m) => (m.lv > a.lv ? m : a))
-    if (s.info.map !== room || hpFrac(s) < min || lead(s).hp <= 0 || top.hp < (top.max || top.hp) * 0.6) await healTrip(room)
+    if (s.info.map !== room || hpFrac(s) < min || lead(s).hp <= 0 || top.hp < (top.max || top.hp) * 0.6 || (g.ppLow ? g.ppLow(s) : false)) await healTrip(room)
   }
   /** Step into a gym trainer's sight line (x, y). A loss is a failed check; the run then heals and tries once more (no grinding). */
   async function roomTrainer(room, x, y, trainer, npc, what) {

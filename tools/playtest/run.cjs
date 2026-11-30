@@ -61,8 +61,10 @@ async function main() {
     if (stop) return
     // From SoMa Node on (INTEG-S4; it was El Camino Real), the autopilot keeps the team level like the typical player
     // in progression.test.ts, whose STORY switches to the 'even' lead at SoMa: the weakest healthy LLMMON leads and
-    // is switch-trained, so the party is a typical team and its levels can be held to the bands. --carry: never
-    if (name === 'soma_node' && !args.includes('--carry')) g.o.evenLead = true
+    // is switch-trained, so the party is a typical team and its levels can be held to the bands. It starts at the
+    // Gradient Gym's door, just after SoMa's catch walk (the starter leads that walk, to weaken what it catches).
+    // --carry: never
+    if (name === 'gym1_lobby' && !args.includes('--carry')) g.o.evenLead = true
     g.begin(name)
     try { await fn() } catch (e) {
       g.note('P0', `segment ${name} crashed the autopilot: ${e.message.split('\n')[0]}`)
