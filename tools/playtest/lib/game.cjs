@@ -852,6 +852,9 @@ class Game {
     const low = (q) => q.party.some((m) => m.hp > 0 && m.hp < m.max * 0.5)
     const meds = (q) => ['patch', 'big_patch', 'max_patch'].reduce((a, id) => a + (q.bag[id] || 0), 0)
     const outdoor = !this.map(s.info.map).props.indoor
+    // a rest on this very map (Route 101's angler by the pond): a careful player sits down when anyone is hurt
+    const here = s.info.npcs.find((q) => !q.hidden && HEALERS.test(q.id))
+    if (here && s.party.some((m) => m.hp < m.max * 0.75) && (await this.healAtPoint(0))) return
     // a Model Center (or home) a map or two away heals for free and cures a status (context rot keeps biting):
     // a careful player walks there rather than spend Patches or carry the rot into the next sight line
     if (outdoor && (low(s) || s.party.some((m) => m.hp <= 0 || (m.hp > 0 && m.status))) && (await this.healAtPoint(2))) return
@@ -884,7 +887,8 @@ class Game {
     // the nearest place that heals: the heal point, or a Model Center / home closer by (SoMa's, right past the
     // rival, rather than Mom's at the far end of Route 101): fewest maps, then the shortest walk to the first door
     let best = null
-    for (const id of new Set([hp.map, 'home_1f', 'center', 'menlo_center', 'pa_center', 'mv_center'])) {
+    const here = at.npcs.some((q) => !q.hidden && HEALERS.test(q.id))
+    for (const id of new Set([...(here ? [from] : []), hp.map, 'home_1f', 'center', 'menlo_center', 'pa_center', 'mv_center'])) {
       const r = id === from ? [] : T.route(this, from, id)
       if (!r || r.length > maxHops) continue
       let d = 0
@@ -902,7 +906,7 @@ class Game {
     try {
       await T.travel(this, hp.map, { puzzle: true })
       const s = await this.snap()
-      const n = s.info.npcs.find((q) => !q.hidden && (/(^|_)nurse$/.test(q.id) || q.id === 'mom'))
+      const n = s.info.npcs.find((q) => !q.hidden && HEALERS.test(q.id))
       if (n) {
         await this.talkTo(n.id, { choice: async () => 0 })
         const a = await this.snap()
@@ -1085,6 +1089,9 @@ class Game {
     return s2
   }
 }
+
+/** NPCs who heal the team when talked to (YES): the Model Center nurses, Mom, Nurse Rosa, Route 101's angler. */
+const HEALERS = /(^|_)nurse$|^mom$|^rt_elder$/
 
 function bestMove(b) {
   const moves = (b.me && b.me.moves) || []
