@@ -348,15 +348,21 @@ function drawWhiteout(s: S): void {
     bottom.setPosition(0, y0 + size).setSize(240, Math.max(0, 160 - y0 - size))
     left.setPosition(0, y0).setSize(Math.max(0, x0), size)
     right.setPosition(x0 + size, y0).setSize(Math.max(0, 240 - x0 - size), size)
+    const blink = Math.floor(sc.time.now / 400) % 2
     for (const [x, y] of POLES) {
       const dist = Math.hypot(x - p.x, y - p.y)
-      if (dist > 5.5) continue
+      if (dist > 6.5 || dist < 2.5) continue
+      // a reflector seen through the white: an orange tab with a glint, a ghost of the post under it
       const px = x * TILE + 12 - cam.scrollX
       const py = y * TILE - cam.scrollY
-      tops.fillStyle(0xf07820, a * (dist < 3 ? 0 : 1))
-      tops.fillRect(px - 1, py - 8, 3, 4)
-      tops.fillStyle(0xffffff, a * (dist < 3 ? 0 : 1))
-      tops.fillRect(px, py - 7, 1, 1)
+      tops.fillStyle(0x8890a0, a * 0.5)
+      tops.fillRect(px, py - 4, 1, 14)
+      tops.fillStyle(0x20222e, a)
+      tops.fillRect(px - 2, py - 10, 5, 7)
+      tops.fillStyle(0xf07820, a)
+      tops.fillRect(px - 1, py - 9, 3, 5)
+      tops.fillStyle(0xffffff, a * (blink ? 1 : 0.4))
+      tops.fillRect(px, py - 8, 1, 2)
     }
   })
 }
@@ -1104,11 +1110,10 @@ function drawScreen(s: S): void {
   })
 }
 def('flight.early', (s) => drawScreen(s))
-def('flight.enter', async (s) => {
+def('flight.enter', (s) => {
+  // the scene itself is run by flight.board once the warp is done (a map's onEnter runs inside the
+  // warp's transition, where the plane card's own warp would be refused)
   s.playMusic('air_travel')
-  if (s.flag(FLIGHT.done)) return
-  // the flight plays straight through, from the window seat
-  await s.run('flight.scene')
 })
 def('flight.scene', async (s) => {
   s.lock()
@@ -1150,6 +1155,7 @@ def('flight.board', async (s) => {
   s.setFlag('s4c_boarding')
   await s.fadeOut(params.fast ? 10 : 400)
   await s.warp('flight_cabin', 'seat', 'up')
+  if (!s.flag(FLIGHT.done)) await s.run('flight.scene')
 })
 
 // ============================================================================ old saves, the meeting's opening

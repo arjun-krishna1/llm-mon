@@ -124,6 +124,15 @@ async function main() {
     return finish()
   }
 
+  // Stage 4c on its own (CONTENT-S4C): a DEBUG start at --s4c-phase (flight|east|relay|west|meeting|lenet|act2;
+  // default flight) -> the SFO -> Toronto flight, Highway 401 and the relay station, the pause meeting, LeNet,
+  // the Act 2 end card and Continue (DEBUG hops over Toronto and Waterloo, which are stages 4a and 4b).
+  if (FROM === 'stage4c') {
+    if (!args.includes('--carry')) g.o.evenLead = true
+    await require('./segments/stage4c.cjs')({ g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop })
+    return finish()
+  }
+
   // Stage 2b on its own (CONTENT-S2B): Menlo Park → tour → Bigram Gym → badge → end card
   if (FROM === 'stage2b') {
     await require('./segments/stage2b.cjs')({ g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop })
@@ -281,6 +290,7 @@ async function main() {
    */
   async function stage3(c, at = 'el') {
     const P = require('./segments/stage3c.cjs').phases(c)
+    const Q = require('./segments/stage4c.cjs').phases(c)
     const order = [
       ['el', () => P.elCamino()],
       ['pa', () => require('./segments/stage3a.cjs')(c)],
@@ -288,6 +298,15 @@ async function main() {
       ['mv', () => require('./segments/stage3b.cjs')(c)],
       ['bay', () => P.bay()],
       ['sfo', () => P.sfo()],
+      // Stage 4 (CONTENT-S4C wiring): the flight -> Toronto + Gym 5 (4a) -> Highway 401 and the relay station
+      // (4c) -> Waterloo + Gym 6 (4b) -> the pause meeting, LeNet and the Act 2 card (4c)
+      ['flight', () => Q.flight()],
+      ['to', () => require('./segments/stage4a.cjs')(c)],
+      ['h401', async () => { await Q.east(); await Q.service(); await Q.relay(); await Q.plough(); await Q.west() }],
+      ['wl', () => require('./segments/stage4b.cjs')(c)],
+      ['meeting', () => Q.meeting()],
+      ['lenet', () => Q.lenet()],
+      ['act2', () => Q.act2()],
     ]
     for (let k = order.findIndex(([n]) => n === at); k < order.length && !stop; k++) {
       await checkpoint(order[k][0])

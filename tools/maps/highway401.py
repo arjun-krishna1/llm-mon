@@ -509,8 +509,12 @@ def paint_plan(m, P):
     blob(m, lake, 'frozen_lake', variants=lambda x, y: 0 if h32(x, y, 9) % 5 else 1)
     blob(m, P.of('h'), 'ice_hole')
     patch(m, P.of('"'), 'frost_grass', 'frost_grass_top')
-    patch(m, P.of('*'), 'deep_snow', 'deep_snow_top')
-    for (x, y) in P.of('*'):
+    x0, y0, x1, y1 = WHITEOUT
+    white = {(x, y) for (x, y) in P.of('*') if x0 <= x <= x1 and y0 <= y <= y1}
+    # in the whiteout the drifts are solid: its encounter patches are frost grass, so the two never look alike
+    patch(m, white, 'frost_grass', 'frost_grass_top')
+    patch(m, P.of('*') - white, 'deep_snow', 'deep_snow_top')
+    for (x, y) in P.of('*') - white:
         if h32(x, y, 21) % 7 == 0:
             m.tile('ground', x, y, 'deep_snow_tracks')
     ledge_run(m, P.of('v'))
@@ -665,6 +669,7 @@ def objects_401(m, P):
     m.sign(DRIFT[0], 23, script='h401.drift', anySide=True)
     m.sign(DRIFT[0], 24, script='h401.drift', anySide=True)
     m.trigger(TUNNEL_E[0], TUNNEL_E[1] + 1, 1, 1, 'h401.tunnel_mouth', unlessFlag='h401_tunnel_ok')
+    m.trigger(TUNNEL_W[0], TUNNEL_W[1] + 1, 1, 1, 'h401.tunnel_mouth', unlessFlag='h401_tunnel_ok')
     m.sign(63, 16, script='h401.tunnel_sign', anySide=True)
     # ---------------------------------------------------------------- the relay station
     m.npc('h401_mireille', 72, 44, 'commuter_f', script='h401.mireille', facing='left', hideIfFlag='h401_manual')

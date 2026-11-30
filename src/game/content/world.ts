@@ -60,12 +60,23 @@ def('hayes.techie', (s) => say(s,
 text('route.sign_south', 'ROUTE 101\n▲ SoMa Node     ▼ Hayes Valley')
 text('route.sign_north', 'ROUTE 101\n▼ Hayes Valley')
 
-def('route.angler', (s) => eggLine(s, 'angler', [
-  ['Shh! You’ll scare the fish.',
-    '...There are no fish in this pond. I’m waiting for a LLMMON to hallucinate one.'],
-  ['This morning a driverless car stopped right there to let a goose cross.',
-    'It\u2019s still waiting. Very polite car. Very slow goose.'],
-]))
+// FIX-CHAIN: the angler by the pond is Route 101's rest stop (Calvin's sight line is just south):
+// he lets a tired team sit by the water, as often as you like. The first free heal past the hiker,
+// before the north grass and Tiana; the Model Center in SoMa Node is the next one.
+def('route.angler', async (s) => {
+  await eggLine(s, 'angler', [
+    ['Shh! You’ll scare the fish.',
+      '...There are no fish in this pond. I’m waiting for a LLMMON to hallucinate one.'],
+    ['This morning a driverless car stopped right there to let a goose cross.',
+      'It\u2019s still waiting. Very polite car. Very slow goose.'],
+  ])
+  if (!s.state.party.length) return
+  if (!(await s.yesNo('Long day? Sit by the pond a while and rest your team?', { speaker: 'Angler' }))) return
+  await s.fadeOut(300)
+  await s.healParty()
+  await s.fadeIn(300)
+  await line(s, 'Angler', 'Nothing biting. Nothing hurting, either.\fSit with me any time. The grass up north bites back.')
+})
 
 def('route.grass_researcher', (s) => byProgress(s,
   ['I’m benchmarking this tall grass.\fSo far it scores 98% on Being Grass. State of the art!'],

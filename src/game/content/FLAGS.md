@@ -298,3 +298,28 @@ into `route_237` (offset 0). Debug entries: spawns `north_gate` (19,2), `center_
 | `gym5_k4_v` (13 dials), `gym5_k4_net`, `gym5_k4_t0` (play time ms), `gym5_k4_fails`, `gym5_k4_rank`, `gym5_k4_intro`, `gym5_k4` | `gym5.k4_plate` / `gym5.k4_start` / `gym5.k4_lectern` | THE GAUNTLET: dials, the network in the hall (a pool), the stopwatch, rank (never a fail). |
 | `gym5_leader_intro`, `gym5_lost`, `gym5_hinton_line`, `gym5_printout` | `gym5.leader_intro` / `gym5.hinton` / `gym5.printout` | Leader room; a loss (his line, scripted white-out); post-badge rotation; the Proxy printout read. |
 | `badge_chain`, `nb_build_by_hand`, `nb_safety_seeing_inside` | `gym5.hinton` / `gym5.printout` | Chain Badge (CHAIN RULE), BUILD page 5 "Backprop by hand"; SAFETY page 8 "Seeing inside" from the printout. |
+
+## Stage 4c: the flight, Highway 401, the relay station, the pause meeting, LeNet (CONTENT-S4C: `highway401.ts`, `pauseMeeting.ts`, `lenet.ts`, `lenetMath.ts`, `credits4c.ts`; maps `tools/maps/highway401.py`)
+
+| flag | set by | meaning |
+| --- | --- | --- |
+| `s4c_boarding`, `s4c_flown` | `flight.board` (the SFO gate agent, after the Act 1 card) / `flight.scene` | The SFO -> Toronto flight: the cabin (`flight_cabin`), the plane card, then `toronto.arrive` (S4A). |
+| `visited_highway_401`, `h401_east_seen`, `h401_whiteout_seen` | `h401.enter` / triggers | Town map; the first look down the closed road; the whiteout's first line. |
+| `h401_taffy` | `h401.sugarer` | Maple taffy at the sugar shack (heals, any time). |
+| `h401_p1_done`, `h401_p3_done`, `h401_p2_done` + `h401_river_done` | `h401.pond_done` (trigger on each pond's way out) | The millpond (P1), the upper pond (P3), the Grand River ice (P2: the bridge barrier lifts, x 20..21). Ponds reset on every map entry (`puzzleReset: enter`); a Continue on the ice is put back on the bank (`h401.enter`). |
+| `h401_trestle_crossed` | trigger west of the trestle | CHAIN RULE over the Credit gorge (gap x 91..96, anchors (90,5) and (97,5)). |
+| `h401_denise_met`, `h401_mireille_met` | `h401.plough_driver` / `h401.mireille` | The plough driver; Scorewell's incident lead outside the relay station. |
+| `h401_r1_link_cut`, `h401_r1_door`, `h401_r1_lights`; `h401_r2_dark`, `h401_r2_office`, `h401_r2_heat`, `h401_r2_door`; `h401_r3_louvre`, `h401_r3_chiller_off`, `h401_r3_door`, `h401_r3_depot`; `h401_relay_tries` | `relay.panel1..3` / `relay.louvres` | The relay station's breakers (the mag-lock doors follow them on every entry). |
+| `h401_office_freed`, `h401_tess_here`, `h401_tess_done`, `h401_seen_<map>` | `relay.yusuf` / `relay.console` | The incident team; Tess at the end (a Checkpoint). |
+| `trainer_h401_grunt_defeated`, `trainer_h401_admin_defeated`, `h401_manual` | engine / `relay.console` | Rio, Admin Uptime; PILOT: MANUAL (every door, the heat, the depot, the service centre). |
+| `h401_ploughed`, `h401_towed` | `h401.plough_go` (lot triggers, after `h401_manual`) | The plough clears the drift (x 52..58); the jack-knifed transport is towed (x 118..122): the 401 is open both ways. |
+| `h401_tunnel_ok`, `h401_tunnel_in` | `h401.tunnel_mouth` / `tunnel.enter` | The dark rail tunnel lets you in once you have DILATE. |
+| `h401_hole_<x>`, `h401_crossed` | `h401.ice_hole` / `h401.leave_west` | An ice hole fished (one bite per hole); crossed into Waterloo. |
+| `svc_seen`, `svc_letter_taken` | `svc.enter` / `svc.dead_letters` | The service centre; the first dead letter. |
+| `pause_meeting_open` | `highway401.ts` (`onFlagChange`: set whenever `badge_wave` is held) | The delegates arrive: Waterloo's guard leaves the conference door. |
+| `pm_lobby_seen`, `pause_meeting_done`, `nb_safety_racing`, `pm_heads_left`, `pm_letter_taken` | `pm.enter` / `pm.start` (trigger past the rope) / `pm.mail` | The meeting (ten keys, Scorewell's cell dark, Proxy's run moved to Cascade after the stream ends); SAFETY page 9; the delegates leave on your next visit; the second dead letter. |
+| `act2_complete` | `pm.tess_lobby` | Left for Seattle: the Act 2 end card. Continue: the conference lobby, Ontario still playable. |
+| `ln_beaulieu_met`, `h401_post_open` (+ key item `post_key`) | `post.beaulieu` | Mrs. Beaulieu opens the Maple Hollow post office for three `dead_letter`s. |
+| `ln_post_seen`, `ln_sort_seen`, `ln_letter` (0..3), `ln_stamp` (V/H/D), `ln_lit_<letter>_<stamp>` (bitmask), `ln_awake`, `ln_wrong`, `ln_sorted` | `lenet.ts` | The sorting room: the stamp carried, the cells lit, letter 1 by hand then the machine, posted letters. |
+| `lenet_met`, `lenet_beaten`, `lenet_caught` | `sort.lenet` | LeNet (table `ontario_snowfields`): knocked out = it melts back into the pigeonholes (`sort.pigeon` meets it again). |
+| `item_h401_*`, `item_relay_*`, `item_tunnel_*` | engine | Hidden: Great Orb (139,16), Retry Berry (136,16), Max Patch (81,4), Big Patch (80,36), Great Orb (61,45), Max Patch (51,28), Great Orb (31,29), Great Orb (37,37), Great Orb (3,4); relay lobby Big Patch, hall Max Patch, cooling Great Orb, control Max Patch; tunnel Max Patch, Great Orb, the dead letter. Visible: Big Patch (117,4), Great Orb (89,19), Retry Berry (51,19), Checkpoint + Max Patch (upper pond alcove), Big Patch (45,42); hall Cache Berry; cooling Heat Sink. |

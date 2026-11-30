@@ -17,14 +17,15 @@ export const STORY: Step[] = [
   // ── the slice: Hayes Valley → Route 101 → SoMa Node
   { kind: 'items', bag: { patch: 1 } }, // the moving box
   { kind: 'tutorial' },
-  { kind: 'items', bag: { prompt_orb: 5 } },
+  { kind: 'items', bag: { prompt_orb: 5, patch: 2 } }, // the professor (FIX-CHAIN: two Patches, and how to use them)
   { kind: 'wild', table: 'route_101', n: 2 },
   { kind: 'catch', species: 'gemma_4', level: 3 },
   { kind: 'items', bag: { patch: 2 } }, // the ground and hidden Patches
   { kind: 'heal' }, // the hiker
   { kind: 'trainer', id: 'route_101_a' },
+  { kind: 'heal' }, // FIX-CHAIN: the angler by the pond rests your team (as often as you like)
+  { kind: 'wild', table: 'route_101_north', n: 1 }, // the Prompt Orb in the north grass, then Tiana's line
   { kind: 'trainer', id: 'route_101_b' },
-  { kind: 'wild', table: 'route_101_north', n: 1 },
   { kind: 'trainer', id: 'rival_yilong_*', heal: true }, // he heals your team first
   { kind: 'arrive', at: 'SoMa Node', band: [8, 10] },
   { kind: 'heal' },

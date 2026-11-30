@@ -27,14 +27,16 @@ const TABLE_LIST: EncounterTable[] = [
     ],
   },
   // SoMa Node outskirts / the north end of Route 101 (stage 2): the first components.
+  // FIX-CHAIN: Lv5-8 (was 6-9; a Lv9 wild could beat a Lv5-7 starter fresh from Calvin, STAGE2_QA).
+  // The angler by the pond now rests your team after Calvin, so the patch is met at full HP.
   {
     id: 'route_101_north',
     stepChance: 0.1,
     slots: [
-      { speciesId: 'perceptron', rate: 30, minLevel: 6, maxLevel: 9 },
-      { speciesId: 'sgd', rate: 30, minLevel: 6, maxLevel: 9 },
-      { speciesId: 'sigmoid', rate: 30, minLevel: 6, maxLevel: 9 },
-      { speciesId: 'gpt_5_4_mini', rate: 10, minLevel: 7, maxLevel: 9 },
+      { speciesId: 'perceptron', rate: 30, minLevel: 5, maxLevel: 8 },
+      { speciesId: 'sgd', rate: 30, minLevel: 5, maxLevel: 8 },
+      { speciesId: 'sigmoid', rate: 30, minLevel: 5, maxLevel: 8 },
+      { speciesId: 'gpt_5_4_mini', rate: 10, minLevel: 6, maxLevel: 8 },
     ],
   },
   // Caltrain Line (stage 2): three dry-grass patches with their own tables. North of the crossing

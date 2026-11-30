@@ -259,6 +259,9 @@ async function labDex(s: S): Promise<void> {
     'The PromptDex! It records every LLMMON you see and catch.\fThink of it as a dataset you build just by walking around.',
     'You’ll need these to fill it, too.')
   await s.giveItem('prompt_orb', 5)
+  // FIX-CHAIN: the first-hour top-up, with how to use it (the Model Center is a whole route away)
+  await line(s, PROF, 'And two Patches, just in case. Each one restores 20 HP.\fIf a battle goes badly, choose BAG, then Patch.')
+  await s.giveItem('patch', 2)
   s.setFlag(F.gotDex)
   await rivalInLab(s)
   await giveNotebook(s)

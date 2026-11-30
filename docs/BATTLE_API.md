@@ -709,6 +709,19 @@ the Yilong ids.
 | `gym5_a` / `gym5_b` / `gym5_c` | Dojo Student Ilse / Dojo Student Ravi / Black Belt Mei | Momentum 30 + RMSProp 30 / Capsule 30 + Boltzmann Machine 29 / Kimi 28 + Command A 29 | smart | cross_entropy | 1300-1400 |
 | `rival_yilong3_<yours>` | Rival Yilong | Llama Maverick 28, counter-starter (middle stage, lab move) 29, Grok Heavy 30 | smart |  | 3000 |
 | `to_skater_a` / `to_skater_b` / `path_commuter` / `path_coder` | Toronto rink and PATH | Momentum 30 + Command R 30 / Boltzmann Machine 29 + Kimi 29 / RMSProp 30 + DeepSeek Flash 30 / Capsule 31 |  |  | 1200-1240 |
+| `h401_crew` | Road Crew Dale | GRU 32, CNN 32, Momentum 31 |  |  | 1360 |
+| `h401_sled_a` | Snowmobiler Chantal | GRU 32, CNN 32 |  |  | 1380 |
+| `h401_sled_b` | Snowmobiler Luc | CNN 33, GRU 33, VGG 31 |  |  | 1400 |
+| `h401_snowshoe` | Snowshoer Ingrid | CNN 31, RNN 32 |  |  | 1440 |
+| `h401_trucker` | Trucker Bev | Momentum 34, GRU 33, Boltzmann Machine 32 |  |  | 1500 |
+| `h401_salt` | Road Crew Sal | GRU 34, RNN 34, GRU 35 |  |  | 1520 |
+| `h401_fisher_a` | Ice Fisher Walt | GRU 34, Boltzmann Machine 34, CNN 34 |  |  | 1460 |
+| `h401_fisher_b` | Ice Fisher Marie | CNN 33, RNN 33 |  |  | 1480 |
+| `h401_coop_a` | Co-op Student Jun | LSTM 32, CNN 33, GRU 33 |  |  | 1500 |
+| `h401_coop_b` | Co-op Student Bea | GRU 33, VGG 31 |  |  | 1540 |
+| `h401_skier` | Skier Petra | GRU 33, VGG 31, LSTM 31 | smart |  | 1700 |
+| `h401_grunt` | Team Overfit Rio | Softmax 35, Entropy 35, Hallucihound 36 | smart |  | 1600 |
+| `h401_admin` | Overfit Admin Uptime | Entropy 35, Markov Chain 35, Hallucihound 38 | leader |  | 3200 |
 | `gym6_leader` | Leader van den Oord | PixelCNN 32, VQ-VAE 33, LSTM 33, WaveNet 34 (IVs 10; one Big Patch) (CONTENT-S4B: at the Act 2 curve, starter Lv37-39) | leader | receptive_field | 4300 |
 | `gym6_a` / `gym6_b` / `gym6_c` | Sound Tech Ines / Grad Student Oskar / Ace Rhea | RNN 33 + PixelCNN 33 / CNN 33 + LSTM 34 / VQ-VAE 34 + RNN 33 + CNN 33 | smart | receptive_field | 1500-1620 |
 | `wl_hockey` / `wl_founder` / `wl_student` / `wl_mathie` | Waterloo: Rink Rat Marc / Founder Ashok / Engineering Student Priyanka / Math Student Wen | RNN 33 + CNN 33 / VGG 33 + Qwen 34 / CNN 32 + RNN 33 / PixelCNN 34 | basic (Ashok smart) | | 1300-1400 |
@@ -760,6 +773,7 @@ Encounter tables (call `rollEncounter(tableId, ...)` once per grass step):
 - (Stage 3) `route_237` (10%/step): Word2Vec 25% Lv21-23, GloVe 25% Lv21-23, Tanh 20% Lv21-24, Phi mini 15% Lv22-24, MLP 15% Lv22-24
 - (Stage 3) `route_237_marsh` (10%/step): Residual 30% Lv22-24, Dropout 25% Lv22-24, BatchNorm 25% Lv22-24, Gemini Flash 20% Lv23-24
 - (Stage 3) `bay_shore` (10%/step): ReLU 25% Lv27-29, BatchNorm 20% Lv27-29, Residual 20% Lv27-29, Dropout 15% Lv27-29, Inception 15% Lv28-30, Gemini Flash 5% Lv27-27
+- (Stage 4c) `h401_fields` 10% (RNN, CNN 35% Lv30-32, GRU 20% Lv31-33, DeepSeek Flash 10%), `h401_drifts` 10% (GRU 40%, CNN 25% Lv35-37, RNN 20%, DeepSeek Flash 15% Lv35-36), `h401_hollow` 10% (LSTM, CNN 25%, PixelCNN 20% Lv33-35, VQ-VAE 15%, Mistral Large 10%, WaveNet 5% Lv35), `h401_ice_hole` (script: DeepSeek Flash 55%, GRU 25%, RNN 20% Lv33-35), `ontario_snowfields` (LeNet Lv34, the sorting room)
 - (Stage 3) `bay_water` (8%/step): Residual 30% Lv28-30, BatchNorm 30% Lv28-30, Dropout 25% Lv28-30, Inception 15% Lv29-30
 
 Move tutors (`TUTORS`, `canLearnTutorMove(tutorMove, speciesId)`; the engine runs the whole menu:
