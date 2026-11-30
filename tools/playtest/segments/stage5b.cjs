@@ -308,13 +308,19 @@ module.exports = async function stage5b(ctx) {
     await go(23, 15, { avoid: gustCells })
     if (!(await flags()).trainer_lk_jogger_defeated) await fight('lk_jogger', 'lk_femi')
     await topUp(0.5, async () => { await go(12, 16, { avoid: gustCells }); await healLake() })
-    // the rest pontoon: one way down
-    await go(29, 16, { avoid: gustCells })
-    for (let i = 0; i < 4; i++) await step('down')
+    // the rest pontoon: one way down (a careful heal trip in between walks back up the other gangway: come down again)
+    const toPontoon = async () => {
+      const i = await g.info()
+      if (i.map === 'lake_crossing' && i.y >= 20 && i.x >= 28 && i.x <= 33) return
+      await go(29, 16, { avoid: gustCells })
+      for (let k = 0; k < 4; k++) await step('down')
+    }
+    await toPontoon()
     check((await g.info()).y >= 20, 'down the one-way gangway to the rest pontoon', JSON.stringify(await g.info()))
     await g.talkTo('lk_lifeguard', { choice: yes })
     await fight('lk_fisher', 'lk_nadia')
     // NORMALIZE onto the rough south bay, raft to Duncan's pontoon
+    await toPontoon()
     await go(31, 21)
     await face('down')
     g.handlers = { choice: yes }
