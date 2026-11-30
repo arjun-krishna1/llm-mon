@@ -60,7 +60,7 @@ const PROBE = () => {
       music: window.__llmmonAudio ? window.__llmmonAudio.currentMusic() : null,
       money: L.state.money,
       flags: { ...L.state.flags },
-      party: L.state.party.map((m) => ({ id: m.speciesId, lv: m.level, hp: m.hp, max: m.maxHp ?? m.stats?.hp ?? (window.__llmmonBattleKit ? window.__llmmonBattleKit.core.maxHp(m) : undefined), moves: (m.moves || []).map((x) => x.id) })),
+      party: L.state.party.map((m) => ({ id: m.speciesId, lv: m.level, hp: m.hp, max: m.maxHp ?? m.stats?.hp ?? (window.__llmmonBattleKit ? window.__llmmonBattleKit.core.maxHp(m) : undefined), moves: (m.moves || []).map((x) => x.id), status: m.status && m.status !== 'none' ? m.status : undefined })),
       lastBattleOutcome: L.lastBattleOutcome,
       bag: { ...L.state.bag },
       title: active('Title') ? (g.scene.getScene('Title').phase || 'x') : null,
@@ -411,9 +411,10 @@ class Game {
       // the progression sim's 'smart' player (gauntlet.ts): Patch when low (not twice running), switch out of a
       // bad matchup, else the best-scoring move
       if (adv.med && c.lastHealTurn !== adv.turn) { c.lastHealTurn = adv.turn + 1; return { action: 'bag', item: adv.med } }
-      // (careful, starter-led: never into a catch more than two levels below the foe; a player keeps those out)
+      // (careful, starter-led: never into a catch more than two levels below the foe or the starter: a Lv4 catch
+      // sent in against Yilong's counter-starter only feeds it)
       const sw = adv.switchTo != null && s.party[adv.switchTo]
-      if (sw && !(b.disabled || []).includes('switch') && (this.o.evenLead || sw.lv >= (foe.lv || 0) - 2)) return { action: 'party', index: adv.switchTo }
+      if (sw && !(b.disabled || []).includes('switch') && (this.o.evenLead || (sw.lv >= (foe.lv || 0) - 2 && sw.lv >= (me.lv || 0) - 2))) return { action: 'party', index: adv.switchTo }
       return { action: 'fight', move: adv.best }
     }
     if (this.o.smart) {
@@ -850,6 +851,11 @@ class Game {
     if (s.battle || s.info.busy || !s.info.scenes.includes('Overworld') || !s.party.length || s.party.some((m) => !m.max)) return
     const low = (q) => q.party.some((m) => m.hp > 0 && m.hp < m.max * 0.5)
     const meds = (q) => ['patch', 'big_patch', 'max_patch'].reduce((a, id) => a + (q.bag[id] || 0), 0)
+    const outdoor = !this.map(s.info.map).props.indoor
+    // a Model Center (or home) a map or two away heals for free and cures a status (context rot keeps biting):
+    // a careful player walks there rather than spend Patches or carry the rot into the next sight line
+    if (outdoor && (low(s) || s.party.some((m) => m.hp <= 0 || (m.hp > 0 && m.status))) && (await this.healAtPoint(2))) return
+    s = await this.snap()
     if (low(s) && meds(s) > 1) {
       this.resting = true
       const menu = require('../segments/menu.cjs')
@@ -864,7 +870,7 @@ class Game {
     }
     const hp = s.party.reduce((a, m) => a + Math.max(0, m.hp), 0) / s.party.reduce((a, m) => a + m.max, 0)
     // outdoors only: a gym or a dungeon has its own way out and back (and its puzzles), the segments handle those
-    if ((s.party.some((m) => m.hp <= 0) || hp < 0.4) && !this.map(s.info.map).props.indoor) await this.healAtPoint()
+    if ((s.party.some((m) => m.hp <= 0) || hp < 0.4) && outdoor) await this.healAtPoint()
   }
 
   /** Walk to the heal point (state.healPoint: a Model Center, home, Nurse Rosa), heal, and walk back. */
