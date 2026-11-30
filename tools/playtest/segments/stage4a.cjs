@@ -74,7 +74,9 @@ module.exports = async function stage4a(ctx) {
   async function go(x, y, opts = {}) {
     const ok = typeof x === 'function' ? x : (a, b) => a === x && b === y
     for (let i = 0; i < 12; i++) {
-      const r = await g.walkTo(ok, { stopOnInterrupt: true, ...opts })
+      // the streetcar moves while you walk: a path it cuts is simply tried again
+      let r = null
+      try { r = await g.walkTo(ok, { stopOnInterrupt: true, ...opts }) } catch (e) { if (i >= 10) throw e; await sleep(400) }
       await idle()
       const s = await g.snap()
       if (r && r.mapChanged) return s
@@ -171,6 +173,7 @@ module.exports = async function stage4a(ctx) {
     await heal()
   }
   async function backTo(room) {
+    await idle()
     if ((await g.info()).map === room) return
     if (room === 'to_path') { await toTown(); await g.takeWarp('to_mart_1f', { run: true }); await g.takeWarp('to_path'); return }
     if (ROOMS.includes(room)) return toRoom(room)
@@ -182,7 +185,12 @@ module.exports = async function stage4a(ctx) {
       if (k === 1) check(false, `${label} beaten on the first try`)
       await topUp(0.7)
       await backTo(room) // a heal or a white-out leaves you at the Model Center
-      await g.talkTo(npcId, { walk: { run: true } }).catch((e) => g.note('P2', `talkTo ${npcId}: ${e.message.slice(0, 80)}`))
+      await g.talkTo(npcId, { walk: { run: true } }).catch(async (e) => {
+        await sleep(500)
+        await idle()
+        await backTo(room)
+        await g.talkTo(npcId, { walk: { run: true } }).catch(() => g.note('P2', `talkTo ${npcId}: ${e.message.slice(0, 80)}`))
+      })
       await idle()
     }
     check(!!(await flags())[flag], `${label} beaten`)
