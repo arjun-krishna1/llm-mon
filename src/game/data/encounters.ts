@@ -27,16 +27,17 @@ const TABLE_LIST: EncounterTable[] = [
     ],
   },
   // SoMa Node outskirts / the north end of Route 101 (stage 2): the first components.
-  // FIX-CHAIN: Lv5-8 (was 6-9; a Lv9 wild could beat a Lv5-7 starter fresh from Calvin, STAGE2_QA).
-  // The angler by the pond now rests your team after Calvin, so the patch is met at full HP.
+  // FIX-CHAIN: Lv6-8 (was 6-9: a Lv9 wild could beat a Lv5-7 starter fresh from Calvin, STAGE2_QA). The
+  // floor stays at 6 so the EXP into the Gradient Gym band holds (Lv5-7 put the typical player a level
+  // under it); the angler by the pond now rests your team after Calvin, before this grass.
   {
     id: 'route_101_north',
     stepChance: 0.1,
     slots: [
-      { speciesId: 'perceptron', rate: 30, minLevel: 5, maxLevel: 8 },
-      { speciesId: 'sgd', rate: 30, minLevel: 5, maxLevel: 8 },
-      { speciesId: 'sigmoid', rate: 30, minLevel: 5, maxLevel: 8 },
-      { speciesId: 'gpt_5_4_mini', rate: 10, minLevel: 6, maxLevel: 8 },
+      { speciesId: 'perceptron', rate: 30, minLevel: 6, maxLevel: 8 },
+      { speciesId: 'sgd', rate: 30, minLevel: 6, maxLevel: 8 },
+      { speciesId: 'sigmoid', rate: 30, minLevel: 6, maxLevel: 8 },
+      { speciesId: 'gpt_5_4_mini', rate: 10, minLevel: 7, maxLevel: 8 },
     ],
   },
   // Caltrain Line (stage 2): three dry-grass patches with their own tables. North of the crossing
@@ -277,12 +278,12 @@ const TABLE_LIST: EncounterTable[] = [
     id: 'h401_hollow',
     stepChance: 0.1,
     slots: [
-      { speciesId: 'lstm', rate: 25, minLevel: 33, maxLevel: 35 },
-      { speciesId: 'cnn', rate: 25, minLevel: 33, maxLevel: 35 },
-      { speciesId: 'pixelcnn', rate: 20, minLevel: 33, maxLevel: 35 },
-      { speciesId: 'vq_vae', rate: 15, minLevel: 34, maxLevel: 35 },
-      { speciesId: 'mistral_large', rate: 10, minLevel: 35, maxLevel: 35 },
-      { speciesId: 'wavenet', rate: 5, minLevel: 35, maxLevel: 35 },
+      { speciesId: 'lstm', rate: 25, minLevel: 32, maxLevel: 34 },
+      { speciesId: 'cnn', rate: 25, minLevel: 32, maxLevel: 34 },
+      { speciesId: 'pixelcnn', rate: 20, minLevel: 32, maxLevel: 34 },
+      { speciesId: 'vq_vae', rate: 15, minLevel: 33, maxLevel: 34 },
+      { speciesId: 'mistral_large', rate: 10, minLevel: 34, maxLevel: 34 },
+      { speciesId: 'wavenet', rate: 5, minLevel: 34, maxLevel: 34 },
     ],
   },
   {

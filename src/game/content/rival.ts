@@ -173,7 +173,15 @@ def('rival.ambush', async (s) => {
   await line(s, YILONG, 'Hold on. I’m not beating you while you’re rate-limited.\fStand still.')
   await s.healParty()
   await line(s, YILONG, 'There. Full context window.\fNow it’s fair, and now I win.')
-  const r = await s.trainerBattle(rivalTrainerId(mine, s.flag(RIVAL_FLAGS.lostOnce)), { music: 'battle_rival' })
+  // FIX-CHAIN: a partner below Lv8 (a trainer who walked round the grass) meets his easier rematch team. Against
+  // the full team a Lv7 starter won 0-6% with no Patches and 14-28% with two (his AI spends every turn on the
+  // lab move), against 75-90% at Lv8; against the rematch team a Lv7 starter with two Patches wins 67-91%.
+  const partner = s.state.party.find((m) => m.speciesId === mine) ?? s.state.party[0]
+  const easy = s.flag(RIVAL_FLAGS.lostOnce) || (partner ? partner.level < 8 : false)
+  if (easy && !s.flag(RIVAL_FLAGS.lostOnce)) {
+    await line(s, YILONG, `Huh. ${starterName(s)}’s still pretty green, isn’t it?\fFine. I’ll go easy on you. A bit. Don’t tell Grok.`)
+  }
+  const r = await s.trainerBattle(rivalTrainerId(mine, easy), { music: 'battle_rival' })
   if (r.outcome !== 'win') {
     // the engine has already whited out to the heal point; he waits for a (slightly easier) rematch
     s.setFlag(RIVAL_FLAGS.lostOnce)

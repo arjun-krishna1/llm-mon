@@ -467,8 +467,10 @@ def plan_401():
     lx0, ly0, lx1, ly1 = LAKE
     P.fill(lx0 - 1, ly0 - 1, lx1 + 1, ly1 + 1, '.')
     P.fill(lx0, ly0, lx1, ly1, '~')
-    P.cells({(33, 35), (34, 35), (41, 39), (42, 39), (45, 34)}, 'h')
+    P.cells({(33, 35), (34, 35), (41, 39), (42, 39)}, 'h')
     P.cells(rect(36, 37, 38, 38) | rect(30, 41, 31, 42) | rect(44, 41, 46, 42), '.')  # snow islands
+    # the fishers' packed trail across the ice: shore -> the huts, the holes and the islands
+    P.cells(rect(37, 31, 37, 36) | rect(30, 36, 36, 36) | rect(39, 38, 46, 38) | rect(46, 35, 46, 40), ',')
     P.cells({(39, 33), (32, 38), (46, 37), (40, 43), (35, 41)}, 'r')
     P.fill(37, 29, 38, 30, ',')
     # ---------------------------------------------------------------- Maple Hollow (north-west)
@@ -689,9 +691,9 @@ def objects_401(m, P):
     m.sign(43, 16, script='h401.upper_sign', anySide=True)
     m.tile('detail', 43, 16, 'sign_wood_snow')
     # ---------------------------------------------------------------- Little Mud Lake
-    m.npc('h401_walt', 33, 36, 'elder', script='h401.walt', facing='up', trainer='h401_fisher_a', sight=2)
-    m.npc('h401_marie', 42, 40, 'woman', script='h401.marie', facing='up', trainer='h401_fisher_b', sight=2)
-    for (x, y) in ((33, 35), (34, 35), (41, 39), (42, 39), (45, 34)):
+    m.npc('h401_walt', 36, 37, 'elder', script='h401.walt', facing='right', trainer='h401_fisher_a', sight=2)  # eyes on his tip-up, not the trail: the hut first
+    m.npc('h401_marie', 44, 41, 'woman', script='h401.marie', facing='up', trainer='h401_fisher_b', sight=2)
+    for (x, y) in ((33, 35), (34, 35), (41, 39), (42, 39)):
         m.sign(x, y, script='h401.ice_hole', anySide=True)
     m.sign(30, 35, script='h401.hut', anySide=True)
     m.spawn('lake_rest', 27, 36, facing='right')
@@ -717,6 +719,8 @@ def objects_401(m, P):
     m.sign(19, 21, script='h401.bridge_sign', anySide=True)
     m.sign(17, 37, script='h401.river_sign', anySide=True)
     # ---------------------------------------------------------------- the carpool (west end)
+    # the river warden at the barred bridge: a thermos for anyone going over the ice (heals)
+    m.npc('h401_warden', 21, 28, 'hiker', script='h401.warden', facing='up', movement='look')
     m.npc('h401_jun', 11, 22, 'ace_m', script='h401.jun', facing='down', trainer='h401_coop_a', sight=3)
     m.npc('h401_bea', 5, 22, 'ace_f', script='h401.bea', facing='down', trainer='h401_coop_b', sight=3)
     m.npc('h401_coop_c', 6, 20, 'kid_scientist', script='h401.coop_c', facing='up')
@@ -864,7 +868,7 @@ def h401_relay_lobby():
 def h401_relay_hall():
     """R2, the data hall (24 x 16): three rack rows (aisles between), the camera on the north wall over
     the racks. Panel 2 (west): OFFICE DOOR, OFFICE HEAT, COOLING DOOR, HALL LIGHTS. The office (NE)
-    behind a mag lock; the door to the cooling plant (north wall, x 4)."""
+    behind a mag lock; the door to the cooling plant (north wall, x 6). Team Overfit Rio guards panel 2."""
     m = relay_room('h401_relay_hall', 24, 16, 'DATA HALL', theme='lab', floor='lab', seed=72)
     m.props['dark'] = False
     ts, first = m.ts('interior')
@@ -903,6 +907,8 @@ def h401_relay_hall():
     maglock(m, 'r2_door', 6, 'h401_relay_cooling', 'south', 'north')
     for (x, y) in ((1, 12), (22, 13), (20, 7)):
         m.stamp('boxes', x, y)
+    # Rio guards panel 2 (Corinne's field kit in the office is between him and the Admin)
+    m.npc('rl_rio', 2, 9, 'overfit_m', script='relay.rio', facing='up', trainer='h401_grunt', sight=2, hideIfFlag='h401_manual')
     m.item(18, 13, 'max_patch', 'item_relay_hall_patch', hidden=True)
     m.item(22, 9, 'cache_berry', 'item_relay_hall_berry')
     return m
@@ -952,7 +958,7 @@ def h401_relay_cooling():
 
 
 def h401_relay_control():
-    """R4, the control room (18 x 12): the pilot's console (north), Admin Uptime, Rio at the door."""
+    """R4, the control room (18 x 12): the pilot's console (north), Admin Uptime."""
     m = relay_room('h401_relay_control', 18, 12, 'CONTROL ROOM', theme='lab', floor='lab', seed=75)
     exit_to(m, 9, 'h401_relay_cooling', 'north', spawn='south')
     m.stamp('lab_console', 7, 1)
@@ -966,7 +972,6 @@ def h401_relay_control():
     m.stamp('lab_rack', 3, 1)
     m.stamp('lab_rack', 15, 1)
     m.npc('rl_uptime', 8, 4, 'overfit_admin', script='relay.uptime', facing='down')
-    m.npc('rl_rio', 9, 8, 'overfit_m', script='relay.rio', facing='down', trainer='h401_grunt', sight=2, hideIfFlag='h401_manual')
     m.npc('rl_tess', 4, 6, 'engineer', script='relay.tess', facing='right', showIfFlag='h401_tess_here')
     m.item(16, 10, 'max_patch', 'item_relay_control_patch', hidden=True)
     return m

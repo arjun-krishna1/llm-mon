@@ -759,7 +759,7 @@ Encounter tables (call `rollEncounter(tableId, ...)` once per grass step):
 
 - `route_101` (10%/step): Gemma 4 35% Lv2-4, GPT-5.4 mini 35% Lv2-4, Mistral Medium 25% Lv2-4, Gemini Flash 5% Lv3-4
   (stage 2: these four learn their lab move at **Lv5**, not Lv4, so the first grass is forgiving)
-- `route_101_north` (10%/step): Perceptron 30% Lv6-9, SGD 30% Lv6-9, Sigmoid 30% Lv6-9, GPT-5.4 mini 10% Lv7-9
+- `route_101_north` (10%/step): Perceptron 30% Lv6-8, SGD 30% Lv6-8, Sigmoid 30% Lv6-8, GPT-5.4 mini 10% Lv7-8 (FIX-CHAIN: was Lv6-9 / 7-9)
 - `caltrain_line` (10%/step, north of the crossing): N-gram 30% Lv10-12, Markov Chain 25% Lv10-12, Softmax 20% Lv10-12, GPT-5.4 mini 15% Lv10-12, Mistral Small 10% Lv11-12
 - `caltrain_trackside` (crossing to the halt, the embankment): Mistral Small 30%, Phi mini 25%, Markov Chain 25%, Llama Scout 15% (Lv11-13), Entropy 5% Lv12-13
 - `caltrain_ledges` (the ledge field): Llama Scout 30%, Softmax 25%, N-gram 20% (Lv11-13), Phi mini 15%, Entropy 10% (Lv12-13)
@@ -773,7 +773,7 @@ Encounter tables (call `rollEncounter(tableId, ...)` once per grass step):
 - (Stage 3) `route_237` (10%/step): Word2Vec 25% Lv21-23, GloVe 25% Lv21-23, Tanh 20% Lv21-24, Phi mini 15% Lv22-24, MLP 15% Lv22-24
 - (Stage 3) `route_237_marsh` (10%/step): Residual 30% Lv22-24, Dropout 25% Lv22-24, BatchNorm 25% Lv22-24, Gemini Flash 20% Lv23-24
 - (Stage 3) `bay_shore` (10%/step): ReLU 25% Lv27-29, BatchNorm 20% Lv27-29, Residual 20% Lv27-29, Dropout 15% Lv27-29, Inception 15% Lv28-30, Gemini Flash 5% Lv27-27
-- (Stage 4c) `h401_fields` 10% (RNN, CNN 35% Lv30-32, GRU 20% Lv31-33, DeepSeek Flash 10%), `h401_drifts` 10% (GRU 40%, CNN 25% Lv35-37, RNN 20%, DeepSeek Flash 15% Lv35-36), `h401_hollow` 10% (LSTM, CNN 25%, PixelCNN 20% Lv33-35, VQ-VAE 15%, Mistral Large 10%, WaveNet 5% Lv35), `h401_ice_hole` (script: DeepSeek Flash 55%, GRU 25%, RNN 20% Lv33-35), `ontario_snowfields` (LeNet Lv34, the sorting room)
+- (Stage 4c) `h401_fields` 10% (RNN, CNN 35% Lv30-32, GRU 20% Lv31-33, DeepSeek Flash 10%), `h401_drifts` 10% (GRU 40%, CNN 25% Lv35-37, RNN 20%, DeepSeek Flash 15% Lv35-36), `h401_hollow` 10% (LSTM, CNN 25%, PixelCNN 20% Lv32-34, VQ-VAE 15%, Mistral Large 10%, WaveNet 5% Lv34), `h401_ice_hole` (script: DeepSeek Flash 55%, GRU 25%, RNN 20% Lv33-35), `ontario_snowfields` (LeNet Lv34, the sorting room)
 - (Stage 3) `bay_water` (8%/step): Residual 30% Lv28-30, BatchNorm 30% Lv28-30, Dropout 25% Lv28-30, Inception 15% Lv29-30
 
 Move tutors (`TUTORS`, `canLearnTutorMove(tutorMove, speciesId)`; the engine runs the whole menu:

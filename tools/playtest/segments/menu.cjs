@@ -162,7 +162,7 @@ async function save(g, { check, sleep, FAST }) {
  * conscious LLMMON first, the smallest Patch that covers most of the gap. Fainted ones need a heal
  * point (there is no revive item in Act 1). Returns the number of items used.
  */
-async function useMedicine(g, { sleep, FAST, min = 0.7, max = 8 }) {
+async function useMedicine(g, { sleep, FAST, min = 0.7, max = 8, keep = 0 }) {
   const slow = (ms) => sleep(FAST ? 60 : ms)
   const MEDS = [['patch', 'Patch', 20], ['big_patch', 'Big Patch', 50], ['max_patch', 'Max Patch', 200]]
   let used = 0
@@ -171,6 +171,9 @@ async function useMedicine(g, { sleep, FAST, min = 0.7, max = 8 }) {
     const hurt = s0.party.map((m, i) => ({ i, m, r: m.hp / (m.max || 1) })).filter((x) => x.m.hp > 0 && x.m.max && x.r < min).sort((a, b) => a.r - b.r)[0]
     if (!hurt) break
     const gap = hurt.m.max - hurt.m.hp
+    // keep: how many medicines to leave in the bag for the next fight (FIX-CHAIN's careful walker keeps one)
+    const total = MEDS.reduce((a, [id]) => a + (s0.bag[id] || 0), 0)
+    if (total <= keep) break
     const have = MEDS.filter(([id]) => (s0.bag[id] || 0) > 0)
     if (!have.length) break
     const pick = have.find(([, , amt]) => amt >= gap * 0.8) || have[have.length - 1]

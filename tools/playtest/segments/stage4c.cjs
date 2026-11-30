@@ -8,13 +8,13 @@
 //                  CHAIN RULE, the escarpment ledges (Ingrid), the jam (Bev)
 //   s4c_service    KM 278 SERVICE CENTRE: the bench (heal point), the dead-letter bin, Denise and her plough
 //   s4c_relay      the relay station: R1 (a breaker the pilot flips back; cut its LINK; the door holds),
-//                  R2 (the camera's LIGHTS off: it can't see; the office, Corinne's field kit), R3 (the
+//                  R2 (Rio at panel 2; the camera's LIGHTS off: it can't see; the office, Corinne's field kit), R3 (the
 //                  chiller flipped back while the racks heat; the vents opened; chiller off holds; the
-//                  control door), R4 (Rio, Admin Uptime, PILOT: MANUAL, Tess)
+//                  control door), R4 (Admin Uptime, PILOT: MANUAL, Tess)
 //   s4c_plough     the plough clears the drift (the set piece), the transport is towed
 //   s4c_401_west   the whiteout (the white circle, the poles, Sal), Little Mud Lake (the hut heals, Walt,
-//                  Marie, an ice hole), the upper pond (Petra, P3 with two blocks), Maple Hollow
-//                  (Mrs. Beaulieu), the Grand River (P2, one block; the bridge barrier lifts), the
+//                  Marie, an ice hole), the upper pond (Petra, P3 with two blocks), the Grand River
+//                  (P2, one block; the bridge barrier lifts), Maple Hollow (Mrs. Beaulieu), the
 //                  carpool (Jun, Bea), into Waterloo at the east road (S4B's arrival trigger next)
 //   s4c_meeting    the conference centre: the keys, the dark cell, the lever, the camera off, the board;
 //                  SAFETY page 9; the delegates' dead letter
@@ -26,10 +26,67 @@
 // meeting|lenet|act2; default flight); in the chain (run.cjs) every phase follows the stage before it.
 'use strict'
 
+// the ponds (mirrors tools/maps/highway401.py POND1..3: # rock edge, i ice, o rock, B ice block, S way in, X way out).
+// P1 has no blocks: a fixed key list. P2/P3 are solved live (BFS from the real player and block cells after every
+// press), so a push that the game lets the player follow onto the ice (a held key) never derails the run.
 const POND = {
-  p1: { start: [110, 15], keys: 'ULURDLULU', flag: 'h401_p1_done' },
-  p3: { start: [41, 14], keys: 'ULULULLDLUUULURRRU', flag: 'h401_p3_done' },
-  p2: { start: [17, 36], keys: 'ULLLULDLUURULU', flag: 'h401_p2_done' },
+  p1: { origin: [101, 7], start: [110, 15], keys: 'ULURDLULU', flag: 'h401_p1_done' },
+  p3: {
+    origin: [30, 5], start: [41, 14], flag: 'h401_p3_done',
+    rows: ['######X######', '#iiiiiiioii..', '#iiiBiiiioi..', '#iiiiiooiii..', '#iioiiiiiio..', '#iiiBiioiii..',
+      '#iiiiiiiiii..', '#iioiioiiii..', '#............', '#..........S.'],
+  },
+  p2: {
+    origin: [7, 27], start: [17, 36], flag: 'h401_p2_done',
+    rows: ['##X#########', '#iiiiiiiii..', '#iiiiiiiii..', '#iiiiiiiio..', '#iiiiioiii..', '#ioiiiooii..',
+      '#iiiiiooii..', '#Biiiiiiio..', '#...........', '#.........S.'],
+  },
+}
+const DV = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] }
+/** Shortest key list from (player, blocks) to the way out, pond-local cells; null if none (then: the reset pad). */
+function solvePond(rows, p0, blocks0, goal) {
+  const solid = (x, y) => y < 0 || y >= rows.length || x < 0 || x >= rows[y].length || '#o'.includes(rows[y][x])
+  const ice = (x, y) => 'iB'.includes(rows[y][x])
+  const enc = (p, bl) => `${p}|${[...bl].sort().join(';')}`
+  const move = (p, bl, d) => {
+    const [dx, dy] = DV[d]
+    let [x, y] = p.split(',').map(Number)
+    let nx = x + dx; let ny = y + dy
+    if (solid(nx, ny)) return null
+    if (bl.has(`${nx},${ny}`)) {
+      let bx = nx + dx; let by = ny + dy
+      if (solid(bx, by) || bl.has(`${bx},${by}`)) return null
+      while (ice(bx, by)) {
+        const cx = bx + dx; const cy = by + dy
+        if (solid(cx, cy) || bl.has(`${cx},${cy}`) || `${cx},${cy}` === p) break
+        bx = cx; by = cy
+      }
+      const nb = new Set(bl); nb.delete(`${nx},${ny}`); nb.add(`${bx},${by}`)
+      return [p, nb]
+    }
+    x = nx; y = ny
+    while (ice(x, y)) {
+      const cx = x + dx; const cy = y + dy
+      if (solid(cx, cy) || bl.has(`${cx},${cy}`)) break
+      x = cx; y = cy
+    }
+    return [`${x},${y}`, bl]
+  }
+  const start = [p0, new Set(blocks0)]
+  const seen = new Map([[enc(...start), '']])
+  const q = [start]
+  while (q.length) {
+    const [p, bl] = q.shift()
+    const path = seen.get(enc(p, bl))
+    if (p === goal) return path
+    for (const d of 'UDLR') {
+      const n = move(p, bl, d)
+      if (!n) continue
+      const k = enc(...n)
+      if (!seen.has(k)) { seen.set(k, path + d); q.push(n) }
+    }
+  }
+  return null
 }
 const KEY = { U: 'up', D: 'down', L: 'left', R: 'right' }
 const GORGE = []
@@ -47,9 +104,9 @@ const DEBUG_FLAGS = ['arrived', 'visited_2f', 'read_notebook', 'mom_lab_call', '
   'nb_safety_fluent_wrong', 'nb_safety_fast_uneven', 'nb_safety_speeding_up', 'nb_safety_passing', 'nb_safety_exam', 'nb_safety_watched', 'nb_safety_staying_on',
   'nb_build_gradients', 'nb_build_bigrams', 'nb_build_embeddings', 'nb_build_norm', 'cameo_dario', 'cameo_sam', 'cameo_demis']
 const LATER = { east: ['s4c_flown', 'to_arrived', 'badge_chain', 'to_chain_done', 'nb_build_by_hand', 'nb_safety_seeing_inside', 'cameo_mensch'] }
-LATER.relay = [...LATER.east, 'h401_p1_done', 'h401_trestle_crossed', 'h401_denise_met', 'h401_mireille_met', 'svc_seen']
+LATER.relay = [...LATER.east, 'h401_p1_done', 'h401_trestle_crossed', 'h401_denise_met', 'h401_mireille_met', 'svc_seen', 'svc_letter_taken']
 LATER.west = [...LATER.relay, 'h401_manual', 'h401_ploughed', 'h401_towed', 'h401_tess_done']
-LATER.meeting = [...LATER.west, 'h401_p2_done', 'h401_river_done', 'h401_crossed', 'wl_arrived', 'wl_bridge_open', 'badge_wave', 'nb_build_wavenet', 'wl_dilate_done', 'svc_letter_taken']
+LATER.meeting = [...LATER.west, 'trainer_h401_coop_a_defeated', 'trainer_h401_coop_b_defeated', 'h401_p2_done', 'h401_river_done', 'h401_crossed', 'wl_arrived', 'wl_bridge_open', 'badge_wave', 'nb_build_wavenet', 'wl_dilate_done']
 LATER.lenet = [...LATER.meeting, 'pause_meeting_open', 'pause_meeting_done', 'nb_safety_racing', 'pm_letter_taken']
 LATER.act2 = [...LATER.lenet]
 const PARTY = { flight: 33, east: 35, relay: 36, west: 37, meeting: 40, lenet: 41, act2: 41 }
@@ -117,9 +174,9 @@ function phases(ctx) {
     return g.snap()
   }
   /** One press; waits until the player stops (ice slides included). */
-  async function step(dir, h) {
+  async function step(dir, h, ms = 130) {
     await idle(h)
-    await g.press(dir, 130)
+    await g.press(dir, ms)
     let last = ''
     for (let k = 0; k < 80; k++) {
       await sleep(FAST ? 40 : 90)
@@ -142,16 +199,31 @@ function phases(ctx) {
     await idle()
   }
   async function fight(npc, flag, label) {
-    for (let k = 0; k < 3 && !(await flags())[flag]; k++) {
+    let first = true
+    for (let k = 0; k < 4 && !(await flags())[flag]; k++) {
+      await backToRoute()
       await talk(npc)
-      if (!(await flags())[flag]) await heal()
+      if (!(await flags())[flag]) first = false
     }
-    check(!!(await flags())[flag], `${label} beaten`, JSON.stringify((await g.snap()).party.map((m) => [m.id, m.lv])))
+    check(!!(await flags())[flag] && first, `${label} beaten${first ? '' : ' (not on the first try)'}`, JSON.stringify((await g.snap()).party.map((m) => [m.id, m.lv])))
   }
-  /** A white-out sends the team to the last heal point; walk back is not modelled here, so note it. */
-  async function heal() {
+  /** After a white-out (heal points: the service centre bench, the lake hut, a Model Center), walk back out. */
+  async function backToRoute() {
+    for (let k = 0; k < 4; k++) {
+      const s = await g.snap()
+      if (s.info.map === 'highway_401' || /^h401_relay|wl_conference|h401_sorting/.test(s.info.map)) return
+      if (s.info.map === 'h401_service') { await g.takeWarp('highway_401'); await idle(); continue }
+      return
+    }
+  }
+  async function heal() {}
+  /** Rest at the service centre's bench (it is also the white-out point for the rest of the route). */
+  async function benchRest() {
     const s = await g.snap()
-    if (s.info.map !== 'highway_401' && !/^h401_relay/.test(s.info.map)) g.note('P2', `after a loss the player is at ${s.info.map}`)
+    if (s.info.map === 'highway_401') { await go(70, 34); await g.takeWarp('h401_service', { run: true }); await idle() }
+    await read(13, 6)
+    await g.takeWarp('highway_401')
+    await idle()
   }
   async function pond(k) {
     const p = POND[k]
@@ -159,8 +231,50 @@ function phases(ctx) {
     const s = await g.snap()
     check(s.info.x === p.start[0] && s.info.y === p.start[1], `${k}: at the way in`, `${s.info.x},${s.info.y}`)
     await g.shot(`${k}_start`, `${k}: the way in`)
-    for (const c of p.keys) await step(KEY[c])
-    check(!!(await flags())[p.flag], `${k}: slid across (${p.keys.length} presses)`, JSON.stringify(await g.info().then((i) => [i.x, i.y])))
+    let presses = 0
+    if (p.keys) {
+      for (const c of p.keys) { await step(KEY[c]); presses++ }
+    } else {
+      const [ox, oy] = p.origin
+      const X = p.rows[0].indexOf('X')
+      const S = [p.rows.findIndex((r) => r.includes('S'))].map((y) => [p.rows[y].indexOf('S'), y])[0]
+      for (let n = 0; n < 60 && !(await flags())[p.flag]; n++) {
+        const i = await g.info()
+        const lx = i.x - ox; const ly = i.y - oy
+        if (ly === 0 && lx === X) { await step('up'); continue }
+        const blocks = (await g.puzzleSolids()).map((b) => [b.x - ox, b.y - oy]).filter(([x, y]) => y >= 0 && y < p.rows.length && x >= 0 && x < p.rows[0].length).map(([x, y]) => `${x},${y}`)
+        let plan = solvePond(p.rows, `${lx},${ly}`, blocks, `${X},0`)
+        if (!plan) {
+          // stuck blocks: back to the way in (its pad resets the pond), off it and on again if already there
+          plan = solvePond(p.rows, `${lx},${ly}`, blocks, `${S[0]},${S[1]}`)
+          if (plan === '') { await step('right'); await step('left'); continue }
+          g.note('INFO', `${k}: blocks stuck, back to the reset pad`)
+        }
+        if (!plan) { g.note('P1', `${k}: no way on from ${lx},${ly}`); break }
+        await step(KEY[plan[0]]); presses++
+      }
+      if (!(await flags())[p.flag]) {
+        const i = await g.info()
+        if (i.y - oy === 0) await step('up')
+      }
+    }
+    check(!!(await flags())[p.flag], `${k}: slid across (${presses} presses)`, JSON.stringify(await g.info().then((i) => [i.x, i.y])))
+  }
+  /** Slide from wherever the player is on pond k to its way in ('S') or way out ('X'), replanning every press. */
+  async function slideTo(k, mark) {
+    const p = POND[k]
+    const [ox, oy] = p.origin
+    const gy = p.rows.findIndex((r) => r.includes(mark))
+    const goal = `${p.rows[gy].indexOf(mark)},${gy}`
+    for (let n = 0; n < 60; n++) {
+      const i = await g.info()
+      if (`${i.x - ox},${i.y - oy}` === goal) return true
+      const blocks = (await g.puzzleSolids()).map((b) => `${b.x - ox},${b.y - oy}`)
+      const plan = solvePond(p.rows, `${i.x - ox},${i.y - oy}`, blocks, goal)
+      if (!plan) { g.note('P1', `${k}: no way to ${mark} from ${i.x},${i.y}`); return false }
+      await step(KEY[plan[0]])
+    }
+    return false
   }
   async function panel(x, y, picks) {
     let n = 0
@@ -181,7 +295,7 @@ function phases(ctx) {
     await g.goto('new=1&' + where)
     await g.page.waitForFunction(() => { const i = window.__llmmon.info(); return i.scenes.includes('Overworld') }, null, { timeout: 25000 })
     await g.waitIdle({}, 60000).catch(() => {})
-    await g.page.evaluate(([flags, starter, lv, evo]) => {
+    await g.page.evaluate(([flags, starter, lv, evo, hp]) => {
       const L = window.__llmmon
       L.state.party.length = 0
       L.giveMon(lv >= 36 ? evo[1] : evo[0], lv); L.giveMon('kimi', lv - 3); L.giveMon('gru', lv - 4); L.giveMon('relu', lv - 7)
@@ -189,8 +303,13 @@ function phases(ctx) {
       L.setFlag('starter', starter)
       L.giveItem('notebook', 1); L.giveItem('town_map', 1); L.giveItem('max_patch', 4); L.giveItem('big_patch', 4); L.giveItem('great_orb', 10)
       L.state.money = 20000
-    }, [[...DEBUG_FLAGS, ...(LATER[at] || [])], g.o.starter || 'glm', PARTY[at], EVOLVED[g.o.starter || 'glm']])
-    if (at === 'lenet' || at === 'act2') await g.page.evaluate(() => window.__llmmon.giveItem('dead_letter', 2))
+      // the heal point a player has by then (Toronto's Model Center; the service bench; Waterloo's)
+      L.state.healPoint = hp
+    }, [[...DEBUG_FLAGS, ...(LATER[at] || [])], g.o.starter || 'glm', PARTY[at], EVOLVED[g.o.starter || 'glm'],
+      { flight: { map: '', spawn: '' }, east: { map: 'to_center', spawn: 'counter' }, relay: { map: 'h401_service', spawn: 'bench' }, west: { map: 'h401_service', spawn: 'bench' } }[at] || { map: 'wl_center', spawn: 'counter' }])
+    // dead letters already picked up by then: the service centre's bin (s4c_service), the delegates' (s4c_meeting)
+    const letters = { relay: 1, west: 1, meeting: 1, lenet: 2, act2: 2 }[at] || 0
+    if (letters) await g.page.evaluate((n) => window.__llmmon.giveItem('dead_letter', n), letters)
     g.note('P3', `stage4c phase ${at} started by DEBUG setup (${where}), starter Lv${PARTY[at]}`)
     await sleep(300)
     await idle()
@@ -244,7 +363,6 @@ function phases(ctx) {
       await g.shot('trestle', 'Across the Credit gorge')
       await fight('h401_ingrid', 'trainer_h401_snowshoe_defeated', 'Snowshoer Ingrid')
       await go(80, 23)
-      await fight('h401_bev', 'trainer_h401_trucker_defeated', 'Trucker Bev')
     })
   }
 
@@ -263,6 +381,8 @@ function phases(ctx) {
       await idle()
       await talk('h401_plough_driver')
       check(/relay station/.test(texts()), 'Denise: the depot runs off the relay station')
+      // Bev (optional, on the road back east by the bridge): after the bench, like a player who has seen the services sign
+      if (!(await flags()).trainer_h401_trucker_defeated) await fight('h401_bev', 'trainer_h401_trucker_defeated', 'Trucker Bev')
     })
   }
 
@@ -281,6 +401,8 @@ function phases(ctx) {
       await g.shot('relay_lobby_open', 'R1: the link cut, the door held')
       await g.takeWarp('h401_relay_hall')
       await idle()
+      // Team Overfit Rio guards panel 2 (Corinne's field kit, in the office, is between him and the Admin)
+      await fight('rl_rio', 'trainer_h401_grunt_defeated', 'Team Overfit Rio')
       await panel(1, 7, ['DOOR: COOLING'])
       check(!(await flags()).h401_r2_door, 'R2: the cooling door flipped back (the camera reads the racks)')
       await panel(1, 7, ['LIGHTS', 'DOOR: OFFICE', 'DOOR: COOLING'])
@@ -305,7 +427,6 @@ function phases(ctx) {
       await g.shot('relay_cooling', 'R3: the vents open')
       await g.takeWarp('h401_relay_control')
       await idle()
-      if (!(await flags()).trainer_h401_grunt_defeated) await fight('rl_rio', 'trainer_h401_grunt_defeated', 'Team Overfit Rio')
       await fight('rl_uptime', 'trainer_h401_admin_defeated', 'Admin Uptime')
       await read(8, 2)
       const f4 = await flags()
@@ -333,6 +454,7 @@ function phases(ctx) {
   // ================================================================== Highway 401, west
   async function west() {
     await seg('s4c_401_west', async () => {
+      await benchRest()
       await go(50, 23)
       await g.shot('whiteout_edge', 'The edge of the white')
       await go(41, 22)
@@ -340,6 +462,7 @@ function phases(ctx) {
       check(!!(await flags()).h401_whiteout_seen, 'the whiteout: entered')
       await fight('h401_sal', 'trainer_h401_salt_defeated', 'Road Crew Sal')
       await go(37, 30)
+      await go(30, 36)
       await read(30, 35)
       check((await g.snap()).flags && true, 'the warming hut (heal point)')
       await fight('h401_walt', 'trainer_h401_fisher_a_defeated', 'Ice Fisher Walt')
@@ -351,15 +474,25 @@ function phases(ctx) {
       await fight('h401_petra', 'trainer_h401_skier_defeated', 'Skier Petra')
       await pond('p3')
       await go(34, 4)
-      await g.shot('p3_done', 'The upper pond, solved')
-      await go(14, 18)
-      await talk('h401_beaulieu')
-      check(!!(await flags()).ln_beaulieu_met, 'Maple Hollow: Mrs. Beaulieu (dead letters)')
-      await go(17, 21).catch(() => {})
+      await g.face('up')
+      await g.interact()
+      await idle()
+      await g.shot('p3_done', 'The upper pond, solved: the nook and its checkpoint')
+      check(!!(await flags()).item_h401_pond_checkpoint, 'the upper pond\'s nook: a checkpoint')
+      // the nook is a dead end: back down onto the ice and slide out again (the pond never traps)
+      await go(36, 5)
+      await slideTo('p3', 'S')
+      check((await g.info()).y >= 13, 'back off the upper pond the way you came', JSON.stringify(await g.info().then((i) => [i.x, i.y])))
+      // the Grand River (P2) is the way west: its far bank comes up on the road beyond the barred bridge.
+      // River Warden Gilles by the bridge pours hot chocolate first (heals)
+      await talk('h401_warden')
       await pond('p2')
       check(!!(await flags()).h401_river_done, 'the Grand River crossed; the bridge barrier lifts')
       await syncMap()
       await go(9, 24)
+      await go(14, 18)
+      await talk('h401_beaulieu')
+      check(!!(await flags()).ln_beaulieu_met, 'Maple Hollow: Mrs. Beaulieu (dead letters)')
       await go(8, 23)
       if (!(await flags()).trainer_h401_coop_a_defeated) await fight('h401_jun', 'trainer_h401_coop_a_defeated', 'Co-op Student Jun')
       if (!(await flags()).trainer_h401_coop_b_defeated) await fight('h401_bea', 'trainer_h401_coop_b_defeated', 'Co-op Student Bea')
@@ -389,7 +522,8 @@ function phases(ctx) {
       const s = await g.snap()
       check(!!s.flags.pause_meeting_done && !!s.flags.nb_safety_racing, 'the meeting: ten keys, one lab dark, the lever won\'t go; SAFETY page 9 "Hard to slow down"')
       check(/CASCADE/.test(texts()) && /STREAM ENDED/.test(texts()), 'the turn, on the board: the run moved to Cascade a minute after the stream ended')
-      check((texts().match(/My key\./g) || []).length + (texts().match(/my key\./g) || []).length === 5, 'every lab head\'s line at the console is "My key."')
+      // (the text log folds repeated identical boxes, so three "My key." in a row log once)
+      check(/My key\./.test(texts()) && /my key\./.test(texts()) && /Five cells glow/.test(texts()), 'the lab heads at the console: "My key." each; five cells glow, the sixth dark')
       await musicIs('waterloo', 'map music back after the meeting (pause_meeting during it)')
       for (const id of ['pm_dario', 'pm_sam', 'pm_demis', 'pm_arthur', 'pm_satya', 'pm_hinton', 'pm_roy', 'pm_aide_b']) await talk(id)
       await read(5, 14)
@@ -456,6 +590,14 @@ function phases(ctx) {
       }
       s = await g.snap()
       check(!!s.flags.ln_sorted && !!s.flags.lenet_met, 'three letters read and routed: LeNet unfolds from the chute')
+      // a legendary can win: after a white-out, walk back from the heal point and wake it at the pigeonholes
+      for (let k = 0; k < 3 && !(s.flags.lenet_beaten || s.flags.lenet_caught); k++) {
+        g.note('INFO', `LeNet: lost (try ${k + 1}); back to the sorting room`)
+        if (s.info.map !== 'h401_sorting') await require('../lib/travel.cjs').travel(g, 'h401_sorting', { puzzle: true }).catch((e) => g.note('P2', `travel: ${e.message.slice(0, 80)}`))
+        await idle()
+        await read(13 + LETTERS[2].digit, 2)
+        s = await g.snap()
+      }
       const enc = (g.encounters || []).filter((e) => /lenet/i.test(JSON.stringify(e)))
       check(enc.length > 0 || s.flags.lenet_beaten || s.flags.lenet_caught, 'LeNet battle (legendary, sorting_room)', JSON.stringify(enc.map((e) => e.outcome)))
       await g.takeWarp('h401_post')

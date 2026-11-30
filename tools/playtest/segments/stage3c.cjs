@@ -71,6 +71,7 @@ function phases(ctx) {
       const r = await g.walkTo(ok, { stopOnInterrupt: true, maxAttempts: 25, avoid: g.avoidCells, ...opts })
       await idle()
       const s = await g.snap()
+      if (s.info.map !== start && (await g.recoverWhiteout(start))) continue // FIX-CHAIN: a white-out on the way
       if ((r && r.mapChanged) || s.info.map !== start) return s
       if (ok(s.info.x, s.info.y)) return s
     }
@@ -102,7 +103,7 @@ function phases(ctx) {
       if (attempt) {
         check(false, `${label} beaten on the first try`, JSON.stringify(s.party.map((m) => [m.id, m.lv])))
         g.note('P2', `lost to ${label} (attempt ${attempt}): back from ${s.info.map} to ${where} and retry`)
-        await travel(g, where).catch((e) => g.note('P2', `travel back to ${where}: ${e.message.slice(0, 80)}`))
+        await travel(g, where, { puzzle: true }).catch((e) => g.note('P2', `travel back to ${where}: ${e.message.slice(0, 80)}`))
         await tidy(0.9)
         s = await g.snap()
       }
@@ -136,7 +137,8 @@ function phases(ctx) {
   /** The rest points on the routes (benches that heal and set the white-out point; Nurse Rosa; the lounge). */
   const REST = {
     el_camino: [{ sign: [28, 56] }],
-    route_237: [{ sign: [25, 47] }, { sign: [24, 82] }],
+    // FIX-CHAIN: the benches are south of Jess and the patrol (row 19): before them, the heal point is Palo Alto's
+    route_237: [{ sign: [25, 47], flag: 'trainer_r237_patrol_defeated' }, { sign: [24, 82], flag: 'trainer_r237_patrol_defeated' }],
     bay_crossing: [{ npc: 'bay_nurse', maxX: 62 }],
     sfo_terminal: [{ sign: [8, 13] }],
     sfo_concourse: [{ npc: 'cc_host', flag: 'trainer_sfo_grunt_a_defeated' }],
@@ -155,7 +157,7 @@ function phases(ctx) {
     const cur = (await g.snap()).info.map
     if (cur === want) return
     g.note('P2', `white-out on ${want}: walking back from ${cur}`)
-    await travel(g, want).catch((e) => g.note('P2', `travel back to ${want}: ${e.message.slice(0, 80)}`))
+    await travel(g, want, { puzzle: true }).catch((e) => g.note('P2', `travel back to ${want}: ${e.message.slice(0, 80)}`))
   }
   /** Rest at the nearest rest point on this map, like a careful player. */
   async function rest() {
@@ -191,6 +193,9 @@ function phases(ctx) {
       if (okHp(s, min)) return
     }
     if (await rest()) return
+    // FIX-CHAIN: no rest point on this map (a town, or a route before its bench): back to the heal point and
+    // back (the Model Center behind you), like a careful player, rather than on into the next fight
+    if (await g.healAtPoint(6)) return
     g.resting = true
     await menu.useMedicine(g, { sleep, FAST, min: 0.75 }).catch(() => 0)
     g.resting = false
@@ -395,6 +400,9 @@ function phases(ctx) {
       g.s3cMap = 'route_237'
       s = await g.snap()
       check(s.info.map === 'route_237', 'on Route 237')
+      // FIX-CHAIN (GLM seed 7): Bengio's fight can leave the team on 1 HP and the walk-out goes straight onto the
+      // route: heal before Jess's sight line and the patrol (here: back to the Palo Alto Model Center)
+      await tidy()
       const d0 = await countdown()
       await fight('r237_pm', 'r237_pm', 'Product Manager Jess')
       await fight('r237_eng', 'r237_engineer', 'Engineer Ola')
@@ -604,7 +612,8 @@ function phases(ctx) {
 
   async function countdown() {
     await ensure()
-    await g.readAt(25, 20, { walk: { run: true } })
+    await tidy()
+    await g.readAt(25, 20, { walk: { run: true } }) // a white-out on the way walks back (Game.walkTo)
     await idle()
     const t = (g.texts || []).slice(-4).map((x) => x.t).join(' ')
     const m = /IN: (\d+) DAY/.exec(t)

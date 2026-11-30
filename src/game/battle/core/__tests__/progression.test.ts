@@ -268,11 +268,11 @@ export const STORY: Step[] = [
   { kind: 'trainer', id: 'h401_fisher_b' },
   { kind: 'heal' }, // the hut again on the way back to the road
   { kind: 'trainer', id: 'h401_skier' }, // Petra at the upper pond, the other pocket off the whiteout
-  { kind: 'heal' }, // the hut
+  { kind: 'heal' }, // River Warden Gilles's thermos at the barred bridge, before the Grand River ice
   { kind: 'trainer', id: 'h401_coop_a' },
   { kind: 'trainer', id: 'h401_coop_b' },
   { kind: 'wild', table: 'h401_hollow', n: 1 }, // Maple Hollow's frost grass, beside the lane off the road
-  { kind: 'catch', species: 'lstm', level: 35, box: 'claude_haiku' }, // an LSTM from there (25% of it) joins the team
+  { kind: 'catch', species: 'lstm', level: 34, box: 'claude_haiku' }, // an LSTM from there (25% of it) joins the team
   // ── Stage 4b (CONTENT-S4B): Waterloo and the Wave Tower. The typical path: the Model Center and
   // Token Mart by the east road, Marc at the rink and Ashok by the tech park (both in sight of the road),
   // the ponds and the covered bridge, one wild in the quad's frost grass, Priyanka and Wen on campus,

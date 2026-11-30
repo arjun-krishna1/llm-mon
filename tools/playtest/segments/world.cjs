@@ -154,7 +154,9 @@ module.exports = async function world(ctx) {
         const w = wilds().length
         const caught = g.encounters.some((e) => e.kind === 'wild' && e.outcome === 'catch')
         if (w < 3) return plans[w]
-        return caught ? 'run' : 'catch'
+        // FIX-CHAIN: then fight (not flee) until two wins, like progression.test's typical player (two Route 101
+        // wild battles): the starter reaches Yilong at Lv8, not Lv7
+        return caught ? 'win' : 'catch'
       },
     }
     // grass tiles in the band south of the route (rows 69-74)
@@ -164,7 +166,7 @@ module.exports = async function world(ctx) {
     let i = 0
     const t0 = Date.now()
     let steps = 0
-    while ((wilds().length < 3 || !g.encounters.some((e) => e.kind === 'wild' && e.outcome === 'catch')) && wilds().length < 10) {
+    while ((wilds().length < 3 || !g.encounters.some((e) => e.kind === 'wild' && e.outcome === 'catch') || wilds().filter((e) => e.outcome === 'win').length < 2) && wilds().length < 10) {
       const a = grass[(i * 7) % grass.length]
       i++
       const r = await g.walkTo(a, { grassCost: 0, run: false })

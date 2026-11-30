@@ -40,6 +40,21 @@ describe('battle start', () => {
     expect(texts(intro)).toContain('Go! GPT 5.5!')
   })
 
+  // FIX-CHAIN (Route 237, GLM seed 7): a forced trainer battle right after another, three fainted and the
+  // last one on 1 HP. The battle sends out the first one that can fight and is played out: no loss at the
+  // start, and the loss comes only when that one faints too.
+  it('a back-to-back trainer battle sends the first mon that can fight, even on 1 HP', () => {
+    const team = [mon('gemma_4', 12), mon('sigmoid', 13), mon('claude_haiku', 19), mon('glm_plus', 27)]
+    for (const m of team.slice(0, 3)) m.hp = 0
+    team[3].hp = 1
+    const battle = new Battle({ request: trainerBattleRequest('route_101_a', createRng(3)), party: team, rng: fixed(0.99) })
+    const intro = battle.start()
+    expect(texts(intro)).toContain('Go! GLM Plus!')
+    expect(texts(intro).join(' ')).not.toMatch(/out of LLMMON/)
+    expect(battle.getPrompt()).toEqual({ kind: 'action' })
+    expect(battle.getView().player.partyIndex).toBe(3)
+  })
+
   it('throws without a healthy party mon', () => {
     const a = mon('glm', 5)
     a.hp = 0

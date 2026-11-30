@@ -306,6 +306,7 @@ into `route_237` (offset 0). Debug entries: spawns `north_gate` (19,2), `center_
 | `s4c_boarding`, `s4c_flown` | `flight.board` (the SFO gate agent, after the Act 1 card) / `flight.scene` | The SFO -> Toronto flight: the cabin (`flight_cabin`), the plane card, then `toronto.arrive` (S4A). |
 | `visited_highway_401`, `h401_east_seen`, `h401_whiteout_seen` | `h401.enter` / triggers | Town map; the first look down the closed road; the whiteout's first line. |
 | `h401_taffy` | `h401.sugarer` | Maple taffy at the sugar shack (heals, any time). |
+| `h401_warden_met` | `h401.warden` | River Warden Gilles at the barred Grand River bridge: hot chocolate (heals, any time). |
 | `h401_p1_done`, `h401_p3_done`, `h401_p2_done` + `h401_river_done` | `h401.pond_done` (trigger on each pond's way out) | The millpond (P1), the upper pond (P3), the Grand River ice (P2: the bridge barrier lifts, x 20..21). Ponds reset on every map entry (`puzzleReset: enter`); a Continue on the ice is put back on the bank (`h401.enter`). |
 | `h401_trestle_crossed` | trigger west of the trestle | CHAIN RULE over the Credit gorge (gap x 91..96, anchors (90,5) and (97,5)). |
 | `h401_denise_met`, `h401_mireille_met` | `h401.plough_driver` / `h401.mireille` | The plough driver; Scorewell's incident lead outside the relay station. |

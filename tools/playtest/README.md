@@ -79,6 +79,16 @@ forgets the weakest move for a stronger one. Between route fights it rests at be
 SFO terminal bench and the lounge, or uses Patches from the bag (no debug heals); a white-out walks back
 from the heal point (`lib/travel.cjs`). Through Stage 2 the starter still leads every fight.
 
+**The whole chain plays carefully** (FIX-CHAIN, `Game.o.careful`, `--careless` turns it off): from the first
+battle the autopilot uses the chart-reading policy above (best move by power x STAB x type chart, a Patch worth a
+turn when low, the best matchup after a faint, switching out of a bad matchup); between fights it Patches whoever
+is below half (keeping one Patch for the next fight), and when someone has fainted or the team is below 40% with
+the bag empty it walks back to the heal point (state.healPoint: a Model Center, Mom, Nurse Rosa; outdoors, at most
+four maps away) and back before walking on. A white-out anywhere (wild grass, a sight line, a forced fight) is
+recovered, not a crash: a walk it interrupted, or a talk/read whose target is on the map it lost on, first walks
+back from the heal point (`Game.recoverWhiteout`); each white-out is one failed "beaten on the first try" check
+(run.cjs, once per loss, also when a segment's own retry logic already noted it).
+
 **No grinding.** The autopilot plays the level curve as it is: every trainer once, a short catch
 walk in the Route 101 north grass, two wild battles in the Menlo outskirts. A lost trainer, gym or
 leader fight is a failed check (the run then heals and tries again so the rest still runs). The

@@ -377,6 +377,9 @@ class Game {
       c.moneyAfter = s.money
       this.encounters.push(c)
       this.partyDirty = true
+      this.hpDirty = true
+      // FIX-CHAIN: a lost fight (not a scripted loss) is a white-out: walks interrupted by it go back (walkTo)
+      if (c.outcome === 'lose' && c.plan !== 'lose') (this.whiteouts = this.whiteouts || []).push({ seg: c.seg, map: c.map, x: c.x, y: c.y, kind: c.kind, foe: c.foe ? `${c.foe.name} Lv${c.foe.lv}` : '?', recovered: false })
       console.log(`   [battle end] ${c.outcome} in ${(c.ms / 1000).toFixed(1)} s`)
       this.curBattle = null
     }
@@ -395,18 +398,22 @@ class Game {
     if (c.plan === 'catch' && !orb) c.plan = 'win' // fighting it out beats failed escapes from a fresh starter
     if (c.plan === 'run' && b.canRun) return { action: 'run' }
     if (c.plan === 'lose') { const st = moves.findIndex((m) => !m.power && m.pp > 0); return { action: 'fight', move: st >= 0 ? st : 0 } }
-    if (c.plan !== 'lose' && me.hp / me.maxHp < (this.o.smart ? 0.4 : 0.25) && (s.bag.patch || 0) > 0 && (this.o.smart ? (c.healed || 0) < 2 : !c.healed)) { c.healed = (c.healed || 0) + 1; return { action: 'bag', item: 'Patch' } }
+    const adv = b.advice
+    // FIX-CHAIN: o.careful (run.cjs, the whole chain): the progression sim's 'smart' player from the first battle
+    const reads = (this.o.evenLead || this.o.careful) && adv && !adv.err && c.plan === 'win'
+    if (!reads && c.plan !== 'lose' && me.hp / me.maxHp < (this.o.smart ? 0.4 : 0.25) && (s.bag.patch || 0) > 0 && (this.o.smart ? (c.healed || 0) < 2 : !c.healed)) { c.healed = (c.healed || 0) + 1; return { action: 'bag', item: 'Patch' } }
     if (c.plan === 'catch' && b.canCatch && orb) {
       if (foe.hp / foe.maxHp <= 0.6 || c.turns > 3) return { action: 'bag', item: orb }
       dmg.sort((a, b2) => a.power - b2.power)
       return { action: 'fight', move: dmg.length ? dmg[0].i : 0 }
     }
-    const adv = b.advice
-    if (this.o.evenLead && adv && !adv.err && c.plan === 'win') {
+    if (reads) {
       // the progression sim's 'smart' player (gauntlet.ts): Patch when low (not twice running), switch out of a
       // bad matchup, else the best-scoring move
       if (adv.med && c.lastHealTurn !== adv.turn) { c.lastHealTurn = adv.turn + 1; return { action: 'bag', item: adv.med } }
-      if (adv.switchTo != null && !(b.disabled || []).includes('switch')) return { action: 'party', index: adv.switchTo }
+      // (careful, starter-led: never into a catch more than two levels below the foe; a player keeps those out)
+      const sw = adv.switchTo != null && s.party[adv.switchTo]
+      if (sw && !(b.disabled || []).includes('switch') && (this.o.evenLead || sw.lv >= (foe.lv || 0) - 2)) return { action: 'party', index: adv.switchTo }
       return { action: 'fight', move: adv.best }
     }
     if (this.o.smart) {
@@ -536,7 +543,7 @@ class Game {
       const plan = this.pendingParty || {}
       // after a faint, a careful player sends the strongest one left ('even' lead), not the next in line
       const adv = b.advice
-      const want = plan.index ?? (this.o.evenLead ? (adv && adv.sendOut != null ? adv.sendOut : strongestAlive(s, top.index)) : firstAlive(s, top.index))
+      const want = plan.index ?? (this.o.evenLead || this.o.careful ? (adv && adv.sendOut != null ? adv.sendOut : strongestAlive(s, top.index)) : firstAlive(s, top.index))
       if (top.index !== want) { await this.press(want > top.index ? 'down' : 'up'); return }
       await sleep(this.fast ? 40 : 400)
       await this.press('A')
@@ -550,7 +557,7 @@ class Game {
       this.pendingParty = null
       return
     }
-    const advLearn = this.o.evenLead && b.advice && b.advice.learn
+    const advLearn = (this.o.evenLead || this.o.careful) && b.advice && b.advice.learn
     if (top.cls === 'ListMenu' && /^learn/.test(b.phase)) {
       const ans = H.learn ? await H.learn(s) : advLearn || { forget: true }
       if (b.phase === 'learn-yesno') await this.pick(ans.forget ? 0 : 1, 'Battle')
@@ -706,20 +713,29 @@ class Game {
    */
   async walkTo(goal, opts = {}) {
     if (this.o.evenLead && this.partyDirty && !this.reordering) await this.leadWeakest()
+    if (this.o.careful && this.hpDirty && !this.resting && !this.reordering && !this.recovering) await this.carefulTidy()
     const goalFn = typeof goal === 'function' ? goal : (x, y) => x === goal.x && y === goal.y
     const startMap = (await this.info()).map
+    // back on a map where an earlier white-out happened (the segment found its own way back): it is recovered
+    for (const w of this.whiteouts || []) if (w.map === startMap) w.recovered = true
     for (let attempt = 0; attempt < 60; attempt++) {
       let s = await this.snap()
       if (s.info.busy || s.battle || s.starter) {
         if (opts.stopOnInterrupt) return { interrupted: true, snap: s }
         s = await this.waitIdle()
         if (opts.onInterrupt) { const r = await opts.onInterrupt(s); if (r === 'stop') return { interrupted: true } }
+        // careful: a fight on the way (a sight line) is tidied up after, not walked on from into the next one
+        if (this.o.careful && this.hpDirty && !this.resting && !this.reordering && !this.recovering && (await this.info()).map === startMap) { await this.carefulTidy(); s = await this.snap() }
       }
+      // a white-out on the way (wild grass, a sight line, a forced fight): walk back from the heal point and go on
+      if (s.info.map !== startMap && (await this.recoverWhiteout(startMap))) continue
       if (s.info.map !== startMap) return { mapChanged: true, snap: s }
       if (goalFn(s.info.x, s.info.y)) return { ok: true, snap: s }
       const map = this.map(s.info.map)
+      // opts.puzzle (FIX-CHAIN's trips back): the live puzzle solids (slid crates, closed doors) block too
+      const extra = opts.puzzle ? [...(opts.extraBlock || []), ...(await this.puzzleSolids())] : opts.extraBlock
       const path = findPath(map, { x: s.info.x, y: s.info.y }, goalFn, {
-        blocked: this.blockersFn(s, map, opts.extraBlock), grassCost: opts.grassCost ?? 4, avoid: opts.avoid,
+        blocked: this.blockersFn(s, map, extra), grassCost: opts.grassCost ?? 4, avoid: opts.avoid,
       })
       if (!path) {
         // maybe an NPC blocks the only way: wait a bit
@@ -769,6 +785,127 @@ class Game {
     // let the current step finish
     await this.page.waitForFunction(() => !window.__llmmon.info().moving, null, { timeout: 5000 }).catch(() => {})
     return result
+  }
+
+  /** Cells held by solid puzzle objects right now (blocks where they slid to, closed doors). Read-only. */
+  puzzleSolids() {
+    return this.page.evaluate(() => {
+      const sc = window.__llmmon.game.scene.getScene('Overworld')
+      const p = sc && sc.puzzle
+      if (!p || !p.ents) return []
+      const out = []
+      for (const e of p.ents) {
+        if (e.gone) continue
+        if (e.type === 'block' || e.type === 'boulder' || e.type === 'statue') out.push({ x: e.x, y: e.y })
+        else if (e.type === 'door' && !e.open) for (let i = 0; i < e.w; i++) for (let j = 0; j < e.h; j++) out.push({ x: e.x + i, y: e.y + j })
+      }
+      return out
+    }).catch(() => [])
+  }
+
+  /**
+   * FIX-CHAIN: after a white-out on `map` (a fight the run meant to win), walk back there from the heal point
+   * (lib/travel.cjs) like a player would. True when back on `map`. A white-out counts once (run.cjs: a failed
+   * "first try" check), never as a crash.
+   */
+  async recoverWhiteout(map) {
+    if (this.recovering) return false
+    const w = (this.whiteouts || []).filter((x) => !x.recovered && x.map === map).pop()
+    if (!w) return false
+    w.recovered = true
+    const from = (await this.info()).map
+    if (from === map) return true
+    this.note('P2', `white-out on ${map} (${w.kind} ${w.foe}): walking back from ${from}`)
+    this.recovering = true
+    try { await require('./travel.cjs').travel(this, map, { puzzle: true }) } catch (e) { this.note('P2', `white-out: no way back to ${map}: ${e.message.slice(0, 80)}`) } finally { this.recovering = false }
+    await this.waitIdle().catch(() => {})
+    return (await this.info()).map === map
+  }
+
+  /**
+   * FIX-CHAIN: a white-out that happened inside a script or a sight-line walk (holdUntil, interact) leaves the
+   * caller on the heal point's map with a target on the map it lost on. When `has(map)` says the target is
+   * there and not here, walk back first. False when there is nothing to recover.
+   */
+  async recoverIfAway(has) {
+    if (this.recovering) return false
+    const w = (this.whiteouts || []).filter((x) => !x.recovered).pop()
+    if (!w) return false
+    const cur = (await this.info()).map
+    if (cur === w.map) { w.recovered = true; return false }
+    let away = false
+    try { away = has(this.map(w.map)) && !has(this.map(cur)) } catch { away = false }
+    return away ? this.recoverWhiteout(w.map) : false
+  }
+
+  /**
+   * FIX-CHAIN, o.careful: the sensible player between fights from the first route on (progression.ts patchUp /
+   * the 'near' heal point): Patch whoever is below half (keeping one for a fight), and when someone has fainted
+   * or the team is below 40% with nothing left in the bag, walk back to the heal point (a Model Center, Mom,
+   * Nurse Rosa) a few maps away and back, instead of walking on into the grass.
+   */
+  async carefulTidy() {
+    this.hpDirty = false
+    let s = await this.snap()
+    if (s.battle || s.info.busy || !s.info.scenes.includes('Overworld') || !s.party.length || s.party.some((m) => !m.max)) return
+    const low = (q) => q.party.some((m) => m.hp > 0 && m.hp < m.max * 0.5)
+    const meds = (q) => ['patch', 'big_patch', 'max_patch'].reduce((a, id) => a + (q.bag[id] || 0), 0)
+    if (low(s) && meds(s) > 1) {
+      this.resting = true
+      const menu = require('../segments/menu.cjs')
+      const n = await menu.useMedicine(this, { sleep, FAST: this.fast, min: 0.6, keep: 1 }).catch(async (e) => {
+        this.note('P3', `careful: useMedicine: ${e.message.slice(0, 80)}`)
+        for (let k = 0; k < 8 && (await this.snap()).ui.top; k++) { await this.press('B'); await sleep(200) }
+        return 0
+      })
+      this.resting = false
+      s = await this.snap()
+      if (n) this.note('INFO', `careful: ${n} medicine between fights on ${s.info.map}`)
+    }
+    const hp = s.party.reduce((a, m) => a + Math.max(0, m.hp), 0) / s.party.reduce((a, m) => a + m.max, 0)
+    // outdoors only: a gym or a dungeon has its own way out and back (and its puzzles), the segments handle those
+    if ((s.party.some((m) => m.hp <= 0) || hp < 0.4) && !this.map(s.info.map).props.indoor) await this.healAtPoint()
+  }
+
+  /** Walk to the heal point (state.healPoint: a Model Center, home, Nurse Rosa), heal, and walk back. */
+  async healAtPoint(maxHops = 4) {
+    if (this.recovering || this.resting) return false
+    const hp = await this.page.evaluate(() => ({ ...window.__llmmon.state.healPoint }))
+    const at = await this.info()
+    const from = at.map
+    if (!hp.map) return false
+    const T = require('./travel.cjs')
+    // the nearest place that heals: the heal point, or a Model Center / home closer by (SoMa's, right past the
+    // rival, rather than Mom's at the far end of Route 101): fewest maps, then the shortest walk to the first door
+    let best = null
+    for (const id of new Set([hp.map, 'home_1f', 'center', 'menlo_center', 'pa_center', 'mv_center'])) {
+      const r = id === from ? [] : T.route(this, from, id)
+      if (!r || r.length > maxHops) continue
+      let d = 0
+      if (r.length && r[0].kind === 'warp') {
+        const ws = this.map(from).objectsOfType('warp').filter((w) => w.props.toMap === r[0].to)
+        d = Math.min(...ws.map((w) => Math.abs(w.tx - at.x) + Math.abs(w.ty - at.y)))
+      }
+      const score = r.length * 1000 + d
+      if (!best || score < best.score) best = { id, score }
+    }
+    if (!best) return false
+    hp.map = best.id
+    this.recovering = true
+    let healed = false
+    try {
+      await T.travel(this, hp.map, { puzzle: true })
+      const s = await this.snap()
+      const n = s.info.npcs.find((q) => !q.hidden && (/(^|_)nurse$/.test(q.id) || q.id === 'mom'))
+      if (n) {
+        await this.talkTo(n.id, { choice: async () => 0 })
+        const a = await this.snap()
+        healed = a.party.every((m) => m.hp >= m.max)
+        this.note('INFO', `careful: back to the heal point (${hp.map}, ${n.id}) from ${from}: ${healed ? 'healed' : 'not healed'}`)
+      }
+      await T.travel(this, from, { puzzle: true })
+    } catch (e) { this.note('P3', `careful: heal point trip ${from} -> ${hp.map}: ${e.message.slice(0, 80)}`) } finally { this.recovering = false }
+    return healed
   }
 
   /**
@@ -858,6 +995,7 @@ class Game {
     for (let tries = 0; tries < 6; tries++) {
       const s = await this.snap()
       const n = s.info.npcs.find((q) => q.id === id)
+      if ((!n || n.hidden) && (await this.recoverIfAway((m) => m.objectsOfType('npc').some((o) => o.props.id === id)))) continue
       if (!n || n.hidden) throw new Error(`npc ${id} not present on ${s.info.map}`)
       const f = await this.approach(n.x, n.y, { ...h.walk })
       if (!f) continue
@@ -875,6 +1013,7 @@ class Game {
     throw new Error('talkTo failed: ' + id)
   }
   async readAt(x, y, h = {}) {
+    await this.recoverIfAway((m) => ['sign', 'item', 'npc'].some((t) => m.objectAt(t, x, y)))
     // signs: stand below and face up when possible (genre rule; some signs only read from below)
     let f = null
     try { f = await this.approach(x, y, { ...(h.walk || {}), faces: ['up'], maxAttempts: 3 }) } catch { f = null }

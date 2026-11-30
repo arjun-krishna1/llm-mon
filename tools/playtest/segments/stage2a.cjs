@@ -3,7 +3,7 @@
 // end card at the Caltrain Line's south gate (save offered → g.endSave), before `save_reload`.
 //
 //   grind_gym1     (name kept for --until) NO grinding: a short walk through the Route 101 north grass
-//                  (route_101_north, Lv6-9) for a second catch - at most a few wild battles - then heal + Mart
+//                  (route_101_north, Lv6-8) for a second catch - at most a few wild battles - then heal + Mart
 //   gym1_lobby     guide (+ free item), plaques
 //   gym1_r1..r3    each room: the trainer's sight battle, then the floor played the real way: walk back
 //                  from LOSS over every plate (gradients revealed, branch shares added), read the
@@ -46,6 +46,7 @@ module.exports = async function stage2a(ctx) {
       const r = await g.walkTo(ok, { stopOnInterrupt: true, maxAttempts: 25, ...opts })
       await idle()
       const s = await g.snap()
+      if (s.info.map !== start && (await g.recoverWhiteout(start))) continue // FIX-CHAIN: a white-out on the way
       if ((r && r.mapChanged) || s.info.map !== start) return s // a warp, a white-out, a seam
       if (ok(s.info.x, s.info.y)) return s
     }

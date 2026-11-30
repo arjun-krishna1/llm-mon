@@ -39,10 +39,12 @@ module.exports = async function stage2b(ctx) {
   /** Walk to (x, y) or a goal fn, letting sight trainers / wild battles / scripts play out. */
   async function go(x, y, opts = {}) {
     const ok = typeof x === 'function' ? x : (a, b) => a === x && b === y
+    const start = (await g.snap()).info.map
     for (let i = 0; i < 12; i++) {
       const r = await g.walkTo(ok, { stopOnInterrupt: true, ...opts })
       await idle()
       const s = await g.snap()
+      if (s.info.map !== start && (await g.recoverWhiteout(start))) continue // FIX-CHAIN: a white-out on the way
       if (r && r.mapChanged) return s
       if (ok(s.info.x, s.info.y)) return s
     }

@@ -416,6 +416,17 @@ const sugarerLines = (s: S): Promise<void> => rot(s, 'sugarer', [
   ['The snowmobile trail runs right to the millpond.', 'From there it’s the old rail line, west. What’s left of it.'],
   ['A transport full of my cousin’s syrup is lying on the 401.\fShe’s taking it very calmly. She’s not.'],
 ])
+def('h401.warden', async (s) => {
+  const N = 'River Warden Gilles'
+  if (!s.flag('h401_river_done')) {
+    await line(s, N, s.flag('h401_warden_met') ? 'Back for a refill? Go on. It’s a long way round on the ice.' : 'Bridge is shut. Ice on the deck, and the deck is older than me.', 'Here. Hot chocolate. Out of a thermos the size of a fire hydrant.')
+  } else {
+    await line(s, N, 'You went over the ice and the barrier lifted. Funny how that works.', 'Hot chocolate? There’s plenty.')
+  }
+  s.setFlag('h401_warden_met')
+  await s.healParty()
+  await say(s, 'Your team passes the cup round. They look warmer!')
+})
 def('h401.shack_door', (s) => say(s, 'The sugar shack. Padlocked.', 'A card in the window: “BACK IN MARCH. THE TREES KNOW WHY.”'))
 def('h401.bush_sign', (s) => say(s, 'SNOWMOBILE TRAIL: THE MILLPOND, THE OLD RAIL LINE.'))
 def('h401.pond_sign', (s) => say(s, 'MILLPOND. GLARE ICE.', 'Once you push off you slide until something stops you.\fPick what stops you.'))
@@ -995,7 +1006,7 @@ def('relay.rio', async (s) => {
   const R = 'Team Overfit Rio'
   if (s.flag('trainer_h401_grunt_defeated')) return line(s, R, 'Admin Uptime’s been on the console since four. She won’t sit down.', 'She says if she sits the number will drop. I don’t think that’s how it works.')
   s.face('self', 'player')
-  await line(s, R, 'Nobody touches the console. Admin’s orders.', 'The number’s never been this good. A hundred percent in a blizzard!\fThat’s going on a slide.')
+  await line(s, R, 'Nobody touches the panels. Admin’s orders.', 'The number’s never been this good. A hundred percent in a blizzard!\fThat’s going on a slide.')
   const { r } = await readBattle(s, 'h401_grunt')
   if (r.outcome !== 'win') return
   await line(s, R, 'The number’s still a hundred. I don’t feel a hundred.')
@@ -1007,9 +1018,6 @@ def('relay.uptime', async (s) => {
       ['Ninety-eight point seven. Everyone’s warm. The racks are fine.', 'I don’t know what to put on the slide.'],
       ['The pilot did what I asked. Exactly what I asked.', 'I asked for the wrong thing very precisely.'],
     ])
-  }
-  if (!s.flag('trainer_h401_grunt_defeated')) {
-    return line(s, U, 'Rio! Someone’s in the control room.')
   }
   s.face('self', 'player')
   if (!s.flag('trainer_h401_admin_defeated')) {

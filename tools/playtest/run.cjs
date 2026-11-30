@@ -46,6 +46,9 @@ async function main() {
   fs.mkdirSync(OUT, { recursive: true })
   const srv = await serve(DIST, PORT)
   const g = await Game.launch({ port: PORT, outDir: OUT, fast: GAME_FAST, quick: FAST, seed: SEED, starter: STARTER, query: 'new=1', dist: DIST })
+  // FIX-CHAIN: the sensible player from the first battle (Game.o.careful): the chart-reading battle policy,
+  // Patches between fights, back to the heal point when the team is spent, a white-out walks back. --careless: off
+  g.o.careful = !args.includes('--careless')
   const tStart = Date.now()
   // which files 404 (console errors only say "Failed to load resource")
   const notFound = new Set()
@@ -67,6 +70,11 @@ async function main() {
       console.error(e)
       stop = true
     }
+    // FIX-CHAIN: every white-out (a fight meant to be won, lost) is a failed "first try" check, once: the
+    // segment's own retry logic may already have recorded it
+    const wos = (g.whiteouts || []).filter((w) => w.seg === name && !w.counted)
+    const noted = checks.filter((c) => c.seg === name && !c.ok && /first try|no white-out/.test(c.what)).length
+    wos.forEach((w, i) => { w.counted = true; if (i >= noted) check(false, `no white-out: ${w.kind} ${w.foe} beaten on the first try`, `${w.map} ${w.x},${w.y}`) })
     await g.end()
     if (UNTIL && name === UNTIL) stop = true
   }
