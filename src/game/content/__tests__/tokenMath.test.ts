@@ -78,7 +78,7 @@ describe('the press rooms', () => {
     const seqs = allSequences(R1, 3)
     expect(seqs.filter((s) => s.fits).every((s) => s.greedy)).toBe(true)
   })
-  it('room 2 (THREE PLATES): a line fits in three merges if and only if each one took a top pair', () => {
+  it('room 2: fits in three merges iff each took a top pair', () => {
     const seqs = allSequences(R2, R2.plates!)
     expect(seqs.length).toBeGreaterThan(30)
     expect(seqs.some((s) => s.fits)).toBe(true)
@@ -89,7 +89,7 @@ describe('the press rooms', () => {
     expect(topCount(line)).toBe(4)
     expect(wasTop(line, utf8('s'), utf8('t'))).toBe(false)
   })
-  it('room 3 (BYTES): two words of three Japanese letters are 18 bytes; top-pair fuses bring it to 6', () => {
+  it('room 3: 18 bytes; top-pair fuses bring it to 6', () => {
     let line = roomLine(R3, [])
     expect(tokenCount(line)).toBe(18)
     expect(pairCounts(line)[0]).toMatchObject({ a: [0xe3], b: [0x81], count: 6 })

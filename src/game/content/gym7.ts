@@ -290,7 +290,7 @@ def('gym7.split_lever', async (s) => {
   if (s.flag(G7.split)) return say(s, 'The lever is down. Two heads now: rose asks WHO, cyan asks WHERE.')
   if (!(await s.yesNo('A lever: SPLIT THE HEAD. Pull it?'))) return
   s.setFlag(G7.split)
-  s.sfx('switch')
+  s.sfx('pc_on')
   await s.flash(0xfcfaf0, params.fast ? 10 : 200)
   await say(s, 'The gold statue dims. The rose and cyan busts light up.', 'Rose asks: WHO SAT? Cyan asks: SAT WHERE?')
 })
@@ -334,7 +334,7 @@ def('gym7.bypass', async (s) => {
   if (!(await s.yesNo(`Layer ${k + 1}'s highway is ${b[k] ? 'OPEN' : 'CLOSED'}. ${verb} it?`))) return
   b[k] = !b[k]
   s.setFlag(G7.by, b.map((v) => (v ? '1' : '0')).join(''))
-  s.sfx('switch')
+  s.sfx('pc_on')
   applyR3(s)
   await say(s, b[k]
     ? `Layer ${k + 1} now ADDS its letter to the stream\fand passes everything else along the highway.`
@@ -420,7 +420,7 @@ async function askR4(s: S): Promise<void> {
   await say(s, `${o.token} is just before BITES: ${Math.round(o.w * 100)}%.`)
   if (!part) {
     s.setFlag(G7.r4a)
-    s.sfx('switch')
+    s.sfx('pc_on')
     await s.flash(0xfcfaf0, params.fast ? 10 : 200)
     drawBoard(s)
     await say(s, 'Click. The board flips: MAN BITES DOG.', 'The same three tokens. Only their order changed.')

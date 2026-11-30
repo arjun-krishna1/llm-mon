@@ -189,7 +189,12 @@ def back_door(m, x, to_map, to_spawn, spawn, gate=None, when=None, latch=None):
     m.stamp('door_inner', x, 0)
     m.warp(x, 2, to_map, to_spawn, facing='up', sfx='door')
     if gate:
-        m.obj('door', x, 2, id=gate, when=when, latch=latch)
+        # the gate stands in front of the door (a warp cell lets a player in even when its tile is solid)
+        m.obj('door', x - 1, 3, 3, 1, id=gate, when=when, latch=latch)
+        m.block(x - 1, 2)
+        m.block(x + 1, 2)
+        m.spawn(spawn, x, 2, facing='down')
+        return
     m.spawn(spawn, x, 3, facing='down')
 
 
@@ -226,10 +231,15 @@ def ferry_car():
         m.tile('ground', x, m.h - 2, 'ferry_deck_line_v', tileset=R)
         m.set('ground', x, m.h - 1, first + wl['rim_door_gap'])
     m.trigger(9, m.h - 2, 2, 1, 'fy.ramp')
+    # chains along the stern either side of the ramp (nobody walks the ramp by accident)
+    for x in range(1, 19):
+        if x not in (9, 10):
+            m.tile('detail', x, m.h - 2, 'rope_l' if x in (1, 11) else 'rope_r' if x in (8, 18) else 'rope_m')
+            m.block(x, m.h - 2)
     m.spawn('ramp', 9, m.h - 3, facing='up')
     m.npc('fy_deckhand', 11, 9, 'guard', script='fy.deckhand', facing='left', movement='look')
     m.npc('fy_gwen', 8, 5, 'woman', facing='down', sight=2, trainer='fy_trucker')
-    m.npc('fy_tobias', 17, 10, 'ace_m', facing='left', sight=3, trainer='fy_cyclist')
+    m.npc('fy_tobias', 18, 9, 'ace_m', facing='left', sight=3, trainer='fy_cyclist')
     m.npc('fy_carkid', 8, 4, 'boy', script='fy.carkid', facing='down')
     m.npc('fy_driver', 14, 5, 'man', script='fy.driver', facing='left', movement='look')
     signs(m, [(4, 3), (5, 3), (6, 3)], 'fy.robotaxi')
@@ -238,7 +248,7 @@ def ferry_car():
     signs(m, [(4, 8), (5, 8), (6, 8), (7, 8), (8, 8)], 'fy.bus')
     signs(m, [(16, 9), (17, 9)], 'fy.bikes')
     m.item(13, 7, 'big_patch', 'item_ferry_car_patch', hidden=True)     # in the shadow under the robotaxi
-    m.item(18, 10, 'max_patch', 'item_ferry_car_corner', hidden=True)
+    m.item(18, 8, 'max_patch', 'item_ferry_car_corner', hidden=True)
     return m
 
 
@@ -405,6 +415,7 @@ def lake_crossing():
     deck |= rect(48, 24, 51, 26)                     # the sailor's cove mooring
     deck |= rect(9, 23, 11, 25)                      # the rowing club dock (from the landing)
     deck |= rect(53, 27, 54, 29)                     # the slough landing (east)
+    deck |= {(23, 14)}                               # a stretching bay off the bridge (the runner)
     water -= land | deck
     blob(m, water, 'harbour')
     blob(m, deck, 'pier_deck', material=deck | land)
@@ -467,9 +478,9 @@ def lake_crossing():
     # ---------------------------------------------------------------- people
     m.npc('lk_signe', 10, 24, 'ace_f', facing='left', sight=3, trainer='lk_rower')
     m.npc('lk_coach', 8, 20, 'hiker', script='lk.coach', facing='down', movement='look')
-    m.npc('lk_femi', 23, 16, 'ace_m', facing='left', sight=4, trainer='lk_jogger')
+    m.npc('lk_femi', 23, 14, 'ace_m', facing='down', sight=2, trainer='lk_jogger')
     m.npc('lk_engineer', 36, 15, 'engineer', script='lk.bridge_engineer', facing='down', movement='look')
-    m.npc('lk_lifeguard', 30, 20, 'nurse', script='lk.lifeguard', facing='down')
+    m.npc('lk_lifeguard', 28, 21, 'nurse', script='lk.lifeguard', facing='right')
     m.npc('lk_nadia', 33, 21, 'woman', facing='left', sight=2, trainer='lk_fisher')
     m.npc('lk_duncan', 20, 24, 'trainer_m', facing='down', sight=3, trainer='lk_kayaker')
     m.npc('lk_clem', 43, 26, 'elder', facing='left', sight=2, trainer='lk_houseboat')
@@ -537,6 +548,7 @@ def redmond():
     border -= rect(0, MAIN_Y[0], 1, MAIN_Y[1]) | rect(RW - 2, MAIN_Y[0], RW - 1, MAIN_Y[1])
     # Bear Creek valley to the east: woods north and south of the road
     border |= rect(47, 2, 49, 17) | rect(47, 24, 49, 41)
+    ground(m, border, 'moss')
     forest_rain(m, border)
     # ---------------------------------------------------------------- Bear Creek
     creek = rect(CREEK_X[0], 2, CREEK_X[1], RH - 3)
@@ -922,10 +934,10 @@ def press_room(rid):
               latch='%s_open' % rid)
     mat(m, W // 2 - 1, spec['prev'][0], spec['prev'][1], 'red')
     # the reset lever (room 2: the plates; every room: start the line over)
-    m.stamp('console', W - 2, 3)
-    m.sign(W - 2, 3, script='g8.reset', anySide=True)
+    m.stamp('console', W - 2, 7)
+    m.sign(W - 2, 7, script='g8.reset', anySide=True)
     signs(m, [(2, 1), (3, 1), (4, 1), (5, 1), (6, 1), (7, 1)], 'g8.tally')
-    m.spawn('reset_spot', W - 3, 3, facing='right')
+    m.spawn('reset_spot', W - 3, 7, facing='right')
     return m
 
 

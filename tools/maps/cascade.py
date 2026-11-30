@@ -247,15 +247,15 @@ def pass_objects(m):
     m.zone(74, 11, 22, 20, 'THE RIDGE', music='cascade_pass', encounters='cascade_ridge')
     m.zone(83, 0, 13, 11, 'CASCADE DATA CENTRE', music='data_centre')
     # ---------------------------------------------------------------- the west end: Redmond
-    m.spawn('redmond_gate', 1, 50, facing='right')
+    m.spawn('redmond_gate', 2, 50, facing='right')
+    for y in (49, 50, 51):
+        m.block(0, y)                 # the edge itself stays out of reach (the warp is one step in)
     if exists('redmond') or os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'redmond.py')):
         for y in (49, 50, 51):
-            m.warp(0, y, 'redmond', 'pass_gate', facing='left')
+            m.warp(1, y, 'redmond', 'pass_gate', facing='left')
     else:
         # until S5B's Redmond lands, the pass is its own root for the validator (and the west edge is fenced)
         m.props['travelArrival'] = 'redmond_gate'
-        for y in (49, 50, 51):
-            m.block(0, y)
     m.trigger(3, 49, 1, 3, 'cp.ranger_gate', unlessFlag='s5c_pass_open')
     m.npc('cp_ranger', 9, 48, 'guard', script='cp.ranger', facing='left')
     m.sign(7, 46, script='cp.booth', anySide=True)
@@ -718,7 +718,7 @@ def cdc_hall():
     m.sign(25, 5, script='hall.camera', anySide=True)
     m.npc('hall_norm', 24, 3, 'norm', script='hall.norm', facing='left', showIfFlag='s5c_hall_norm', hideIfFlag='s5c_vault_norm')
     m.npc('hall_tess', 20, 4, 'tess', script='hall.tess', facing='down', showIfFlag='s5c_hall_norm', hideIfFlag='s5c_vault_norm')
-    m.npc('cd_basil', 9, 9, 'scholar', script='hall.basil', facing='right', trainer='cd_tech_d', sight=8)
+    m.npc('cd_basil', 9, 9, 'scholar', script='hall.basil', facing='right', trainer='cd_tech_d', sight=4)
     m.trigger(13, 14, 3, 1, 'hall.arrive', ifFlag='s5c_norm_here', unlessFlag='s5c_hall_norm')
     m.item(26, 15, 'max_patch', 'item_cdc_hall_patch', hidden=True)
     m.item(1, 15, 'great_orb', 'item_cdc_hall_orb', hidden=True)

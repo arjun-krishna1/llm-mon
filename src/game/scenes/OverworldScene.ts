@@ -926,7 +926,7 @@ export class OverworldScene extends Phaser.Scene implements WorldApi {
     if (raft) {
       const t = map.tileAt(x, y)
       if (t.solid && !t.water) return true
-    } else if (map.isSolid(x, y)) return true
+    } else if (map.isSolid(x, y) && !this.puzzle?.floorAt(x, y).bridged) return true // (a MERGE bridge spans water tiles, CONTENT-S5B)
     if (this.actorAt(x, y, self)) return true
     if (this.items.some((i) => !i.hidden && i.obj.tx === x && i.obj.ty === y)) return true
     if (this.propAt(x, y, true)) return true

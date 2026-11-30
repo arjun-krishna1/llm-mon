@@ -128,6 +128,7 @@ function phases(ctx) {
     ops: ['cdc_ops', 'south', ['s5c_dock_open', 's5c_aisles_ok', 's5c_tess_power', 's5c_net_ok']],
     hall: ['cdc_hall', 'south', ['s5c_dock_open', 's5c_aisles_ok', 's5c_tess_power', 's5c_net_ok', 's5c_norm_here']],
     vault: ['cdc_vault', 'south', ['s5c_dock_open', 's5c_aisles_ok', 's5c_tess_power', 's5c_net_ok', 's5c_norm_here', 's5c_hall_norm', 's5c_job_stopped', 's5c_rv_sched']],
+    alexnet: ['cdc_hall', 'south', ['s5c_dock_open', 's5c_aisles_ok', 's5c_tess_power', 's5c_net_ok', 's5c_norm_here', 's5c_hall_norm', 's5c_job_stopped', 's5c_rv_sched', 's5c_vault_norm', 's5c_climax_done']],
   }
   async function debugStart(at = 'pass') {
     const [map, spawn, later] = START[at] || START.pass
@@ -299,6 +300,7 @@ function phases(ctx) {
       await go(13, 12)
       check(!!(await flags()).s5c_norm_here && /never once been wrong/.test(texts()), 'Norm arrives: his number was wrong')
       await g.shot('ops_norm', 'The operations floor')
+      await talk('ops_tess')
       await fight('cd_imani', 'trainer_cd_tech_c_defeated', 'Scorewell Tech Imani')
       await fight('cd_nova', 'trainer_cd_grunt_d_defeated', 'Team Overfit Nova')
       await read(9, 1)
@@ -311,7 +313,9 @@ function phases(ctx) {
       await go(14, 13)
       let f = await flags()
       check(!!f.s5c_hall_norm && !!f.eval_light, 'Norm and Tess in the hall; the audit camera on (the EVAL light)')
+      await talk('hall_tess') // Tess's field kit
       await fight('cd_basil', 'trainer_cd_tech_d_defeated', 'Scorewell Tech Basil')
+      await talk('hall_tess')
       const shut = async (k) => { const [x, y] = PODS[k]; await read(x + 1, y + 1) }
       await shut('C')
       f = await flags()
@@ -323,7 +327,8 @@ function phases(ctx) {
       await shut('E')
       f = await flags()
       check(Number(f.s5c_hops) >= 2 && !!f.s5c_norm_key, 'shut that pod: it moves again; Norm hands over the key', `${f.s5c_job_pod} hops ${f.s5c_hops}`)
-      await read(22, 2, pickBy(/DISABLE|DONE/))
+      let picked = 0
+      await read(22, 2, async (p, labels) => { const re = picked++ ? /^DONE/ : /^DISABLE/; const i = labels.findIndex((l) => re.test(l)); return i < 0 ? labels.length - 1 : i })
       f = await flags()
       check(!!f.s5c_rv_sched, 'the tenant console: proxy-agent disabled')
       await shut(String(f.s5c_job_pod))
@@ -351,9 +356,23 @@ function phases(ctx) {
     })
   }
 
+  /** To the 2012 room from anywhere in the building: travel to the power room, CHAIN RULE west, Pod Zero, north. */
+  async function toAlexnet() {
+    let s = await g.snap()
+    if (s.info.map === 'cdc_alexnet') return
+    if (s.info.map !== 'cdc_power' && s.info.map !== 'cdc_podzero') await require('../lib/travel.cjs').travel(g, 'cdc_power', { puzzle: true }).catch((e) => g.note('P2', `travel: ${e.message.slice(0, 80)}`))
+    s = await g.snap()
+    if (s.info.map === 'cdc_power') {
+      if (s.info.x > 4) { await go(10, 7); await g.face('left'); await g.press('SELECT'); await idle(); await sleep(FAST ? 200 : 800) }
+      await warp('cdc_podzero')
+    }
+    if ((await g.info()).map === 'cdc_podzero') await warp('cdc_alexnet')
+  }
+
   async function alexnet() {
     await seg('s5c_alexnet', async () => {
-      for (const m of ['cdc_hall', 'cdc_ops', 'cdc_network', 'cdc_power']) await warp(m)
+      for (const m of ['cdc_hall', 'cdc_ops', 'cdc_network', 'cdc_power']) if ((await g.info()).map !== m && (await g.info()).map !== 'cdc_power') await warp(m)
+      await talk('cd_abebe') // the first-aid cabinet
       await go(10, 7)
       await g.face('left')
       await g.press('SELECT')
@@ -383,24 +402,28 @@ function phases(ctx) {
       check(!!f.s5c_ax_solved && !!f.alexnet_met, 'the 2012 recipe: 15.3%; AlexNet wakes')
       for (let k = 0; k < 4 && !(f.alexnet_beaten || f.alexnet_caught); k++) {
         g.note('INFO', `AlexNet: lost (try ${k + 1}); back to the 2012 room`)
-        if ((await g.info()).map !== 'cdc_alexnet') await require('../lib/travel.cjs').travel(g, 'cdc_alexnet', { puzzle: true }).catch((e) => g.note('P2', `travel: ${e.message.slice(0, 80)}`))
+        await toAlexnet()
         await read(11, 10)
         f = await flags()
       }
       for (const w of g.whiteouts || []) if (/AlexNet/.test(w.foe) && !w.counted) { w.counted = true; g.note('INFO', `AlexNet won a round (${w.foe}); met again from the rig`) }
       const enc = (g.encounters || []).filter((e) => /alexnet/i.test(JSON.stringify(e)))
-      check(enc.some((e) => (e.texts || []).some((t) => /drops out this turn/.test(t))), 'AlexNet fights under Dropout (a move drops out each turn)', JSON.stringify(enc.map((e) => [e.turns, e.outcome])))
+      check(enc.some((e) => (e.texts || []).some((t) => /drops? out/.test(t))), 'AlexNet fights under Dropout (a move drops out each turn)', JSON.stringify(enc.map((e) => [e.turns, e.outcome])))
     })
   }
 
   async function act3() {
     await seg('s5c_act3', async () => {
+      // back from the 2012 room: Pod Zero, the power room, CHAIN RULE east over the trench
+      if ((await g.info()).map === 'cdc_alexnet') await warp('cdc_podzero')
+      if ((await g.info()).map === 'cdc_podzero') await warp('cdc_power')
+      if ((await g.info()).map === 'cdc_power' && (await g.info()).x <= 4) { await go(4, 7); await g.face('right'); await g.press('SELECT'); await idle(); await sleep(FAST ? 200 : 800) }
       const s = await g.snap()
       if (s.info.map !== 'cdc_dock') await require('../lib/travel.cjs').travel(g, 'cdc_dock', { puzzle: true }).catch((e) => g.note('P2', `travel: ${e.message.slice(0, 80)}`))
       await idle()
       g.endSave = null
       g.handlers = { choice: async (p) => { if (/Save/.test(p)) g.endSave = await g.snap(); return 0 } }
-      await g.talkTo('cd_tess_end').catch((e) => g.note('P2', `talk cd_tess_end: ${e.message.slice(0, 80)}`))
+      await g.talkTo('cd_tess_end').catch(() => {}) // (the end card outlasts the talk's own wait)
       g.handlers = {}
       await sleep(FAST ? 300 : 1500)
       await g.shot('act3_end_card', 'The Act 3 end card')

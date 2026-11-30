@@ -87,7 +87,7 @@ export function startLine(text: string, mode: 'chars' | 'bytes' = 'chars'): Line
 
 export const tokenCount = (line: Line): number => line.reduce((a, w) => a + w.length, 0)
 const same = (a: Tok, b: Tok): boolean => a.length === b.length && a.every((x, i) => x === b[i])
-const key = (a: Tok, b: Tok): string => `${a.join(',')}|${b.join(',')}`
+const key = (a: Tok, b: Tok): string => `${a.join(',')}/${b.join(',')}`
 
 export interface PairCount {
   a: Tok
@@ -237,7 +237,7 @@ export function allSequences(room: PressRoom, plates: number): { merges: [Tok, T
  * (computed, not a real model's): a real tokenizer might cut the word differently, but it also sees a few
  * chunks, not ten letters.
  */
-export const ORDER_BOOK = 'strawberry jam strawberry tart straw hat blueberry pie raspberry jam strawberry cake berry tart'
+export const ORDER_BOOK = ['strawberry jam', 'strawberry tart', 'straw hat', 'blueberry pie', 'raspberry jam', 'strawberry cake', 'berry tart'].join(' ')
 export const BAKERY_MERGES = 8
 export function bakeryMerges(): [Tok, Tok][] {
   return train(startLine(ORDER_BOOK), BAKERY_MERGES).merges

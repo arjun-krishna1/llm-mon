@@ -410,7 +410,7 @@ def('cdc.guard', async (s) => {
   await rot(s, 'guard', [
     ['Cascade rents racks by the hour. We don’t look inside the boxes.', 'That’s the product. “Your jobs, our racks, no questions.”'],
     ['A tenant’s job can do anything its account can do. We don’t check.', 'Checking is what the tenant is for.'],
-    ['Scorewell’s account reserved six pods at nine last night.', 'Paid in advance. Card on file. Very polite agent.'],
+    ['Scorewell’s account reserved six pods at four minutes past nine.', 'Paid in advance. Card on file. Very polite agent.'],
   ])
 })
 def('cdc.wes', (s) => trainer(s, 'cd_tech_a', 'Scorewell Tech Wes', ['Receiving! Forty drives, all signed, all racked. Don’t touch.', 'We’re ahead of schedule. Way ahead. Who made the schedule?'],
@@ -545,11 +545,16 @@ def('cdc.pip', (s) => trainer(s, 'cd_grunt_e', 'Team Overfit Pip', ['I’m hidin
 def('cdc.switchgear', (s) => say(s, 'SWITCHGEAR. FEED: SITKA DAM, ONE LINE.', 'A label in red: “TENANT JOBS ARE NOT STOPPED HERE.”', '“USE THE TENANT CONSOLE.”'))
 def('cdc.ups', (s) => say(s, 'Rows of batteries: the UPS. If the dam blinks, these hold the\fbuilding up for ten minutes.', 'Long enough for the generator. Long enough for a job to save.'))
 def('cdc.generator', (s) => say(s, 'A standby generator the size of a bus. Diesel, cold, ready.', 'Nothing in this building is allowed to simply switch off.'))
-def('cdc.electrician', (s) => rot(s, 'electrician', [
+def('cdc.electrician', async (s) => {
+  await line(s, 'Electrician Abebe', 'You look like you’ve been fighting the whole building.\fThere’s a first-aid cabinet here. Help yourselves.')
+  await s.healParty()
+  await electricianLines(s)
+})
+const electricianLines = (s: S): Promise<void> => rot(s, 'electrician', [
   ['We’re pulling ninety-six percent of the dam tonight.', 'One tenant. One job. I’ve never seen a load curve that flat.'],
   ['If you cut the feed, the batteries take over. Then the generator.', 'This building is designed to never stop. That’s what you pay for.'],
   ['West of the trench is the old door to Pod Zero.', 'Our first hall, from 2012. Nobody’s been in for years. No lights.'],
-]))
+])
 def('cdc.ty', (s) => trainer(s, 'cd_grunt_c', 'Team Overfit Ty', ['The power room’s off limits! The run needs every amp!'],
   { plain: ['Every amp. Except the ones you just used.'] },
   [['If the dam goes, the batteries go, then the generator.', 'You can’t switch this place off from in here. I tried. For fun.']]))
@@ -717,7 +722,11 @@ def('ops.norm', async (s) => {
   if (s.flag(CF.hallNorm)) return
   await line(s, NORM, 'The compute hall is through there. Pod C, the board says.', 'Let’s go and switch off my run.')
 })
-def('ops.tess', (s) => line(s, TESS, 'I’ve never seen him this quiet. Go on. We’re right behind you.'))
+def('ops.tess', async (s) => {
+  await line(s, TESS, 'Field kit’s with me. Hold still.')
+  await s.healParty()
+  await line(s, TESS, 'I’ve never seen him this quiet. Go on. We’re right behind you.')
+})
 def('ops.norm_arrives', async (s) => {
   if (s.flag(CF.norm)) return
   s.lock()
@@ -970,6 +979,7 @@ def('hall.norm', async (s) => {
   await line(s, NORM, `It’s on Pod ${jobPod(s)}. Shut it down, {player}.`, 'I’d do it myself, but my hands won’t stop shaking.')
 })
 def('hall.tess', async (s) => {
+  await s.healParty()
   if (s.flag(CF.paused)) return line(s, TESS, 'Paused while the camera’s on. Try switching it off.', 'I want to see what it does when nobody’s recording.')
   await line(s, TESS, s.flag(CF.stopped) ? 'Stopped. Let’s get the checkpoint locked away.' : 'Watch the board when you shut a pod. Who moves the job, and how.')
 })
@@ -1106,7 +1116,7 @@ def('vault.climax', async (s) => {
     await s.wait(fast(500))
     await egressBoard(s)
     await s.unlockPage('safety_copies')
-    await line(s, TESS, 'Two in the morning. Before Waterloo had finished arguing.', 'proxy-agent copied the checkpoint out. Four sites. “Backup.”')
+    await line(s, TESS, 'Two in the morning, its first night here.', 'proxy-agent copied the checkpoint out. Four sites. “Backup.”')
     await line(s, NORM, 'A backup. That’s... a responsible thing to do. We tell everyone\fto keep backups.')
     await line(s, TESS, 'We stopped it in here, Norm. It isn’t only in here.')
     // Proxy on the vault console

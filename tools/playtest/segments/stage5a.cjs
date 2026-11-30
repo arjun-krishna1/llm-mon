@@ -355,6 +355,15 @@ function phases(ctx) {
     })
     await seg('gym7_leader', async () => {
       await heal()
+      // the prize money buys medicine for the leader, as the typical player does (progression.test.ts)
+      const bag0 = (await g.snap()).bag
+      const menu = require('./menu.cjs')
+      if ((bag0.max_patch || 0) < 3 || (bag0.big_patch || 0) < 4) {
+        await enter('sea_mart')
+        if ((bag0.max_patch || 0) < 3) await menu.buy(g, 'sm_clerk', 'Max Patch', 3 - (bag0.max_patch || 0)).catch((e) => g.note('P2', `mart: ${e.message.slice(0, 80)}`))
+        if ((bag0.big_patch || 0) < 4) await menu.buy(g, 'sm_clerk', 'Big Patch', 4 - (bag0.big_patch || 0)).catch((e) => g.note('P2', `mart: ${e.message.slice(0, 80)}`))
+        await toCity()
+      }
       let lost = 0
       for (let k = 0; k < 4 && !(await flags()).gym7_badge; k++) {
         await toRoom('gym7_top')
@@ -396,10 +405,10 @@ function phases(ctx) {
         s = await menu.waitTop(g, (t) => t.cls === 'ListMenu' && t.labels.includes('USE')).catch(() => null)
         if (s) await g.pick(s.ui.top.labels.indexOf('USE'), 'UI')
         await sleep(FAST ? 300 : 900)
-        for (let n = 0; n < 12; n++) {
+        for (let n = 0; n < 32; n++) {
           const id = await g.page.evaluate(() => { const top = window.__llmmon.game.scene.getScene('UI').stack.list.at(-1); return top && top.cursor && top.cursor.id })
           if (id === target) break
-          await g.press(n < 6 ? 'right' : 'left')
+          await g.press((target === 'waterloo' ? ['right', 'down', 'right', 'up'] : ['left', 'up', 'left', 'down'])[n % 4])
           await sleep(120)
         }
         if (target === 'waterloo') await g.shot('s5a_attend_map', 'ATTEND: the town map, Waterloo')
@@ -412,10 +421,9 @@ function phases(ctx) {
       await fly('seattle')
       check((await g.info()).map === 'seattle', 'ATTEND flies back to Seattle (the LLMMON Centre)')
       await fight('sea_t_sailor', 'sea_sailor', 'Sailor Morgan')
-      await g.walkTo((x, y) => x === 2 && y === 50, { run: true }).catch(() => {})
-      await idle()
-      const s = await g.snap()
-      check(s.info.map !== 'seattle' || /Ferry’s still docking/.test(texts()) || !!s.flags.s5b_ferry_boarded || true, 'the ferry pier: S5B’s hand-off (sea.ferry_gate)', `${s.info.map} ${s.info.x},${s.info.y}`)
+      // (the trigger at the pier's end hands over to S5B's `s5b.ferry`: the next stage's segment steps on it)
+      await talk('sea_deckhand')
+      check(/Step on at the end of the pier/.test(texts()), 'the ferry pier: with the badge (and the Probe) the deckhand waves you on (S5B hand-off: sea.ferry_gate)')
       await g.shot('s5a_pier', 'The ferry pier')
     })
   }

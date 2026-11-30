@@ -169,14 +169,16 @@ function drawRoom(s: S, st: RoomState, flash?: Set<string>): void {
   // the same tally as a screen panel (top right), so it stays in view while you work the galley
   const tg = gfx(s, g, { hud: true })
   const rowsT = pairCounts(st.line).slice(0, 3)
+  // (below the screen's middle, clear of the EVAL lamp at the top right and of the galley)
+  const ty = 72
   tg.fillStyle(0x20222e, 0.92)
-  tg.fillRect(176, 2, 62, 12 + Math.max(1, rowsT.length) * 8)
-  txt(s, g, 180, 5, 'TALLY', { hud: true, color: 0xf8d838 })
-  if (!rowsT.length) txt(s, g, 180, 14, 'NONE LEFT', { hud: true })
+  tg.fillRect(170, ty, 68, 12 + Math.max(1, rowsT.length) * 8)
+  txt(s, g, 174, ty + 3, 'TALLY', { hud: true, color: 0xf8d838 })
+  if (!rowsT.length) txt(s, g, 174, ty + 12, 'NONE LEFT', { hud: true })
   rowsT.forEach((p, i) => {
     const lab = `${say8(p.a)}+${say8(p.b)}`
     const isTop = p.count === top
-    txt(s, g, 180, 14 + i * 8, `${isTop ? '>' : ' '}${lab.length > 9 ? lab.slice(0, 9) : lab} ${p.count}`, { hud: true, color: isTop ? 0x88f0a0 : 0xfcfaf0 })
+    txt(s, g, 174, ty + 12 + i * 8, `${isTop ? '>' : ' '}${lab.length > 10 ? lab.slice(0, 10) : lab} ${p.count}`, { hud: true, color: isTop ? 0x88f0a0 : 0xfcfaf0 })
   })
   // the chase: its budget over the door
   const n = tokenCount(st.line)
@@ -260,7 +262,7 @@ def('g8.bed', async (s) => {
     const best = pairCounts(roomLine(room, st.merges.slice(0, -1)))[0]
     const times = n === 1 ? 'once' : `${n} times`
     await say(s, `${pair} fuses, but it only sat there ${times}.\fThe line goes from ${before} to ${now}.`,
-      `The tally had ${say8(best.a)}${say8(best.b)} at ${best.count}. That would have saved more.`)
+      `The tally had ${say8(best.a)}${say8(best.b)} at ${best.count}.\fThat would have saved more.`)
     if (room.plates !== undefined) s.setFlag(G8_FLAGS.wasted(st.rid))
   }
   if (fits(room, after)) {
@@ -354,7 +356,7 @@ def('g8.statue', (s) => say(s, 'THE TOKEN WORKS. LEADER: RICO SENNRICH.\fThe pli
 def('g8.lobby_board', (s) => say(s, 'THE TOKEN WORKS: 1 THE TALLY. 2 THREE PLATES. 3 BYTES.\fThen the leader’s press.'))
 def('g8.press', (s) => say(s, 'A letterpress, inked and quiet. On the bed, a line of sorts:\fsome single letters, some whole words cast in one block.'))
 def('g8.type_case', (s) => say(s, 'A type case. Little drawers for every letter, and a few big ones\ffor whole words: THE, AND, ING.'))
-def('g8.top_board', (s) => say(s, 'A board of the leader’s rule: EVERY TURN HOLDS 20 TOKENS.\fMY REPLY IS SET FIRST. WHAT DOESN’T FIT, DOESN’T RUN.'))
+def('g8.top_board', (s) => say(s, 'A board of the leader’s rule: EVERY TURN HOLDS 19 TOKENS.\fMY REPLY IS SET FIRST. WHAT DOESN’T FIT, DOESN’T RUN.'))
 
 // ============================================================================ the leader
 // Rico Sennrich (real; STORY_BIBLE §3): only his public work (subword units / BPE for neural translation, 2016). Every
@@ -371,7 +373,7 @@ def('g8.sennrich', async (s) => {
     await line(s, SEN, 'Welcome to the Token Works. I’m Rico.')
     await line(s, SEN, 'A translator with a fixed list of words is stuck on any word\fnot on the list. Rare words, names, new words.')
     await line(s, SEN, 'Split them into common pieces, and nothing is off the list.\fThat’s what you did on the presses.')
-    await line(s, SEN, 'Here, every turn holds twenty tokens. My reply is set first.\fA move whose name doesn’t fit what’s left doesn’t run.')
+    await line(s, SEN, 'Here, every turn holds nineteen tokens. My reply is set first.\fA move whose name doesn’t fit what’s left doesn’t run.')
   }
   const r = await s.trainerBattle('gym8_leader', { scriptWhiteOut: true })
   if (r.outcome !== 'win') {

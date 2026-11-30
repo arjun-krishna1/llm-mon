@@ -694,7 +694,7 @@ def gym7_r2():
     m.sign(3, 1, script='gym7.board_r2')
     mat(m, 8, 'gym7_r1', 'stairs', 'violet')
     m.npc('g7_cyrus', 15, 6, 'ace_m', script='gym7.trainer', facing='left', sight=3, trainer='gym7_c', sightScript='gym7.trainer')
-    m.npc('g7_dita', 6, 10, 'kid_scientist', script='gym7.trainer', facing='right', sight=3, trainer='gym7_d', sightScript='gym7.trainer')
+    m.npc('g7_dita', 15, 10, 'kid_scientist', script='gym7.trainer', facing='left', sight=2, trainer='gym7_d', sightScript='gym7.trainer')
     return m
 
 

@@ -96,6 +96,8 @@ const PROBE = () => {
     const stg = (n) => (n >= 0 ? 1 + n / 2 : 2 / (2 - n))
     const score = (m) => {
       if (!m || m.pp <= 0) return -1
+      // AlexNet's dropout (CONTENT-S5C): the move that dropped out this turn can't be chosen
+      if (v.arena && v.arena.dropped && v.arena.dropped.player === m.id) return -1
       if (!(m.power > 0)) return 0.5
       const stab = v.player.types.includes(m.type) && m.type !== 'classic' ? 1.5 : 1
       let sc = m.power * stab * eff(m.type, v.enemy.types) * ((m.accuracy ?? 100) / 100)

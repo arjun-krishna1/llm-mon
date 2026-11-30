@@ -388,6 +388,8 @@ export class BattleScene extends Phaser.Scene {
               if (m.category === 'status') return f.enemy.run ? { label: 'BREAKS HIS', braced: false } : { label: 'HOLDS YOURS', braced: false }
               return !f.player.run || m.type === f.player.type ? { label: 'KEEPS YOURS', braced: false } : { label: 'RESTARTS YOURS', braced: false, warn: true }
             })
+              // AlexNet (dropout, CONTENT-S5C): the move that dropped out this turn
+              : v.arena?.dropped ? v.player.moves.map((m) => (m.id === v.arena!.dropped!.player ? { label: 'DROPPED OUT', braced: false, warn: true } : { label: 'READY', braced: false }))
               : undefined,
           onHover: (i) => {
             if (this.arena.tableOpen) this.arena.showTable(true, { now: this.lastPlayerMove, next: v.player.moves[i]?.id })

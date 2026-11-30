@@ -604,8 +604,8 @@ Details:
   His move always runs (it spends its own reserve, never cut); yours is charged against `remaining`. Planned in
   `flush()`, so the RNG is drawn at the same point whatever the UI reads. **`cut: 'fizzle'`:** a move that costs more
   than what is left fails outright ("Extended... The tokens ran out mid-move!"; PP spent); an item or a switch costs
-  nothing. Sennrich: budget 20, reserve, fizzle; his tokenizers favour long names (Subword Split 12, Smooth Curve 11,
-  Knowledge Transfer 17, Residual Strike 14) and some short multilingual ones (Le Chat), so a long lab signature (Extended
+  nothing. Sennrich: budget 19, reserve, fizzle; his tokenizers favour long names (Subword Split 12, Smooth Curve 11,
+  Residual Strike 14; never one so long that nothing short fits after it) and some short multilingual ones (Le Chat), so a long lab signature (Extended
   Thinking 16, Reasoning Effort 15, Blank Infill 11) rarely fits: read the meter and use the best move that fits
   (`gauntlet.ts` `fittingMove`; with nothing that fits, patch up: items cost no tokens). Gym 8's trainers use
   `{ budget: 24, reserve: true }` (cut scales). UI: the meter shows `remaining` before you choose; the move menu marks
@@ -757,9 +757,9 @@ the Yilong ids.
 | `gym6_a` / `gym6_b` / `gym6_c` | Sound Tech Ines / Grad Student Oskar / Ace Rhea | RNN 33 + PixelCNN 33 / CNN 32 + LSTM 33 (no drain) / VQ-VAE 34 + RNN 33 + CNN 33 | smart | receptive_field | 1500-1620 |
 | `wl_hockey` / `wl_founder` / `wl_student` / `wl_mathie` | Waterloo: Rink Rat Marc / Founder Ashok / Engineering Student Priyanka / Math Student Wen | RNN 33 + CNN 33 / VGG 33 + Qwen 34 / CNN 32 + RNN 33 / PixelCNN 34 | basic (Ashok smart) | | 1300-1400 |
 | `gym7_leader` | Leader Vaswani | Attention Head 37, BERT 38 (Cache Berry), T5 38, Transformer (base) 42 (Checkpoint, IVs 12); IVs 9, Speed IV 0, fixed movesets with no boosting or hallucinating moves; one Big Patch (CONTENT-S5A, Leader balance; was 45-48 and five LLMMON: 0% for every policy at the real Lv47-48 arrival, whose bench is Lv31-34) | leader | attention, copy_best_move | 4800 |
-| `gym7_a`..`gym7_h` | Head Amara / Bo / Cyrus / Dita / Emeka / Freya / Goran / Hana (the eight heads) | two each, Lv40-42: Attention Head, Positional Encoding, BERT, LayerNorm, T5, GELU, Adam, Transformer (base) | smart | attention (floor 0.8, cap 1.5) | 1760-1900 |
-| `sea_*`, `probe_spar` | Seattle: Cyclist Noemi, Developer Kofi, Angler Bruce, Barista Luz, Hiker Orrin, Grad Student Pilar, Sailor Morgan; Research Engineer Tamsin (Lantern Lab) | Lv38-42: LayerNorm, Qwen, Attention Head, Phi, Positional Encoding, GELU, Command A, Llama Maverick, BERT, Mistral Large, T5, Adam | basic | | 1640-1800 |
-| `gym8_leader` | Leader Sennrich | Byte 41 (Cache Berry), WordPiece 42 (Cache Berry), SentencePiece 43 (Heat Sink), BPE 47 (Checkpoint); IVs 10, every moveset fixed, one Big Patch (CONTENT-S5B: under the arrival party because the rule takes the starter's STAB signature away; gated in progression.test.ts LEADERS) | leader | token_budget { budget 20, reserve, cut fizzle } | 5300 |
+| `gym7_a`..`gym7_h` | Head Amara / Bo / Cyrus / Dita / Emeka / Freya / Goran / Hana (the eight heads) | two each, Lv39-41: Attention Head, Positional Encoding, BERT, LayerNorm, T5, GELU, Adam, Transformer (base) | smart | attention (floor 0.8, cap 1.5) | 1760-1900 |
+| `sea_*`, `probe_spar` | Seattle: Cyclist Noemi, Developer Kofi, Angler Bruce, Barista Luz, Hiker Orrin, Grad Student Pilar, Sailor Morgan; Research Engineer Tamsin (Lantern Lab) | Lv37-42: LayerNorm, Qwen, Attention Head, Phi, Positional Encoding, GELU, Command A, Llama Maverick, BERT, Mistral Large, T5, Adam | basic | | 1640-1800 |
+| `gym8_leader` | Leader Sennrich | Byte 38 (Cache Berry), WordPiece 39 (Cache Berry), SentencePiece 40 (Heat Sink), BPE 45 (Checkpoint); IVs 10, every moveset fixed, one Big Patch (CONTENT-S5B: under the arrival party because the rule takes the starter's STAB signature away; gated in progression.test.ts LEADERS) | leader | token_budget { budget 19, reserve, cut fizzle } | 5300 |
 | `gym8_a`..`gym8_f` | Apprentice Pip / Typesetter Vera / Compositor Iggy / Proofreader Quinn / Linotype Operator Hedda / Pressmaster Bart | tokenizers (Byte, WordPiece, SentencePiece, BPE) with Phi / Qwen, Lv41-44 | smart | token_budget { budget 24, reserve } | 2200-2600 |
 | `rival_yilong4_<yours>` | Rival Yilong (the ferry's top deck) | Llama Maverick, DeepSeek Pro, the counter-starter (final stage, Cache Berry), Grok Heavy (Lab Pin); per your starter (Maverick / DeepSeek / counter / Grok): Claude 34/34/35/44, GPT 35/35/34/44, GLM 36/36/38/47; one Max Patch | leader | | 4200 |
 | `fy_*` / `lk_*` / `rd_*` | the ferry (Gwen, Tobias, Mateo, Harold, Otto, Keiko), the lake crossing (Signe, Femi, Nadia, Duncan, Lorna, Clem, Ezra, Zoe), Redmond (Lena, Rufus, Abel) | Seattle and Redmond components and models, Lv38-44 | basic (Ezra smart) | | 1760-2100 |
@@ -845,7 +845,7 @@ lower, starter + one catch, no items, random moves. 60 runs per starter:
 | Gym 5 Hinton (Lv31-36, cross_entropy; team 35/31, FIX-S4A; the real gate is progression.test.ts, below) | 78 / 73 / 98 | 0 |
 | Gym 6 van den Oord (Lv37-42; team: starter 42, LSTM, ReLU, Kimi, GRU at 33; the real gate is progression.test.ts, below) | 95 / 95 / 88 | ≤28 |
 | Gym 7 Vaswani (Lv45-48) | 90 / 93 / 92 | ≤7 |
-| Gym 8 Sennrich (CONTENT-S5B: 41/42/43/47, token_budget reserve + fizzle; the real gate is progression.test.ts LEADERS) | see below | ≤50 |
+| Gym 8 Sennrich (CONTENT-S5B: 38/39/40/45, token_budget reserve + fizzle; the real gate is progression.test.ts LEADERS) | see below | ≤50 |
 | Radford / Howard / Li / Russell | 90-100 | ≤47 |
 | Champion Karpathy (Lv59-62; IVs 11) | 97 / 87 / 83 (was 95 / 62 / 63) | ≤7 |
 | Overfit Admin (Lv18-20) | 100 | ≤17 |
@@ -884,8 +884,8 @@ that end a dungeon when the lead says so). Route and gym trainers keep the typic
 | Hinton (31/32/33/36, cross_entropy) | 70 / 87 / 88 | 7 / 0 / 0 | 17 / 13 / 18 | 0 / 0 / 0 |
 | van den Oord (37/38/40/42, receptive_field x1.1 / x3.5 / x5) | 80 / 83 / 70 | 18 / 18 / 20 | 0 / 0 / 0 | 7 / 5 / 3 |
 | Rival 4 Yilong (CONTENT-S5B, the ferry; per starter, no arena rule) | 70 / 75 / 73 | 75 / 78 / 83 | 13 / 13 / 12 | 62 / 70 / 43 |
-| Sennrich (CONTENT-S5B, 41/42/43/47, token_budget 20 reserve + fizzle) | 80 / 75 / 85 | 0 / 2 / 2 | 0 / 0 / 20 | 0 / 2 / 0 |
-| Vaswani (37/38/38/42, attention + copy_best_move; CONTENT-S5A, seed 101, 60 runs) | 70 / 87 / 85 | 18 / 3 / 0 | 20 / 23 / 23 | (see progression.test) |
+| Sennrich (CONTENT-S5B, 38/39/40/45, token_budget 19 reserve + fizzle) | see the S5B report | | | |
+| Vaswani (37/38/38/42, attention + copy_best_move; CONTENT-S5A, seed 101, 60 runs) | 75 / 85 / 83 | 13 / 5 / 0 | 23 / 20 / 18 | 5 / 7 / 0 |
 
 No per-starter exceptions (INTEG-S4 removed the FIX-S4A / FIX-S4B ones: Claude at Hinton and Yilong, GLM and
 Claude at van den Oord, and van den Oord's missing spam gate). A second seed (5003, 120 runs) gives the same picture:

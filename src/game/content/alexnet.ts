@@ -63,7 +63,7 @@ function drawBoard(s: S, upTo = 1): void {
   gr.lineStyle(1, 0x48bcae, 1)
   gr.strokeRect(BX + 0.5, BY + 0.5, BW - 1, BH - 1)
   const px = (t: number) => BX + 14 + ((BW - 22) * t) / DAYS
-  const py = (e: number) => BY + 10 + (BH - 20) * (1 - (START - e) / START)
+  const py = (e: number) => BY + 10 + (BH - 20) * (1 - e / START)
   // axes and the deadline
   gr.fillStyle(0x6880b8, 1)
   gr.fillRect(BX + 13, BY + 9, 1, BH - 18)
@@ -88,7 +88,7 @@ function drawBoard(s: S, upTo = 1): void {
   // the bays' settings as chips over each bay
   const bays = group(s, 'ax_bays')
   const r = recipe(s)
-  chip(s, bays, 2 * TILE + 8, 5 * TILE - 2, `DATA: ${NAME.data[DATA.indexOf(r.data)]}`, 0xd4dae6)
+  chip(s, bays, 3 * TILE, 5 * TILE - 2, r.data === 'imagenet' ? 'DATA: IMAGENET' : 'DATA: 60K SMALL', 0xd4dae6)
   chip(s, bays, 20 * TILE + 8, 4 * TILE - 2, `CHIPS: ${NAME.chip[CHIPS.indexOf(r.chip)]}`, 0xd4dae6)
   chip(s, bays, 4 * TILE, 11 * TILE - 4, `ACT: ${NAME.act[ACTS.indexOf(r.act)]}`, 0xd4dae6)
   chip(s, bays, 20 * TILE + 8, 10 * TILE - 4, `DROPOUT: ${NAME.drop[r.dropout ? 1 : 0]}`, 0xd4dae6)
@@ -151,6 +151,7 @@ def('ax.train', async (s) => {
   s.sfx('pc_on')
   const v = verdict(r)
   await say(s, 'RUN. The rig’s fans spin up. The board starts drawing.')
+  await s.cameraPan(0, -3, params.fast ? 10 : 500)
   const steps = params.fast ? 2 : 24
   for (let i = 1; i <= steps; i++) {
     drawBoard(s, v === 'oom' ? 0 : i / steps)
@@ -159,6 +160,7 @@ def('ax.train', async (s) => {
   const [head, body] = LINES[v]
   if (v === 'oom') s.sfx('bump')
   await say(s, head, body)
+  await s.cameraReset(params.fast ? 10 : 500)
   prev = r
   drawBoard(s)
   if (v !== 'win') {
@@ -185,8 +187,8 @@ def('ax.alexnet', async (s) => {
       await say(s, 'Both cards’ fans scream up at once. Every rack in Pod Zero\fbehind you flickers to life.')
       s.sfx('exclaim')
     } else await say(s, 'The rig’s fans spin up. Something huge stirs between the two cards.')
-    s.spawnProp('ax_alexnet', 'mons/alexnet_front', 11, 8, { w: 2, h: 1, solid: true })
-    s.face('player', 'up')
+    s.spawnProp('ax_alexnet', 'mons/alexnet_front', 14, 11, { w: 2, h: 1, solid: true })
+    s.face('player', 'down')
     if (!again) {
       s.setFlag(AX.met)
       await say(s, 'A great lion, split down the middle into two mirrored halves,\flinked by bright bridges. Its mane is stacked filter plates.', 'It looks at the board. Then at you. It roars.')

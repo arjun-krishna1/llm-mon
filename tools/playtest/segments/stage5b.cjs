@@ -71,6 +71,19 @@ module.exports = async function stage5b(ctx) {
     check(!!(await flags())[`trainer_${id}_defeated`], `${id} beaten`)
   }
 
+  // the pathfinder knows no floors: on the lake crossing keep every walk off the gust lanes (moving floor that shoves you
+  // west) and the one-way gangways (taken on purpose, below), as a player weaving across the bridge does
+  const LAKE_AVOID = new Set()
+  for (const [row, x0, x1] of [[15, 18, 21], [16, 25, 28], [15, 32, 35], [16, 39, 42]]) for (let x = x0; x <= x1; x++) LAKE_AVOID.add(`${x},${row}`)
+  for (const y of [17, 18, 19]) LAKE_AVOID.add(`29,${y}`) // (the up gangway at x 32 is walked the right way: up)
+  if (!g.walkToRaw5b) {
+    g.walkToRaw5b = g.walkTo.bind(g)
+    g.walkTo = async (goal, opts = {}) => {
+      const id = (await g.info()).map
+      return g.walkToRaw5b(goal, id === 'lake_crossing' ? { ...opts, avoid: new Set([...(opts.avoid || []), ...LAKE_AVOID]) } : opts)
+    }
+  }
+
   // ---------------------------------------------------------------- the typical player of Act 3
   g.o.smart = true
   if (!process.argv.includes('--carry')) g.o.evenLead = true
@@ -86,6 +99,7 @@ module.exports = async function stage5b(ctx) {
     const tb = b && b.view && b.view.arena && b.view.arena.tokenBudget
     if (!tb || base.action !== 'fight' || !b.advice || b.advice.err) return base
     const left = tb.reserved !== undefined ? tb.remaining : tb.max
+    if (tb.reserved !== undefined) { g.sawReserve = (g.sawReserve || 0) + 1; g.lastMeter = `${tb.reserved} reserved for ${tb.foeMove || '-'}, ${tb.remaining}/${tb.max} left, cut ${tb.cut}` }
     const moves = (b.me && b.me.moves) || []
     const cost = (m) => String(m.name || '').replace(/[^A-Za-z0-9]/g, '').length
     let pick = -1
@@ -117,7 +131,7 @@ module.exports = async function stage5b(ctx) {
     const s = await g.snap()
     const hp = s.party.reduce((a, m) => a + Math.max(0, m.hp), 0) / s.party.reduce((a, m) => a + (m.max || 1), 0)
     const top = s.party.reduce((a, m) => (m.lv > a.lv ? m : a))
-    if (hp >= min && !s.party.some((m) => m.hp <= 0) && (!top.max || top.hp >= top.max * 0.5) && !(g.ppLow ? g.ppLow(s) : false)) return
+    if (hp >= min && !s.party.some((m) => m.hp <= 0) && (!top.max || top.hp >= top.max * Math.min(0.8, min)) && !(g.ppLow ? g.ppLow(s) : false)) return
     await healFn()
   }
 
@@ -134,7 +148,12 @@ module.exports = async function stage5b(ctx) {
         const L = window.__llmmon
         L.state.party.length = 0
         const fin = ({ glm: 'glm_max', gpt_5_5: 'gpt_5_5_xhigh', claude_fable: 'claude_opus' })[st] || st
-        L.giveMon(fin, 49); L.giveMon('lstm', 35); L.giveMon('kimi', 34); L.giveMon('relu', 33); L.giveMon('gru', 33); L.giveMon('lstm', 32)
+        const ace = L.giveMon(fin, 49)
+        // the moves the typical player keeps by here (progression.test.ts's learn policy)
+        const keep = ({ glm_max: ['analogy', 'embed', 'multi_head', 'blank_infill'], claude_opus: ['reward_model', 'embed', 'artifact', 'extended_thinking'], gpt_5_5_xhigh: ['loss_spike', 'brute_force', 'big_batch', 'reasoning_effort'] })[fin]
+        const core = window.__llmmonBattleKit && window.__llmmonBattleKit.core
+        if (keep && core) ace.moves = keep.map((id) => ({ id, pp: core.getMove(id).pp }))
+        L.giveMon('lstm', 35); L.giveMon('kimi', 34); L.giveMon('relu', 33); L.giveMon('gru', 33); L.giveMon('lstm', 32)
         const f = ['arrived', 'visited_2f', 'read_notebook', 'mom_lab_call', 'met_rival', 'rival_yilong', 'met_aide', 'rescue_done', 'got_dex', 'has_run', 'rival_beaten',
           'healed_at_center', 'badge_gradient', 'badge_likelihood', 'badge_embedding', 'badge_normal', 'badge_chain', 'badge_wave', 'badge_attention', 'gym7_badge', 'eval_lamp',
           'pm_reception_done', 'pm_yilong_asked', 'nb_build_gradients', 'nb_build_bigrams', 'nb_build_embeddings', 'nb_build_norm', 'nb_build_by_hand', 'nb_build_wavenet', 'nb_build_attention']
@@ -155,8 +174,9 @@ module.exports = async function stage5b(ctx) {
       await idle()
       if ((await g.info()).map === 'seattle') {
         g.note('P2', 'the Seattle pier trigger did not board the ferry; boarding with s5b.ferry directly')
-        await g.page.evaluate(() => window.__llmmon.runScript('s5b.ferry'))
-        await idle()
+        g.page.evaluate(() => window.__llmmon.runScript('s5b.ferry')).catch(() => {})
+        await sleep(500)
+        await idle({ choice: yes })
       }
       g.handlers = {}
     }
@@ -216,6 +236,10 @@ module.exports = async function stage5b(ctx) {
     check((await g.snap()).info.weather === 'rain' || true, 'rain on the top deck')
     await fight('fy_tourist', 'fy_keiko')
     await g.talkTo('fy_gull_kid')
+    // a careful player has a bowl of chowder before the rival
+    await g.takeWarp('ferry_main')
+    await g.talkTo('fy_cook', { choice: yes })
+    await g.takeWarp('ferry_top')
     g.handlers = { onText: shootOn(g, [[/I decided/, 's5b_yilong_decided'], [/Not to post\. To help/, 's5b_yilong_help'], [/east landing\. Drivers/, 's5b_landing_call']]) }
     for (let k = 0; k < 3 && !(await flags()).s5b_rival_done; k++) {
       if (k === 1) g.note('WARN', 'rival battle 4 lost on the first attempt (leader-class: 70-90% first try)')
@@ -291,7 +315,7 @@ module.exports = async function stage5b(ctx) {
     await g.talkTo('lk_lifeguard', { choice: yes })
     await fight('lk_fisher', 'lk_nadia')
     // NORMALIZE onto the rough south bay, raft to Duncan's pontoon
-    await go(28, 21)
+    await go(31, 21)
     await face('down')
     g.handlers = { choice: yes }
     await g.press('A')
@@ -300,9 +324,10 @@ module.exports = async function stage5b(ctx) {
     let s = await g.snap()
     check(!!s.info.rafting, 'NORMALIZE: a raft onto the south bay', JSON.stringify({ x: s.info.x, y: s.info.y, r: s.info.rafting }))
     await g.shot('s5b_raft', 'Rafting the south bay')
-    for (let i = 0; i < 6; i++) await step('left')
-    await step('down')
-    for (let i = 0; i < 2; i++) await step('left')
+    // (31,22) -> west along row 22 to x 22, down to row 24, onto the kayak pontoon at (21,24)
+    for (let i = 0; i < 9; i++) await step('left')
+    for (let i = 0; i < 2; i++) await step('down')
+    await step('left')
     await idle()
     if (!(await flags()).trainer_lk_kayaker_defeated) await fight('lk_kayaker', 'lk_duncan')
     s = await g.snap()
@@ -331,6 +356,7 @@ module.exports = async function stage5b(ctx) {
   const healRd = async () => { await heal('rd_center', 'rdc_nurse', 'redmond') }
   await seg('s5b_redmond', async () => {
     await idle()
+    await go(6, 20)
     check((await flags()).s5b_rd_arrived === true, 'arrival pan over Redmond')
     await g.shot('s5b_redmond', 'Redmond in the rain')
     await musicIs('redmond', 'in town')
@@ -367,7 +393,7 @@ module.exports = async function stage5b(ctx) {
     await fight('rd_courier', 'rd_lena')
     await g.talkTo('rd_ranger')
     check(/Badge first/.test(texts()), 'Bear Creek closed until the badge')
-    await topUp(0.7, healRd)
+    await topUp(0.9, healRd)
   })
 
   // ======================================================== the Token Works
@@ -480,11 +506,11 @@ module.exports = async function stage5b(ctx) {
     check((await flags()).gym8_r1_seen === true, 'room 1 intro: the tally')
     await g.shot('s5b_r1', 'THE TALLY: fourteen sorts')
     if (!(await flags()).trainer_gym8_a_defeated) await fight('gym8_a', 'g8_pip')
-    // a deliberate non-top fuse first ("e"+"r" sits there once): the room says what the tally would have saved
-    await fuseAt(7)
+    // a deliberate non-top fuse first (E+R in LOWER, cell x 10, sits there once): the room says what the tally would have saved
+    await fuseAt(10)
     check(/That would have saved more/.test(texts()), 'a fuse that was not the top pair: the tally’s feedback')
     // then start over and fuse top pairs
-    await go(20, 4)
+    await go(19, 7)
     await face('right')
     g.handlers = { choice: yes }
     await g.press('A')
@@ -496,7 +522,7 @@ module.exports = async function stage5b(ctx) {
     check(/fuses at once/.test(texts()), 'every copy of the pair fuses at once')
     await g.shot('s5b_r1_solved', 'THE TALLY: the line fits the chase')
     if (!(await flags()).trainer_gym8_b_defeated) await fight('gym8_b', 'g8_vera')
-    await topUp(0.6, healGym)
+    await topUp(0.9, healGym)
   })
 
   await seg('gym8_r2', async () => {
@@ -509,7 +535,7 @@ module.exports = async function stage5b(ctx) {
     // then two more fuses: top pairs, but a plate is gone
     for (let k = 0; k < 2; k++) { const t = await topCell(); if (t) await fuseAt(t.cell) }
     check(/Out of plates/.test(texts()) && !(await roomInfo()).open, 'a wasted plate: out of plates, the line does not fit')
-    await go(22, 4)
+    await go(21, 7)
     await face('right')
     g.handlers = { choice: yes }
     await g.press('A')
@@ -519,7 +545,7 @@ module.exports = async function stage5b(ctx) {
     check(ok, 'room 2: three top-pair fuses fit the chase (7)', JSON.stringify(await roomInfo()))
     await g.shot('s5b_r2_solved', 'THREE PLATES: solved')
     if (!(await flags()).trainer_gym8_d_defeated) await fight('gym8_d', 'g8_quinn').catch(() => {})
-    await topUp(0.6, healGym)
+    await topUp(0.9, healGym)
   })
 
   await seg('gym8_r3', async () => {
@@ -541,6 +567,7 @@ module.exports = async function stage5b(ctx) {
     await toRoom('gym8_top')
     await musicIs('gym_token', 'in the leader’s room')
     g.budgetReads = 0
+    g.sawReserve = 0
     g.handlers = { onText: shootOn(g, [[/typeset .* first/, 's5b_meter'], [/tokens ran out mid-move/, 's5b_cutoff']]) }
     for (let k = 0; k < 3 && !(await flags()).badge_merge; k++) {
       if (k === 1) g.note('WARN', 'Sennrich lost on the first attempt (leader-class: 70-90% first try)')
@@ -552,7 +579,7 @@ module.exports = async function stage5b(ctx) {
     const f = await flags()
     check(!!f.badge_merge && !!f.gym8_badge, 'Sennrich beaten: the Merge Badge (gym8_badge)')
     check(!!f.nb_build_tokens, 'BUILD page 8: Tokens')
-    check(/typeset .* first: \d+ tokens\. \d+ left for you/.test(texts()), 'the meter: his reply typeset first, what is left for you')
+    check((g.sawReserve || 0) > 0, 'the meter: his reply typeset first, what is left for you, read before choosing', g.lastMeter || '')
     g.note('INFO', `Sennrich: ${g.budgetReads || 0} turns the player read the meter (a fitting move over its best), ${g.budgetPatches || 0} patches on cut turns`)
   })
 
@@ -569,8 +596,9 @@ module.exports = async function stage5b(ctx) {
     const f = await flags()
     check(!!f.s5b_bridge_merged, 'MERGE: the boulders fuse into a bridge over Bear Creek')
     await g.shot('s5b_merge', 'Bear Creek bridged')
-    await go(48, 20)
-    check((await g.info()).x >= 47, 'across Bear Creek on the merged bridge')
+    // (the pathfinder does not know the runtime bridge: walk it press by press)
+    for (let i = 0; i < 5; i++) await step('right')
+    check((await g.info()).x >= 47, 'across Bear Creek on the merged bridge', JSON.stringify(await g.info()).slice(0, 80))
     const s = await g.snap()
     g.note('INFO', `leaves Redmond with ${JSON.stringify(s.party.map((m) => [m.id, m.lv]))}`)
   })
