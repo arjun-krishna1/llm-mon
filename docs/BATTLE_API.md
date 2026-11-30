@@ -653,11 +653,11 @@ the Yilong ids.
 | --- | --- | --- | --- | --- | --- |
 | `route_101_a` | Young Founder Calvin | Gemma 4 4, Mistral Medium 3 | basic |  | 96 |
 | `route_101_b` | Benchmarker Tiana | Mistral Medium 3, GPT-5.4 mini 3 | basic |  | 120 |
-| `rival_yilong_claude_fable` | Rival Yilong | Gemma 4 3, GPT 5.5 5, Grok 4 | basic |  | 300 |
+| `rival_yilong_claude_fable` | Rival Yilong | Gemma 4 3, GPT 5.5 5 (IVs 1; INTEG-S4: was 5), Grok 4 | basic |  | 300 |
 | `rival_yilong_claude_fable_rematch` | Rival Yilong | Gemma 4 3, GPT 5.5 4, Grok 3 | basic |  | 300 |
 | `rival_yilong2_claude_fable` | Rival Yilong | Llama Scout 18, Grok 19, GPT 5.5 Thinking 18 | smart |  | 1500 |
-| `rival_yilong_gpt_5_5` | Rival Yilong | Mistral Medium 3, GLM 5, Grok 4 | basic |  | 300 |
-| `rival_yilong_gpt_5_5_rematch` | Rival Yilong | Mistral Medium 3, GLM 4, Grok 3 | basic |  | 300 |
+| `rival_yilong_gpt_5_5` | Rival Yilong | Mistral Medium 3, GLM 4 (IVs 15; INTEG-S4: was Lv5 IVs 5), Grok 4 | basic |  | 300 |
+| `rival_yilong_gpt_5_5_rematch` | Rival Yilong | Mistral Medium 3, GLM 3, Grok 3 | basic |  | 300 |
 | `rival_yilong2_gpt_5_5` | Rival Yilong | Llama Scout 18, Grok 19, GLM Plus 18 | smart |  | 1500 |
 | `rival_yilong_glm` | Rival Yilong | GPT-5.4 mini 3, Claude Fable 4, Grok 4 | basic |  | 300 |
 | `rival_yilong_glm_rematch` | Rival Yilong | GPT-5.4 mini 3, Claude Fable 3, Grok 3 | basic |  | 300 |
@@ -817,7 +817,7 @@ lower, starter + one catch, no items, random moves. 60 runs per starter:
 
 Stage-2 rebalance: GPT 5.5 xhigh base HP 82→86, SpD 76→84; GLM Max HP 82→88, SpA 102→106, SpD 84→92
 (Opus out-classed both in long fights); champion IVs 12/13 → 11. Every gym trainer, Caltrain trainer and grunt is beaten ≥75% by the expected team. Route 101: a Lv5 starter
-attacking sensibly wins ≥99% of every wild (locked ≥97% in `balance.test.ts`); rival band holds (73 / 67 / 77%, locked 62-85%).
+attacking sensibly wins ≥99% of every wild (locked ≥97% in `balance.test.ts`); rival band holds (INTEG-S4: 83 / 78 / 77% for Claude / GPT / GLM at Lv8 with no items, was 73 / 67 / 77; locked 62-85% in `data/__tests__/rival.test.ts`; the rematch 100%).
 
 ### Leader balance (Act 2+)
 
@@ -844,15 +844,15 @@ that end a dungeon when the lead says so). Route and gym trainers keep the typic
 
 | fight (INTEG-S4, seed 101, 60 runs per starter) | sensible (Claude / GPT / GLM) | ignores the rule | careless | mash (best move, no items) |
 | --- | --- | --- | --- | --- |
-| Rival 3 Yilong (per starter, no arena rule) | 75 / 83 / 80 | 77 / 72 / 87 | 35 / 13 / 43 | 98 / 87 / 75 |
-| Hinton (31/32/33/36, cross_entropy) | 77 / 75 / 88 | 7 / 0 / 0 | 23 / 12 / 18 | 0 / 0 / 0 |
-| van den Oord (37/38/40/42, receptive_field x1.1 / x3.5 / x5) | 83 / 83 / 70 | 25 / 23 / 20 | 0 / 0 / 0 | 8 / 7 / 3 |
+| Rival 3 Yilong (per starter, no arena rule) | 73 / 78 / 80 | 75 / 75 / 87 | 40 / 7 / 43 | 98 / 88 / 75 |
+| Hinton (31/32/33/36, cross_entropy) | 70 / 87 / 88 | 7 / 0 / 0 | 17 / 13 / 18 | 0 / 0 / 0 |
+| van den Oord (37/38/40/42, receptive_field x1.1 / x3.5 / x5) | 80 / 83 / 70 | 18 / 18 / 20 | 0 / 0 / 0 | 7 / 5 / 3 |
 
 No per-starter exceptions (INTEG-S4 removed the FIX-S4A / FIX-S4B ones: Claude at Hinton and Yilong, GLM and
 Claude at van den Oord, and van den Oord's missing spam gate). A second seed (5003, 120 runs) gives the same picture:
 Yilong 78 / 80 / 82, Hinton 78 / 83 / 86, van den Oord 84 / 75 / 86 sensible; ignoring the rule 0-31% (Hinton, van den Oord); careless 0-44%. The
 typical player's own first try (even lead, no replay) at 240 runs: Yilong 64 / 62 / 63, Hinton 70 / 75 / 80, van den
-Oord 76 / 73 / 72, LeNet (legendary, gated 55-85%) 74 / 63 / 70.
+Oord 76 / 73 / 72, LeNet (legendary, gated 50-85%) 74 / 64 / 70 (seed 101 at 60 runs: 80 / 52 / 68).
 
 **Starters evened (INTEG-S4).** The Claude line was the strongest in every long fight (Opus's special bulk, the
 Knowledge Transfer drain, Extended Thinking's Sp. Atk raise snowballing) and GPT the weakest (slowest, frailest,

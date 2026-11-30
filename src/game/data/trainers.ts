@@ -121,10 +121,12 @@ function t(def: Omit<TrainerDef, 'postBattle' | 'preBattle'> & { preBattle?: str
 // easier, both sides land a super-effective hit). Ids are keyed by the PLAYER's
 // starter: rival_yilong_<yours>, rival_yilong_<yours>_rematch (used once after you
 // lose to him), rival_yilong2_<yours> (Palo Alto). (The stage-1 `rival_dana_*` aliases are
-// gone; migrateSave maps their defeated flags.)
+// gone; migrateSave maps their defeated flags.) INTEG-S4: the two counter-starters at the bottom of that band were
+// eased (his GPT 5.5 IVs 5 -> 1; his GLM Lv5 IVs 5 -> Lv4 IVs 15): 83 / 78 / 77% for Claude / GPT / GLM, so a Lv8
+// starter loses the first meeting about one time in five, not one in three (the easier rematch follows).
 const RIVAL_COUNTER: Record<string, { moves: string[]; iv: number; level: number; catchId: string; catchMoves: string[] }> = {
-  gpt_5_5: { moves: ['autocomplete', 'focus_token', 'function_call'], iv: 5, level: 5, catchId: 'gemma_4', catchMoves: ['autocomplete', 'small_talk'] }, // vs Claude Fable
-  glm: { moves: ['graph_paw', 'pattern_guard', 'graph_reason'], iv: 5, level: 5, catchId: 'mistral_medium', catchMoves: ['autocomplete', 'jailbreak'] }, // vs GPT 5.5
+  gpt_5_5: { moves: ['autocomplete', 'focus_token', 'function_call'], iv: 1, level: 5, catchId: 'gemma_4', catchMoves: ['autocomplete', 'small_talk'] }, // vs Claude Fable
+  glm: { moves: ['graph_paw', 'pattern_guard', 'graph_reason'], iv: 15, level: 4, catchId: 'mistral_medium', catchMoves: ['autocomplete', 'jailbreak'] }, // vs GPT 5.5
   claude_fable: { moves: ['warm_nudge', 'guardrail', 'artifact'], iv: 15, level: 4, catchId: 'gpt_5_4_mini', catchMoves: ['autocomplete', 'small_talk'] }, // vs GLM
 }
 const YILONG = {

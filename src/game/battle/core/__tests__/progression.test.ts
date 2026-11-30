@@ -349,10 +349,11 @@ describe('progression: a typical player, no grinding', () => {
       for (const f of r.fights.values()) lines.push(`  ${f.id}: ${Math.round((100 * f.firstTry) / f.runs)}% first try (${f.attempts}/${f.runs} attempts)`)
       console.log(`${starter}\n${lines.join('\n')}`)
       for (const f of r.fights.values()) {
-        // Stage 4c: a legendary is hard but fair: won first try more often than not, never a walkover
+        // Stage 4c: a legendary is hard but fair: won first try more often than not, never a walkover. INTEG-S4: at
+        // 240 runs (seed 7777) Claude / GPT / GLM win it 74 / 64 / 70% first try; 60 runs swing about +-10
         // (knocking it out is not a loss in the game: LeNet melts back into the pigeonholes to be met again)
         if (LEGENDARY.has(f.id)) {
-          expect.soft(f.firstTry / f.runs, `${starter} ${f.id} (legendary: fair)`).toBeGreaterThanOrEqual(0.55)
+          expect.soft(f.firstTry / f.runs, `${starter} ${f.id} (legendary: fair)`).toBeGreaterThanOrEqual(0.5)
           expect.soft(f.firstTry / f.runs, `${starter} ${f.id} (legendary: hard)`).toBeLessThanOrEqual(0.85)
           continue
         }

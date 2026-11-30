@@ -606,6 +606,9 @@ module.exports = async function stage2a(ctx) {
     check(!!s.flags.yard_practice_open, 'practice shed: the answer key works (5 pushes)', `${s.info.x},${s.info.y}`)
     // the map pathfinder does not know where the crates are now: walk to the gate by hand
     await keys('ULLDLLUUL')
+    // INTEG-S4: Kai's hound is retrained on your last battle with a move super effective on your starter, right after
+    // Lin: a careful player patches the starter up first (it is the one switched in to take the first hit)
+    await require('./menu.cjs').useMedicine(g, { sleep, FAST, min: 0.85, keep: 0 }).catch((e) => g.note('P3', `yard: useMedicine: ${e.message.slice(0, 80)}`))
     g.handlers = { onText: shotOnce([[/Hound v1\.4/, 'yard_kai_v14']]), battle: async (b) => { if (b.battle.phase === 'command' && !g.kaiShot) { g.kaiShot = true; await g.shot('yard_kai_battle', 'Kai: Hound v1.4, retrained on your battle') } } }
     await step('up'); await step('up')
     await idle()
