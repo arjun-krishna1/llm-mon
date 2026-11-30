@@ -572,7 +572,8 @@ module.exports = async function stage2a(ctx) {
     const r = await g.snap()
     const frac = r.party.reduce((a, m) => a + Math.max(0, m.hp), 0) / r.party.reduce((a, m) => a + m.max, 0)
     const top = r.party.reduce((a, m) => (m.lv > a.lv ? m : a))
-    if (r.party.some((m) => m.hp <= 0) || frac < 0.5 || top.hp < top.max * 0.5 || (g.ppLow ? g.ppLow(r) : false)) {
+    // (not from the data shed: its way back out is the yard's south gate, shut until Tally falls; medicine only there)
+    if (map !== 'yard_office' && (r.party.some((m) => m.hp <= 0) || frac < 0.5 || top.hp < top.max * 0.5 || (g.ppLow ? g.ppLow(r) : false))) {
       // the Bayshore Halt bench (a sign, not a nurse: Game.healAtPoint only knows nurses) is the yard's rest point
       const T = require('../lib/travel.cjs')
       g.recovering = true
@@ -581,7 +582,11 @@ module.exports = async function stage2a(ctx) {
         await g.readAt(11, 68, { choice: async () => 0 })
         await idle()
         await T.travel(g, map, { puzzle: true })
-      } catch (e) { g.note('P3', `yard: bench trip: ${e.message.slice(0, 80)}`) } finally { g.recovering = false }
+      } catch (e) {
+        g.note('P3', `yard: bench trip: ${e.message.slice(0, 80)}`)
+        // never leave the walk stranded in another shed: back to where this check started
+        if ((await g.snap()).info.map !== map) await T.travel(g, map, { puzzle: true }).catch((e2) => g.note('P3', `yard: back to ${map}: ${e2.message.slice(0, 60)}`))
+      } finally { g.recovering = false }
       const a = await g.snap()
       g.note('INFO', `yard: rested at the halt bench before ${who}: ${a.party.every((m) => m.hp >= m.max) ? 'healed' : 'not healed'} (${a.info.map})`)
     }

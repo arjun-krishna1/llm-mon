@@ -76,7 +76,14 @@ async function main() {
     // segment's own retry logic may already have recorded it
     const wos = (g.whiteouts || []).filter((w) => w.seg === name && !w.counted)
     const noted = checks.filter((c) => c.seg === name && !c.ok && /first try|no white-out/.test(c.what)).length
-    wos.forEach((w, i) => { w.counted = true; if (i >= noted) check(false, `no white-out: ${w.kind} ${w.foe} beaten on the first try`, `${w.map} ${w.x},${w.y}`) })
+    // INTEG-S4 (lead's rule): an Act 2+ leader-class fight is won 70-90% first try by design (BATTLE_API "Leader
+    // balance"); a first-attempt loss there that the run then wins is a warning, not a failed check
+    const LEADER_SEGS = ['s4a_rival', 'gym5_leader', 'gym6_leader']
+    wos.forEach((w, i) => {
+      w.counted = true
+      if (LEADER_SEGS.includes(name)) g.note('WARN', `leader-class fight lost on an attempt (in spec, 70-90% first try): ${w.kind} ${w.foe} at ${w.map} ${w.x},${w.y}`)
+      else if (i >= noted) check(false, `no white-out: ${w.kind} ${w.foe} beaten on the first try`, `${w.map} ${w.x},${w.y}`)
+    })
     await g.end()
     if (UNTIL && name === UNTIL) stop = true
   }

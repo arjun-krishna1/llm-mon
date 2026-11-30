@@ -577,7 +577,8 @@ module.exports = async function stage4b(ctx) {
       g.handlers = {}
       if (!(await flags()).badge_wave) {
         lost++
-        check(false, 'van den Oord beaten on the first real attempt', JSON.stringify((await g.snap()).party.map((m) => [m.id, m.lv])))
+        // a leader-class fight (70-90% first try by design): a lost attempt is a warning; the badge check below still fails the run if he is never beaten
+        g.note('WARN', `van den Oord lost on attempt ${k + 1} (in spec: 70-90% first try)`, { party: (await g.snap()).party.map((m) => [m.id, m.lv]) })
       }
     }
     const s = await g.snap()
