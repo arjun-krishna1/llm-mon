@@ -1021,7 +1021,7 @@ def('gym5.hinton', async (s) => {
     'I’ve added a page to your Notebook as well.',
     'There’s one more thing. Read the printout on the stand there.\fScorewell sent it to me this morning, about Proxy.',
     'I can check every one of those gradients by hand. You could too.\fIt tells me what each number does. Not what the whole thing is after.',
-    'I worry about that more than I used to. We build these systems,\fand we don’t really understand what they learn.',
+    'So Proxy worries me. I can tell you what every number in it does.\fI can’t tell you what it wants.',
     'The lab heads are meeting in Waterloo, about a pause.\fGo and listen, if they’ll let you. Tell them what you saw on that printout.',
     'The road west crosses the ravine, and the bridge is closed for winter.\fThe badge lets your team use CHAIN RULE across it.',
     'Read the printout first. Then come and find me at the bridge,\fwest along King Street. I’ll show you.')
