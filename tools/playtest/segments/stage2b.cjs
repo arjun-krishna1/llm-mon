@@ -525,6 +525,16 @@ module.exports = async function stage2b(ctx) {
     g.handlers = {}
     s = await g.snap()
     check(!!s.flags.sample_demo, 'SAMPLE demonstrated in the outskirts grass')
+    // INTEG-S4: straight from Shannon the team is spent; a careful player heals at the Model Center (a short walk)
+    // before walking the grass for the sampled LLMMON (a lone survivor at low HP whited out here)
+    {
+      const q = await g.snap()
+      if (q.party.some((m) => m.hp < m.max * 0.6)) {
+        const ok = await g.healAtPoint(3)
+        g.note('INFO', `menlo: heal before the sampled wild: ${ok ? 'healed' : 'no'}`)
+        if (ok) await go(36, 33)
+      }
+    }
     const before = g.encounters.length
     // (10% a step: 40 steps missed it 1.5% of the time; FIX-CHAIN gpt_5_5 seed 13)
     for (let k = 0; k < 90 && g.encounters.length === before; k++) await step(k % 2 ? 'left' : 'right')

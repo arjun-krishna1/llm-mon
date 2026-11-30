@@ -143,9 +143,10 @@ export function playerInput(b: Battle, rng: Rng, policy: PlayerPolicy, bag: Reco
 const lastFieldBreak = new WeakMap<Battle, number>()
 /**
  * Receptive field (Gym 6), as the panel reads it: keep your own type going; when his next hit would fuse a
- * pair of pairs, break his field with a quiet turn (the status move that buffs you most; else a patch that
- * heals at least half its worth; else a switch): his starts over, yours holds. Not when his LLMMON is nearly
- * down (finish it), and not two turns running.
+ * pair of pairs, break his field with a quiet turn (the status move that buffs you most; else the smallest
+ * patch, if you are hurt at all; else a switch): his starts over, yours holds. Not when his LLMMON is nearly
+ * down (under 20%: finish it), and not two turns running (INTEG-S4: was under 40%, and a patch only when it
+ * healed half its worth, so a sensible player let his field fuse a pair of pairs about once a fight).
  */
 function fieldPlay(b: Battle, alive: Array<{ m: { hp: number; maxHp: number }; i: number }>, disabled: string[], bag: Record<string, number>): BattleInput {
   const v = b.getView()

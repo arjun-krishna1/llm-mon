@@ -589,6 +589,21 @@ module.exports = async function stage2a(ctx) {
       g.note('INFO', `retrained hound: ${JSON.stringify(k)}`)
     }
     await g.shot('yard_test', 'Test shed: crates on the painted X’s, gate shut')
+    // INTEG-S4: Sol waits to be talked to, right after Kai's retrained hound. A careful player patches up first
+    // (progression.ts patchUp), and walks back to the halt bench when someone has fainted (the white-out here was
+    // the autopilot talking to Sol with a fainted lead and a spent team, not a game bug)
+    {
+      const q = await g.snap()
+      const hurt = q.party.some((m) => m.hp < m.max * 0.6)
+      if (hurt) await require('./menu.cjs').useMedicine(g, { sleep, FAST, min: 0.6, keep: 0 }).catch((e) => g.note('P3', `yard: useMedicine: ${e.message.slice(0, 80)}`))
+      const r = await g.snap()
+      const frac = r.party.reduce((a, m) => a + Math.max(0, m.hp), 0) / r.party.reduce((a, m) => a + m.max, 0)
+      if (r.party.some((m) => m.hp <= 0) || frac < 0.5) {
+        const ok = await g.healAtPoint(6)
+        g.note('INFO', `yard: back to the heal point before Sol: ${ok ? 'healed' : 'no'}`)
+        if ((await g.snap()).info.map !== 'yard_test') await g.takeWarp('yard_test').catch(() => {})
+      }
+    }
     await g.talkTo('yd_sol')
     await idle()
     check(!!(await g.snap()).flags.trainer_overfit_yard_2_defeated, 'Agent Sol beaten')
