@@ -183,7 +183,8 @@ module.exports = async function stage4b(ctx) {
     const moves = (b.me && b.me.moves) || []
     const c = g.curBattle || {}
     const turn = b.view.turn
-    if (f.enemy.run >= 3 && c.lastQuiet !== turn - 1 && b.foe && b.foe.hp / b.foe.maxHp > 0.4) {
+    // INTEG-S4 (as gauntlet.ts fieldPlay now): break unless his LLMMON is nearly down (under 20%, was 40%)
+    if (f.enemy.run >= 3 && c.lastQuiet !== turn - 1 && b.foe && b.foe.hp / b.foe.maxHp > 0.2) {
       const quiet = moves.map((m, i) => ({ m, i })).filter(({ m }) => m.category === 'status' && m.pp > 0)
       if (quiet.length) {
         const q = quiet.reduce((a, x) => ((QUIET_GAIN[x.m.id] || 0) > (QUIET_GAIN[a.m.id] || 0) ? x : a))
@@ -191,12 +192,15 @@ module.exports = async function stage4b(ctx) {
         g.quiets = (g.quiets || 0) + 1
         return { action: 'fight', move: q.i }
       }
-      // no status move: a patch is a quiet turn too, if it heals something worth having
+      // no status move: a patch is a quiet turn too: the smallest one, if this LLMMON is hurt at all (INTEG-S4: it was
+      // a Big Patch below 60% only, so a Claude Opus with four attacks let his field fuse a pair of pairs, x3.5, and
+      // the bench fell one hit each with WaveNet nearly down)
       const bag = s.bag || {}
-      if (b.me && b.me.hp <= b.me.maxHp * 0.6 && (bag.big_patch || 0) > 0 && !(b.disabled || []).includes('bag')) {
+      const med = [['patch', 'Patch'], ['big_patch', 'Big Patch'], ['max_patch', 'Max Patch']].find(([id]) => (bag[id] || 0) > 0)
+      if (b.me && b.me.hp < b.me.maxHp && med && !(b.disabled || []).includes('bag')) {
         c.lastQuiet = turn
         g.quiets = (g.quiets || 0) + 1
-        return { action: 'bag', item: 'Big Patch' }
+        return { action: 'bag', item: med[1] }
       }
     }
     const scores = (b.advice && b.advice.scores) || moves.map((m) => m.power || 0)

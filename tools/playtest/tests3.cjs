@@ -78,7 +78,10 @@ const neField = (g) => g.page.evaluate(() => { const ui = window.__llmmon.game.s
 
 /** Type `text` on the NameEntryScreen at the top of the UI stack with arrows + A. */
 async function typeName(g, text, scene = 'UI') {
-  const UP = ['ABCDEFGHI', 'JKLMNOPQR', 'STUVWXYZ.']
+  // INTEG-S4: the grid as NameEntryScreen draws it since fix round 3 (10 columns, a digit row; the command row
+  // with the case toggle first is row 4). The old 9-column layout typed "-0P0E'R0" for "Zoe.Qx".
+  const UP = ['ABCDEFGHIJ', 'KLMNOPQRST', "UVWXYZ.-'!", '0123456789']
+  const CMD_ROW = 4
   const st = () => g.page.evaluate((sc) => { const s = window.__llmmon.game.scene.getScene(sc); const w = s.stack.list[s.stack.list.length - 1]; return { name: w.name, cx: w.cx, cy: w.cy, lower: w.lower } }, scene)
   for (const ch of text) {
     let r = UP.findIndex((row) => row.includes(ch.toUpperCase()))
@@ -86,7 +89,7 @@ async function typeName(g, text, scene = 'UI') {
     const wantLower = ch !== ch.toUpperCase()
     let s = await st()
     if (s.lower !== wantLower) { // go to the case command (row 3, index 0)
-      while ((await st()).cy !== 3) { await g.press('down'); await sleep(40) }
+      for (let k = 0; k < 12 && (await st()).cy !== CMD_ROW; k++) { await g.press((await st()).cy < CMD_ROW ? 'down' : 'up'); await sleep(40) }
       while ((await st()).cx !== 0) { await g.press('left'); await sleep(40) }
       await g.press('A'); await sleep(60)
     }
@@ -336,8 +339,14 @@ T.dex = async () => {
   for (let i = 0; i < 12; i++) { await g.press('down'); await sleep(90) }
   await g.shot('dex_scrolled', 'PromptDex scrolled')
   for (let i = 0; i < 12; i++) { await g.press('up'); await sleep(60) }
-  // open the first entry that is caught (GLM is #3 probably): move down until detail opens on A
-  for (let i = 0; i < 3; i++) { await g.press('down'); await sleep(90) }
+  // open the first entry that is caught (only a caught entry opens: an unseen one bumps). INTEG-S4: found from the
+  // list itself; the old fixed "down 3" landed on an uncaught entry once the dex order grew
+  {
+    const t = (await g.snap()).ui.top || {}
+    const caught = await g.page.evaluate(() => [...window.__llmmon.state.caught])
+    const want = (t.ids || []).findIndex((id) => caught.includes(id))
+    for (let i = t.index || 0; i < want; i++) { await g.press('down'); await sleep(90) }
+  }
   await g.press('A'); await sleep(1000)
   await g.shot('dex_detail', 'PromptDex detail')
   await g.press('right'); await sleep(600)
