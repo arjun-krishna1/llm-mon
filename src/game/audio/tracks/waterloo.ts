@@ -37,7 +37,7 @@ export const waterloo: SongDef = {
   mood: 'a tech/university town in winter: bright, curious, clockwork',
   key: 'A mixolydian',
   bpm: 136,
-  gain: 0.86,
+  gain: 0.98,
   echo: { beats: 0.5, feedback: 0.14, wet: 0.16 },
   channels: { p1: { inst: 'stac' }, p2: { inst: 'tine' }, w: { inst: 'bassstac' }, n: { gain: 0.75 } },
   chords: { intro: I, loop: `${A} | ${B} | ${A} | ${C}` },

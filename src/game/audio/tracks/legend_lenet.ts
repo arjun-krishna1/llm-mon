@@ -33,7 +33,7 @@ export const legend_lenet: SongDef = {
   mood: 'a legendary encounter: old, dignified, a 1990s-computer-lab sparkle',
   key: 'G# minor',
   bpm: 86,
-  gain: 0.86,
+  gain: 0.92,
   echo: { beats: 0.75, feedback: 0.16, wet: 0.18 },
   channels: { p1: { inst: 'brass' }, p2: { inst: 'arpfast' }, w: { inst: 'basslong' }, n: { gain: 0.7 } },
   chords: { intro: I, loop: `${A} | ${B} | ${A}` },

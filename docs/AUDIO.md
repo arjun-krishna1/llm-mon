@@ -180,6 +180,121 @@ the Scorewell launch dressing); `sfo_event` needs
 a `playMusic('sfo_event')` in the press event (e.g. for the off-camera beats in
 `content/sfo.ts`); `gym_tower` needs the Gym 4 maps' `music` changed from `gym`.
 
+## Stage 4 ids
+
+Act 2 (winter Ontario). Registered under exactly these ids; content and maps call them by
+name (`playMusic(id)` or a map's `music` property).
+
+| id | use | key, tempo | intro + loop |
+| --- | --- | --- | --- |
+| `toronto` | Toronto town + its houses/shops | B major, 114 | 2 + 32 bars (67 s) |
+| `highway_401` | Highway 401 route | C# minor, 124 | 2 + 32 bars (62 s) |
+| `waterloo` | Waterloo town / engineering campus | A mixolydian, 136 | 2 + 32 bars (56 s) |
+| `gym_dojo` | Gym 5, Hinton's Backprop Dojo (puzzle floor) | F minor, 92 | 2 + 32 bars (83 s) |
+| `gym_wave` | Gym 6, van den Oord's Wave Tower floors | Bb minor, 118 | 2 + 32 bars (65 s) |
+| `ice_lake` | ice-puzzle areas, frozen lakes, snow caves | E dorian 3/4, 88 | 2 + 32 bars (65 s) |
+| `pause_meeting` | the lab heads' pause meeting (cutscene) | F# major, 66 | 2 + 24 bars (87 s) |
+| `legend_lenet` | LeNet appears / legendary encounter scene | G# minor, 86 | 2 + 24 bars (67 s) |
+| `battle_legend` | legendary battle (LeNet; any later legendary too). Use `{ fadeMs: 0 }` | Eb minor, 168 | 4 + 32 bars (46 s) |
+| `air_travel` | the SFO -> Toronto flight cutscene | E mixolydian, 110 | 2 + 4 bars (13 s; loops cleanly) |
+
+No new trainer, leader or rival battle themes: Act 2 reuses `battle_trainer`, `battle_leader`
+(+ `leader_last`), `battle_rival` (rival battle 3) and `overfit_encounter` / `battle_overfit`.
+`battle_legend` is new because no legendary battle theme existed. There is no separate
+`snow_cave` id: use `ice_lake` for caves too.
+
+Plans (every section 8 bars):
+
+- **toronto** (big northern city in snow; warm brass, a little jazz walk). Intro `E F#` with
+  sleigh bells. A `B G#m E F# | B D#m-G#m C#m-F#7 B`: the brass hook leaps a sixth (F# up to
+  D#) and steps home, off-beat chord stabs, root-5th bass. B `E F# D#m G#m | E F# C#m F#`
+  (half cadence): the refrain over Alberti 8ths. A' on `flute` over held guide tones.
+  C `G#m C#m F# B | E C#m F# F#7`: the jazz walk, a walking quarter bass under a syncopated
+  tune, F#7 -> B at the seam. Kit: soft kick, sleigh-bell shakes (`sb`/`sbs`) instead of hats.
+- **highway_401** (long snowy road; steady, wide, determined). Intro: the bass sets off under
+  a wind gust (`wd`). A `C#m A E B | C#m A F#m-G# C#m`: the tune climbs in 4ths and 5ths and
+  holds long notes over octave 8ths and wide 16th arpeggios. B `A B E C#m | A B F#m G#`:
+  the relative-major stretch, driving 8th bass. A' on `flute` with a held counter-line.
+  C `F#m C#m A E | F#m C#m A-B G#`: the climb, stride bass. A gust opens every phrase.
+  G# always carries B# (written C); no B natural over it.
+- **waterloo** (university/tech town in winter; bright, curious, clockwork). Intro `D Em`.
+  A `A G D A | A G Bm Em`: a staccato tune pokes at a triad, then the triad a step below
+  (the G-natural is the curious note), music-box 16ths turning like gears, a staccato
+  stride bass, metal and glass ticks. B `D A G D | Bm F#m D A` (plagal): legato questions
+  over chord 8ths. A' on `pluck` with a held counter-line. C `F#m D Bm G | F#m D G Em`: the
+  lab, arpeggio climbs, Em -> A at the seam.
+- **gym_dojo** (Hinton's dojo; disciplined). Intro: taiko alone, then `C`. A `Fm Db Eb Fm |
+  Fm Db Bbm-C Fm`: the tune leans on the F minor pentatonic but is harmonised as plain
+  functional F minor (i bVI bVII iv V), so it is a dojo, not a costume. B `Bbm Fm Eb Ab |
+  Db Ab Bbm C` (half cadence). A' on `flute` with a held counter-line. C `Bbm Cm Db Eb | Bbm
+  Cm Db C`: the kata, the same accented 8th + two 16ths cell on every chord of a rising
+  sequence, driving 8th bass. Kit: taiko (`tk`), high drum (`tkh`), dry rim (`ka`). C (V)
+  always carries E natural; no Eb over it.
+- **gym_wave** (WaveNet tower; dilations). The hook cell is four notes 1, 2, 4 and 8
+  sixteenths long (onsets 0, 1, 3, 7) climbing 1, 2 and then 4 scale steps, so each gap and
+  each leap doubles. The new `dilate` accompaniment (`compose.ts`) runs a 4-bar cycle whose
+  step doubles every bar (16ths, 8ths, quarters, halves) while its span widens by octaves
+  (within a 5th, an octave, an octave and a 3rd, two roots an octave apart). Intro `Bbm F`
+  (the dilate figure alone). A `Bbm Gb Ebm F | Bbm Gb Ebm-F Bbm`: the cell over 16th
+  arpeggios, octave bass. B `Gb Db Ebm Bbm | Gb Db Ebm F`: long notes over `dilate`.
+  A' on `flute` over Alberti 8ths. C `Db Ab Gb Db | Ebm Bbm Gb F`: the top floor, the cell on
+  every chord over `dilate`, stride bass, F -> Bbm at the seam. F always carries A natural.
+- **ice_lake** (quiet, crystalline; 3/4). Intro `Em A`, tines alone. A `Em A Em Bm | G D A
+  Bm`: a music-box tune over tine 8th arpeggios, a held bass. B `G D Em A | G D A Em`: waltz
+  chords. A' on `flute` over 16th shimmer. C `F#m Bm G D | F#m Bm A Bm`: deeper ice, 6/8-style
+  rolls. Kit: glass ticks (`gl`) and a wind swell per phrase, nothing else.
+- **pause_meeting** (sober, hopeful, restrained; a chorale). Three parts: a hymn-like
+  soprano (`flute`, then `leadsoft`), a hand-written alto (`harm50`) that moves only by chord
+  tones, roots in the bass, mostly a chord per half bar. Intro `B C#` (alto and bass). A `F#
+  D#m B-G#m C# | F#-A#m B G#m-C#7 F#`. B `B C# D#m A#m | B F# G#m C#`: the hope, climbing to a
+  half cadence. A' = A, warmer scoring. A soft drum on each phrase start, a timpani-ish roll
+  into each cadence. E# is written F.
+- **legend_lenet** (old, dignified, 1990s-lab sparkle). Intro: a bell "boot chime" up the
+  G#m triad, `D#`. A `G#m E C#m D# | G#m B C#m-D#7 G#m`: a slow processional on `brass`
+  (`LENET_MOTIF`: a rising 4th, a held 5th, a step above, down the triad) over fast chip-chord
+  flicker (`arpfast`), glass-tick "disk light" kit. B `E B C#m G#m | E B C#m D#`: the
+  relative-major lift over Alberti 8ths, half-note bass. A' on `lead50` (square) over tine
+  16ths. D# / D#7 always carry F## (written G); no F# over them.
+- **battle_legend** (legendary battle). 4-bar sting `Cb Bb Ebm Ebm` ending on `LENET_MOTIF`
+  in brass a 4th lower. A `Ebm Db Cb Bb | Ebm Db Abm-Bb Ebm`: the motif at double speed as the
+  hook, octave bass. B `Abm Ebm Abm Bb | Cb Db Ebm-Db Bb`: climbing, galloping 16th bass, half
+  cadence. C `Gb Db Cb Gb | Gb Db Cb Bb`: the heroic relative-major tune on `brass`, riff bass.
+  C' `Cb Db Ebm Ebm | Cb Db Abm Bb`: back to Bb for the loop. Bb always carries D natural; no
+  Db over it. Cb is written B.
+- **air_travel** (SFO -> Toronto flight). Intro `E D`: a rising call over engine wind, 8th
+  bass. Loop `A E D E`: a calm cruise that ends on a three-note arrival chime (B G# E on
+  `musicbox`, a cousin of the SFO PA chime) and loops. Plays 13 s for intro + one pass.
+
+New kit tokens (`instruments.ts`): `sb` / `sbs` (sleigh-bell shake, accented / soft), `tk` /
+`tkh` (taiko, deep / high), `ka` (dry rim), `wd` (wind swell, ~1.7 s, low-passed noise),
+`gl` (tiny unpitched glass tick). New `comp` style: `dilate` (above).
+
+All ten pass `auditSong()` with 0 errors and 0 warnings and keep the bass on roots/5ths on
+100 % of strong beats (`songs.test.ts`: the STRICT list plus a "Stage 4 soundtrack" block
+that checks the ids, loop lengths, that every key is new to Stage 4 and every
+key/tempo/metre is new to the whole soundtrack, and the `dilate` step doubling).
+
+Offline render check (harness `songReport` + 22.05 kHz stems, same method as Stage 3, with
+`palo_alto` and `sfo` re-rendered as references at −21.9 / −22.4 dBFS): loop RMS −21.2 to
+−22.5 dBFS (`ice_lake` the quietest on purpose), peak ≤ 0.52, no clipped samples, silence
+(< −80 dB) 0.9 s after the last note in every track (the stems of `pause_meeting` and
+`highway_401` show a level there only because the one-pass render also schedules the
+first notes of pass 2: confirmed by pitch, A#5/F#2 = loop bar 1), loop-envelope correlation
+0.93-1.0. Seam jump ratios 0.01-1.1 (the ~1.0 at `waterloo` and `battle_legend` is the
+staccato attack / crash on loop bar 1). A beat-by-beat f0 estimate of the melody and bass
+stems found no semitone, and one tritone in `toronto` (E over A# in the F#7 bar, the
+resolving 3rd/7th of the V7 the rules allow). Inter-voice roughness (Sethares, mix minus
+stems): median 1.1-4.1, p95 13-30, against `palo_alto` 5.0 / 47 and `sfo` 2.4 / 16; the
+roughest 100 ms windows are all consonant 3rds/6ths/octaves.
+
+Routing (maps and content are not AUDIO's files): the Toronto, Highway 401 and Waterloo
+maps need `music: 'toronto' | 'highway_401' | 'waterloo'`; the dojo and Wave Tower floors
+`gym_dojo` / `gym_wave` (the leader fights keep `battle_leader`); ice-puzzle maps or caves
+`ice_lake`; the flight cutscene `playMusic('air_travel')`, then `toronto` on arrival; the
+pause meeting `playMusic('pause_meeting')`; LeNet `playMusic('legend_lenet')` for the
+approach, then `playMusic('battle_legend', { fadeMs: 0 })` when the battle starts (and the
+usual `victory` after).
+
 ## Pattern format
 
 Each channel of a section is one string of whitespace-separated tokens:
@@ -240,7 +355,7 @@ re-voiced (another chord tone, an octave lower, fewer arpeggio tones) or replace
 Accompaniment only ever uses triads, plus the minor 7th of 7th chords (`harmonyIvs`). Then
 run the audit (below) and fix what it reports. Generators (`compose.ts`): `bassLine` styles
 `hold q rf rf2 r5 oct8 drive8 drive16 stride8 walk waltz lilt`; `comp` styles
-`alberti8 up8 up16 chord pulse8 stab guide waltz roll68`; `riff(chart, 'R:8. R:8. O:8 …')`
+`alberti8 up8 up16 chord pulse8 stab guide waltz roll68 dilate`; `riff(chart, 'R:8. R:8. O:8 …')`
 with `R F O T S C -` placeholders. They output plain pattern text (print them to hand-edit).
 
 Then run the checks below. Mixing: keep `gain` such that loop RMS ≈ −22 dBFS and peak < 0.98.
