@@ -526,7 +526,8 @@ module.exports = async function stage2b(ctx) {
     s = await g.snap()
     check(!!s.flags.sample_demo, 'SAMPLE demonstrated in the outskirts grass')
     const before = g.encounters.length
-    for (let k = 0; k < 40 && g.encounters.length === before; k++) await step(k % 2 ? 'left' : 'right')
+    // (10% a step: 40 steps missed it 1.5% of the time; FIX-CHAIN gpt_5_5 seed 13)
+    for (let k = 0; k < 90 && g.encounters.length === before; k++) await step(k % 2 ? 'left' : 'right')
     check(g.encounters.length > before, 'met the sampled wild LLMMON')
     await g.talkTo('ml_edith')
     await g.talkTo('ml_guard', { walk: { run: true } })

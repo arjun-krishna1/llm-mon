@@ -141,6 +141,20 @@ function phases(ctx) {
     if (s.flags.h401_towed) for (let x = TRUCK[0]; x <= TRUCK[1]; x++) for (let y = 22; y <= 25; y++) clear(x, y)
     if (s.flags.h401_river_done) for (const x of [20, 21]) for (let y = 22; y <= 25; y++) clear(x, y)
   }
+  // the harness's careful heal-point trip (lib/game.cjs) can stop part-way (a long walk back to Toronto's Model
+  // Center): finish the trip home to the map it left from, so the phase carries on where it was
+  if (!g.healAtPointS4c) {
+    g.healAtPointS4c = g.healAtPoint.bind(g)
+    g.healAtPoint = async (...a) => {
+      const from = (await g.info()).map
+      const r = await g.healAtPointS4c(...a)
+      if ((await g.info()).map !== from) {
+        g.recovering = true
+        try { await require('../lib/travel.cjs').travel(g, from, { puzzle: true }) } catch (e) { g.note('P2', `careful trip: no way back to ${from}: ${e.message.slice(0, 80)}`) } finally { g.recovering = false }
+      }
+      return r
+    }
+  }
   if (!g.walkToS4c) {
     g.walkToS4c = g.walkTo.bind(g)
     g.walkTo = async (goal, opts = {}) => {
@@ -150,7 +164,10 @@ function phases(ctx) {
       for (const c of iceCells(id)) avoid.add(c)
       if (id === 'highway_401') { for (const c of GORGE) avoid.add(c); await syncMap() }
       for (const [f, x] of GATES[id] || []) if (!s.flags[f] && !s.flags.h401_manual) { avoid.add(`${x},3`); avoid.add(`${x + 1},3`) }
-      return g.walkToS4c(goal, { ...opts, avoid })
+      // never stand on ice to talk or read (talkTo's stand cells): the player would slide off
+      const ice = iceCells(id)
+      const ok = typeof goal === 'function' ? (x, y) => !ice.has(`${x},${y}`) && goal(x, y) : goal
+      return g.walkToS4c(ok, { ...opts, avoid })
     }
   }
 
@@ -383,6 +400,7 @@ function phases(ctx) {
       check(/relay station/.test(texts()), 'Denise: the depot runs off the relay station')
       // Bev (optional, on the road back east by the bridge): after the bench, like a player who has seen the services sign
       if (!(await flags()).trainer_h401_trucker_defeated) await fight('h401_bev', 'trainer_h401_trucker_defeated', 'Trucker Bev')
+      await benchRest() // and back across the lot to the bench before the station
     })
   }
 

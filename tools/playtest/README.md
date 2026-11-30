@@ -36,7 +36,8 @@ node tools/playtest/run.cjs --fast
 # with nothing granted: badges, skills, levels and flags all come from playing. Route heals are real (benches, Nurse
 # Rosa, the lounge, Patches from the bag); a lost fight is a failed check, then the run walks back from the white-out
 # point and retries. Before each Stage 3 phase the run saves from the start menu and writes OUT/checkpoint_<at>.json
-# (at = el | pa | r237 | mv | bay | sfo). To iterate on a later phase without replaying the first hour:
+# (at = el | pa | r237 | mv | bay | sfo | flight | to | h401 | wl | meeting | lenet | act2: the chain runs on through
+# the flight, Toronto (4a), Highway 401 (4c), Waterloo (4b), the pause meeting, LeNet and the Act 2 card). To iterate on a later phase without replaying the first hour:
 node tools/playtest/run.cjs --fast --resume tools/playtest/out/run_fast/checkpoint_mv.json [--at mv] [--starter ...]
 # (the save is loaded and CONTINUEd like a player would; noted P3 in result.json; never use it for a pass)
 
@@ -50,6 +51,12 @@ node tools/playtest/run.cjs --fast --from stage3c [--starter glm|claude_fable|gp
 # the PATH, the transit desk) -> Yilong at the rink at night -> morning (Tess) -> the streetcar, the city -> the rink
 # drill -> the Backprop Dojo (every kata with one deliberate wrong attempt) -> Hinton -> CHAIN RULE -> the 401 seam.
 node tools/playtest/run.cjs --fast --from stage4a [--starter glm|claude_fable|gpt_5_5]
+
+# Stage 4c on its own (CONTENT-S4C): DEBUG start at --s4c-phase (flight|east|relay|west|meeting|lenet|act2;
+# default flight) -> the SFO -> Toronto flight, Highway 401 (ponds, the trestle, the relay-station dungeon, the
+# plough, the whiteout, the lake), the pause meeting, LeNet, the Act 2 card and Continue. Toronto (4a) and
+# Waterloo (4b) are hopped over by DEBUG; --s4c-only stops after the first phase.
+node tools/playtest/run.cjs --fast --from stage4c [--starter glm|claude_fable|gpt_5_5] [--s4c-phase west] [--s4c-only]
 
 # targeted tests (white-out, level-up/learn, full party, Hayes escape/edges, mashing,
 # NPC-walk menu/talk, resize, reload mid-cutscene, animation strips)
