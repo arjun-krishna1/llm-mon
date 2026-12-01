@@ -456,8 +456,8 @@ style('wavy', '''
 |.hjjhhhhjjhhhhH.
 |.hjhhhhjhhhhhHH.
 |.hhhhhhhhhhhhHH.
-|.hhhjjhhhhjjhHH.
-|.hhjhhhhhjhhhHH.
+|.hhhhhhhhhhhhHH.
+|.hhhhohhhhohhHH.
 |.hhhhhhhhhhhhHH.
 |.hHhhhHHhhhHhHH.
 |..HH.HH..HHH.H..

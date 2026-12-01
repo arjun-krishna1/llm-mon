@@ -1468,12 +1468,45 @@ def build():
     import folk_cast
     import folk
     out = folk_cast.build()
-    hs = folk.coloured_outline(hound_sheet())
+    hs = folk.coloured_outline(hound_face(hound_sheet()))
     folk.limit_colours(hs, 15)
     save(hs, SPRITES, 'chars', 'hallucihound.png')
     out['hallucihound'] = hs
     return out
 
+
+
+def hound_face(sh):
+    """Sprite overhaul: the front frames get a readable face (two glowing eyes
+    set close under a brow, a cream muzzle with nose and mouth) instead of eye
+    pixels at the very edge of the head."""
+    px = sh.load()
+    EYE, GLOW = (248, 88, 72, 255), (224, 108, 152, 255)
+    FUR, BROW = (54, 58, 76, 255), (84, 90, 112, 255)
+    CREAM, NOSE, DARK = (242, 230, 196, 255), (109, 83, 72, 255), (32, 34, 46, 255)
+    for c in range(3):
+        ox = c * W
+        eyes = [(x, y) for y in range(24) for x in range(16) if px[ox + x, y] == EYE]
+        if not eyes:
+            continue
+        ey = min(y for _, y in eyes)
+        for x, y in eyes:
+            px[ox + x, y] = FUR
+        for y in range(ey, ey + 5):
+            for x in range(16):
+                if px[ox + x, y] in (CREAM, NOSE):
+                    px[ox + x, y] = FUR
+        for x in (5, 6, 9, 10):
+            px[ox + x, ey - 1] = BROW
+            px[ox + x, ey] = EYE
+        px[ox + 6, ey] = GLOW
+        px[ox + 9, ey] = GLOW
+        for x in range(6, 10):
+            px[ox + x, ey + 2] = CREAM
+            px[ox + x, ey + 3] = CREAM
+        px[ox + 7, ey + 2] = NOSE; px[ox + 8, ey + 2] = NOSE
+        px[ox + 7, ey + 3] = DARK; px[ox + 8, ey + 3] = DARK
+    return sh
 
 
 # ------------------------------------------------------------ HalluciHound --

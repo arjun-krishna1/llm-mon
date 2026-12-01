@@ -317,26 +317,21 @@ def backpack(gr, geo, d, f, ctx):
 
 
 def bag_strap(gr, geo, d, f, ctx):
+    """A shoulder bag: one strap straight down the chest (no stair-step
+    diagonal across the shirt) and the bag on the hip."""
     S0, HIP = geo.S0, geo.HIP
     if d == 'down':
-        for i, y in enumerate(range(S0, HIP)):
-            x = _x0(geo) + i + 1
-            if x <= _x1(geo):
-                gr.set(x, y, 'acc', 0)
-        gr.hl(_x1(geo), _x1(geo) + 2, HIP, 'acc', 1)
-        gr.hl(_x1(geo), _x1(geo) + 2, HIP + 1, 'acc', 0)
-        gr.set(_x1(geo), HIP, 'acc', 2)
+        gr.vl(_x0(geo) + 1, S0, HIP - 1, 'acc', 0)
+        gr.hl(_x1(geo) - 1, _x1(geo) + 1, HIP, 'acc', 1)
+        gr.hl(_x1(geo) - 1, _x1(geo) + 1, HIP + 1, 'acc', 0)
+        gr.vl(_x1(geo) - 1, S0, S0 + 1, 'acc', 0)
     elif d == 'up':
-        for i, y in enumerate(range(S0, HIP)):
-            x = _x1(geo) - i - 1
-            if x >= _x0(geo):
-                gr.set(x, y, 'acc', 0)
-        gr.hl(_x0(geo) - 2, _x0(geo), HIP, 'acc', 1)
-        gr.hl(_x0(geo) - 2, _x0(geo), HIP + 1, 'acc', 0)
+        gr.vl(_x1(geo) - 1, S0, HIP - 1, 'acc', 0)
+        gr.hl(_x0(geo) - 1, _x0(geo) + 1, HIP, 'acc', 1)
+        gr.hl(_x0(geo) - 1, _x0(geo) + 1, HIP + 1, 'acc', 0)
     else:
         gr.set(7, S0, 'acc', 0)
-        gr.hl(9, 11, HIP - 1, 'acc', 1); gr.hl(9, 11, HIP, 'acc', 0)
-        gr.set(9, HIP - 1, 'acc', 2)
+        gr.hl(8, 10, HIP - 1, 'acc', 1); gr.hl(8, 10, HIP, 'acc', 0)
 
 
 def guitar(gr, geo, d, f, ctx):
@@ -547,7 +542,7 @@ SILVER = tri('#787884', '#b0b0ba', '#e2e2e8')
 WHITEH = tri('#9696a0', '#d6d6de', '#f8f8fa')
 BLACKH = tri('#1e181e', '#3a2c34', '#5a444a')
 DKBROWN = tri('#2c1c1c', '#4a2e28', '#6c4436')
-SANDY = tri('#7c7464', '#aaa290', '#d2ccbc')
+SANDY = tri('#6c6252', '#988c78', '#c8bea8')
 LBROWN = tri('#704c32', '#966a46', '#c49664')
 AUBURN = tri('#5c2418', '#9c4426', '#cc7040')
 REDH = tri('#8c3224', '#c4542e', '#e88048')
