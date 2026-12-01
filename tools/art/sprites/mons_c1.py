@@ -766,7 +766,7 @@ ACCEPTED = {'claude_haiku', 'claude_sonnet', 'claude_opus', 'gpt_5_5_thinking', 
 R2_REJECTED = {'t5', 'llama_maverick', 'gru'}
 ACCEPTED |= set(R2) - R2_REJECTED
 # round 3: every R3 redesign is accepted unless listed here after the side-by-side
-R3_REJECTED = set()
+R3_REJECTED = {'llama_maverick'}   # third doll-faced llama: the cleaned old one stays
 ACCEPTED |= set(R3) - R3_REJECTED
 
 
@@ -798,7 +798,8 @@ for _sid, _box, _bbox in [('claude_fable', (52, 50), (58, 70)), ('claude_haiku',
                           ('gpt_5_5_thinking', (58, 56), (62, 76)), ('mistral_medium', (58, 56), (62, 76))]:
     TUNE.setdefault(_sid, {}).update(box=_box, back_box=_bbox)
 TUNE.setdefault('qwen', {}).update(line_w=0.0, contrast=0.0)
-TUNE.setdefault('batchnorm', {}).update(box=(58, 56))   # tall and thin: the stage-1 box left it tiny
+TUNE.setdefault('batchnorm', {}).update(box=(58, 56))
+TUNE.setdefault('mlp', {}).update(line_w=0.0, contrast=0.5)   # dark source outlines swamped the small beetles   # tall and thin: the stage-1 box left it tiny
 
 OR = (244, 138, 36)   # Claude line eye orange
 FACE.update({

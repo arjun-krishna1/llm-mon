@@ -1,73 +1,65 @@
 
 ## SPR-A: overworld characters (chars/*) and map set pieces (fx vehicles)
 
-**Round 3 (after critic 1: A 0 / B 25 / C 59 / D 8).** Generator: `tools/art/sprites/folk.py` (renderer), `folk_hair.py` (40 hair/hat styles, redrawn for the new skull), `folk_cast.py` (cast, props, `build()`, `check_silhouettes()`, `clean_vehicles()`), `mascot.py` / `mascot_poses.py` (Proxy), `chars.py` (`hound_face`, `hound_clean`). Frame size, layout, frame counts and the feet line (shoe y20, ground y21) are unchanged, so no loader, map or engine change was needed. tsc, eslint on assets.ts, and a vite build all pass.
+**Round 4: the hybrid the critic recommended.** I kept the round-3 renderer and everything it gained: body variants, costumes, props, the palette rule, the walk cycle, margins, back/side detail, eye-whites on darker skin and the silhouette check. Adults went back to adult proportions; only the young cast keeps the big head. Code is in `tools/art/sprites/`: `folk.py`, `folk_hair.py` (redrawn for the 8-row adult head; `expand()` derives the hero and kid heads from the same templates), `folk_cast.py` (`check_acceptance()`), `mascot.py`, `mascot_poses.py`, `chars.py`. Frame size, layout, counts and the shoe row are unchanged; tsc passes.
 
-Measured with the critic's own scripts (`scratchpad/sprites/critic1/measure.py`) after this round:
-- **Front silhouettes: 83 distinct of 91 sheets** (round 2: 36). The 8 non-unique sheets are `player_run` (player's own run sheet) and six named/generic pairs that do not share a map screen: man_d/labhead_b/elder_b, cameo_sam/techie_f, coach/Rumelhart, man/Ioffe, mover/Howard, cameo_demis/jacket. No two named characters share a silhouette. `folk_cast.check_silhouettes()` prints the groups on every build and fails the build if two named characters collide.
-- **topTouch = 0 on every sheet.** sideTouch = 0 on every person; the only side touches left are Proxy's tail/cloth props and the hound's body (both deliberate, both 16 px wide creatures).
-- **Edge ink** (share of outer outline pixels with luma < 40): at most 0.15 on every person (round 2: 0.09 to 1.00). Proxy is 0.39-0.40 (its eyes and the ground line); the hound is 0.85 because its fur is near-black by design.
-- At most 15 colours and no semi-transparent pixels on every sheet.
+**Construction (16x24, shoes on row 20, row 0 and columns 0/1/14/15 always empty)**
+| class | who | head (crown to chin) | torso | legs + shoe | figure rows | head:height |
+|---|---|---|---|---|---|---|
+| adult | all researchers, leaders, League, villains, townsfolk | 8 rows on a 10-px skull, hair max x2..13, no ears outside the outline, hair over the top 3 rows, at most 2 rows of forehead, 1x2 eyes on head rows 5-6 at x5 / x10, no cheek dots | 6 (tall 5, small/elder 5) | 4 + 1 (tall 5 + 1) | 19 (small/elder 18; the elder's body sits 1 px behind the head in profile) | 0.42-0.44 |
+| hero/teen | player, player_run, rival, yilong, ace m/f, trainer m/f, ninja student, grunts, intern, jogger | 10 rows: hair 5, face 5; eyes on head rows 7-8 | 5 | 3 + 1 | 19 | 0.53 |
+| kid | boy, girl, kid scientist, boy_b/c, girl_b/c | 9 rows: hair 4, face 5 | 4 | 2 + 1 | 16 | 0.56 |
 
-**What changed**
-1. **Body variants.** Heights: adult, tall-lean (longer legs, 1 px arms), small adult, stooped elder (lower head, cane), and kids 3 px shorter than adults. Builds: lean, regular, broad (square shoulders to the frame margin), stout (wide stance, belly). Costumes: short coat, long coat to the ankle (the hem kicks out on step frames), robe, fitted women's tops, skirt, A-line dress, long skirt, hakama. Each named character has its own combination.
-2. **Heads inside the frame.** Skull 10x9 with 1-px ears. The crown starts at row 2 (outline on row 1), hair stays in x2..13, and a final pass keeps columns 0/1/14/15 and row 0 empty, so nothing clips (rival's visor and player's hair included).
-3. **Faces.** 1x2 dark eyes on rows 4-5 of the head under a fringe broken into locks, with a lit brow pixel above each eye. Tan, medium and deep skin also get a pale eye-white pixel beside each pupil, so the face reads at 1x on clerk, labhead_e, cameo_demis, man, man_e, woman_c and Vaswani. The deep skin ramp is lifted and a warm medium-brown ramp was added for Vaswani.
-4. **One outline rule.** The outer outline is the darkest tone of the material it borders; when that would be ink (luma < 44), the material's shadow is lifted instead. The palette cap may never merge an outline tone into ink. Ink only under the shoes.
-5. **Back and side views.** Backs show a nape with locks, ear tips and a collar band, and long hair hangs past the shoulders (Li, ace_f, woman). Howard's back now shows hair. Sides keep the nose, ear and eye inside the frame, with the near arm outlined against the body.
-6. **Props on the standing frame.** Busker's guitar (neck past the shoulder), scholar's and Russell's book, mover's box, guard's badge and epaulettes, coach's whistle, canes for elder and grandma, Shannon's juggling ball, angler's rod over the shoulder, aide's clipboard, commuter's briefcase, barista's cup, Sennrich's mallet, Turing's paper tape, Tess's tablet, hiker's frame pack showing at the shoulders, van den Oord's headphones over the hair, ace_f's hairband.
-7. **Women.** Fitted tops; skirts, A-line dresses and long skirts; long, bob, clipped, bun, top-bun, ponytail and high-ponytail hair; small/lean builds.
-8. **HalluciHound.** Fur lifted to the battle sprite's violet slate. Floating specks and lone flecks removed; exactly three 2x1 glitch dashes per frame. Close glowing eyes and a muzzle on the front frames.
-9. **Proxy and Proxy poses** redrawn through `mascot.py` / `mascot_poses.py` to match `mons/proxy_mascot_front.png`: cream fur with a peach shade and a scalloped fluffy edge, orange-gold ears and bolt tail, bigger 2x3 blue eyes with a shine, orange patches, a warm brown outline. Frame layout and count are unchanged. The v1 code is kept in `tools/art/sprites/archive/`.
-10. **trainer_m** is now dark hair, a grey beanie and a teal windbreaker with dark trousers, as agreed with SPR-B; the red-cap/red-shirt look is gone.
+Hero heads are 10 rows, not the 11 in the brief: an 11-row head would put the crown on row 1 and its outline on row 0, breaking the empty-row-0 rule. At 10/19 the ratio is 0.53, inside 0.52-0.60. For the same reason, tall adults have the same crown row as regular adults and get their height from 5-row legs and a 5-row torso.
 
-**Named characters: map sheet vs current battle sprite**
-| character | overworld now | note |
-|---|---|---|
-| player | near-black spikes with a navy highlight, orange hoodie, teal headphones, jeans, red shoes | |
-| rival (map) | orange swept spikes, white visor, teal jacket; lean | battle `rival_front` is unused/old (SPR-B) |
-| yilong | dark-brown mop with a cowlick and side part, charcoal bomber, light tee stripe, grey trousers | |
-| prof / Karpathy | dark-brown tufted hair, clear-rim glasses, long white coat over a green shirt, jeans; tall | |
-| Rumelhart | thin ash hair over a visible part, mustard cardigan; tall | |
-| Shannon | grey wavy hair, green waistcoat, red bow tie, juggling ball; small, lean | |
-| Bengio | grey curls, glasses, olive jacket, burgundy scarf | battle: SPR-B adds glasses |
-| Ioffe | black hair, sky-blue shirt, grey vest, khaki trousers | battle: SPR-B makes the hair black |
-| Hinton | white swept hair, ankle-length navy coat, grey scarf; tall, lean | |
-| van den Oord | orange-blond curls at the sides, teal headphones over the hair, teal hoodie, orange shoes | |
-| Vaswani | black hair and beard trimmed to the jaw, warm medium-brown skin, long forest coat, mustard scarf; tall | battle: SPR-B matches skin and hair |
-| Sennrich | brown floppy hair and beard, red shirt, brown apron, mallet; broad | |
-| Radford | brown spiky hair, ankle-length navy coat; lean | |
-| Howard | thinning sandy combover, clear glasses, orange zip jacket, navy trousers; stout | battle: SPR-B changes hair and glasses |
-| Li | long straight black hair past the shoulders, ankle-length crimson coat; lean, fitted | battle: SPR-B makes the hair black |
-| Russell | white neat hair, navy suit, sky tie, book under the arm | |
-| Turing | dark-brown short hair, brown coat, scarf, paper tape; lean | |
-| Norm | grey neat hair, glasses, light-blue shirt, tie, lanyard; stout | |
-| Tally (overfit_admin) | blond slicked back with volume, long white coat with gold trim and epaulettes; broad | |
-| Margin | brown bob, long maroon coat with gold trim; small | battle coat to be recoloured maroon (SPR-B) |
-| grunt m | light skin, white headband, brown spikes, white/gold track suit; broad | matches battle |
-| grunt f | red high ponytail, white top, gold trim | |
-| engineer | light-warm skin, yellow hard hat with ridge, navy shirt, orange hi-vis; broad | matches battle |
-| ace_f | long blond hair with a navy hairband, white top, navy skirt | |
-| trainer_m | dark hair, grey beanie, teal windbreaker | agreed with SPR-B |
-| tess, sensei, nurse, grandma, elders, hiker, angler | kept as the critic asked; only re-fitted to the new head and margin | |
+**Acceptance check** (`folk_cast.check_acceptance()`, printed and enforced on every build):
+- head:height is 0.42-0.44 for all 69 adults, 0.53 for all 12 heroes and 0.56 for all 7 kids;
+- **87 distinct front silhouettes of 91 sheets** (`player_run` = player);
+- no two named characters alike. The only shared front silhouettes left are generic/named or generic pairs: cameo_demis/man, labhead_b/man_d, cameo_sam/techie_b.
 
-**Ten weakest remaining (honest).**
-1. The hound is still a near-black dog with a 16-px-wide body that touches the side columns; its edge ink is 0.85.
-2. Proxy's tail and cleaning-cloth poses reach the frame edge; the fluff tufts are only 1 px deep.
-3. Six generic/named silhouette pairs remain (listed above). None of them shares a screen today, but they are not unique in solid black.
-4. Glasses on a 16-px face read as a light band rather than two lenses (prof, Norm, Howard, Bengio).
-5. Kids are a 2-row chest; they read as kids, but the arm swing has little room.
-6. The long coat does not swing in the side view beyond a 1-px hem kick.
-7. Beards in side view are a block.
-8. The stealth hood is still mostly a dark mass with sunglasses.
-9. Vehicles were only cleaned (palette, outline), not redrawn.
-10. The professor's tall build and Hinton's tall-lean build differ by 1 px of arm width; hair and coat colour carry most of the difference.
+Measured with the critic's `measure.py`:
+- stray single pixels: median 18 per sheet, at most 80 on every person (a `declutter()` pass merges lone pixels into their cluster, sparing eyes and eye-whites). The hound has 139, Proxy 222 and Proxy poses 210; the critic's rule excludes those.
+- nothing touches the top row on any sheet, and no person touches the side columns.
+- outer outline: a dark tint of each material in luma 28-48, never pure black (`_outline_tone`); pure black only for the ground line under the shoes.
+- at most 15 colours and no semi-transparent pixels on every sheet.
 
-**Review files** (`docs/reviews/sprites2/`): `a_chars_01..16.png` (before | after at 4x, every sheet labelled), `a_vehicles_3x.png`, in-game `a_ingame_01_soma`, `02_menlo`, `03_gym1`, `04_toronto_snow`, `05_seattle_rain`, `06_interior_center`, `07_walk_strip`, `08_crowd_4x` (Hayes Valley), `09_seattle_crowd_4x`.
+**Map sheets changed to match the battle sprites**
+- engineer: dark-brown skin, orange hard hat.
+- male grunt: medium-brown skin (the Vaswani ramp), gold headband.
+- trainer_f: long dark braids, mint rain jacket over a mustard top, denim overall shorts, no hat.
+- ninja student: topknot, teal jacket, yellow belt, maroon trousers.
+- ace_f: navy track jacket with white sleeve stripes, long blond hair, hairband.
+- van den Oord: orange headphones, short blond beard.
+- Margin: dark low bun with a side fringe, black headset with mic, long maroon coat.
+- Hinton: long navy garment worn as a gi, with a black belt.
+- Rumelhart: proper parted ash hair.
+- Howard: short sandy hair receding at the temples, full sides and back, clear glasses. Neither he nor Rumelhart is a bald dome any more.
+
+**HalluciHound:** 2 px narrower with a 1-px margin each side; its darkest fur is lifted one step to violet slate; three glitch dashes per frame.
+
+**Proxy / Proxy poses:** `mons/proxy_mascot_front.png` still had the bolt tail when I finished the people, so, as instructed, the map version now has a rising step-line (bar-chart) tail, plain cream ears and no cheek dots. Layout and frame count are unchanged. **This is not final**: rebuild the map sheets from the creature artist's new design once it lands (`mascot.py` / `mascot_poses.py`, then `chars.build()`).
+
+**Ten weakest remaining (honest)**
+1. Proxy is provisional (see above); its fluff edge also accounts for most of its 222 stray pixels.
+2. The hound is still a dark quadruped with floating glitch dashes.
+3. Hero heads are 10 rows, not 11 (see the construction note).
+4. Glasses read as a light band on the 10-px face.
+5. Tall adults are only longer in the legs, not taller overall.
+6. Three generic/named silhouette pairs remain.
+7. Kid hats grow taller with the head (boy's cap).
+8. Beards in side view are blocky.
+9. The stealth hood is still mostly dark.
+10. Vehicles were only cleaned.
+
+**Review files** (`docs/reviews/sprites2/`):
+- `a_chars_01.png` to `a_chars_16.png`: before | after at 4x.
+- `a_threeway_named_1.png` to `a_threeway_named_3.png`: reference cell | original | new, for the named cast at 4x.
+- `a_vehicles_3x.png`.
+- In-game: `a_ingame_01_soma.png` to `a_ingame_06_interior_center.png`, `a_ingame_07_walk_strip.png`, `a_ingame_08_crowd_4x.png`, `a_ingame_09_seattle_crowd_4x.png`, and the new `a_ingame_10_seattle_crowd_3x.png` (adults, teens and a kid on one screen).
 
 **Needs another session**
-- **Battle (SPR-B):** Ioffe and Li hair black; Howard thinning sandy hair with clear glasses; Vaswani medium-brown skin with black hair; Margin maroon coat; Bengio glasses (and remove the ear blob); `trainer_m_front` dark hair, grey beanie, teal windbreaker; `rival_front` to match the orange-hair, white-visor map rival, or drop it from the preload.
-- **Maps:** reassign these NPC placements in `tools/maps/*.py` so that no two people on one screen share a body. Hayes Valley still shows `man` three times. Entries marked "has its own sprite" name an NPC that already has a dedicated sheet but uses a generic one.
+- Creature artist / SPR-B: the new Proxy design (then I rebuild the map sheets).
+- Maps: reassign these NPC placements in `tools/maps/*.py` so that no two people on one screen share a body; Hayes Valley still shows `man` three times. "Has its own sprite" marks an NPC that already has a dedicated sheet but uses a generic one.
 ```
 _kit:
   clerk "" (55,32) kit.tamper -> intern
