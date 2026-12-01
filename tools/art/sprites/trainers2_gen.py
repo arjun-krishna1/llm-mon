@@ -273,6 +273,66 @@ POSE3 = {
 }
 
 
+# ---- round 3 (critic): original costumes for the generic trainers, wider/open poses for the
+# narrow leaders and villains, and the four unused old-style portraits brought to the standard.
+POSE4 = {
+    'trainer_m_front': "A youngster trainer (an original design): short dark-brown hair under a grey knitted "
+        "beanie, a teal windbreaker with a white zip over a grey T-shirt, dark grey cargo shorts, chunky "
+        "yellow sneakers. Pose: an energetic forward lunge throwing " + ORB + " with one hand, the other fist "
+        "pumped; an eager open-mouthed shout.",
+    'trainer_f_front': "A lass trainer (an original design, no cap, no bandana): long dark hair in two low "
+        "loose braids tied with yellow ties, a mint-green hooded rain jacket open over a mustard striped top, "
+        "denim overall shorts, white socks and teal sneakers. Pose: a playful skip, one knee lifted, holding "
+        + ORB + " out toward the viewer; a wide happy smile.",
+    'ace_f_front': "A grad-student trainer: long blonde hair with a navy hairband, a modern navy track jacket "
+        "with two white stripes on the sleeves (zipped, no collar flaps), a short navy pleated skirt, dark "
+        "tights, white trainers. Pose: standing with one hand on her hip, the other hand flicking her long hair "
+        "back, " + ORB + " clipped at her belt; a confident smile.",
+    'hinton_front': "Gym Leader Hinton, a tall kind grandfatherly scholar in his seventies, master of the "
+        "dojo: short neat white hair, a navy-blue martial-arts gi with wide sleeves and a black belt, a long "
+        "grey scarf. Pose: standing tall and dignified, feet apart, one arm raised to the side with the open "
+        "palm toward the viewer in a calm teacher's gesture, the other hand at his belt; a gentle smile. A "
+        "broad silhouette: the raised arm and wide sleeves spread out from the body.",
+    'director_norm_front': "Director Norm, the polished corporate villain of Team Overfit: a short, round, "
+        "well-fed man, slicked grey hair, rectangular glasses, a light-blue shirt stretched over his belly, a dark "
+        "tie, grey trousers, black shoes. Pose: one hand on his hip, the other arm held straight out to the side "
+        "showing a tablet with a rising bar chart; a smug superior smile.",
+    'overfit_admin_front': "Admin Tally of Team Overfit: slicked-back blond hair with volume, a long white "
+        "coat with gold trim and gold epaulettes that flares wide at the hem like a cape, dark trousers, black "
+        "boots. Pose: one hand on his hip pushing the coat back, the other hand snapping a gold paper fan open "
+        "beside his face; a cold confident smile. Head large and the face clearly visible.",
+    'sennrich_front': "Gym Leader Sennrich, a cheerful letterpress printer: short brown hair, a white shirt "
+        "with rolled sleeves under a brown leather apron, grey trousers, brown boots. Pose: standing with one "
+        "hand on his hip, the other hand holding up beside his head ONE large wooden letterpress type block "
+        "(a light-wood cube with a big dark letter A on its face); a proud grin. Both hands visible.",
+    'rumelhart_front': "Gym Leader Rumelhart, a patient kind schoolteacher in his fifties: short tidy "
+        "grey-brown hair, a mustard-yellow cardigan over a white shirt, brown slacks, brown shoes. Pose: "
+        "standing upright, holding a dark green chalk slate OUT to the side at arm's length (arm at 45 degrees "
+        "away from the body) to show it, the slate showing three thick white chalk circles linked by arrows; "
+        "the other hand raised holding a stick of chalk; a warm teacher's smile.",
+    'rival_front': "Dana, a sporty teenage girl trainer (an original design): short orange hair, a white "
+        "sports visor, a teal zip track top, black leggings, white-and-teal running shoes. Pose: arms crossed, "
+        "weight on one leg, a confident grin.",
+    'kaiming_front': "A visiting researcher, a kind young man in his thirties: short neat black hair, thin "
+        "rectangular glasses, a navy shirt with rolled sleeves, khaki trousers, dark shoes. Pose: standing "
+        "relaxed, holding a rolled poster under one arm, the other hand raised in a small friendly wave; a "
+        "warm smile.",
+    'sensei_cmp_front': "Sensei, an old dojo master (an original design): bald head, a long white beard, a "
+        "white martial-arts top, wide dark-navy hakama trousers, sandals. Pose: standing calmly, holding a "
+        "wooden practice sword upright in front of him with both hands; serene closed eyes and a small smile.",
+    'tess_front': "Tess, a young test engineer (an original design): shoulder-length brown hair, round "
+        "glasses, a teal parka open over a dark T-shirt, a lanyard with a badge, dark jeans, brown boots. Pose: "
+        "holding a light-grey tablet out to the side and tapping it with a finger; a focused little smile.",
+}
+
+
+def gen4(key, force=False):
+    import imagegen
+    refs = [os.path.join(REFS2, 'anchor_trainer_m.png'), ref(key)]
+    friendly = FRIENDLY if key in ('hinton_front', 'sennrich_front', 'rumelhart_front', 'kaiming_front') else ''
+    return imagegen.generate('spr4_' + key, LEAD3 + POSE4[key] + friendly, refs, force)
+
+
 def gen3(key, force=False):
     import imagegen
     refs = [os.path.join(REFS2, 'anchor_trainer_m.png'), ref(key)]
@@ -301,7 +361,7 @@ def gen(key, force=False):
 
 if __name__ == '__main__':
     force = '--force' in sys.argv
-    fn = gen3 if '--r2' in sys.argv else gen
+    fn = gen4 if '--r3' in sys.argv else gen3 if '--r2' in sys.argv else gen
     for k in [a for a in sys.argv[1:] if not a.startswith('--')]:
         try:
             print(k, fn(k, force), flush=True)

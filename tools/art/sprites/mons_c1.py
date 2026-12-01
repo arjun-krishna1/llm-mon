@@ -350,6 +350,32 @@ R2 = {   # id -> (extra refs, description); prompt = REDRAW + SIMPLE + descripti
                   "glints, balancing a stack of three identical glowing aqua pebbles on its head. Palette: "
                   "brown, cream, aqua."),
 }
+ANIMAL = "An ANIMAL face with a muzzle or beak (never a human or doll face). "
+R2.update({   # round 2b: retries for the ones whose first R2 redraw was rejected
+    'llama_maverick': (['c1_llama_scout_front'], ANIMAL + "The evolution of the baby llama in the attached "
+                       "image: a tall blue-grey llama with a long llama muzzle and big eyes, a mane of three "
+                       "thick braids each ending in a gold bead, a short red cloak over the shoulders. "
+                       "Confident stance. Palette: blue-grey, navy, cream, red, gold."),
+    'llama_behemoth': (['c1_llama_scout_front'], ANIMAL + "The final evolution of the baby llama in the "
+                       "attached image: a huge heavy mountain-llama with a long llama muzzle, fleece as four "
+                       "big smooth cloud masses, a plain red saddle cloth with one gold square, a gold yoke. "
+                       "Standing, filling the frame. Palette: blue-grey, snow white, red, gold."),
+    'qwen': ([], ANIMAL + "A small violet dragon pup sitting with its tail wrapped round its paws: BIG round "
+             "head with big amber eyes with glints, two amber horns, two short whisker ribbons, an amber "
+             "belly, two small jade fins. Flat violet with three tones only. Palette: violet, amber, jade."),
+    't5': ([], ANIMAL + "A sitting silver fox seen from the front-left, five big fanned tails behind it each "
+           "with ONE mint tag at the tip, big eyes with glints, slate ears and paws, white chest. Flat colours."
+           " Palette: silver, slate, white, mint."),
+    'rmsprop': ([], ANIMAL + "A white snow hare mid-bound, long ears, big eyes with glints, one wide mint "
+                "scarf streaming behind it in a single smooth wave. Palette: white, slate, mint."),
+    'gru': (['c1_rnn_front'], ANIMAL + "A stocky grey-blue marten trotting, big cream face with big eyes "
+            "with glints, one blue bead on its back, passing under ONE amber gate-arch. Palette: grey-blue, "
+            "cream, amber, blue."),
+    'gemini_flash': ([], "A pale blue crystal manta ray seen from the front, its BIG friendly face taking the "
+                     "middle of the body (two big dark eyes with white glints, small smile), wide wings of "
+                     "three big flat facets, a whip tail with a small star. Palette: sky blue, pale cyan, "
+                     "white, pink."),
+})
 for _sid, (_refs, _desc) in R2.items():
     PROMPTS[_sid] = dict(ref=[_r(_sid)] + _refs, p=REDRAW + SIMPLE + _desc)
 
@@ -575,7 +601,7 @@ ACCEPTED = {'claude_haiku', 'claude_sonnet', 'claude_opus', 'gpt_5_5_thinking', 
             'claude_fable', 'gpt_5_5', 'grok_heavy', 'deepseek_pro'}
 # round 2 (lead critique): every R2 redraw is accepted unless listed in R2_REJECTED (the cleaned
 # old sprite stayed better at 4x side by side)
-R2_REJECTED = {'qwen', 'gemini_flash', 't5', 'rmsprop', 'gru', 'llama_maverick', 'llama_behemoth'}
+R2_REJECTED = {'t5', 'llama_maverick', 'gru'}
 ACCEPTED |= set(R2) - R2_REJECTED
 
 
@@ -652,17 +678,17 @@ FACE.update({
 HEAD_C1 = {   # every C1 species, read off the final fronts on an 8-px grid (round 2)
     'claude_fable': (17, 33), 'claude_haiku': (19, 24), 'claude_sonnet': (11, 22), 'claude_opus': (11, 21),
     'gpt_5_4_mini': (30, 38), 'gpt_5_5': (18, 32), 'gpt_5_5_thinking': (20, 28), 'gpt_5_5_xhigh': (28, 26),
-    'gemini_flash': (20, 44), 'gemini_pro': (12, 40), 'gemma_4': (26, 22), 'glm': (19, 24),
+    'gemini_flash': (26, 40), 'gemini_pro': (12, 40), 'gemma_4': (26, 22), 'glm': (19, 24),
     'glm_plus': (16, 18), 'glm_max': (24, 12), 'mistral_small': (14, 36), 'mistral_medium': (10, 36),
     'mistral_large': (16, 20), 'deepseek_flash': (16, 38), 'deepseek_pro': (20, 20), 'kimi': (30, 30),
     'command_r': (20, 24), 'command_a': (20, 26), 'llama_scout': (24, 22), 'llama_maverick': (16, 16),
-    'llama_behemoth': (15, 16), 'grok': (30, 22), 'grok_heavy': (32, 16), 'qwen': (22, 16),
+    'llama_behemoth': (18, 14), 'grok': (30, 22), 'grok_heavy': (32, 16), 'qwen': (18, 20),
     'qwen_max': (20, 14), 'phi_mini': (26, 20), 'phi': (30, 16), 'eliza': (12, 30), 'gpt_1': (24, 26),
     'gpt_2': (18, 22), 'bert': (34, 20), 't5': (27, 30), 'sgd': (18, 42), 'momentum': (18, 42),
-    'adam': (20, 20), 'adamw': (22, 20), 'rmsprop': (14, 32), 'sigmoid': (10, 26), 'tanh': (13, 16),
+    'adam': (20, 20), 'adamw': (22, 20), 'rmsprop': (18, 26), 'sigmoid': (10, 26), 'tanh': (13, 16),
     'relu': (10, 22), 'gelu': (14, 16), 'perceptron': (16, 32), 'mlp': (16, 32), 'resnet': (24, 22),
     'rnn': (14, 30), 'lstm': (38, 26), 'transformer_base': (28, 20), 'gru': (14, 34), 'wavenet': (28, 24),
-    'batchnorm': (28, 26),
+    'batchnorm': (28, 22),
 }
 
 

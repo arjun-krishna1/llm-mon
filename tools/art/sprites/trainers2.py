@@ -159,12 +159,13 @@ def outline_mask(a):
     return m & ~(pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:])
 
 
-def recolour_outline(a, ground_rows=2, tones=3, soft_folds=False):
+def recolour_outline(a, ground_rows=2, tones=3, soft_folds=False, dark_cloth=False):
     """Outer-edge ink pixels take a dark tone of the material they border. Shoes keep ink on
     the ground rows; dark materials keep ink."""
     H, W = a.shape[:2]
     edge = outline_mask(a)
     want = {}
+    dark = {}
     for y, x in zip(*np.nonzero(edge)):
         if not is_ink(a[y, x, :3]) or y >= H - ground_rows:
             continue
@@ -177,6 +178,8 @@ def recolour_outline(a, ground_rows=2, tones=3, soft_folds=False):
             continue
         c = max(set(nb), key=nb.count)
         if luma(np.array(c)) < 75:
+            if dark_cloth:
+                dark[(y, x)] = np.clip(np.asarray(c, float) * 0.74 + np.array([0, 0, 6]), 0, 255)
             continue
         want[(y, x)] = tone_for(c)
     if soft_folds:
@@ -196,6 +199,10 @@ def recolour_outline(a, ground_rows=2, tones=3, soft_folds=False):
                 lc = oklab(np.array(c, float)[None])[0]
                 if all(np.abs(oklab(np.array(n, float)[None])[0] - lc).sum() < 0.22 for n in nb):
                     want[(y, x)] = tone_for(c)
+    if dark:   # round 3: dark costumes get one darker cloth tone instead of ink
+        rep = kmeans(list(dark.values()), 1)[0]
+        for (y, x) in dark:
+            a[y, x, :3] = rep.astype(np.uint8)
     if not want:
         return a
     reps = kmeans(list(want.values()), tones)
@@ -213,7 +220,7 @@ def unify_ink(a):
     return a
 
 
-def clean(im, protect=(), materials=11, outline=True, soft_folds=False):
+def clean(im, protect=(), materials=11, outline=True, soft_folds=False, dark_cloth=False):
     a = np.array(im.convert('RGBA'))
     a[..., 3] = np.where(a[..., 3] >= 128, 255, 0)
     a = drop_orphans(a)
@@ -222,7 +229,7 @@ def clean(im, protect=(), materials=11, outline=True, soft_folds=False):
     a = merge_palette(a, mat, materials)
     a = despeckle(a, protect)
     if outline:
-        a = recolour_outline(a, soft_folds=soft_folds)
+        a = recolour_outline(a, soft_folds=soft_folds, dark_cloth=dark_cloth)
     return Image.fromarray(a).copy()
 
 
@@ -318,7 +325,7 @@ def separate(im, pts, col=None):
 GEN_RAW = os.path.normpath(os.path.join(HERE, '..', 'gen', 'raw'))
 
 
-def from_gen(key, box=(62, 60), contrast=1.0, colors=16, size=(64, 64), ver='spr2'):
+def from_gen(key, box=(62, 60), contrast=1.0, colors=16, size=(64, 64), ver='spr2', crop_top=0.0):
     """Reduce tools/art/gen/raw/spr2_<key>.png to a 64-wide sprite with its feet on the bottom row
     (mode reduction: the dominant colour per block, so cloth stays flat)."""
     import mons as M
@@ -328,6 +335,11 @@ def from_gen(key, box=(62, 60), contrast=1.0, colors=16, size=(64, 64), ver='spr
     if not os.path.exists(p):
         return None
     src = M2.load(p)
+    if crop_top:
+        a0 = np.array(src)
+        b0 = src.getbbox()
+        a0[:b0[1] + int((b0[3] - b0[1]) * crop_top), :, 3] = 0
+        src = Image.fromarray(a0)
     arr = M2.reduce_mode(src, box[0], box[1], colors=colors, line_w=1.0, contrast=contrast, min_island=3)
     spr = battle.solid_outline(Image.fromarray(arr))
     return M.place(np.array(spr), size[0], size[1], margin_bottom=0)
@@ -520,6 +532,23 @@ def face2(im, cx, eye_y, top, bottom, hw, eyes='round', brows='flat', mouth='smi
     elif eyes == 'focus':
         for x0 in (le, re):
             setp(x0 + 1, eye_y, K)
+    elif eyes == 'squint':      # smiling crinkle: a dark lower lid line, crow's foot in shade
+        for x0 in (le, re):
+            for dx in (0, 1):
+                setp(x0 + dx, eye_y, sk)
+                setp(x0 + dx, eye_y + 1, K)
+            setp(x0 - 1 if x0 == le else x0 + 2, eye_y + 1, shade_c)
+    elif eyes == 'wide':        # surprise / delight: 3 px tall, highlight on top
+        for x0 in (le, re):
+            for dx in (0, 1):
+                setp(x0 + dx, eye_y - 1, K)
+            setp(x0 + 1, eye_y - 1, tuple(hl) + (255,))
+            setp(x0 + 1, eye_y, K)
+    elif eyes == 'bored':       # heavy lids: shade lid over a dark lower half
+        for x0 in (le, re):
+            for dx in (0, 1):
+                setp(x0 + dx, eye_y, shade_c)
+                setp(x0 + dx, eye_y + 1, K)
     if lashes and glasses is None:
         setp(le - 1, eye_y, K)
         setp(re + 2, eye_y, K)
@@ -567,6 +596,15 @@ def face2(im, cx, eye_y, top, bottom, hw, eyes='round', brows='flat', mouth='smi
     elif mouth == 'calm':
         setp(cx - 1, my, shade_c)
         setp(cx, my, shade_c)
+    elif mouth == 'shout':
+        for x in range(cx - 2, cx + 2):
+            setp(x, my, K)
+            setp(x, my + 1, R if cx - 2 < x < cx + 1 else K)
+    elif mouth == 'gentle':
+        setp(cx - 2, my, shade_c)
+        setp(cx - 1, my, K)
+        setp(cx, my, K)
+        setp(cx + 1, my, shade_c)
     elif mouth == 'pout':
         setp(cx - 1, my, R)
         setp(cx, my, K)
@@ -700,6 +738,7 @@ def standard(im, cx=None, neck=None, hips=None, legs=2, shoulders=0, feet=1):
 def build_one(key):
     import trainers2_edits  # noqa: F401  (registers EDITS)
     import trainers2_r2  # noqa: F401  (round 2 replaces round-1 builds key by key)
+    import trainers2_r3  # noqa: F401  (round 3 replaces round 2 key by key)
     fn = EDITS.get(key)
     if fn:
         return fn()
@@ -777,3 +816,34 @@ def back_from_gen(height=64):
         sheet.alpha_composite(im, (i * 64 + max(0, dx), 64 - H)) if dx >= 0 else \
             sheet.alpha_composite(im.crop((-dx, 0, im.width, H)), (i * 64, 64 - H))
     return sheet
+
+
+def remap_ramp(im, pred, ramp, box=None):
+    """Round 3 recolour: every distinct colour matching pred(r, g, b) (inside box, if given) is
+    mapped by brightness rank onto `ramp` (dark -> light), so a material changes colour but keeps
+    its shading. Used to match battle and map colours (skin, hair, coats)."""
+    a = np.array(im)
+    H, W = a.shape[:2]
+    x0, y0, x1, y1 = box or (0, 0, W - 1, H - 1)
+    sel = np.zeros((H, W), bool)
+    sub = a[y0:y1 + 1, x0:x1 + 1]
+    r, g, b = (sub[..., i].astype(int) for i in range(3))
+    sel[y0:y1 + 1, x0:x1 + 1] = (sub[..., 3] > 0) & pred(r, g, b) & ~is_ink(sub[..., :3])
+    cols = sorted({tuple(int(v) for v in a[y, x, :3]) for y, x in zip(*np.nonzero(sel))},
+                  key=lambda c: float(luma(np.array(c, float))))
+    if not cols:
+        return im
+    n = len(ramp)
+    lum = [float(luma(np.array(c, float))) for c in cols]
+    lo, hi = min(lum), max(lum)
+    m = {}
+    for c, l in zip(cols, lum):
+        k = 0 if hi == lo else int(round((l - lo) / (hi - lo) * (n - 1)))
+        m[c] = tuple(ramp[k])
+    for y, x in zip(*np.nonzero(sel)):
+        a[y, x, :3] = m[tuple(int(v) for v in a[y, x, :3])]
+    return Image.fromarray(a).copy()
+
+
+def is_skin(r, g, b):
+    return (r > 150) & (g > 90) & (g < 235) & (b < 200) & (r > b + 35) & (r >= g)

@@ -401,3 +401,39 @@ spr_b_ingame_1-6) and now show the round-2 builds.
 8. Glove, nanogpt, nanochat: cleaner but still dense.
 9. Perceptron Mk I front: the beetle head is small next to the wing cases.
 10. Softmax: the fan is still noisy at 1x.
+
+### SPR-C1 round 2 (after the lead critique)
+
+Redrawn this round, 31 new fronts with true back views: the GLM middle and final forms (`glm_plus`
+now has one head in profile with a face, a four-lock violet mane and three gold constellation dots;
+`glm_max` has three separate necks against the sky, each head lighter than the body), `grok` /
+`grok_heavy` (light heads, eye and beak readable, 4 / 6 sparkles, wings lighter than the body),
+and the species the first round had only cleaned: gpt_5_4_mini, gemini_flash, gemini_pro (bigger
+faces), gemma_4, mistral_small, command_r, llama_scout, llama_behemoth, qwen, qwen_max (one
+S-curve, big head), phi_mini, phi, eliza, gpt_1, gpt_2, bert, sgd, momentum, adam, adamw, rmsprop,
+sigmoid (true rear view now), tanh, relu, gelu, perceptron, mlp, resnet, rnn, lstm, wavenet,
+batchnorm. The prompt adds a simplicity rule: a readable face lighter than the fur around it,
+2-4 deliberate marking shapes instead of flecks, manes and tails as 3-5 big locks, body / limbs /
+tail separated by value.
+Every sprite also gets a new `clean2.simplify` pass: any same-colour cluster under 3 px inside the
+silhouette goes to the colour around it (flecks, feather ticks, 1-px dark scratches). Eyes and
+glints are protected. The coloured outline is then rebuilt.
+Scale now follows the stage: a first form that evolves uses a 52x50 front box, a single-stage
+creature 58x56, a middle form 60x58 and a final form 62x60. Back sprites are scaled the same way.
+Battle shots `c1_ingame_07_sgd_vs_adamw.png` and `c1_ingame_08_glm_vs_glm_max.png` check the
+scale. `c1_bestiary.png` shows all 54 fronts at 1x and 2x.
+Still the cleaned old sprite (the round-2 redraw was worse side by side): `t5`, `llama_maverick`, `gru`.
+`HEAD_C1` now gives a head centre for all 54 species, read off an 8-px grid on the final fronts.
+faces.py uses it for the menu faces and icons.
+
+Ten weakest remaining (C1), honestly:
+1. `qwen`: the redraw is clean and simple, but the dark source outlines leave dark-red smudges round the horns at 52 px.
+2. `llama_maverick`: the old design, cleaned. Its braids are still busy, and both redraws came out with a doll-like face.
+3. `gru`: the old design, cleaned. The two gold arches are taller and brighter than the marten.
+4. `t5`: the old design, cleaned. The tails are soft grey, and the fox's face is small inside the fan of tails.
+5. `glm_max`: the heads read as three now, but their eyes are 1-2 px and the back is mostly mane.
+6. `mlp`: the central beetle reads; the ring of small beetles is still brown noise.
+7. `llama_behemoth`: the wool is simpler now, but the face is close to a doll's face.
+8. `gemini_flash` / `gemini_pro`: the faces are readable at 2x but small at 1x.
+9. `transformer_base`: a white body with ice-blue stripes and four orbs is busy at 1x.
+10. `resnet`: the new totem is shorter than the brief's "tall totem"; it reads as one beetle in armour.

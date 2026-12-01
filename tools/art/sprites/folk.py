@@ -89,7 +89,8 @@ SKINS = {
     'fair': ramp3(_c('#d88a6c'), _c('#f4bc94'), _c('#fde2c4'), _c('#94504a')),
     'warm': ramp3(_c('#bc7454'), _c('#e3a274'), _c('#f8cca0'), _c('#7a3c34')),
     'tan': ramp3(_c('#985a40'), _c('#c48660'), _c('#e2ac80'), _c('#5c2c28')),
-    'deep': ramp3(_c('#5e3428'), _c('#8a5438'), _c('#b07a52'), _c('#3a1c1c')),
+    'medium': ramp3(_c('#8a5236'), _c('#b0764e'), _c('#d49c6c'), _c('#56291f')),
+    'deep': ramp3(_c('#683a2a'), _c('#95603e'), _c('#c08a5c'), _c('#45231d')),
 }
 EYE = _c('#241c34')
 WHITE_PX = _c('#fcfcf8')
@@ -152,20 +153,30 @@ class Grid:
 
 
 # ---------------------------------------------------------------- geometry --
+HEIGHTS = {
+    # name: (T head top, S0 shoulder row, HIP seat row)
+    'adult': (3, 12, 16),    # head y3..11 (hair crown y2, outline y1), 4-row chest, 3-row legs
+    'tall': (3, 12, 15),     # same head, shorter chest, 4-row legs: the tall-lean figure
+    'small': (4, 13, 16),    # small adult: 1 px lower head, 3-row chest
+    'elder': (4, 13, 16),    # stooped: as small, head pushed forward in profile
+    'kid': (6, 15, 17),      # kids 3 px shorter than adults: 2-row chest, 2-row legs
+}
+HEIGHTS['short'] = HEIGHTS['small']
+
+
 class Geo:
-    """Vertical layout. Adults: head y1..10, a 1-row neck, 4-row torso, 3-row
-    legs. Short adults: head y2..11, no neck. Kids: head y3..12, 4-row torso,
-    2-row legs (kids read by short legs, not by a squashed chest)."""
+    """Vertical layout. Every head is the same 10x9 skull; heights differ by
+    where the head starts, the chest length and the leg length. Nothing is
+    drawn on row 0 or columns 0 / 15 (the outline needs that margin)."""
 
     def __init__(self, height='adult', build='regular'):
         self.height = height
         self.build = build
-        self.T = {'adult': 1, 'short': 2, 'kid': 3}[height]
-        self.neck = height == 'adult'
-        self.S0 = self.T + 10 + (1 if self.neck else 0)   # shoulder row
-        self.HIP = 17 if height == 'kid' else 16          # seat row
+        self.T, self.S0, self.HIP = HEIGHTS[height]
         self.SHOE = 20
+        self.neck = False
         self.hw = 4 if build in ('broad', 'stout') else 3
+        self.arm_w = 1 if build == 'lean' else 2
         self.kid = height == 'kid'
 
     @property
@@ -178,48 +189,49 @@ class Geo:
 
 
 # ------------------------------------------------------------------- head --
-# Skull 10 px wide (x3..12) and 10 rows; ears stick out 1 px at x2 / x13 on
-# r5..6 (front and back) so short hair breaks the round outline.
-FRONT_SPANS = {0: (5, 10), 1: (4, 11), 8: (4, 11), 9: (5, 10)}
-SIDE_SPANS = {0: (5, 10), 1: (4, 11), 8: (4, 11), 9: (5, 9)}
+# Skull 10 px wide (x3..12) and 9 rows (r0..r8); ears stick out at x2 / x13 on
+# r4..5. Front eyes x5 / x10 on r4..5, mouth r7. Side: nose x2 r5, eye x4
+# r4..5, ear x8 r4..5, mouth x4 r7.
+FRONT_SPANS = {0: (5, 10), 1: (4, 11), 7: (4, 11), 8: (5, 10)}
+SIDE_SPANS = {0: (5, 10), 1: (4, 11), 7: (4, 11), 8: (5, 9)}
+DARK_SKINS = ('tan', 'medium', 'deep')
 
 
-def head(gr, geo, d, skin='skin'):
+def head(gr, geo, d, skin='skin', skin_kind='fair'):
     T = geo.T
     if d in ('down', 'up'):
-        for r in range(10):
+        for r in range(9):
             x0, x1 = FRONT_SPANS.get(r, (3, 12))
             gr.hl(x0, x1, T + r, skin, 1)
-        for r in range(2, 8):
+        for r in range(2, 7):
             gr.set(12, T + r, skin, 0)
-        gr.set(11, T + 8, skin, 0); gr.hl(9, 10, T + 9, skin, 0)
-        gr.set(2, T + 5, skin, 1); gr.set(2, T + 6, skin, 0)       # ears
-        gr.set(13, T + 5, skin, 0); gr.set(13, T + 6, skin, 0)
+        gr.set(11, T + 7, skin, 0); gr.hl(9, 10, T + 8, skin, 0)
+        gr.set(2, T + 4, skin, 1); gr.set(2, T + 5, skin, 0)       # ears
+        gr.set(13, T + 4, skin, 0); gr.set(13, T + 5, skin, 0)
         if d == 'down':
             for x in (5, 10):
+                gr.set(x, T + 4, 'eye', 1)
                 gr.set(x, T + 5, 'eye', 1)
-                gr.set(x, T + 6, 'eye', 1)
-            gr.set(7, T + 8, skin, -1); gr.set(8, T + 8, skin, -1)    # mouth
-            gr.set(4, T + 4, skin, 2)                                 # lit brow
-        if geo.neck:
-            gr.hl(6, 9, T + 10, skin, 0)
-            if d == 'down':
-                gr.set(6, T + 10, skin, 1)
+                gr.set(x, T + 3, skin, 2)                              # lit brow over the eye
+            if skin_kind in DARK_SKINS:
+                gr.set(6, T + 4, 'white', 0); gr.set(9, T + 4, 'white', 0)   # eye whites
+            gr.set(7, T + 7, skin, -1); gr.set(8, T + 7, skin, -1)    # mouth
+            gr.set(4, T + 6, skin, 2)                                 # lit cheek
     else:  # left profile
-        for r in range(10):
+        for r in range(9):
             x0, x1 = SIDE_SPANS.get(r, (3, 12))
             gr.hl(x0, x1, T + r, skin, 1)
-        for r in range(2, 8):
+        for r in range(2, 7):
             gr.set(12, T + r, skin, 0)
-        gr.hl(7, 9, T + 9, skin, 0)
-        gr.set(2, T + 6, skin, 1)                                     # nose bump
-        gr.set(3, T + 7, skin, 1)
-        gr.set(4, T + 5, 'eye', 1); gr.set(4, T + 6, 'eye', 1)        # one eye
-        gr.set(3, T + 8, skin, -1)                                    # mouth
-        gr.set(8, T + 5, skin, 0); gr.set(8, T + 6, skin, 0)          # ear
-        gr.set(9, T + 5, skin, -1); gr.set(9, T + 6, skin, -1)
-        if geo.neck:
-            gr.hl(6, 8, T + 10, skin, 0)
+        gr.hl(7, 9, T + 8, skin, 0)
+        gr.set(2, T + 5, skin, 1)                                     # nose bump
+        gr.set(4, T + 4, 'eye', 1); gr.set(4, T + 5, 'eye', 1)        # one eye
+        gr.set(4, T + 3, skin, 2)
+        if skin_kind in DARK_SKINS:
+            gr.set(3, T + 4, 'white', 0)
+        gr.set(4, T + 7, skin, -1)                                    # mouth
+        gr.set(8, T + 4, skin, 0); gr.set(8, T + 5, skin, 0)          # ear
+        gr.set(9, T + 4, skin, -1); gr.set(9, T + 5, skin, -1)
 
 
 # ------------------------------------------------------------------- hair --
@@ -267,24 +279,38 @@ def stamp(gr, rows, y0, mirror=False):
 # ------------------------------------------------------------------- body --
 # Small parts (sleeves, trousers, shoes) are base + shadow only; the highlight
 # tone is kept for hair and big coats, so the torso reads as one cluster.
-def _arm_front(gr, geo, side, swing, mat, sleeve_rows, back=False, run=False):
-    """side 0 = viewer's left (lit), 1 = right. swing +1 forward (hand lower),
-    -1 back (hand 2 px higher), 0 hanging."""
+# Outfit keys: coat None|'short'|'long'|'robe'; legs 'pants'|'shorts'|'skirt'|
+# 'dress' (A-line from the waist)|'longskirt'|'hakama'; waist True = a fitted,
+# narrower waist and shoulders (women's tops).
+def _arm_front(gr, geo, side, swing, mat, sleeve_rows, run=False):
     S0, HIP = geo.S0, geo.HIP
-    xs = (geo.tx0 - 2, geo.tx0 - 1) if side == 0 else (geo.tx1 + 1, geo.tx1 + 2)
+    w = geo.arm_w
+    if side == 0:
+        xs = (geo.tx0 - w, geo.tx0 - 1) if w == 2 else (geo.tx0 - 1,)
+    else:
+        xs = (geo.tx1 + 1, geo.tx1 + w) if w == 2 else (geo.tx1 + 1,)
     hand_y = HIP if swing == 0 else (HIP + 1 if swing > 0 else HIP - 1)
     if run and swing:
         hand_y = HIP - (3 if swing < 0 else 2)
     hand_y = min(hand_y, geo.SHOE - 2)
     for y in range(S0 + 1, hand_y):
-        sl = (y - S0) <= sleeve_rows
-        m = mat if sl else 'skin'
-        if side == 0:
-            gr.set(xs[0], y, m, 1); gr.set(xs[1], y, m, 0)
-        else:
-            gr.set(xs[0], y, m, 1); gr.set(xs[1], y, m, 0)
-    gr.set(xs[0], hand_y, 'skin', 1 if side == 0 else 0)
-    gr.set(xs[1], hand_y, 'skin', 1 if side == 0 else 0)
+        m = mat if (y - S0) <= sleeve_rows else 'skin'
+        for i, x in enumerate(xs):
+            if side == 0:
+                t = 1 if i == 0 else 0
+            else:
+                t = 1 if (i == 0 and len(xs) == 2) else 0
+            gr.set(x, y, m, t)
+    for x in xs:
+        gr.set(x, hand_y, 'skin', 1 if side == 0 else 0)
+
+
+def _leg_range(geo):
+    if geo.build == 'stout':
+        return ((3, 6), (9, 12))      # wide stance under a round belly
+    if geo.build == 'broad':
+        return ((4, 6), (9, 11))
+    return ((5, 6), (9, 10))
 
 
 def body_front(gr, geo, o, f, back=False, run=False):
@@ -294,31 +320,33 @@ def body_front(gr, geo, o, f, back=False, run=False):
     coat = o.get('coat')
     legs = o.get('legs', 'pants')
     stout = geo.build == 'stout'
+    fitted = o.get('waist', False)
     sleeves = o.get('sleeves', 9)
     outer = 'coat' if coat else 'top'
-    # ---- torso: shoulder line over the arm tops, then a tapering chest
+    # ---- torso
     for y in range(S0, HIP):
         a, b = x0, x1
         if stout and y >= S0 + 2:
             a, b = a - 1, b + 1
+        if fitted and y == HIP - 1 and HIP - S0 >= 3:
+            a, b = a + 1, b - 1
         gr.hl(a, b, y, 'top', 1)
         gr.set(b, y, 'top', 0)
-    gr.hl(x0 - 1, x1 + 1, S0, outer, 1)
-    gr.set(x1 + 1, S0, outer, 0)
-    if geo.build == 'slim':
-        gr.clear(x0 - 1, S0); gr.clear(x1 + 1, S0)
+    if geo.arm_w == 2 and not fitted and geo.build != 'stout':
+        # shoulder line over the arm tops; broad shoulders are square to the edge
+        ext = 2 if geo.build == 'broad' else 1
+        gr.hl(x0 - ext, x1 + ext, S0, outer, 1)
+        gr.set(x1 + ext, S0, outer, 0)
     if not back:
         gr.set(7, S0, 'top', 0); gr.set(8, S0, 'top', 0)       # neckline
-        gr.set(x1 - 1, HIP - 1, 'top', 0)
     else:
         gr.hl(6, 9, S0, 'top', 0)                              # back collar
-        gr.set(7, S0 + 2, 'top', 0)
     if coat:
         for y in range(S0, HIP):
             a, b = x0, x1
             if stout and y >= S0 + 2:
                 a, b = a - 1, b + 1
-            if back:
+            if back or coat == 'robe':
                 gr.hl(a, b, y, 'coat', 1)
                 gr.set(b, y, 'coat', 0)
             else:
@@ -326,27 +354,35 @@ def body_front(gr, geo, o, f, back=False, run=False):
                 gr.hl(9, b, y, 'coat', 1)
                 gr.set(b, y, 'coat', 0)
                 gr.set(9, y, 'coat', 0)
-        gr.set(x0, S0 + 1, 'coat', 2); gr.set(x0, S0 + 2, 'coat', 2)
+        gr.set(x0, S0 + 1, 'coat', 2)
         if back:
             gr.hl(6, 9, S0, 'coat', 0)
-            gr.vl(7, S0 + 3, HIP - 1, 'coat', 0)
+            gr.vl(7, S0 + 2, HIP - 1, 'coat', 0)
+        elif coat == 'robe':
+            for i in range(3):
+                gr.set(6 + i, S0 + i, 'coat', 0)               # crossed collar
         else:
-            gr.set(6, S0, 'coat', 2); gr.set(9, S0, 'coat', 1)  # lapels
-    # ---- arms: 2 px swing (forward hand 1 lower, back hand 1 higher)
+            gr.set(6, S0, 'coat', 2); gr.set(9, S0, 'coat', 1)
+    # ---- arms (2 px swing)
     arm_l, arm_r = {0: (0, 0), 1: (-1, 1), 2: (1, -1)}[f]
     if back:
         arm_l, arm_r = arm_r, arm_l
-    _arm_front(gr, geo, 0, arm_l, outer, sleeves, back, run)
-    _arm_front(gr, geo, 1, arm_r, outer, sleeves, back, run)
-    # ---- legs: two 2-3 px legs, a dark gap between them, the lifted knee up 2
+    _arm_front(gr, geo, 0, arm_l, outer, sleeves, run)
+    _arm_front(gr, geo, 1, arm_r, outer, sleeves, run)
+    # ---- legs
     lift = {0: (0, 0), 1: (2, 0), 2: (0, 2)}[f]
     if run:
         lift = {0: (0, 0), 1: (3, 0), 2: (0, 3)}[f]
-    lx = ((5, 6), (9, 10)) if geo.build not in ('stout', 'broad') else ((4, 6), (9, 11))
-    skin_from = {'pants': 99, 'shorts': HIP + 2, 'skirt': HIP + 2, 'dress': SHOE - 1}[legs]
+    if geo.kid:
+        lift = tuple(min(v, 1) for v in lift)
+    lx = _leg_range(geo)
+    skin_from = {'pants': 99, 'shorts': HIP + 2, 'skirt': HIP + 2, 'dress': SHOE - 1,
+                 'longskirt': SHOE, 'hakama': SHOE}.get(legs, 99)
     a, b = (x0 - 1, x1 + 1) if stout else (x0, x1)
     gr.hl(a, b, HIP, 'bot', 1)
     gr.set(b, HIP, 'bot', 0)
+    if stout:
+        gr.hl(a, b, HIP - 1, 'top', 1); gr.set(b, HIP - 1, 'top', 0)   # the belly
     for side in (0, 1):
         la, lb = lx[side]
         up = lift[side]
@@ -365,24 +401,35 @@ def body_front(gr, geo, o, f, back=False, run=False):
             sx0, sx1 = (la - 1, lb) if side == 0 else (la, lb + 1)
             gr.hl(sx0, sx1, sy, 'shoe', 1)
             gr.set(sx1, sy, 'shoe', 0)
+    # ---- skirts and dresses: A-line from the waist
     if legs == 'skirt':
-        for y in (HIP, HIP + 1):
-            w = 1 if y > HIP else 0
-            gr.hl(x0 - w, x1 + w, y, 'bot', 1)
-            gr.set(x1 + w, y, 'bot', 0)
+        for i, y in enumerate((HIP, HIP + 1)):
+            gr.hl(x0 - i, x1 + i, y, 'bot', 1)
+            gr.set(x1 + i, y, 'bot', 0)
         gr.set(7, HIP + 1, 'bot', 0)
-    elif legs == 'dress':
-        for y in range(HIP, SHOE - 1):
-            w = 1 if y >= HIP + 1 else 0
+    elif legs in ('dress', 'longskirt', 'hakama'):
+        last = SHOE - (2 if legs == 'dress' else 1)
+        for y in range(HIP, last + 1):
+            w = min(2, (y - HIP + 1) // 2) if legs != 'hakama' else min(2, 1 + (y - HIP) // 2)
             gr.hl(x0 - w, x1 + w, y, 'bot', 1)
             gr.set(x1 + w, y, 'bot', 0)
-        gr.set(7, SHOE - 2, 'bot', 0)
-    if coat:
-        last = HIP + (1 if coat == 'short' else 3)
+            gr.set(x1 + w - 1, y, 'bot', 0 if y > HIP else 1)
+        gr.set(x0, HIP, 'bot', 2)
+        if legs == 'hakama':
+            for y in range(HIP + 1, last + 1):
+                gr.set(7, y, 'bot', -1)
+                gr.set(5, y, 'bot', 0)
+        else:
+            gr.set(7, last, 'bot', 0)
+    # ---- coat skirts
+    if coat in ('short', 'long', 'robe'):
+        last = {'short': HIP + 1, 'long': SHOE - 1, 'robe': SHOE - 1}[coat]
         for y in range(HIP, last + 1):
-            w = 1 if (coat == 'long' and y >= HIP + 2) else 0
+            w = 1 if (coat != 'short' and y >= HIP + 2) else 0
+            if coat == 'robe' and y >= HIP + 1:
+                w = 1
             a, b = x0 - w - (1 if stout else 0), x1 + w + (1 if stout else 0)
-            if back:
+            if back or coat == 'robe':
                 gr.hl(a, b, y, 'coat', 1)
                 gr.set(b, y, 'coat', 0)
                 gr.set(7, y, 'coat', 0)
@@ -393,6 +440,10 @@ def body_front(gr, geo, o, f, back=False, run=False):
         if not back and coat == 'long':
             for y in range(HIP, last + 1):
                 gr.set(7, y, 'bot', 1); gr.set(8, y, 'bot', 0)
+            # side split: the hem kicks out on the step frames
+            if f:
+                side_x = x0 - 1 if f == 1 else x1 + 1
+                gr.set(side_x, last, 'coat', 0)
 
 
 def body_side(gr, geo, o, f, run=False):
@@ -403,20 +454,20 @@ def body_side(gr, geo, o, f, run=False):
     sleeves = o.get('sleeves', 9)
     outer = 'coat' if coat else 'top'
     stout = geo.build == 'stout'
-    x0, x1 = {'slim': (5, 9), 'regular': (4, 9), 'broad': (4, 10), 'stout': (4, 10)}[geo.build]
+    x0, x1 = {'lean': (5, 9), 'regular': (4, 9), 'broad': (4, 10), 'stout': (4, 10)}[geo.build]
     for y in range(S0, HIP):
         a = x0 - (1 if stout and y >= S0 + 2 else 0)
         if y == S0:
             a += 1
-        gr.hl(a, x1, y, outer if coat else 'top', 1)
-        gr.set(x1, y, outer if coat else 'top', 0)
-    if coat:
+        gr.hl(a, x1, y, outer, 1)
+        gr.set(x1, y, outer, 0)
+    if coat and coat != 'robe':
         gr.set(x0 + 1, S0 + 1, 'coat', 2)
-        gr.set(x0, S0 + 1, 'top', 1); gr.set(x0, S0 + 2, 'top', 1)   # shirt front
-    # legs
+        gr.set(x0, S0 + 1, 'top', 1); gr.set(x0, S0 + 2, 'top', 1)
     stride = {0: 0, 1: 1, 2: -1}[f]
-    reach = 3 if run else 2
-    skin_from = {'pants': 99, 'shorts': HIP + 2, 'skirt': HIP + 2, 'dress': SHOE - 1}[legs]
+    reach = 3 if run else (1 if geo.kid else 2)
+    skin_from = {'pants': 99, 'shorts': HIP + 2, 'skirt': HIP + 2, 'dress': SHOE - 1,
+                 'longskirt': SHOE, 'hakama': SHOE}.get(legs, 99)
     gr.hl(x0 + 1, x1, HIP, 'bot', 1)
     gr.set(x1, HIP, 'bot', 0)
     if stout:
@@ -426,7 +477,7 @@ def body_side(gr, geo, o, f, run=False):
         for y in range(HIP + 1, SHOE):
             m = 'skin' if y >= skin_from else 'bot'
             gr.hl(5, 6, y, m, 1); gr.hl(7, 8, y, m, 0)
-        gr.hl(4, 7, SHOE, 'shoe', 1); gr.set(8, SHOE, 'shoe', 0)      # toe points left
+        gr.hl(4, 7, SHOE, 'shoe', 1); gr.set(8, SHOE, 'shoe', 0)
     else:
         for k in range(1, n + 1):
             y = HIP + k
@@ -438,27 +489,31 @@ def body_side(gr, geo, o, f, run=False):
             gr.set(nx - 1, y, m, 1); gr.set(nx, y, m, 1)
         nxs = 6 - stride * reach
         fxs = 7 + stride * reach
-        if stride > 0:      # near foot forward (flat, toe left), far foot back on its toe
-            gr.hl(nxs - 2, nxs, SHOE, 'shoe', 1)
-            gr.hl(fxs, fxs + 1, SHOE, 'shoe', 0); gr.set(fxs + 2, SHOE - 1, 'shoe', 0)
-        else:               # far foot forward, near foot back with the heel up
-            gr.hl(fxs - 2, fxs, SHOE, 'shoe', 0)
-            gr.hl(nxs - 1, nxs, SHOE, 'shoe', 1); gr.set(nxs + 1, SHOE - 1, 'shoe', 1)
+        if stride > 0:
+            gr.hl(max(2, nxs - 2), nxs, SHOE, 'shoe', 1)
+            gr.hl(fxs, fxs + 1, SHOE, 'shoe', 0); gr.set(min(13, fxs + 2), SHOE - 1, 'shoe', 0)
+        else:
+            gr.hl(max(2, fxs - 2), fxs, SHOE, 'shoe', 0)
+            gr.hl(nxs - 1, nxs, SHOE, 'shoe', 1); gr.set(min(13, nxs + 1), SHOE - 1, 'shoe', 1)
     if legs == 'skirt':
         gr.hl(x0, x1, HIP, 'bot', 1); gr.hl(x0 - 1, x1 + 1, HIP + 1, 'bot', 1)
         gr.set(x1 + 1, HIP + 1, 'bot', 0)
-    elif legs == 'dress':
-        for y in range(HIP, SHOE - 1):
-            w = 1 if y >= HIP + 1 else 0
-            gr.hl(x0 - w, x1 + w, y, 'bot', 1); gr.set(x1 + w, y, 'bot', 0)
-    if coat:
-        last = HIP + (1 if coat == 'short' else 3)
+    elif legs in ('dress', 'longskirt', 'hakama'):
+        last = SHOE - (2 if legs == 'dress' else 1)
         for y in range(HIP, last + 1):
-            w = 1 if (coat == 'long' and y >= HIP + 2) else 0
-            gr.hl(x0 + 1 - w, x1 + w, y, 'coat', 1)
-            gr.set(x1 + w, y, 'coat', 0)
-    # near arm in front of the body: its own value (base) with a dark line
-    # behind it, so it never melts into a same-colour torso
+            w = min(2, (y - HIP + 1) // 2)
+            gr.hl(x0 - w + 1, x1 + w, y, 'bot', 1); gr.set(x1 + w, y, 'bot', 0)
+        if legs == 'hakama':
+            for y in range(HIP + 1, last + 1):
+                gr.set(6, y, 'bot', 0)
+    if coat:
+        last = {'short': HIP + 1, 'long': SHOE - 1, 'robe': SHOE - 1}[coat]
+        for y in range(HIP, last + 1):
+            w = 1 if (coat != 'short' and y >= HIP + 2) else 0
+            back_w = w + (1 if (coat == 'long' and stride and y >= last - 1) else 0)
+            gr.hl(x0 + 1 - w, x1 + back_w, y, 'coat', 1)
+            gr.set(x1 + back_w, y, 'coat', 0)
+    # near arm in front of the body, its own value with a dark line behind it
     swing = -{0: 0, 1: 1, 2: -1}[f]
     if run and swing:
         swing *= 2
@@ -471,13 +526,18 @@ def body_side(gr, geo, o, f, run=False):
         t = i / max(1, len(rows) - 1)
         x = ax + round(-swing * 2 * t)
         m = outer if (y - S0) <= sleeves else 'skin'
-        gr.set(x, y, m, 1); gr.set(x + 1, y, m, 1)
-        back_px = gr.get(x + 2, y)
+        gr.set(x, y, m, 1)
+        if geo.arm_w == 2:
+            gr.set(x + 1, y, m, 1)
+        bx = x + geo.arm_w
+        back_px = gr.get(bx, y)
         if back_px and back_px[0] in ('top', 'coat'):
-            gr.set(x + 2, y, back_px[0], -1)
-    gr.set(ax, S0, outer, 2 if coat else 1); gr.set(ax + 1, S0, outer, 1)
+            gr.set(bx, y, back_px[0], -1)
+    gr.set(ax, S0, outer, 2 if coat else 1)
     hx = ax + round(-swing * 2)
-    gr.set(hx, hy, 'skin', 1); gr.set(hx + 1, hy, 'skin', 0)
+    gr.set(hx, hy, 'skin', 1)
+    if geo.arm_w == 2:
+        gr.set(hx + 1, hy, 'skin', 0)
 
 
 # ---------------------------------------------------------------- outline --
@@ -505,10 +565,31 @@ def render(gr, cols):
                     if m == 'shoe' and dy == -1:
                         cands.append(GROUND)
                     else:
-                        cands.append(cols[m][-1])
+                        cands.append(_outline_tone(cols[m]))
             if cands:
-                op[x, y] = min(cands, key=lambda c: c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11)
+                op[x, y] = min(cands, key=_luma)
     return out
+
+
+def _luma(c):
+    return c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114
+
+
+def _outline_tone(ramp_):
+    """One outline rule for the whole cast: the outer outline is the darkest
+    tone of the material it borders (its outline ramp step), lifted toward
+    the material's shadow when that would fall into ink (luma < 44). Ink
+    (GROUND) is used only under the shoes."""
+    o, sh = ramp_[-1], ramp_[0]
+    k = 0.0
+    c = o
+    while _luma(c) < 44 and k < 1.0:
+        k += 0.1
+        c = tuple(round(o[i] + (sh[i] - o[i]) * k) for i in range(3)) + (255,)
+        if _luma(sh) < 44:
+            c = tuple(min(255, round(sh[i] * 0.8 + 18)) for i in range(3)) + (255,)
+            break
+    return c
 
 
 def _lab(c):
@@ -581,7 +662,8 @@ class Person:
         self.geo = Geo(height, build)
         self.outfit = dict(outfit or {})
         self.details = details or []
-        self.stoop = stoop
+        self.stoop = stoop or height == 'elder'
+        self.skin_kind = skin if isinstance(skin, str) else 'fair'
         self.bob = bob
         cols = {
             'hair': _r(hairc), 'skin': SKINS[skin] if isinstance(skin, str) else _r(skin),
@@ -613,7 +695,7 @@ class Person:
             if getattr(fn, 'layer', 'top') == 'body':
                 fn(gr, geo, src, f, ctx)
         hg = Grid()
-        head(hg, geo, src)
+        head(hg, geo, src, skin_kind=self.skin_kind)
         tpl = HAIR[self.hair][src]
         stamp(hg, tpl, geo.T - 1)
         for fn in self.details:
