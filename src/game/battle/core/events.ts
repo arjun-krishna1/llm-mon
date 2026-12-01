@@ -167,7 +167,13 @@ export interface LrView { step: number; cap: number; caps: number[]; phase: 'war
  * x`tuned`, your other attacks x`fresh`. */
 export interface TunedView { moves: string[]; tuned: number; fresh: number }
 /** The Champion's exam: question `q` of `of`, from lecture `lecture` ("MICROGRAD"), carrying gym rule `ruleId`. */
-export interface ExamView { q: number; of: number; lecture: number; title: string; ruleId: string; name: string }
+export interface ExamView {
+  q: number; of: number; lecture: number; title: string; ruleId: string; name: string
+  /** Your active LLMMON's last move and how many turns running it has used it; at `memo` in a row it is a memorised
+   * answer (x0.5). */
+  repeat: { moveId: string; run: number } | null
+  memo: number
+}
 
 /** What the battle is waiting for. */
 export type BattlePrompt =

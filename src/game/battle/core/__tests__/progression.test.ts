@@ -543,6 +543,7 @@ STORY.push(
   { kind: 'items', bag: { max_patch: 2 } }, // the prize money, spent at the lobby attendant on the way back in
   { kind: 'trainer', id: 'league_russell' },
   { kind: 'items', bag: { max_patch: 2 } }, // the prize money, spent at the lobby attendant on the way back in
+  { kind: 'items', bag: { max_patch: 3 } }, // the lobby attendant again, before the Champion's door (the Four's prize money)
   { kind: 'arrive', at: 'Karpathy', band: [61, 66] },
   { kind: 'trainer', id: 'champion_karpathy' },
 )

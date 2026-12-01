@@ -8,7 +8,7 @@ import { SPECIES, getItem, getMove, getSpecies } from '../../../data/index.ts'
 import { effectiveness } from '../../../data/typechart.ts'
 import { Battle, type BattleContext } from '../battle.ts'
 import type { BattleInput } from '../events.ts'
-import { createMon } from '../mon.ts'
+import { calcStats, createMon } from '../mon.ts'
 import { trainerBattleRequest } from '../requests.ts'
 import { randInt, type Rng } from '../rng.ts'
 import { tokenCost } from '../arena.ts'
@@ -87,11 +87,40 @@ function matchup(b: Battle, i: number, withHp = true): number {
 const lastHealTurn = new WeakMap<Battle, number>()
 
 /**
+ * The Champion's exam (CONTENT-S6B): the same move a third turn running is a memorised answer (half marks). The sensible
+ * player, about to give one, answers with its next best move instead: the best by power, the chart and its own attacking
+ * stat (a physical attacker reaches for its next physical move), that still fits the token meter on question 6.
+ */
+function examAnswer(b: Battle, policy: PlayerPolicy, inp: BattleInput): BattleInput {
+  const v = b.getView()
+  const e = v.arena?.exam
+  if (policy !== 'smart' || inp.type !== 'fight' || !e?.repeat || e.repeat.run < e.memo - 1) return inp
+  const moves = v.player.moves
+  if (moves[inp.moveIndex]?.id !== e.repeat.moveId) return inp
+  const party = (b as unknown as { player: { party: MonInstance[]; active: number } }).player
+  const st = calcStats(party.party[party.active])
+  const tb = v.arena?.tokenBudget
+  const left = tb ? (tb.reserved !== undefined ? tb.remaining : tb.max) : Infinity
+  let pick = inp.moveIndex
+  let best = moveScore(b, inp.moveIndex) * 0.5 * ((moves[inp.moveIndex].category === 'physical' ? st.atk : st.spa) / 100)
+  moves.forEach((m, i) => {
+    if (i === inp.moveIndex || m.category === 'status') return
+    let s = moveScore(b, i) * ((m.category === 'physical' ? st.atk : st.spa) / 100)
+    if (tb && tokenCost(m.name) > left) s *= tb.cut === 'fizzle' ? 0 : left / Math.max(1, tokenCost(m.name))
+    if (s > best) {
+      best = s
+      pick = i
+    }
+  })
+  return { type: 'fight', moveIndex: pick }
+}
+
+/**
  * AlexNet's `dropout` (CONTENT-S5C): a move that dropped out this turn can't be chosen (the menu greys it), so every
  * policy picks again among the rest: the sensible one its next best, a careless one at random.
  */
 export function playerInput(b: Battle, rng: Rng, policy: PlayerPolicy, bag: Record<string, number>): BattleInput {
-  const inp = playerInputRaw(b, rng, policy, bag)
+  const inp = examAnswer(b, policy, playerInputRaw(b, rng, policy, bag))
   const drop = b.getView().arena?.dropped?.player
   if (!drop || inp.type !== 'fight') return inp
   const moves = b.getView().player.moves
@@ -199,6 +228,11 @@ function playerInputRaw(b: Battle, rng: Rng, policy: PlayerPolicy, bag: Record<s
 }
 
 const lastMoveOf = new WeakMap<Battle, string>()
+/** The Champion's exam: a move that would be the same answer a third turn running lands at half (memorised). */
+function examMemo(b: Battle, id: string): number {
+  const e = b.getView().arena?.exam
+  return e?.repeat && e.repeat.moveId === id && e.repeat.run >= e.memo - 1 ? 0.5 : 1
+}
 /** The League: the best move after a per-move weight read off the arena panel (`w(move, its chart score)`). */
 function leagueMove(b: Battle, w: (m: { id: string; power: number; category: string }, s: number) => number): number {
   let pick = bestMove(b)
@@ -230,6 +264,7 @@ function fittingMove(b: Battle): number {
     if (s < 0) return
     const cost = Math.max(1, tokenCost(m.name))
     if (cost > left) s *= tb.cut === 'fizzle' ? 0 : left / cost < 0.25 ? 0 : left / cost
+    s *= examMemo(b, m.id)
     if (s > best) {
       best = s
       pick = i
@@ -280,6 +315,7 @@ function fieldPlay(b: Battle, alive: Array<{ m: { hp: number; maxHp: number }; i
     let s = moveScore(b, i)
     if (s <= 0 || m.category === 'status') return
     if (m.type === f.player.type) s *= f.player.next
+    s *= examMemo(b, m.id)
     if (s > best) {
       best = s
       pick = i
@@ -341,7 +377,7 @@ function surprisingMove(b: Battle): number {
     const s = moveScore(b, i)
     if (s <= 0) return
     const p = (rows.find((r) => r.moveId === m.id)?.count ?? 0) / total
-    const bet = s * ((p * 2) / 3 + ((1 - p) * 4) / 3)
+    const bet = s * ((p * 2) / 3 + ((1 - p) * 4) / 3) * examMemo(b, m.id)
     if (bet > bestBet) {
       bestBet = bet
       pick = i
@@ -400,7 +436,7 @@ function attentiveMove(b: Battle): number {
     const sc = moveScore(b, i)
     if (sc <= 0.5) return
     const braced = m.id === top && a.focus > 0.3 ? 1 - 0.4 * a.focus * a.focus : 1
-    const s = (sc * braced) / Math.pow(attentionAfter(counts, m.id), 1.5)
+    const s = ((sc * braced) / Math.pow(attentionAfter(counts, m.id), 1.5)) * examMemo(b, m.id)
     if (s > best) {
       best = s
       pick = i

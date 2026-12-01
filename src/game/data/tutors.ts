@@ -77,6 +77,11 @@ const LIST: TutorDef[] = [
       { move: 'thousand_tongues', price: 4000, types: ['alibaba'] },
     ],
   },
+  {
+    // Stage 6a (CONTENT-S6A): the Summit observatory's tutor, a retired Ace Veteran. End-game moves for tokens.
+    id: 'tutor_summit', name: 'Summit Tutor', area: 'summit', greeting: 'Three moves that got me to the League doors. Not through them. Still good moves.',
+    moves: [{ move: 'brute_force', price: 3000 }, { move: 'multi_head', price: 3600 }, { move: 'seq2seq', price: 3000 }],
+  },
 ]
 
 export const TUTORS: Record<string, TutorDef> = Object.fromEntries(LIST.map((t) => [t.id, t]))

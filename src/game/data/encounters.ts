@@ -436,4 +436,82 @@ TABLE_LIST.push(
   },
 )
 
+// ── Stage 6a (CONTENT-S6A): the Summit and Victory Road. Strong wilds a few levels under the no-grind team (it arrives
+// at about Lv56-57 and leaves at about 60); the side caves hold the rare ones (Capsule, WaveNet, Inception, a wild
+// Llama Behemoth, Boltzmann Machine) ─────────────────────────────────────────────────────────────────────────────
+TABLE_LIST.push(
+  {
+    id: 'summit_heather', // the heather by the observatory, in town
+    stepChance: 0.08,
+    slots: [
+      { speciesId: 'gemini_pro', rate: 30, minLevel: 50, maxLevel: 52 },
+      { speciesId: 'mistral_large', rate: 30, minLevel: 50, maxLevel: 52 },
+      { speciesId: 'rmsprop', rate: 25, minLevel: 50, maxLevel: 52 },
+      { speciesId: 'attention_head', rate: 15, minLevel: 51, maxLevel: 52 },
+    ],
+  },
+  {
+    id: 'vr_trail', // Victory Road's switchbacks: the heather above the tree line
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'llama_maverick', rate: 25, minLevel: 52, maxLevel: 54 },
+      { speciesId: 'gelu', rate: 25, minLevel: 52, maxLevel: 54 },
+      { speciesId: 'mistral_large', rate: 20, minLevel: 52, maxLevel: 54 },
+      { speciesId: 'rmsprop', rate: 15, minLevel: 52, maxLevel: 54 },
+      { speciesId: 'gemini_pro', rate: 15, minLevel: 53, maxLevel: 54 },
+    ],
+  },
+  {
+    id: 'vr_cave', // the caves' glowing fungus
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'gru', rate: 25, minLevel: 53, maxLevel: 55 },
+      { speciesId: 'residual', rate: 20, minLevel: 53, maxLevel: 55 },
+      { speciesId: 'inception', rate: 20, minLevel: 53, maxLevel: 55 },
+      { speciesId: 'attention_head', rate: 15, minLevel: 53, maxLevel: 55 },
+      { speciesId: 'quantizer', rate: 10, minLevel: 54, maxLevel: 55 },
+      { speciesId: 'deepseek_pro', rate: 10, minLevel: 54, maxLevel: 55 },
+    ],
+  },
+  {
+    id: 'vr_water', // the underground river, while rafting
+    stepChance: 0.08,
+    slots: [
+      { speciesId: 'sentencepiece', rate: 30, minLevel: 53, maxLevel: 55 },
+      { speciesId: 'qwen_max', rate: 25, minLevel: 53, maxLevel: 55 },
+      { speciesId: 'command_a', rate: 25, minLevel: 53, maxLevel: 55 },
+      { speciesId: 'wavenet', rate: 20, minLevel: 54, maxLevel: 55 },
+    ],
+  },
+  {
+    id: 'vr_deep', // the lower gallery under the blind gallery
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'boltzmann_machine', rate: 30, minLevel: 54, maxLevel: 56 },
+      { speciesId: 'pixelcnn', rate: 25, minLevel: 54, maxLevel: 56 },
+      { speciesId: 'gru', rate: 20, minLevel: 54, maxLevel: 56 },
+      { speciesId: 'vq_vae', rate: 15, minLevel: 55, maxLevel: 56 },
+      { speciesId: 'deepseek_pro', rate: 10, minLevel: 55, maxLevel: 56 },
+    ],
+  },
+  {
+    id: 'vr_side_a', // the side cave off the lower switchbacks (rare catches)
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'capsule', rate: 40, minLevel: 54, maxLevel: 56 },
+      { speciesId: 'wavenet', rate: 35, minLevel: 54, maxLevel: 56 },
+      { speciesId: 'inception', rate: 25, minLevel: 55, maxLevel: 56 },
+    ],
+  },
+  {
+    id: 'vr_side_b', // the old workings (rare catches)
+    stepChance: 0.1,
+    slots: [
+      { speciesId: 'llama_behemoth', rate: 40, minLevel: 56, maxLevel: 58 },
+      { speciesId: 'boltzmann_machine', rate: 30, minLevel: 56, maxLevel: 58 },
+      { speciesId: 'capsule', rate: 30, minLevel: 56, maxLevel: 58 },
+    ],
+  },
+)
+
 export const ENCOUNTER_TABLES: Record<string, EncounterTable> = Object.fromEntries(TABLE_LIST.map((t) => [t.id, t]))

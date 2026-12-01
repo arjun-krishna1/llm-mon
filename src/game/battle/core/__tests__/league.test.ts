@@ -163,7 +163,7 @@ describe('exam (the Champion)', () => {
     const enemy = EXAM.map(() => mon('perceptron', 5, ['fire_neuron']))
     const { battle, intro } = setup([mon('glm_max', 80, ['multi_head'])], enemy, [{ id: 'exam', params: { rules, meta } }], createRng(2))
     expect(ofType(intro, 'arena_exam')[0].exam).toMatchObject({ q: 1, of: 6, lecture: 1, ruleId: 'gradient_descent' })
-    expect(ofType(intro, 'arena_loss')[0]).toMatchObject({ side: 'enemy', value: 2, max: 2 })
+    expect(ofType(intro, 'arena_loss')[0]).toMatchObject({ side: 'enemy', value: 3, max: 3 })
     expect(battle.getView().arena?.rules).toContain('gradient_descent')
     const seen: string[] = ['gradient_descent']
     for (let i = 0; i < 40 && battle.getPrompt().kind !== 'end'; i++) {

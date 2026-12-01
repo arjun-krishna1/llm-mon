@@ -51,6 +51,12 @@ export class EndCardScene extends Phaser.Scene {
     const g = this.add.graphics()
     g.fillStyle(0x10131f)
     g.fillRect(0, 0, W, H)
+    // CONTENT-S6C: the final credits roll over a picture (dawn over the cloud sea), dimmed so the text reads
+    const bg = content.endCard?.background
+    if (bg && this.textures.exists(bg)) {
+      this.add.image(0, 0, bg).setOrigin(0, 0).setDepth(-2)
+      g.setDepth(-1).setAlpha(0.45)
+    }
     // letterbox bands above the rolling credits (credits scroll underneath them)
     const bands = this.add.graphics().setDepth(10)
     bands.fillStyle(0x10131f)
@@ -66,7 +72,8 @@ export class EndCardScene extends Phaser.Scene {
     this.center(104, `PLAY TIME ${state.playTimeText()}`, 0xd4dae6, FONT.mini)
     this.center(114, `LLMMON CAUGHT ${state.caught.length}`, 0xd4dae6, FONT.mini)
     this.hint = this.center(H - 14, 'PRESS A', COLORS.frame[3], FONT.mini).setVisible(false).setDepth(11)
-    const music = audio.musicIds.includes('ending') ? 'ending' : 'title'
+    const want = content.endCard?.music ?? 'ending'
+    const music = audio.musicIds.includes(want) ? want : audio.musicIds.includes('ending') ? 'ending' : 'title'
     audio.playMusic(music, { fadeMs: 600 })
     this.cameras.main.fadeIn(ms(900), 0, 0, 0)
   }

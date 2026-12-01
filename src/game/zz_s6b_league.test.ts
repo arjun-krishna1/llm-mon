@@ -57,3 +57,30 @@ it('s6b transcript', () => {
     console.log(out.join('\n'))
   })
 }, 600_000)
+it('s6b where', () => {
+  const id = process.env.FIGHT ?? 'champion_karpathy'
+  const starter = process.env.STARTERS?.split(',')[0] ?? 'glm'
+  const N = Number(process.env.RUNS ?? 20)
+  const res: Record<string, { lostAt: number[]; dmgTaken: number[]; turns: number[] }> = {}
+  playProgression(starter, STORY, N, 101, (fid, at) => {
+    if (fid !== id) return
+    for (const policy of ['smart', 'spam']) {
+      const rng = createRng(1000 + at.run * 31)
+      const party = at.party.map((m) => structuredClone(m)); const si = party.findIndex((m) => m.uid.startsWith(starter + '-')); if (si > 0) [party[0], party[si]] = [party[si], party[0]]
+      const bag = { ...at.bag }
+      const b = new Battle({ request: trainerBattleRequest(id, rng), party, bag, rng, context: { badges: at.badges } })
+      b.start()
+      const r = (res[policy] ??= { lostAt: [0, 0, 0, 0, 0, 0, 0], dmgTaken: [0, 0, 0, 0, 0, 0, 0], turns: [0, 0, 0, 0, 0, 0, 0] })
+      for (let k = 0; k < 400 && b.getPrompt().kind !== 'end'; k++) {
+        const q = b.getView().enemy.partyIndex
+        const inp = playerInput(b, rng, policy as any, bag)
+        const ev = b.submit(b.validate(inp) ? { type: 'fight', moveIndex: 0 } : inp)
+        r.dmgTaken[q] += ev.filter((e: any) => e.type === 'damage' && e.side === 'player').reduce((a: number, e: any) => a + e.amount, 0)
+        r.turns[q]++
+      }
+      if (b.result?.outcome !== 'win') r.lostAt[b.getView().enemy.partyIndex]++
+      else r.lostAt[6]++
+    }
+  })
+  for (const [p, r] of Object.entries(res)) console.log(starter, p, 'lostAt(q1..6,win)', r.lostAt.join(' '), '| dmgTaken/run', r.dmgTaken.map((d) => Math.round(d / N)).join(' '), '| turns/run', r.turns.map((d) => (d / N).toFixed(1)).join(' '))
+}, 600_000)

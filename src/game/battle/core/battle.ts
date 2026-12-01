@@ -230,6 +230,7 @@ export class Battle {
   private lrOvershot = false
   /** Howard (fine_tune): the moves his adapters were tuned on, per LLMMON of yours (uid). */
   private tunedFor = new Map<string, string[]>()
+  private tunedSaid = new Set<string>()
   /** Li (temperature, cold band, `preview`): her action, chosen before yours and shown. */
   private previewPlan: EnemyAction | null = null
   /** Russell (injection): the uid of your LLMMON with a note in its context, and the turn the last note was planted. */
@@ -254,6 +255,11 @@ export class Battle {
     this.enemy = this.combatant('enemy', opts.request.enemyParty, Math.max(0, enemyLead))
     for (const r of (opts.request.arena ?? []) as ArenaRule[]) this.rules.set(r.id, r.params ?? {})
     if (this.rules.has('proxy_finale')) this.phase = Math.max(1, Math.min(4, Number(this.param('proxy_finale', 'startPhase', 1)) || 1))
+    // CONTENT-S6C: a segment that starts later in the fight starts Proxy at the gate it reached (finaleBattle.ts)
+    if (this.phase > 1) {
+      const e = this.enemy.party[this.enemy.active]
+      if (e) e.hp = Math.max(1, Math.min(e.hp, Math.ceil(calcStats(e).hp * this.phaseGate(this.phase - 1))))
+    }
     // CONTENT-S6C: a segment that starts in phase 4 may find keys already turned (none by default)
     this.keysTurned = Number(this.param('keys', 'keysTurned', 0)) || 0
     if (this.rules.has('uplink')) {
@@ -2356,7 +2362,8 @@ export class Battle {
     const p = this.rules.get('exam')!
     const meta = (p.meta as { lecture: number; title: string }[] | undefined)?.[this.enemy.active]
     const n = (p.rules as ArenaRule[]).length
-    return { q: this.enemy.active + 1, of: n, lecture: meta?.lecture ?? this.enemy.active + 1, title: meta?.title ?? '', ruleId: r.id, name: ARENA_RULES[r.id as ArenaRuleId]?.name ?? r.id }
+    const last = this.player.lastMove
+    return { q: this.enemy.active + 1, of: n, lecture: meta?.lecture ?? this.enemy.active + 1, title: meta?.title ?? '', ruleId: r.id, name: ARENA_RULES[r.id as ArenaRuleId]?.name ?? r.id, repeat: last ? { moveId: last, run: this.player.sameMoveCount + 1 } : null, memo: Number(this.param('exam', 'memo', 3)) }
   }
 
   /**
@@ -2382,7 +2389,8 @@ export class Battle {
     this.budgetLeft = this.budgetMax()
     this.emit({ type: 'arena_exam', exam: v })
     this.emit({ type: 'arena_rule', ruleId: v.ruleId, name: v.name })
-    this.say(`QUESTION ${v.q} OF ${v.of}: LECTURE ${v.lecture}, ${v.title}. ${ARENA_RULES[v.ruleId as ArenaRuleId]?.text ?? ''}`)
+    this.say(`Question ${v.q} of ${v.of}, from lecture ${v.lecture}: ${v.title}.`)
+    this.say(ARENA_RULES[v.ruleId as ArenaRuleId]?.text ?? '')
     if (this.started || this.out.length) {
       if (v.ruleId === 'receptive_field') this.emit({ type: 'arena_field', field: this.fieldView() })
       if (v.ruleId === 'token_budget') this.emit({ type: 'arena_budget', remaining: this.budgetLeft, max: this.budgetMax(), cost: 0, side: 'enemy', cutOff: false })
@@ -2632,7 +2640,9 @@ export class Battle {
     const mon = this.activeMon(this.player)
     let t = this.tunedFor.get(mon.uid)
     if (!t) {
-      t = tunedOn(mon.moves.map((m) => moveView(m)), Number(this.param('fine_tune', 'n', 2)))
+      // what it hits hardest with: power, and the same-type bonus (Classic moves get none)
+      const types = getSpecies(mon.speciesId).types as string[]
+      t = tunedOn(mon.moves.map((m) => moveView(m)).map((m) => ({ ...m, power: m.power * (m.type !== 'classic' && types.includes(m.type) ? 1.5 : 1) })), Number(this.param('fine_tune', 'n', 2)))
       this.tunedFor.set(mon.uid, t)
     }
     return { moves: [...t], tuned: Number(this.param('fine_tune', 'tuned', 0.6)), fresh: Number(this.param('fine_tune', 'fresh', 1.2)) }
@@ -2662,9 +2672,17 @@ export class Battle {
         this.say(`${fname} was tuned on ${move.name}. It lands softer.`)
         m *= t.tuned
       } else {
-        this.say(`${fname} never tuned on ${move.name}!`)
+        // (said the first time each move surprises it)
+        const k = `${this.activeMon(actor).uid}:${this.activeMon(foe).uid}:${move.id}`
+        if (!this.tunedSaid.has(k)) this.say(`${fname} never tuned on ${move.name}! It lands harder.`)
+        this.tunedSaid.add(k)
         m *= t.fresh
       }
+    }
+    // The Champion's exam: the same answer given three turns running is a memorised one, not a built one: half marks
+    if (actor.side === 'player' && this.rules.has('exam') && actor.sameMoveCount >= Number(this.param('exam', 'memo', 3)) - 1 && this.activeMon(foe).hp > 0) {
+      this.say(`${fname} has seen ${move.name} ${actor.sameMoveCount + 1} times running. A memorised answer: half marks!`)
+      m *= Number(this.param('exam', 'memoMult', 0.5))
     }
     if (actor.side === 'player' && repeated && this.rule('temperature') && tempBand(this.temperature) === 'cold') {
       const b = Number(this.param('temperature', 'brace', 1))
@@ -2785,6 +2803,8 @@ export class Battle {
       }
     } else if (phase === 4) this.say('The Pause Protocol appears: a row of keyholes.')
     if (phase === 1) this.emit({ type: 'eval_light', on: this.evalLight })
+    // CONTENT-S6C: the screen is lying from the first command of phase 2, not only from the end of its first turn
+    if (phase === 2 && this.rules.has('proxy_finale') && Number(this.param('proxy_finale', 'startPhase', 1)) === 2) this.tamper()
   }
 
   // ── Proxy's escape at the Cascade vault (INTEG-S5, `uplink`) ─────────────

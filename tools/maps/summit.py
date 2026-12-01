@@ -262,18 +262,19 @@ def mat(m, x, to_map, to_spawn, spawn='south', color='mat_exit_violet'):
 
 
 def ladder(m, x, to_map, to_spawn, spawn='north'):
-    """A ladder up in the north wall at column x: warp on its lower cell, arrivals on row 2 facing down."""
+    """A ladder up in the north wall at column x: the warp on the floor cell at its foot (row 2), arrivals one
+    row further in (row 3), facing down."""
     m.stamp('cave_ladder_up', x, 0)
-    m.warp(x, 1, to_map, to_spawn, facing='up', sfx='stairs')
-    m.spawn(spawn, x, 2, facing='down')
+    m.warp(x, 2, to_map, to_spawn, facing='up', sfx='stairs')
+    m.spawn(spawn, x, 3, facing='down')
 
 
 def daylight(m, x, to_map, to_spawn, spawn='north'):
     """A daylight opening (2 wide) in the north wall: warps on its lower row, arrivals on row 2."""
     m.stamp('cave_exit_light', x, 0)
     for i in (0, 1):
-        m.warp(x + i, 1, to_map, to_spawn, facing='up', sfx='exit')
-    m.spawn(spawn, x, 2, facing='down')
+        m.warp(x + i, 2, to_map, to_spawn, facing='up', sfx='exit')
+    m.spawn(spawn, x, 3, facing='down')
 
 
 def edge_warp(m, cells, to_map, to_spawn, facing):
@@ -315,6 +316,7 @@ def summit_valley():
     m.zone(0, 0, W, H, 'THE SUMMIT', music='summit_town')
     m.spawn('arrival', 15, 23, facing='up')
     m.trigger(15, 10, 1, 1, 'sv.cablecar')
+    m.sign(15, 10, script='sv.cablecar', anySide=True)
     m.spawn('station_door', 15, 11, facing='down')
     m.sign(16, 10, script='sv.station_sign', anySide=True)
     m.sign(13, 16, script='sv.trail_sign', anySide=True)
@@ -340,7 +342,7 @@ TOWN_W, TOWN_H = 46, 40
 
 def summit_town():
     W, H = TOWN_W, TOWN_H
-    m = ext('summit', W, H, 'THE SUMMIT', 'summit_town', {'onEnterEarly': 'sm.early', 'onEnter': 'sm.enter'})
+    m = ext('summit', W, H, 'THE SUMMIT', 'summit_town', {'onEnterEarly': 'sm.early', 'onEnter': 'sm.enter', 'travelArrival': 'cablecar'})
     G = Grid(W, H, 'R')
     G.fill(0, 0, W - 1, 6, 'C')                  # the peak's wall behind the town
     G.fill(0, 0, 2, H - 1, 'Q')                  # the cloud sea, west
@@ -383,7 +385,7 @@ def summit_town():
     st(m, 'fir_alpine', 41, 26)
     st(m, 'fir_alpine', 29, 32)
     st(m, 'trail_sign', 25, 9)
-    st(m, 'ski_rack', 11, 18) if False else m.tile('detail', 11, 18, 'ski_rack', tileset=S)
+    m.tile('detail', 11, 18, 'ski_rack', tileset=S)
     m.tile('detail', 12, 18, 'supply_crate', tileset=S)
     # objects
     m.zone(0, 0, W, H, 'THE SUMMIT', music='summit_town')
@@ -396,10 +398,11 @@ def summit_town():
     m.door(36, 29, 'summit_observatory', 'entrance', 'observatory_door')
     m.warp(37, 29, 'summit_observatory', 'entrance', facing='up')
     m.trigger(22, 35, 1, 1, 'sm.cablecar_down')
+    m.sign(22, 35, script='sm.cablecar_down', anySide=True)
     m.spawn('cablecar', 22, 36, facing='up')
     m.sign(23, 35, script='sm.station_sign', anySide=True)
-    m.sign(25, 9, script='sm.trail_sign', anySide=True)
-    for x in (10, 11, 12, 13):
+    m.sign(25, 10, script='sm.trail_sign', anySide=True)
+    for x in (10, 11, 12):
         m.sign(x, 23, script='sm.board', anySide=True)
     m.sign(4, 30, script='sm.scope_west', anySide=True)
     m.sign(7, 30, script='sm.scope_south', anySide=True)
@@ -417,7 +420,7 @@ def summit_town():
     m.npc('sm_hopeful_b', 13, 24, 'ace_f', script='sm.hopeful_b', facing='up')
     m.npc('sm_kid', 8, 32, 'boy_c', script='sm.kid', facing='left', movement='wander', radius=1)
     m.npc('sm_grandma', 5, 32, 'grandma', script='sm.grandma', facing='up')
-    m.npc('sm_porter', 25, 34, 'man_d', script='sm.porter', facing='left')
+    m.npc('sm_porter', 27, 34, 'man_d', script='sm.porter', facing='left')
     m.npc('sm_runner', 32, 21, 'jogger', script='sm.runner', facing='left', movement='wander', radius=2)
     m.npc('sm_dog_owner', 39, 21, 'woman_d', script='sm.dog_owner', facing='left')
     m.npc('sm_yilong', 24, 17, 'yilong', script='sm.yilong', facing='down', showIfFlag='s6a_town', hideIfFlag='s6a_vr_open')
@@ -449,7 +452,7 @@ def summit_lodge():
     # the long table: x 6..15, rows 8..9 (five tables), delegates above and below
     for x in range(6, 16, 2):
         m.stamp('table', x, 8)
-    signs(m, [(x, y) for x in range(6, 16) for y in (8, 9)], 'lodge6.table')
+    signs(m, [(6, 8), (6, 9)], 'lodge6.table')
     m.npc('lg_roy', 16, 8, 'elder_b', script='lodge6.roy', facing='left')
     DEL = (('anthropic', 6, 7, 'woman_b'), ('openai', 8, 7, 'man_b'), ('google', 10, 7, 'woman_e'),
            ('zhipu', 12, 7, 'man_c'), ('deepseek', 14, 7, 'woman_c'), ('mistral', 15, 7, 'woman_d'),
@@ -525,7 +528,7 @@ def summit_chalet_a():
     m.stamp('chair_s', 4, 3)
     m.stamp('chair_n', 5, 6)
     m.stamp('bed', 10, 6)
-    m.stamp('trophy', 7, 1) if 'trophy' in m.ts('interior')[0].cat['stamps'] else None
+    m.stamp('trophy', 7, 2)
     signs(m, [(4, 4), (5, 4), (4, 5), (5, 5)], 'chalet_a.table')
     m.sign(7, 2, script='chalet_a.trophy', anySide=True)
     signs(m, [(9, 2), (10, 2)], 'chalet_a.books')
@@ -576,8 +579,8 @@ def vr_gate():
     for (x, y) in rect(8, 9, 8, 9):
         m.tile('ground', x, y, 'floor_cave')
     daylight(m, 8, 'vr_trail_1', 'south')
-    m.obj('door', 8, 2, 2, 1, name='vg_gate', id='vg_gate', when='flag:s6a_vr_open', latch=True)
-    m.npc('vg_guard', 10, 3, 'guard', script='vg.guard', facing='down')
+    m.obj('door', 8, 3, 2, 1, name='vg_gate', id='vg_gate', when='flag:s6a_vr_open', latch=True)
+    m.npc('vg_guard', 10, 4, 'guard', script='vg.guard', facing='down')
     m.trigger(4, 6, 10, 1, 'vg.check', unlessFlag='s6a_vr_open')
     # eight plaques on pedestals, four a side (Backprop .. Merge in badge order)
     for i, (x, y) in enumerate(((2, 4), (2, 6), (2, 8), (2, 10), (15, 4), (15, 6), (15, 8), (15, 10))):
@@ -596,7 +599,7 @@ def vr_trail_1():
     G.fill(4, 9, 35, 20, 'R')                    # the upper terrace
     G.fill(4, 35, 35, 35, 'v')                   # ledge 1 (BACKPROP up)
     G.fill(4, 21, 35, 21, 'v')                   # ledge 2
-    G.fill(18, 44, 21, 45, '=')                  # the way in from the gate cave
+    G.fill(19, 44, 20, 44, '=')                  # the way in from the gate cave
     G.fill(19, 36, 20, 43, '=')
     G.fill(10, 37, 19, 38, '=')
     G.fill(10, 22, 11, 34, '=')                  # the middle switchback
@@ -615,6 +618,7 @@ def vr_trail_1():
     G.cells([(15, 40), (6, 32), (33, 23), (13, 18), (8, 9)], 'o')
     G.cells([(27, 30), (17, 33)], 'K')
     G.cells([(5, 40), (6, 41), (34, 37)], 'e')
+    G.cells([(5, 27)], 'R')
     G.fill(0, 44, 17, 45, 'C')
     G.fill(22, 44, W - 1, 45, 'C')
     paint_ext(m, G)
@@ -624,7 +628,6 @@ def vr_trail_1():
     st(m, 'fir_alpine', 5, 37)
     st(m, 'cairn_big', 12, 31)
     st(m, 'trail_sign', 17, 40)
-    st(m, 'dish_small', 8, 23) if False else None
     m.zone(0, 0, W, H, 'VICTORY ROAD', music='victory_road')
     m.zone(4, 36, 32, 8, 'VICTORY ROAD', music='victory_road', encounters='vr_trail')
     m.zone(4, 22, 32, 13, 'VICTORY ROAD', music='victory_road', encounters='vr_trail')
@@ -670,35 +673,23 @@ def vr_side_a():
 
 
 def vr_cave_1():
-    """THE GRADIENT GALLERY (20 x 18). LOSS = (s + d)^2 with s = 3a - a - 3b + c + 3c, a = 2, b = 1, c = 0, d = 3:
+    """THE GRADIENT GALLERY (20 x 20). LOSS = (s + d)^2 with s = 3a - a - 3b + c + 3c, a = 2, b = 1, c = 0, d = 3:
     s 1, LOSS 16. Walked back from LOSS (gradMode walk), a's gradient is +16 (two paths: x3 and neg), b's -24,
     c's +32 (two paths, x1 and x3, which only add up once both have paid in). BUDGET 1: one step of one input.
-    Only c, stepped down, reaches LOSS 0 (a: LOSS 4, b: LOSS 1). The kit gate under the ladder opens; then
-    the ledge in front of it is climbed with BACKPROP."""
+    Only c, stepped down, reaches LOSS 0 (a: LOSS 4, b: LOSS 1). The kit gate at the ledge's top opens; the ledge
+    itself is climbed with BACKPROP."""
     rows = [
-        '..................',
-        'vvvvvvvv^vvvvvvvvv',
-        '..................',
-        '..................',
-        '..................',
-        '..................',
-        '..................',
-        '..................',
-        '..................',
-        '..................',
-        '..................',
-        '..................',
-        '..................',
-        '..................',
-        '..................',
-    ]
-    m = cave('vr_cave_1', 20, 18, 'VICTORY ROAD: THE GRADIENT GALLERY', rows, seed=623)
-    for x in range(1, 19):                         # the ledge has no steps (BACKPROP hops it)
-        m.tile('ground', x, 3, 'cave_ledge_s' if 1 < x < 18 else ('cave_ledge_s_end_w' if x == 1 else 'cave_ledge_s_end_e'))
+        '########.#########',   # y2  the ladder's foot (x 9)
+        '########.#########',   # y3  the gate (x 9)
+        'vvvvvvvvvvvvvvvvvv',   # y4  the ledge (no steps)
+    ] + ['..................'] * 14
+    m = cave('vr_cave_1', 20, 20, 'VICTORY ROAD: THE GRADIENT GALLERY', rows, seed=623)
     ladder(m, 9, 'vr_cave_2', 'south', spawn='north')
-    m.obj('door', 9, 2, 1, 1, name='vc1_gate', id='vc1_gate', when='vg.solved', latch='s6a_vc1_open')
+    m.objects.pop()                                # (the arrival is the gate cell below)
+    m.spawn('north', 9, 3, facing='down')
+    m.obj('door', 9, 3, 1, 1, name='vc1_gate', id='vc1_gate', when='vg', latch='s6a_vc1_open')
     gid = 'vg'
-    m.obj('graph', 1, 4, id=gid, gradMode='walk', meter='14,15', onSolve='vc1.solved', solveFlag='s6a_vc1_solved',
+    m.obj('graph', 1, 5, id=gid, gradMode='walk', meter='13,17', onSolve='vc1.solved', solveFlag='s6a_vc1_solved',
           budget=1, onFail='vc1.failed')
 
     def node(id, x, y, op, **kw):
@@ -707,103 +698,94 @@ def vr_cave_1():
 
     def wire(a, b, x, y, points=None):
         return m.obj('wire', x, y, name='%s_%s' % (a, b), **{'from': a, 'to': b, 'points': points})
-    node('va', 3, 5, 'input', value=2, label='a', step=1, min=-3, max=4)
-    node('vb', 3, 9, 'input', value=1, label='b', step=1, min=-3, max=4)
-    node('vc', 3, 13, 'input', value=0, label='c', step=1, min=-3, max=4)
-    node('vma', 7, 4, 'mul', k=3)
-    node('vna', 7, 6, 'neg')
-    node('vs1', 10, 5, 'add')
-    node('vmb', 7, 9, 'mul', k=-3)
-    node('vmc', 7, 12, 'mul', k=3)
-    node('vs2', 10, 13, 'add')
-    node('vs', 13, 9, 'add')
-    node('vd', 16, 12, 'const', value=3, label='d')
-    node('vL', 16, 9, 'loss')
-    wire('va', 'vma', 3, 5, points='3,4')
-    wire('va', 'vna', 3, 5, points='3,6')
-    wire('vma', 'vs1', 7, 4, points='10,4')
-    wire('vna', 'vs1', 7, 6, points='10,6')
-    wire('vb', 'vmb', 3, 9)
-    wire('vmb', 'vs', 7, 9)
-    wire('vs1', 'vs', 10, 5, points='13,5')
-    wire('vc', 'vmc', 3, 13, points='3,12')
-    wire('vc', 'vs2', 3, 13, points='3,14;10,14')
-    wire('vmc', 'vs2', 7, 12, points='10,12')
-    wire('vs2', 'vs', 10, 13, points='13,13')
-    wire('vs', 'vL', 13, 9)
-    wire('vd', 'vL', 16, 12)
-    m.obj('reset', 17, 15, id='vc1_reset')
-    m.sign(18, 15, script='vc1.reset_sign', anySide=True)
+    node('va', 3, 6, 'input', value=2, label='a', step=1, min=-3, max=4)
+    node('vb', 3, 10, 'input', value=1, label='b', step=1, min=-3, max=4)
+    node('vc', 3, 14, 'input', value=0, label='c', step=1, min=-3, max=4)
+    node('vma', 7, 5, 'mul', k=3)
+    node('vna', 7, 7, 'neg')
+    node('vs1', 10, 6, 'add')
+    node('vmb', 7, 10, 'mul', k=-3)
+    node('vmc', 7, 13, 'mul', k=3)
+    node('vs2', 10, 14, 'add')
+    node('vs', 13, 10, 'add')
+    node('vd', 16, 13, 'const', value=3, label='d')
+    node('vL', 16, 10, 'loss')
+    wire('va', 'vma', 3, 6, points='3,5')
+    wire('va', 'vna', 3, 6, points='3,7')
+    wire('vma', 'vs1', 7, 5, points='10,5')
+    wire('vna', 'vs1', 7, 7, points='10,7')
+    wire('vb', 'vmb', 3, 10)
+    wire('vmb', 'vs', 7, 10)
+    wire('vs1', 'vs', 10, 6, points='13,6')
+    wire('vc', 'vmc', 3, 14, points='3,13')
+    wire('vc', 'vs2', 3, 14, points='3,15;10,15')
+    wire('vmc', 'vs2', 7, 13, points='10,13')
+    wire('vs2', 'vs', 10, 14, points='13,14')
+    wire('vs', 'vL', 13, 10)
+    wire('vd', 'vL', 16, 13)
+    m.obj('reset', 2, 17, id='vc1_reset')
+    m.tile('detail', 1, 17, 'cave_rock')
+    m.sign(1, 17, script='vc1.reset_sign', anySide=True)
     m.tile('detail', 18, 15, 'cave_rock')
-    m.sign(1, 15, script='vc1.plaque', anySide=True)
-    m.tile('detail', 1, 15, 'cave_rock')
+    m.sign(18, 15, script='vc1.plaque', anySide=True)
     mat(m, 10, 'vr_trail_1', 'cave_door')
-    m.npc('vc1_corwin', 15, 16, 'veteran_m', facing='left', trainer='vr_vet_corwin', sight=4, script='vr.trainer')
-    m.item(18, 4, 'big_patch', 'item_vc1_corner_patch', hidden=True)
+    m.npc('vc1_corwin', 18, 17, 'veteran_m', facing='left', trainer='vr_vet_corwin', sight=5, script='vr.trainer')
+    m.item(18, 5, 'big_patch', 'item_vc1_corner_patch', hidden=True)
     return m
 
-
-# vr_cave_2 (SAMPLE): three chambers, a fork plate in each; the tunnels behind gates (opened only as the wind
-# carries you through; physically present so the map reads as a cave of branching tunnels)
-FORKS = {1: (11, 18), 2: (11, 11), 3: (11, 4)}
+FORKS = {1: (11, 14), 2: (11, 9), 3: (11, 4)}
 
 
 def vr_cave_2():
+    """THE ECHO FORKS (24 x 25): three chambers, a fork plate at the top of each, three tunnel mouths above it
+    (gated: nobody walks them; the wind carries you down the one the cave samples). Chamber 1 (y 14..22, the way in),
+    chamber 2 (y 9..12), chamber 3 (y 4..7); the middle tunnels join them, the side ones are dead-end stubs."""
     rows = [
-        '##########...##########',   # y2  north: the exit ladder at x 11
-        '###.....##...##.....###',   # y3
-        '###.......n.......#####',   # y4  fork 3
-        '###.#####.#.#####.#####',   # y5  three tunnels (gated)
-        '###.#####.#.#####.#####',   # y6
-        '####......#......######',   # y7
-        '#####...#####...#######',   # y8
-        '######.........########',   # y9
-        '###.......n.......#####',   # y10 ... fork 2 at y 11
-        '###.#####.#.#####.#####',   # y11
-        '###.#####.#.#####.#####',   # y12
-        '#####...#####...#######',   # y13
-        '######.........########',   # y14
-        '###...............#####',   # y15
-        '###.#####.#.#####.#####',   # y16
-        '###.#####.#.#####.#####',   # y17
-        '###.......n.......#####',   # y18 fork 1
-        '###...............#####',   # y19
-        '####.............######',   # y20
-        '#####.....#.....#######',   # y21
-        '##########.############',   # y22
+        '##########..##########',   # y2  the exit landing (the ladder at x 11)
+        '###.######.######.####',   # y3  fork 3's tunnels (x 4, 11, 18)
+        '###...............####',   # y4  chamber 3 (fork 3 at x 11)
+        '###...............####',   # y5
+        '###...............####',   # y6
+        '####.............#####',   # y7
+        '###.######.######.####',   # y8  fork 2's tunnels
+        '###...............####',   # y9  chamber 2 (fork 2)
+        '###...............####',   # y10
+        '###...............####',   # y11
+        '####.............#####',   # y12
+        '###.######.######.####',   # y13 fork 1's tunnels
+        '###...............####',   # y14 chamber 1 (fork 1)
+        '###...............####',   # y15
+        '###...............####',   # y16
+        '###...............####',   # y17
+        '####.............#####',   # y18
+        '#####...........######',   # y19
+        '######.........#######',   # y20
+        '#######.......########',   # y21
+        '#########...##########',   # y22
+        '##########.###########',   # y23 the way in (mat at x 11)
     ]
-    # widen to 24 x 25 (inner 22 wide): pad each row to 22
-    rows = [(r + '#' * 22)[:22] for r in rows]
     m = cave('vr_cave_2', 24, 25, 'VICTORY ROAD: THE ECHO FORKS', rows, seed=624)
-    # the plates sit one row below the "n" marks: re-place them exactly
     for (k, (x, y)) in FORKS.items():
         m.tile('ground', x, y, 'cave_node_plate')
         m.trigger(x, y, 1, 1, 'vc2.fork', name='vc2_fork_%d' % k)
-    ladder(m, 11, 'vr_cave_3', 'south', spawn='north')
-    mat(m, 11, 'vr_cave_1', 'north')
-    # the dial beside each fork (A: read it; the choice is made on the plate)
-    for k, (x, y) in FORKS.items():
+        # the dial (east of the plate) and the counts carved in the rock (west)
         m.tile('detail', x + 2, y, 'crystal_blue')
         m.sign(x + 2, y, script='vc2.dial', anySide=True, name='vc2_dial_%d' % k)
         m.tile('detail', x - 2, y, 'cave_rock')
         m.sign(x - 2, y, script='vc2.counts', anySide=True, name='vc2_counts_%d' % k)
-    # gates across each fork's three tunnel mouths (never open by walking: the wind carries you)
-    for k, (x, y) in FORKS.items():
-        for dx in (-7, 0, 7):
-            m.obj('door', x + dx - (1 if dx == -7 else 0) + (0 if dx != 7 else 0), y - 2, 1, 1, name='vc2_g%d_%d' % (k, dx + 7),
-                  id='vc2_g%d_%d' % (k, dx + 7), when='var:vc2_never')
-    m.spawn('fork1', 11, 19, facing='up')
-    m.spawn('fork2', 11, 12, facing='up')
-    m.spawn('fork3', 11, 5, facing='up')
-    m.spawn('pocket1', 4, 15, facing='down')
-    m.spawn('pocket2', 4, 8, facing='down')
-    m.spawn('pocket3', 4, 3, facing='down')
-    m.npc('vc2_lin', 7, 10, 'astronomer', facing='right', trainer='vr_astro_lin', sight=3, script='vr.trainer')
-    m.npc('vc2_mae', 15, 3, 'ace_f', facing='left', trainer='vr_hopeful_mae', sight=3, script='vr.trainer')
-    m.item(17, 15, 'big_patch', 'item_vc2_pocket_patch', hidden=True)
-    m.item(4, 3, 'great_orb', 'item_vc2_top_orb')
+        for tx in (4, 11, 18):
+            m.obj('door', tx, y - 1, 1, 1, name='vc2_g%d_%d' % (k, tx), id='vc2_g%d_%d' % (k, tx), when='var:vc2_open_%d_%d' % (k, tx))
+    ladder(m, 11, 'vr_cave_3', 'south', spawn='north')
+    mat(m, 11, 'vr_cave_1', 'north')
+    m.spawn('c1', 11, 15, facing='up')
+    m.spawn('c2', 11, 10, facing='up')
+    m.spawn('c3', 11, 5, facing='up')
+    m.npc('vc2_lin', 5, 11, 'astronomer', facing='right', trainer='vr_astro_lin', sight=3, script='vr.trainer')
+    m.npc('vc2_mae', 17, 6, 'ace_f', facing='left', trainer='vr_hopeful_mae', sight=3, script='vr.trainer')
+    m.npc('vc2_echo', 6, 17, 'hiker', script='vc2.echo', facing='right')
+    m.item(17, 16, 'big_patch', 'item_vc2_pocket_patch', hidden=True)
+    m.item(4, 5, 'great_orb', 'item_vc2_top_orb')
     return m
-
 
 def vr_cave_3():
     """THE SORTING HALL (22 x 17): two plates (west: things that live up here; east: things you carry). Six heavy
@@ -842,7 +824,7 @@ def vr_cave_3():
     m.tile('detail', 20, 9, 'cave_rock')
     m.sign(20, 9, script='vc3.plaque_e', anySide=True)
     mat(m, 13, 'vr_cave_2', 'north')
-    m.npc('vc3_sabine', 18, 15, 'veteran_f', facing='left', trainer='vr_vet_sabine', sight=4, script='vr.trainer')
+    m.npc('vc3_sabine', 16, 14, 'veteran_f', facing='left', trainer='vr_vet_sabine', sight=4, script='vr.trainer')
     m.npc('vc3_rhea', 7, 3, 'climber', facing='right', trainer='vr_climber_rhea', sight=3, script='vr.trainer')
     m.item(19, 3, 'max_patch', 'item_vc3_corner_patch', hidden=True)
     return m
@@ -892,8 +874,6 @@ def vr_river():
     for k, (x, y) in STATIONS.items():
         m.tile('detail', x, y, 'crystal_gold')
         m.sign(x, y, script='vr4.station', anySide=True, name='vr4_station_%d' % k)
-    m.obj('door', 11, 2, 2, 1, name='vr4_landing', id='vr4_landing', when='var:vr4_never')  # (never: the ladder's at x 11)
-    m.objects.pop()                               # (no gate on the landing)
     ladder(m, 11, 'vr_trail_2', 'from_river', spawn='north')
     m.tile('detail', 6, 16, 'cave_rock')
     m.sign(6, 16, script='vr4.gauge_board', anySide=True)
@@ -902,76 +882,74 @@ def vr_river():
     m.npc('vr4_arvid', 19, 16, 'astronomer', facing='left', trainer='vr_astro_arvid', sight=3, script='vr.trainer')
     m.npc('vr4_kit', 3, 16, 'trainer_f', facing='right', trainer='vr_hopeful_kit', sight=2, script='vr.trainer')
     m.npc('vr4_keeper', 12, 16, 'engineer', script='vr4.keeper', facing='up')
-    m.item(13, 3, 'max_patch', 'item_vr4_landing_patch', hidden=True)
+    m.item(12, 4, 'max_patch', 'item_vr4_landing_patch', hidden=True)
     return m
 
 
 def vr_trail_2():
+    """The upper switchbacks (40 x 40). From the river's cave (a knoll in the west) along the shelf: the Halfway
+    Hut, three trainers, the rope bridge to the old workings (vr_side_b). THE LINKS: the chasm (x 4..35, y 8..15)
+    with five islands; each island's plate is that link's local slope. CHAIN RULE grapples anchor to anchor; the far
+    rim's anchors hold only a chain whose slopes multiply to -6 (A x2, B x-1, C x3); any other chain slips and you
+    are hauled back to the near rim (victoryRoad.ts tracks the islands you stand on)."""
     W, H = 40, 40
     m = ext('vr_trail_2', W, H, 'VICTORY ROAD', 'victory_road',
-            {'onEnterEarly': 'vr.early', 'onEnter': 'vr.enter', 'travelArrival': 'far_rim'})
+            {'onEnterEarly': 'vr5.early', 'onEnter': 'vr.enter', 'travelArrival': 'far_rim'})
     G = Grid(W, H, 'C')
-    G.fill(3, 17, 36, 34, 'R')                   # the shelf below the chasm
+    G.fill(3, 16, 36, 35, 'R')                   # the shelf below the chasm
     G.fill(3, 3, 36, 7, 'R')                     # the far rim
     G.fill(CHASM[0], CHASM[1], CHASM[2], CHASM[3], 'X')
-    G.fill(3, 16, 36, 16, 'R')
     for (k, (x0, y0, x1, y1, _)) in ISLANDS.items():
-        G.fill(x0, y0, x1, y1, 'R')
-    G.fill(4, 33, 8, 35, '=')                    # from the river's ladder (a cave mouth at x 5)
-    G.fill(5, 29, 6, 33, '=')
-    G.fill(5, 29, 26, 30, '=')
-    G.fill(25, 18, 26, 30, '=')
+        G.fill(x0, y0, x1, y1, '_')
+    G.fill(3, 27, 8, 31, 'C')                    # the knoll the river's cave comes out of
+    G.fill(5, 32, 6, 33, '=')
+    G.fill(5, 32, 26, 33, '=')
+    G.fill(25, 18, 26, 33, '=')
     G.fill(8, 17, 26, 18, '=')
     G.fill(10, 20, 20, 26, '"')
-    G.fill(28, 20, 35, 26, '"')
-    G.fill(30, 27, 35, 31, '*')
+    G.fill(28, 19, 35, 23, '"')
+    G.fill(27, 27, 29, 34, '*')
     G.fill(15, 3, 30, 4, '=')
-    G.fill(36, 22, 39, 22, 'b')                  # the rope bridge east to the side cave (over a chasm notch)
-    G.fill(37, 19, 39, 26, 'X')
-    G.fill(37, 22, 39, 22, 'b')
-    G.cells([(4, 20), (34, 17), (12, 33), (3, 6), (35, 5)], 'o')
-    G.cells([(22, 33)], 'K')
+    G.fill(32, 16, 36, 18, 'C')                  # the knoll with the old workings
+    G.cells([(4, 20), (30, 17), (12, 34), (3, 6), (35, 5), (22, 25)], 'o')
+    G.cells([(22, 35)], 'K')
+    G.cells([(5, 31), (20, 2), (34, 18)], 'R')
     paint_ext(m, G)
-    for k, (x0, y0, x1, y1, _) in ISLANDS.items():
-        blob(m, rect(x0, y0, x1, y1), 'summit_path')
-    st(m, 'cave_mouth', 4, 34)                   # door (5, 35): back down to the river
-    st(m, 'chalet_b', 12, 27) if False else None
-    st(m, 'cave_mouth_timber', 19, 1)            # door (20, 2) -> vr_dark
-    st(m, 'chalet_a', 28, 28) if False else None
+    st(m, 'cave_mouth', 4, 30)                   # door (5, 31): back down to the river
+    st(m, 'cave_mouth_timber', 19, 1)            # door (20, 2): on to the blind gallery
+    st(m, 'chalet_b', 30, 25)                    # the Halfway Hut: door (32, 31)
+    st(m, 'pine_wind', 33, 33)
+    st(m, 'fir_alpine', 13, 28)
+    st(m, 'trail_sign', 33, 31)
     m.zone(0, 0, W, H, 'VICTORY ROAD', music='victory_road')
-    m.zone(10, 20, 26, 7, 'VICTORY ROAD', music='victory_road', encounters='vr_trail')
-    m.door(5, 35, 'vr_river', 'north', 'from_river')
+    m.zone(10, 19, 26, 8, 'VICTORY ROAD', music='victory_road', encounters='vr_trail')
+    m.door(5, 31, 'vr_river', 'north', 'from_river')
     m.door(20, 2, 'vr_dark', 'south', 'dark_door')
-    m.spawn('far_rim', 20, 4, facing='down')
-    # the Halfway Hut: a log cabin on the shelf
-    st(m, 'chalet_b', 13, 26) if False else None
-    m.stamp('chalet_b', 30, 25, tileset=S)       # door (32, 31)
     m.door(32, 31, 'vr_hut', 'entrance', 'hut_door')
     m.sign(33, 32, script='vr5.hut_sign', anySide=True)
-    m.tile('detail', 33, 32, 'trail_marker', tileset=S)
+    m.spawn('far_rim', 20, 4, facing='down')
+    m.spawn('near_rim', 8, 17, facing='up')
     # THE LINKS
     m.obj('floor', CHASM[0], CHASM[1], CHASM[2] - CHASM[0] + 1, CHASM[3] - CHASM[1] + 1, name='vr5_chasm', kind='gap', draw=False)
     for (x, y) in ANCHORS:
         m.obj('anchor', x, y, name='vr5_anchor_%d_%d' % (x, y), id='vr5_anchor_%d_%d' % (x, y))
-    for k, (x0, y0, x1, y1, slope) in ISLANDS.items():
-        m.tile('detail', x1, y0, 'trail_marker', tileset=S) if False else None
+    m.tile('detail', 11, 17, 'cairn', tileset=S)
     m.sign(11, 17, script='vr5.links_sign', anySide=True)
-    m.tile('detail', 11, 17, 'trail_sign' if False else 'cairn', tileset=S)
-    m.sign(28, 17, script='vr5.links_sign', anySide=True)
-    m.tile('detail', 28, 17, 'cairn', tileset=S)
-    m.spawn('near_rim', 8, 17, facing='up')
-    m.trigger(15, 5, 12, 1, 'vr5.far_rim')
-    # the side cave
-    st(m, 'cave_mouth', 37, 17)                  # door (38, 18)
-    m.door(38, 18, 'vr_side_b', 'south', 'side_door')
+    m.tile('detail', 27, 17, 'cairn', tileset=S)
+    m.sign(27, 17, script='vr5.links_sign', anySide=True)
+    m.tile('detail', 14, 6, 'cairn', tileset=S)
+    m.sign(14, 6, script='vr5.far_sign', anySide=True)
+    # the old workings, east over the rope bridge
+    st(m, 'cave_mouth', 33, 17)                  # door (34, 18)
+    m.door(34, 18, 'vr_side_b', 'south', 'side_door')
     m.npc('vr5_bram', 14, 22, 'veteran_m', facing='right', trainer='vr_vet_bram', sight=4, script='vr.trainer')
-    m.npc('vr5_suki', 22, 29, 'ace_f', facing='left', trainer='vr_hopeful_suki', sight=4, script='vr.trainer')
-    m.npc('vr5_juno', 20, 18, 'climber', facing='left', trainer='vr_climber_juno', sight=3, script='vr.trainer')
-    m.item(35, 30, 'max_patch', 'item_vr5_snow_patch', hidden=True)
+    m.npc('vr5_suki', 22, 31, 'ace_f', facing='left', trainer='vr_hopeful_suki', sight=4, script='vr.trainer')
+    m.npc('vr5_juno', 20, 19, 'climber', facing='left', trainer='vr_climber_juno', sight=3, script='vr.trainer')
+    m.npc('vr5_crew', 30, 33, 'man_e', script='vr5.crew', facing='left')
+    m.item(35, 34, 'max_patch', 'item_vr5_snow_patch', hidden=True)
     m.item(3, 18, 'great_orb', 'item_vr5_shelf_orb')
     m.item(35, 3, 'big_patch', 'item_vr5_rim_patch', hidden=True)
     return m
-
 
 def vr_hut():
     m = room('vr_hut', 14, 10, 'cabin', 'wood_a', 'victory_road', 'HALFWAY HUT', seed=627)
@@ -982,7 +960,6 @@ def vr_hut():
     m.sign(11, 2, script='storage.open', anySide=True)
     m.stamp('window', 5, 0)
     m.stamp('bed', 12, 5)
-    m.stamp('bed', 12, 7) if False else None
     m.stamp('table', 5, 4)
     signs(m, [(5, 4), (6, 4), (5, 5), (6, 5)], 'hut.table')
     m.npc('hut_keeper', 3, 3, 'hiker', script='hut.keeper', facing='down')
@@ -1015,7 +992,7 @@ def vr_side_b():
     signs(m, [(9, 1), (10, 1)], 'vrsb.mark_i')
     m.npc('vrsb_odile', 10, 3, 'veteran_f', facing='down', trainer='vr_vet_odile', script='vrsb.odile')
     m.item(15, 3, 'checkpoint', 'item_vrsb_checkpoint', hidden=True)
-    m.item(2, 9, 'max_patch', 'item_vrsb_patch')
+    m.item(4, 9, 'max_patch', 'item_vrsb_patch')
     return m
 
 
@@ -1051,7 +1028,7 @@ def vr_dark():
     m.npc('vd_emil', 3, 12, 'astronomer', facing='right', trainer='vr_astro_emil', sight=3, script='vr.trainer')
     m.npc('vd_greta', 21, 4, 'veteran_f', facing='down', trainer='vr_vet_greta', sight=3, script='vr.trainer')
     m.item(22, 10, 'max_patch', 'item_vd_far_patch', hidden=True)
-    m.item(2, 3, 'rate_reset', 'item_vd_corner_reset', hidden=True)
+    m.item(4, 3, 'rate_reset', 'item_vd_corner_reset', hidden=True)
     m.item(15, 15, 'eval_report', 'item_vd_report', hidden=True)
     m.item(9, 14, 'big_patch', 'item_vd_mid_patch', hidden=True)
     return m
@@ -1072,10 +1049,9 @@ def vr_under():
     rows = [(r + '#' * 18)[:18] for r in rows]
     m = cave('vr_under', 20, 13, 'VICTORY ROAD: THE LOWER GALLERY', rows, deep=True, seed=630)
     m.zone(1, 2, 18, 10, 'VICTORY ROAD', music='victory_road', encounters='vr_deep')
-    m.spawn('fall', 9, 9, facing='down')
+    m.spawn('fall', 6, 9, facing='down')
     ladder(m, 9, 'vr_dark', 'south', spawn='from_dark')
     m.objects.pop()                               # (no arrival spawn from above: you fall in)
-    mat(m, 5, 'vr_dark', 'south', spawn='mat')
     m.item(16, 7, 'big_patch', 'item_vu_patch')
     m.npc('vu_climber', 14, 9, 'climber', script='vu.climber', facing='left')
     return m
@@ -1171,18 +1147,17 @@ def vr_summit():
     G.fill(0, H - 3, W - 1, H - 1, 'Q')
     G.fill(3, 2, W - 4, 3, '*')
     G.fill(14, 10, 18, 11, '_')                  # the forecourt
-    G.fill(15, 12, 17, 24, '=')                  # the processional way
-    G.fill(6, 23, 17, 24, '=')
-    G.fill(3, 22, 7, 26, 'C')                    # the knoll the cave comes out of
+    G.fill(15, 12, 17, 26, '=')                  # the processional way
+    G.fill(5, 25, 17, 26, '=')
+    G.fill(3, 20, 7, 24, 'C')                    # the knoll the cave comes out of
     G.cells([(10, 17), (24, 20), (26, 14)], 'o')
     G.cells([(28, 24), (5, 15)], 'K')
+    G.cells([(5, 24)], 'R')
     paint_ext(m, G)
     st(m, 'league_hall', 9, 4)                   # door (16, 9)
-    st(m, 'cave_mouth', 4, 25)                   # door (5, 26)
-    st(m, 'lamp_summit', 14, 12)
-    st(m, 'lamp_summit', 18, 12)
-    st(m, 'lamp_summit', 14, 18)
-    st(m, 'lamp_summit', 18, 18)
+    st(m, 'cave_mouth', 4, 23)                   # door (5, 24)
+    for (x, y) in ((14, 12), (18, 12), (14, 18), (18, 18)):
+        st(m, 'lamp_summit', x, y)
     st(m, 'bunting_pole', 12, 13)
     st(m, 'bunting_pole', 20, 13)
     st(m, 'radio_mast', 27, 9)
@@ -1190,15 +1165,15 @@ def vr_summit():
     st(m, 'cairn_big', 9, 21)
     st(m, 'trail_sign', 13, 21)
     m.zone(0, 0, W, H, 'THE FRONTIER LEAGUE', music='summit_town')
-    m.door(5, 26, 'vr_scree', 'north', 'from_cave')
-    entry = LEAGUE_ENTRY
-    if exists(entry[0]):
-        m.warp(16, 9, entry[0], entry[1], facing='up')
+    m.door(5, 24, 'vr_scree', 'north', 'from_cave')
+    if exists(LEAGUE_ENTRY[0]):
+        m.warp(16, 9, LEAGUE_ENTRY[0], LEAGUE_ENTRY[1], facing='up')
     else:
         m.sign(16, 9, script='vs6.doors_shut', anySide=True)
-    m.spawn('league_door', 16, 9, facing='down')
-    m.trigger(15, 14, 3, 1, 'vs6.rival', unlessFlag='s6a_rival_done')
-    m.npc('vs6_yilong', 16, 10, 'yilong', script='vs6.yilong', facing='down', hideIfFlag='s6a_rival_done')
+    m.spawn('league_door', 16, 10, facing='down')
+    m.obj('door', 16, 9, 1, 1, name='vs6_doors', id='vs6_doors', when='flag:s6a_rival_done')
+    m.trigger(15, 15, 3, 1, 'vs6.rival', unlessFlag='s6a_rival_done')
+    m.npc('vs6_yilong', 16, 11, 'yilong', script='vs6.yilong', facing='down', hideIfFlag='s6a_rival_done')
     m.npc('vs6_attendant_f', 13, 10, 'attendant_f', script='vs6.attendant', facing='down')
     m.npc('vs6_attendant_m', 19, 10, 'attendant_m', script='vs6.attendant_m', facing='down')
     m.sign(13, 22, script='vs6.trail_sign', anySide=True)
@@ -1206,7 +1181,6 @@ def vr_summit():
     m.sign(9, 22, script='vs6.cairn', anySide=True)
     m.item(29, 26, 'max_patch', 'item_vs6_ledge_patch', hidden=True)
     return m
-
 
 def build_all():
     return [summit_valley(), summit_town(), summit_lodge(), summit_mart(), summit_observatory(), summit_chalet_a(),

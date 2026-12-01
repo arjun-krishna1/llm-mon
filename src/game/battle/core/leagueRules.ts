@@ -39,7 +39,7 @@ export function overshoots(power: number, step: number, caps: number[] = LR_CAPS
 
 /**
  * Howard: the moves his adapters were tuned on for one LLMMON of yours: its `n` strongest damaging moves (by power, the
- * first listed wins a tie). "What you show everyone is what he trained on."
+ * caller folds in the same-type bonus; the first listed wins a tie). "What you show everyone is what he trained on."
  */
 export function tunedOn(moves: { id: string; power: number; category: string }[], n = 2): string[] {
   return moves
@@ -57,16 +57,17 @@ export function tempBand(t: number): TempBand {
 }
 
 /**
- * Karpathy's exam: one question per LLMMON, in lecture order, each a gym's rule in miniature. Gyms 3 and 5 (the context
- * window and probs-minus-one) are the "it reads your pattern" rules already asked by questions 2 and 5, so the six
- * questions are the six different ideas: descent, counting, normalising, depth, attention, tokens.
+ * Karpathy's exam: one question per LLMMON, in lecture order, each a gym's rule in miniature (the rule as the gym
+ * taught it, for one LLMMON's stay on the field, not a whole fight). Gyms 3 and 5 (the context window and probs minus
+ * one) are the "it reads your pattern" rules that questions 2 and 5 already ask, so the six questions are the six
+ * different ideas: descent, counting, normalising, depth, attention, tokens.
  */
 export interface ExamQuestion { lecture: number; title: string; rule: ArenaRule }
 export const EXAM: ExamQuestion[] = [
-  { lecture: 1, title: 'MICROGRAD', rule: { id: 'gradient_descent', params: { loss: 2, start: -1 } } },
-  { lecture: 2, title: 'BIGRAMS', rule: { id: 'bigram_table', params: { right: 0.75, wrong: 1.25 } } },
+  { lecture: 1, title: 'MICROGRAD', rule: { id: 'gradient_descent', params: { loss: 3, start: -2 } } },
+  { lecture: 2, title: 'BIGRAMS', rule: { id: 'bigram_table' } },
   { lecture: 4, title: 'BATCHNORM', rule: { id: 'stage_reset' } },
-  { lecture: 6, title: 'WAVENET', rule: { id: 'receptive_field', params: { mults: [1, 1.15, 1.3, 1.45], foeMults: [1, 1.15, 1.3, 1.45] } } },
-  { lecture: 7, title: 'GPT', rule: { id: 'attention', params: { floor: 0.85, cap: 1.5 } } },
+  { lecture: 6, title: 'WAVENET', rule: { id: 'receptive_field', params: { mults: [1, 1.2, 1.35, 1.5], foeMults: [1, 1.3, 2.5, 4] } } },
+  { lecture: 7, title: 'GPT', rule: { id: 'attention', params: { cap: 2.4 } } },
   { lecture: 8, title: 'TOKENIZER', rule: { id: 'token_budget', params: { budget: 20, reserve: true } } },
 ]

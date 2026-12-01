@@ -46,7 +46,8 @@ export interface ContentConfig {
   /** Script id run right after a white-out respawn (player faces up, screen faded in). Default: a built-in line. */
   whiteOutScript?: string
   /** End card shown by `s.endCard()`. Credit lines in ALL CAPS render as headings; '' = blank line. */
-  endCard?: { title?: string; subtitle?: string; continued?: string; credits?: string[] }
+  /** CONTENT-S6C: `music` (default 'ending') and `background` (a full-screen texture key, e.g. 'ui/credits_bg') for the final credits. */
+  endCard?: { title?: string; subtitle?: string; continued?: string; credits?: string[]; music?: string; background?: string }
   /** ABOUT on the title menu: the parody / real-people disclaimer, one string per line. */
   about?: string[]
 }

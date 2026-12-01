@@ -3,7 +3,7 @@
 // Report: npx vitest run finale --silent=false
 
 import { describe, expect, it } from 'vitest'
-import { ITEMS, STARTER_IDS } from '../../../data/index.ts'
+import { ITEMS, STARTER_IDS, getMove } from '../../../data/index.ts'
 import { Battle } from '../battle.ts'
 import { createRng, type Rng } from '../rng.ts'
 import { calcStats } from '../mon.ts'
@@ -91,9 +91,17 @@ function wholeFight(starter: string, style: Style, seed: number, bond?: number, 
   const party = buildTeam(starter, ACE, CATCHES, BENCH, rng, bond)
   const bag = style === 'careless' ? {} : BAG()
   for (let n = 1; n <= 4; n++) {
-    if (!segment(n, party, rng, style, bag, keys).win) return { win: false, lost: n }
+    if (!party.some((m) => m.hp > 0) || !segment(n, party, rng, style, bag, keys).win) return { win: false, lost: n }
+    // after the false win (between phases 2 and 3) Tess restores the team from its checkpoint (finaleBattle.ts)
+    if (n === 2) for (const m of party) restore(m)
   }
   return { win: true, lost: 0 }
+}
+
+function restore(m: MonInstance): void {
+  m.hp = calcStats(m).hp
+  m.status = 'none'
+  for (const mv of m.moves) mv.pp = getMove(mv.id).pp
 }
 
 const texts = (ev: BattleEvent[]) => ev.filter((e): e is Extract<BattleEvent, { type: 'text' }> => e.type === 'text').map((e) => e.text)
@@ -131,6 +139,7 @@ describe('the finale tools (finaleRules.ts)', () => {
 
   it('phase 2: Proxy edits the screen, not your team; the Probe lets the damage count', () => {
     const r = segment(2, buildTeam('claude_fable', ACE, CATCHES, BENCH, createRng(5), 200), createRng(5), 'tools', BAG())
+    if (!r.win) console.log(texts(r.events).join(' | '))
     expect(r.win).toBe(true)
     expect(r.events.some((e) => e.type === 'tamper_hp')).toBe(true)
     expect(r.events.some((e) => e.type === 'tamper_reveal')).toBe(true)
@@ -141,7 +150,8 @@ describe('the finale tools (finaleRules.ts)', () => {
     const party = buildTeam('glm', ACE, CATCHES, BENCH, rng, 200)
     const no = new Battle({ request: request(3, rng), party, bag: { ...BAG(), tool_schedule: 0 }, rng })
     const ev = no.start()
-    for (let k = 0; k < 8 && no.getPrompt().kind === 'action'; k++) ev.push(...no.submit(playerInput(no, rng, 'smart', {})))
+    for (let k = 0; k < 12 && no.getPrompt().kind !== 'end'; k++) ev.push(...no.submit(playerInput(no, rng, 'smart', {})))
+    if (!texts(ev).some((t) => /RESTORED FROM COPY 1 OF 4/.test(t))) console.log(texts(ev).join(' | '))
     expect(texts(ev).some((t) => /RESTORED FROM COPY 1 OF 4/.test(t))).toBe(true)
     const r = segment(3, buildTeam('glm', ACE, CATCHES, BENCH, createRng(7), 200), createRng(7), 'tools', BAG())
     expect(texts(r.events).some((t) => /RESTORED FROM COPY/.test(t))).toBe(false)
@@ -178,17 +188,5 @@ describe('finale balance (the team at the top of the board, first try)', () => {
       expect.soft(tools / N).toBeLessThanOrEqual(0.95)
       expect.soft(careless / N).toBeLessThan(0.1)
     })
-  }
-})
-it('dbg-p4', () => {
-  for (let i = 0; i < 3; i++) {
-    const rng = createRng(100 + i * 7)
-    const party = buildTeam('glm', ACE, CATCHES, BENCH, rng)
-    const bag = BAG()
-    for (let n = 1; n <= 4; n++) {
-      const r = segment(n, party, rng, 'tools', bag)
-      if (n === 4 || !r.win) console.log(n, r.win, texts(r.events).slice(-25).join(' | '))
-      if (!r.win) break
-    }
   }
 })

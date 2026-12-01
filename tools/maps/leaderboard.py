@@ -76,12 +76,13 @@ def terminal(m, x, y, script):
 
 
 def arrow_up(m, x, to_map, to_spawn, gate_script=None, gate_flag=None):
-    """The re-sort arrow in the header row (x): stepping on it climbs to the next board. A gate trigger one row
-    below refuses until `gate_flag` is set."""
+    """The re-sort arrow in the header row (x): stepping on it climbs to the next board. Until `gate_flag` is set a
+    kit door holds the cell shut (the re-sort is locked) and a sign on it says why (`gate_script`)."""
     m.tile('ground', x, 2, 'lb_arrow_up')
     m.warp(x, 2, to_map, to_spawn, facing='up', sfx='door')
-    if gate_script:
-        m.trigger(x, 3, 1, 1, gate_script, unlessFlag=gate_flag)
+    if gate_flag:
+        m.obj('door', x, 2, 1, 1, name='resort', id='resort', when='flag:%s' % gate_flag, latch=True)
+        m.sign(x, 2, script=gate_script, anySide=True)
 
 
 def arrow_down(m, x, to_map, to_spawn, spawn='south'):
@@ -214,13 +215,11 @@ def lb_why():
     for y in (6, 12, 18):
         m.tile('ground', 4, y, 'floor_lb_row')       # gaps in the voids
         m.tile('ground', 8, y + 3, 'floor_lb_row' if (y + 3) % 2 == 0 else 'floor_lb_stripe')
-    terminal(m, 6, 3, 'why.terminal')            # the plain terminal: three words
+    terminal(m, 2, 3, 'why.terminal')            # the plain terminal: three words
     delegate_terminals(m, [(9, 10, 16), (10, 2, 13), (11, 10, 7)])
     arrow_down(m, 6, 'lb_sched', 'north')
-    m.tile('ground', 6, 2, 'lb_arrow_up')
-    m.warp(6, 2, 'lb_throne', 'south', facing='up', sfx='door')
-    m.trigger(6, 5, 1, 1, 'why.gate', unlessFlag='s6c_why_done')
-    m.spawn('north', 6, 5, facing='down')
+    arrow_up(m, 6, 'lb_throne', 'south', 'why.gate', 's6c_why_done')
+    m.spawn('north', 6, 3, facing='down')
     return m
 
 
@@ -251,7 +250,8 @@ def lb_throne():
     m.stamp('vault_door_closed', 17, 0)
     m.sign(17, 2, script='th.door_agi', anySide=True)
     m.sign(18, 2, script='th.door_agi', anySide=True)
-    m.trigger(6, 10, 9, 1, 'th.approach', unlessFlag='s6c_paused')
+    for (x, w) in ((2, 1), (4, 14), (19, 1)):      # every way north crosses row 10 (the voids are x 3 and 18)
+        m.trigger(x, 10, w, 1, 'th.approach', unlessFlag='s6c_paused', name='th.approach_%d' % x)
     m.spawn('throne_front', 10, 9, facing='up')
     m.tile('ground', 10, 15, 'lb_arrow_down')
     m.warp(10, 15, 'lb_why', 'north', facing='down', sfx='door')

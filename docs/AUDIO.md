@@ -563,7 +563,16 @@ on 100 % of strong beats (`songs.test.ts`: the STRICT list, which also covers th
 and structural claims above: the warm-up halving, the ornament downbeats, the rising
 temperature spread, the agreeing 3rds/6ths, phase 4's B-major phrase ends).
 
-LOUDNESS_PLACEHOLDER
+Offline render check (harness `songReport`, same method as Stages 3-5; `palo_alto`, `seattle`
+and `data_centre` re-rendered as references at −21.9 / −21.2 / −22.8 dBFS): a first pass
+measured −19.2 to −24.0 dBFS, and each track's `gain` was then scaled by the exact dB
+difference to −22 (gain is a pure multiplier, so the result is predictable; the re-render
+of `summit_town`, `league_hall`, `league_finetune`, `league_align` and `champion` read
+−21.9 to −22.0). Final loop RMS ≈ −21.4 to −22.1 dBFS for every track except
+`battle_proxy_3`, kept about 2.5 dB lower on purpose (near silence: ≈ −24.6), and
+`ending_bad` at −22.0. Peak ≤ 0.53 before trimming (no clipping), loop-envelope correlation
+0.94-1.0, seam jump ratios 0.0-1.3 (≈1.0-1.3 where loop bar 1 opens on a crash or, in
+`battle_proxy_3` and `ending_bad`, on the first note after silence).
 
 Routing (maps and content are not AUDIO's files):
 
