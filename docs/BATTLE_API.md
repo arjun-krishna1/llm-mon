@@ -549,7 +549,7 @@ combination; `TrainerDef.arena` is copied into the request). Each rule is announ
 | `dropout` | Dropout | AlexNet (CONTENT-S5C): each turn one move on each side drops out at random (`view.arena.dropped = { player, enemy }`); yours is refused by `validate` ("X dropped out this turn! Pick another move."), the AI skips its own. A side with fewer than two moves with PP drops nothing. Read from the encounter table (`cascade_alexnet`). | — |
 | `attention` | Attention | Gym 7 (CONTENT-S5A): his heads attend to the moves you show. Repeat one and their focus sharpens: his hits land harder, and a move they already focus on is braced for. | sharp?: 2, decay?: 0.5, floor?: 0.8, cap?: 2, brace?: 0.4 (his hits x(floor + (cap - floor) focus²); yours x(1 - brace focus²) when the move is his top key) |
 | `proxy_finale` | The Leaderboard | Four phases. It is not beaten by damage. | keysAvailable: number, keysNeeded?: 4, gates?: [0.7, 0.4, 0.15]; CONTENT-S6C: startPhase?, endPhase?, endText?, armor?, copies?, copySpecies?, keysTurned?, keysPerTurn?, keyLabs? (see below) |
-| `lr_schedule` | LR Schedule | League 1, Radford (CONTENT-S6B): each LLMMON of his runs a learning-rate schedule from its first turn out: warm-up (the largest move power allowed: 45, then 65), the peak (2 turns: any move; his hits x1.3), decay (80, 65, then 55). A damaging move over this turn's cap overshoots, on both sides: x`overshoot` and the user loses 1/8 of its max HP ("the loss spikes"). His AI keeps to the schedule. | caps?: number[] (default [75, 85, any, any, 95, 85, 75]; a move's step = power x1.5 for its user's own lab), overshoot?: 0.5 (Radford 0.4), recoil?: 1/8, peak?: 1.2 (Radford 1.3) |
+| `lr_schedule` | LR Schedule | League 1, Radford (CONTENT-S6B): each LLMMON of his runs a learning-rate schedule from its first turn out: warm-up (the largest move power allowed: 45, then 65), the peak (2 turns: any move; his hits x1.3), decay (80, 65, then 55). A damaging move over this turn's cap overshoots, on both sides: x`overshoot` and the user loses 1/8 of its max HP ("the loss spikes"). His AI keeps to the schedule. | caps?: number[] (default [75, 85, any, any, 95, 85, 75]; INTEG-S6: Radford [85, 85, any, any, 95, 85, 75]; a move's step = power x1.5 for its user's own lab), overshoot?: 0.5 (Radford 0.4), recoil?: 1/8, peak?: 1.2 (Radford 1.3) |
 | `fine_tune` | Fine-Tuned | League 2, Howard (CONTENT-S6B): his team was tuned on your active LLMMON's `n` strongest damaging moves (power x the same-type bonus; an adapter per LLMMON of yours, made the first time he sees it): those land x`tuned`, any other attack x`fresh`. With `base_model` (his lead continues your last move until fine-tuned; `moves` = the tuned form's moveset). | n?: 2 (Howard 1), tuned?: 0.6, fresh?: 1.2 (Howard 1.25) |
 | `injection` | Prompt Injection | League 4, Russell (CONTENT-S6B): every `every` turns, while your active LLMMON's context is clean, one of his uses the note move (`injected_note`): a note sits in that LLMMON's context until it leaves the field. Each turn it acts with a move it checks with you with chance `check` x bond/255 (no ability makes it immune; Russell: a machine unsure of what you want asks), else it follows the note: its strongest attack at x`self`, on itself, and its turn is lost. A switch clears the note. `view.arena.note.check` is that chance (the panel shows it). | move?: 'injected_note', every?: 3, check?: 0.5, self?: 1 (Russell 0.6) |
 | `exam` | Final Exam | The Champion (CONTENT-S6B): one rule per LLMMON of his (`rules[i]` for party slot i), announced as each comes out ("Question 3 of 6, from lecture 4: BATCHNORM."); the rule in force is the active LLMMON's (its instruments are re-drawn, its state starts fresh). On top: the same move three turns running is a memorised answer, x`memoMult`. | rules: ArenaRule[], meta: { lecture, title }[], memo?: 3, memoMult?: 0.5 |
@@ -672,7 +672,8 @@ Details:
   command), `armor` (every hit on Proxy x armor; 0.4 in the finale), `copies` (phase 3: until the Schedule Dial is used,
   a copy restores Proxy to its phase-2 gate whenever it is pushed near its phase-3 gate, up to `copies` times: "RESTORED
   FROM COPY n OF 4"), `copySpecies` (the party-slot copies' species: `proxy_copy`). `keys` params: `keysTurned` (start),
-  `keysPerTurn` (keys per held turn), `keyLabs` (the lab id behind each key, in order: `view.arena.keys.labs`, the
+  `keysPerTurn` (keys per held turn), `offer` (INTEG-S6: Proxy's offer pulls every check down by this much, 0.2 in the
+  finale, so even a team raised all game is tempted and the Adapter Kit's +0.2 answers it), `keyLabs` (the lab id behind each key, in order: `view.arena.keys.labs`, the
   key row's colours and art `ui/pause_key_<lab>`, and "Keys turn: ANTHROPIC, OPENAI. (2/13)"). **The League's tools**
   are key items used like the Probe (never consumed; usable while the BAG is greyed out; refused outside their phase:
   "It won’t help with this. Not yet, or not any more."): `tool_heldout` (phase 1: for three turns the watched-damage
@@ -893,7 +894,6 @@ lower, starter + one catch, no items, random moves. 60 runs per starter:
 | Gym 7 Vaswani (Lv45-48) | 90 / 93 / 92 | ≤7 |
 | Gym 8 Sennrich (CONTENT-S5B: 38/39/40/45, token_budget reserve + fizzle; the real gate is progression.test.ts LEADERS) | see below | ≤50 |
 | Radford / Howard / Li / Russell | smoke test (CONTENT-S6B: the real gate is progression.test.ts LEADERS, below) | ≤12 |
-| Champion Karpathy (CONTENT-S6B: the real gate is progression.test.ts LEADERS) | smoke test | ≤3 |
 | Overfit Admin (Lv18-20) | 100 | ≤17 |
 | Proxy finale (team bond 230 / fresh catches bond 30) | 95 / 95 / 88 | 0 |
 
@@ -934,11 +934,20 @@ that end a dungeon when the lead says so). Route and gym trainers keep the typic
 | Rival 4 Yilong (INTEG-S5, the ferry; per starter, Grok 48-50, no arena rule) | 73 / 75 / 83 | 80 / 75 / 83 | 17 / 8 / 32 | 80 / 58 / 88 |
 | Sennrich (INTEG-S5, 48/48/49/53, token_budget 16 in BPE tokens, reserve + fizzle) | 82 / 73 / 73 | 3 / 12 / 2 | 0 / 0 / 3 | 0 / 0 / 0 |
 | Vaswani (INTEG-S5, 42/43/43/43/48, attention + copy_best_move; focus capped at x1.1 for an LLMMON with one damaging move) | 77 / 75 / 80 | 3 / 7 / 0 | 25 / 20 / 22 | 0 / 2 / 2 |
-| Radford (CONTENT-S6B, GPT-1 58, DCGAN 58, Whisper 59, CLIP 59, GPT-2 61; lr_schedule overshoot x0.35, recoil 0.17, peak x1.3) | 90 / 78 / 85 | 10 / 3 / 2 | 2 / 0 / 0 | 0 / 0 / 0 |
-| Howard (CONTENT-S6B, AWD-LSTM 59 -> ULMFiT, BERT 56, T5 56, LoRA 60; fine_tune n 2, x0.6 / x1.25; base_model) | 78 / 85 / 80 | 33 / 8 / 18 | 2 / 0 / 2 | 2 / 0 / 0 |
-| Li (CONTENT-S6B, Softmax 63, VGG 63, Inception 64, ResNet 65, Temperature 66; temperature 1.6, preview, brace 0.5, hot x1.25) | 75 / 87 / 88 | 8 / 0 / 0 | 0 / 0 / 0 | 5 / 12 / 17 |
-| Russell (CONTENT-S6B, Classifier 62, Guardrail 63, RLHF 65, Constitution 66, IVs 12; injection self x0.6, refusal 0.25) | 88 / 75 / 78 | 0 / 0 / 2 | 0 / 0 / 0 | 0 / 0 / 0 |
-| Champion Karpathy (CONTENT-S6B, micrograd 58, makemore 58, char-rnn 59, minGPT 59, nanoGPT 58, nanochat 62, no PP tricks; exam) | 80 / 83 / 77 | 10 / 2 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| Rival 5 Yilong (INTEG-S6, the League doors; per starter, Grok Heavy 61; no arena rule) | 82 / 70 / 80 | 68 / 72 / 85 | 0 / 0 / 0 | 10 / 7 / 12 |
+| Radford (INTEG-S6, GPT-1 59, DCGAN 60, Whisper 61, CLIP 60, GPT-2 64; lr_schedule caps [85, 85, any, any, 95, 85, 75], overshoot x0.35, recoil 0.17, peak x1.3) | 85 / 73 / 78 | 7 / 0 / 5 | 0 / 0 / 0 | 0 / 0 / 0 |
+| Howard (INTEG-S6, AWD-LSTM 61 -> ULMFiT, BERT 58, T5 59, LoRA 62; IVs Def 15 / SpD 2; fine_tune n 2, x0.6 / x1.25; base_model) | 80 / 88 / 77 | 17 / 2 / 8 | 0 / 2 / 3 | 2 / 0 / 0 |
+| Li (INTEG-S6, Softmax 63, VGG 63, Inception 64, ResNet 65, Temperature 66, IVs 12; temperature 1.6, preview, brace 0.5, hot x1.25) | 75 / 90 / 87 | 7 / 0 / 0 | 0 / 2 / 2 | 2 / 5 / 12 |
+| Russell (INTEG-S6, Classifier 62, Guardrail 63, RLHF 65, Constitution 66, IVs 15; injection self x0.6, refusal 0.25) | 88 / 78 / 80 | 3 / 0 / 2 | 0 / 0 / 0 | 0 / 0 / 0 |
+| Champion Karpathy (INTEG-S6, micrograd 61, makemore 61, char-rnn 62, minGPT 62, nanoGPT 63, nanochat 68, IVs 2; exam) | 82 / 83 / 82 | 7 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+
+**The finale (INTEG-S6)** is gated at the same real party (progression.test.ts "the finale": the typical player after the
+Champion, starter 63-64 with the bench at 61-63): the whole four-phase fight first try (a lost phase is retried in place
+by finaleBattle.ts; here it counts as a loss), Proxy Lv70 / 70 / 66 / 66, phase 4's `offer` 0.2. With the League's
+tools and the Probe 80 / 73 / 78 (Claude / GPT / GLM; the losses are in phases 3-4), without the tools 0 / 0 / 0,
+careless 0 / 0 / 0. Dropping one: no Held-out Set 13 / 8 / 15, no Schedule Dial 0 / 0 / 2, no Adapter Kit 32 / 33 / 38,
+no Probe 0 / 0 / 0. Victory Road's eighteen trainers (Lv55-63, three or four LLMMON, held items) are route trainers:
+the typical player's own first try 85-100% each.
 
 No per-starter exceptions (INTEG-S4 removed the FIX-S4A / FIX-S4B ones: Claude at Hinton and Yilong, GLM and
 Claude at van den Oord, and van den Oord's missing spam gate). A second seed (5003, 120 runs) gives the same picture:

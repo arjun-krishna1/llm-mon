@@ -1076,6 +1076,39 @@
    "xadvance": 6
   },
   {
+   "id": 237,
+   "char": "í",
+   "x": 29,
+   "y": 27,
+   "width": 2,
+   "height": 12,
+   "xoffset": 0,
+   "yoffset": 0,
+   "xadvance": 3
+  },
+  {
+   "id": 201,
+   "char": "É",
+   "x": 32,
+   "y": 27,
+   "width": 5,
+   "height": 12,
+   "xoffset": 0,
+   "yoffset": 0,
+   "xadvance": 6
+  },
+  {
+   "id": 205,
+   "char": "Í",
+   "x": 38,
+   "y": 27,
+   "width": 3,
+   "height": 12,
+   "xoffset": 0,
+   "yoffset": 0,
+   "xadvance": 4
+  },
+  {
    "id": 32,
    "char": " ",
    "x": 0,

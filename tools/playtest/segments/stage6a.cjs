@@ -35,6 +35,9 @@ const FORK_Y = { 1: 14, 2: 9, 3: 4 }
 const TEMP = { 1: 0, 2: 1, 3: 2 } // COOL, EVEN, HOT (the right dial at each fork; victoryRoad.ts VR_FORKS)
 
 function phases(ctx) {
+  // INTEG-S6: on Victory Road the walker may hop UP ledges with BACKPROP (a white-out's walk back to a fight above them:
+  // the gate plaque's lesson; without it the trip back from the lodge found no path past trail 1's first ledge)
+  ctx.g.o.backprop = true
   const { g, seg, check, FAST, sleep } = ctx
   const flags = async () => (await g.snap()).flags
   const yes = async (p, labels) => { const i = labels.findIndex((l) => /^YES/.test(l)); return i < 0 ? 0 : i }
@@ -111,17 +114,29 @@ function phases(ctx) {
       const n = await require('./menu.cjs').useMedicine(g, { sleep, FAST, min: 0.8, keep: 0 }).catch((e) => { g.note('P3', `useMedicine: ${e.message.slice(0, 60)}`); return 0 })
       if (n) g.note('INFO', `patched up before ${label}: ${n} medicine`)
       await idle()
+      // INTEG-S6: like the progression sim's typical player (STORY healpoint near: the road expects ATTEND or the walk back),
+      // a team with someone fainted, or under half, goes back to the last rest (lodge, hut, plaza) before the next fight
+      const q = await g.snap()
+      const tot = q.party.reduce((a, m) => a + m.hp, 0) / Math.max(1, q.party.reduce((a, m) => a + (m.max || 1), 0))
+      if (q.party.some((m) => m.hp <= 0) || tot < 0.5) {
+        const ok = await g.healAtPoint(14).catch(() => false)
+        g.note('INFO', `rest trip before ${label} (fainted ${q.party.filter((m) => m.hp <= 0).length}, team ${Math.round(tot * 100)}%): ${ok ? 'healed' : 'no trip'}`)
+        await idle()
+      }
     }
     const wo0 = (g.whiteouts || []).length
     const here = (await g.info()).map
     for (let k = 0; k < 4 && !(await flags())[flag]; k++) {
-      if ((await g.info()).map !== here) await require('../lib/travel.cjs').travel(g, here, { puzzle: true }).catch((e) => g.note('P2', `travel back to ${here}: ${e.message.slice(0, 80)}`))
+      await backTo(here)
       await talk(npc)
       if (!(await flags())[flag]) first = false
     }
     if ((g.whiteouts || []).length > wo0) first = false
     const party = JSON.stringify((await g.snap()).party.map((m) => [m.id, m.lv]))
-    check(!!(await flags())[flag] && first, `${label} beaten${first ? '' : ' (not on the first try)'}`, party)
+    // INTEG-S6: Victory Road's trainers are tuned to 85-95% first try for the typical player (progression.test.ts), so over
+    // eighteen fights a run loses one now and then by design: a loss won on the retry is a WARN note; never beaten fails
+    if (!first && (await flags())[flag]) g.note('WARN', `${label} lost on a first attempt, won on the retry (in spec: Victory Road 85-95% first try) ${party}`)
+    check(!!(await flags())[flag], `${label} beaten${first ? '' : ' (on a retry)'}`, party)
   }
   async function warp(map) {
     await g.takeWarp(map, { run: true })
@@ -200,7 +215,19 @@ function phases(ctx) {
       L.state.party.length = 0
       // the typical team at the end of Act 3 (progression.test.ts "the end of Act 3": the starter ~56, a bench ~52
       // kept up by the Distill Link)
-      L.giveMon(evo, lv); L.giveMon('kimi', lv - 4); L.giveMon('transformer_base', lv - 4); L.giveMon('gelu', lv - 4); L.giveMon('layernorm', lv - 4); L.giveMon('quantizer', lv - 4)
+      // INTEG-S6: the sim's own team and the moves it keeps (progression.test.ts at "the end of Act 3": the starter's line
+      // with the Token Works lesson, GRU, two Transformers, GELU, Kimi; S6A had a Layer Norm and a Quantizer and a GLM Max
+      // with two status moves of its four, so the stand-alone run lost a third of Victory Road's fights the sim wins 90%)
+      const core = window.__llmmonBattleKit && window.__llmmonBattleKit.core
+      const set = (m, ids) => { if (core) m.moves = ids.map((id) => ({ id, pp: core.getMove(id).pp })); return m }
+      const KEEP = { glm_max: ['analogy', 'attend', 'multi_head', 'blank_infill'], claude_opus: ['reward_model', 'embed', 'attend', 'extended_thinking'], gpt_5_5_xhigh: ['loss_spike', 'brute_force', 'merge', 'reasoning_effort'] }
+      set(L.giveMon(evo, lv), KEEP[evo] || [])
+      set(L.giveMon('gru', lv - 4), ['recur', 'forget_gate', 'next_token', 'long_memory'])
+      set(L.giveMon('transformer_base', lv - 4), ['attend', 'forget_gate', 'next_token', 'knowledge_transfer'])
+      set(L.giveMon('transformer_base', lv - 4), ['attend', 'forget_gate', 'next_token', 'knowledge_transfer'])
+      set(L.giveMon('gelu', lv - 4), ['attend', 'smooth_curve', 'rectify', 'brute_force'])
+      L.giveMon('kimi', lv - 5)
+      for (const m of L.state.party) m.bond = 200
       L.giveItem('distill_link', 1)
       for (const k of flags) L.setFlag(k, true)
       L.setFlag('starter', starter)
@@ -258,10 +285,13 @@ function phases(ctx) {
       await g.shot('s6a_lodge', 'The Summit Lodge: the labs at the long table')
       await talk('lg_roy')
       check(!!(await flags()).s6a_spoke_roy && /League’s road/.test(texts()), 'Chair Roy asks: take the League’s road (the Four keep the tools)')
-      for (const lab of ['anthropic', 'openai', 'google', 'zhipu', 'deepseek', 'mistral', 'moonshot', 'cohere', 'xai', 'meta', 'microsoft', 'alibaba']) await talk(`lg_d_${lab}`)
+      // INTEG-S6: like a player in a hurry, two delegates are missed (Moonshot's and Cohere's): in the continuous run S6C's
+      // keys then come from the lodge (s6a_spoke_<lab>) for ten labs and from the World's terminals (s6c_call_<lab>) for two,
+      // and its "too few keys" bad ending is reachable
+      for (const lab of ['anthropic', 'openai', 'google', 'zhipu', 'deepseek', 'mistral', 'xai', 'meta', 'microsoft', 'alibaba']) await talk(`lg_d_${lab}`)
       const f = await flags()
       const spoke = Object.keys(f).filter((k) => /^s6a_spoke_/.test(k) && k !== 's6a_spoke_roy')
-      check(spoke.length === 12, 'all twelve delegates met in the lodge (S6C reads s6a_spoke_<lab>)', String(spoke.length))
+      check(spoke.length === 10 && !f.s6a_spoke_moonshot && !f.s6a_spoke_cohere, 'ten delegates met in the lodge (S6C reads s6a_spoke_<lab>; Moonshot and Cohere left for the World)', String(spoke.length))
       await talk('lg_tess')
       await talk('lg_norm')
       await rest('lg_nurse')
@@ -534,6 +564,28 @@ function phases(ctx) {
     await idle()
     await sleep(FAST ? 150 : 500)
     await idle()
+  }
+  /**
+   * INTEG-S6: back to `map` after a white-out or a rest trip. The lib's travel walks maps; past the chasm on the upper
+   * switchbacks (vr_trail_2 -> the blind gallery and beyond) it cannot grapple, so from the hut's shelf the run crosses
+   * the links again (A, B, C: the chain the far anchor holds) the way a player does, then travels on.
+   */
+  async function backTo(map) {
+    const T = require('../lib/travel.cjs')
+    for (let k = 0; k < 3 && (await g.info()).map !== map; k++) {
+      try {
+        await T.travel(g, map, { puzzle: true })
+      } catch (e) {
+        const at = await g.info()
+        if (at.map === 'vr_trail_2' && at.y >= 13) {
+          g.note('INFO', `back to ${map}: across the links again`)
+          await grapple(8, 16, 'up'); await grapple(9, 12, 'right'); await grapple(16, 12, 'up'); await grapple(17, 9, 'up')
+          await sleep(FAST ? 400 : 1200)
+          await idle()
+          if ((await g.info()).y <= 7 && map !== 'vr_trail_2') { await go(20, 3); await warp('vr_dark') }
+        } else g.note('P2', `travel back to ${map}: ${e.message.slice(0, 80)}`)
+      }
+    }
   }
   async function trail2() {
     await seg('s6a_trail2', async () => {

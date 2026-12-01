@@ -376,6 +376,13 @@ function phases(ctx) {
       await go(129, 15)
       await talk('h401_sugarer')
       check(!!(await flags()).h401_taffy, 'maple taffy at the sugar shack (heals)')
+      // INTEG-S6: the typical player's GRU from the sugar bush's frost grass (progression.test.ts STORY `catch` gru 32; it goes
+      // to the box when the party is full and Waterloo's PC swaps it in, stage4b rebalanceAtPC), then the taffy again
+      if (g.o.evenLead || g.o.careful) {
+        const r = await require('./menu.cjs').catchWalk(g, { map: 'highway_401', rect: [112, 3, 139, 17], want: ['gru'], maxBattles: 8 })
+        g.note('INFO', `401 catch walk (sugar bush): ${r.n} wild battle(s), GRU caught=${r.caught}`)
+        if ((await g.info()).map === 'highway_401') { await go(129, 15); await talk('h401_sugarer') }
+      }
       await fight('h401_chantal', 'trainer_h401_sled_a_defeated', 'Snowmobiler Chantal')
       await fight('h401_luc', 'trainer_h401_sled_b_defeated', 'Snowmobiler Luc')
       await read(110, 16)
@@ -533,6 +540,12 @@ function phases(ctx) {
       await go(14, 18)
       await talk('h401_beaulieu')
       check(!!(await flags()).ln_beaulieu_met, 'Maple Hollow: Mrs. Beaulieu (dead letters)')
+      // INTEG-S6: the typical player's LSTM from Maple Hollow's frost grass (STORY `catch` lstm 34)
+      if (g.o.evenLead || g.o.careful) {
+        const r = await require('./menu.cjs').catchWalk(g, { map: 'highway_401', rect: [2, 3, 26, 20], want: ['lstm'], maxBattles: 8 })
+        g.note('INFO', `401 catch walk (Maple Hollow): ${r.n} wild battle(s), LSTM caught=${r.caught}`)
+        if ((await g.info()).map === 'highway_401') await go(14, 18)
+      }
       await go(8, 23)
       if (!(await flags()).trainer_h401_coop_a_defeated) await fight('h401_jun', 'trainer_h401_coop_a_defeated', 'Co-op Student Jun')
       if (!(await flags()).trainer_h401_coop_b_defeated) await fight('h401_bea', 'trainer_h401_coop_b_defeated', 'Co-op Student Bea')

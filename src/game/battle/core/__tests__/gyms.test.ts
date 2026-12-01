@@ -58,29 +58,29 @@ export const FIGHTS: FightSpec[] = [
   // short-named moves, so after his long reply it often has nothing that fits; a smoke test only (careless still
   // loses). The real gate, at the typical arrival party, is progression.test.ts LEADERS (sensible 70-78%).
   { id: 'gym8_leader', ace: 53, level: 48, catches: ['relu', 'kimi', 'gru', 'transformer_base', 'transformer_base'], bag: BP(5), teach: ['attend', 'merge'], minSmart: 0.15, maxCareless: 0.5 },
-  { id: 'league_radford', ace: 58, level: 55, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: MP(4, 2), minSmart: 0.65, maxCareless: 0.5 },
-  { id: 'league_howard', ace: 58, level: 55, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: MP(4, 2), minSmart: 0.65, maxCareless: 0.5 },
-  { id: 'league_li', ace: 59, level: 56, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: MP(4, 2), minSmart: 0.65, maxCareless: 0.5 },
-  { id: 'league_russell', ace: 59, level: 56, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: MP(4, 2), minSmart: 0.65, maxCareless: 0.5 },
-  { id: 'champion_karpathy', ace: 62, level: 59, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: MP(4, 2), minSmart: 0.6, maxCareless: 0.4 },
+  { id: 'league_radford', ace: 61, level: 59, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: MP(4, 2), teach: ['attend', 'merge'], minSmart: 0.7, maxCareless: 0.5 },
+  { id: 'league_howard', ace: 61, level: 59, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: MP(4, 2), minSmart: 0.65, maxCareless: 0.5 },
+  { id: 'league_li', ace: 61, level: 59, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: MP(4, 2), minSmart: 0.65, maxCareless: 0.5 },
+  { id: 'league_russell', ace: 62, level: 60, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: MP(4, 2), minSmart: 0.65, maxCareless: 0.5 },
+  { id: 'champion_karpathy', ace: 62, level: 60, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: MP(4, 2), minSmart: 0.6, maxCareless: 0.4 },
   { id: 'overfit_grunt_1', ace: 15, level: 12, catches: ['sigmoid'], bag: P(1), minSmart: 0.85, maxCareless: 1 },
   { id: 'overfit_admin', ace: 18, level: 13, catches: ['llama_scout', 'sigmoid'], bag: BP(1, 2), minSmart: 0.7, maxCareless: 0.6 },
   // stage 3a: the library battle comes early in Palo Alto (typical arrival Lv21-22 with Mina's Claude Haiku)
   { id: 'rival_yilong2_*', ace: 22, level: 18, catches: ['claude_haiku', 'llama_scout', 'glove'], bag: BP(2, 2), minSmart: 0.7, maxCareless: 0.5 },
   { id: 'proxy_finale', ace: 63, level: 60, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: { ...MP(4, 2), probe: 1, eval_suite: 1 }, minSmart: 0.6, maxCareless: 0.2, bond: 230 },
-  // CONTENT-S6C: the finale as played (finaleBattle.ts): four segments at the top of the board, Proxy Lv70, each from its
-  // own start at full team (the real fight carries the team over; content's finale.test.ts plays the whole run: sensible
-  // 70-80% first try). Tools in the bag; the lamp starts off here (the sim's player turns it off anyway).
-  { id: 'proxy_final_1', ace: 68, level: 64, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: { ...MP(4, 4), probe: 1, eval_suite: 1, tool_heldout: 1, tool_schedule: 1, tool_adapter: 1 }, minSmart: 0.85, maxCareless: 1 },
-  { id: 'proxy_final_2', ace: 68, level: 64, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: { ...MP(4, 4), probe: 1, eval_suite: 1, tool_heldout: 1, tool_schedule: 1, tool_adapter: 1 }, minSmart: 0.85, maxCareless: 0.1 },
-  { id: 'proxy_final_3', ace: 68, level: 64, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: { ...MP(4, 4), probe: 1, eval_suite: 1, tool_heldout: 1, tool_schedule: 1, tool_adapter: 1 }, minSmart: 0.8, maxCareless: 0.5 },
-  { id: 'proxy_final_4', ace: 68, level: 64, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: { ...MP(4, 4), probe: 1, eval_suite: 1, tool_heldout: 1, tool_schedule: 1, tool_adapter: 1 }, minSmart: 0.8, maxCareless: 0.5 },
+  // CONTENT-S6C: the finale as played (finaleBattle.ts): four segments at the top of the board, Proxy Lv70 / 70 / 66 / 66,
+  // each from its own start at full team (the real fight carries the team over: progression.test.ts "the finale" plays the
+  // whole run at the typical player's own party, 70-85% first try). INTEG-S6: the team at the real arrival (starter 64,
+  // the bench 61) raised all game (bond 220: phase 4's keys read it). Tools in the bag; the lamp starts off here.
+  { id: 'proxy_final_1', ace: 64, level: 61, bond: 220, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: { ...MP(4, 4), probe: 1, eval_suite: 1, tool_heldout: 1, tool_schedule: 1, tool_adapter: 1 }, minSmart: 0.85, maxCareless: 1 },
+  { id: 'proxy_final_2', ace: 64, level: 61, bond: 220, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: { ...MP(4, 4), probe: 1, eval_suite: 1, tool_heldout: 1, tool_schedule: 1, tool_adapter: 1 }, minSmart: 0.85, maxCareless: 0.1 },
+  { id: 'proxy_final_3', ace: 64, level: 61, bond: 220, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: { ...MP(4, 4), probe: 1, eval_suite: 1, tool_heldout: 1, tool_schedule: 1, tool_adapter: 1 }, minSmart: 0.8, maxCareless: 0.5 },
+  { id: 'proxy_final_4', ace: 64, level: 61, bond: 220, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: { ...MP(4, 4), probe: 1, eval_suite: 1, tool_heldout: 1, tool_schedule: 1, tool_adapter: 1 }, minSmart: 0.8, maxCareless: 0.5 },
 ]
-// CONTENT-S6B: Radford (lr_schedule) here is a smoke test, as gym8_leader is: this generic team gives GLM Max only
-// level-up moves (Blank Infill, a same-type step of 105, and Multi-Head 90), both over the warm-up and decay caps on
-// five turns of seven, so the synthetic GLM sits near 60% (Claude 98%, GPT 90%). The real gate, at the typical
-// no-grind arrival party (which carries smaller steps), is progression.test.ts LEADERS: sensible 87 / 78 / 82.
-FIGHTS.find((f) => f.id === 'league_radford')!.minSmart = 0.5
+// INTEG-S6: Radford at a real threshold again. CONTENT-S6B had loosened it to 0.5 because this generic team gave GLM Max
+// only level-up moves (Blank Infill, a same-type step of 105, and Multi-Head 90), both over the caps. Every player at the
+// League has had the Token Works guide's free lesson (Attend for a special attacker, Merge for a physical one: `teach`),
+// which is a step that fits; the real gate at the typical arrival party is progression.test.ts LEADERS.
 
 const N = 60
 

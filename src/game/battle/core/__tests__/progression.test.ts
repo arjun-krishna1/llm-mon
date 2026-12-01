@@ -44,8 +44,8 @@ export const LEADERS: Record<string, { rule: boolean; allow?: Record<string, { m
   gym7_leader: { rule: true },
   // Rival 4 (CONTENT-S5B, the ferry's top deck; no arena rule): levels per starter in data/trainers.ts YILONG4.
   'rival_yilong4_*': { rule: false },
-  // Rival 5 (CONTENT-S6A, the League doors; no arena rule): Yilong at his best, six LLMMON, levels per starter in
-  // data/trainersSummit.ts YILONG5.
+  // Rival 5 (CONTENT-S6A, the League doors; no arena rule): Yilong at his best, five LLMMON with Grok Heavy Lv61 (INTEG-S6:
+  // at the real arrival, starter 60-61), levels per starter in data/trainersSummit.ts YILONG5.
   'rival_yilong5_*': { rule: false },
   // Sennrich (token_budget, reserve + fizzle: his reply is typeset first; a move whose name does not fit what is left
   // fails). Sensible = the best move that fits (gauntlet.ts fittingMove); spam = the long signature every turn.

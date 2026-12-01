@@ -85,6 +85,9 @@ async function main() {
       // INTEG-S5: the vault fight (Proxy, arena `uplink`) is losable by design and retried in place by its script
       if (/Proxy/.test(w.foe) && w.kind === 'scripted') g.note('WARN', `the vault fight lost on an attempt (retried by the script): ${w.foe}`)
       else if (LEADER_SEGS.includes(name)) g.note('WARN', `leader-class fight lost on an attempt (in spec, 70-90% first try): ${w.kind} ${w.foe} at ${w.map} ${w.x},${w.y}`)
+      // INTEG-S6: Victory Road (the last dungeon) is tuned to 85-95% first try per fight and rival 5 is leader-class: over a
+      // road of eighteen trainers a run loses one now and then by design (stage6a.cjs fight() notes which one)
+      else if (/^s6a_/.test(name)) g.note('WARN', `Victory Road fight lost on an attempt (in spec, 85-95% first try): ${w.kind} ${w.foe} at ${w.map} ${w.x},${w.y}`)
       else if (i >= noted) check(false, `no white-out: ${w.kind} ${w.foe} beaten on the first try`, `${w.map} ${w.x},${w.y}`)
     })
     await g.end()
@@ -166,9 +169,12 @@ async function main() {
   // typical end of Act 3) -> Tess's plane to the foot of The Summit -> the cable car, the town, the lodge -> Victory Road
   // room by room (all eight field skills) -> rival battle 5 at the League doors (s6a_vr_done).
   // --s6a-phase flight|town|gate|trail1|cave1|cave2|cave3|river|trail2|dark|clue|scree|summit, --s6a-only
+  // INTEG-S6: and then on through the League (6b) and the finale (6c) to the credits and Continue, with nothing granted
+  // after the DEBUG start: a continuous Stage 6 run. --s6a-only stops after Victory Road.
   if (FROM === 'stage6a') {
     if (!args.includes('--carry')) g.o.evenLead = true
     await require('./segments/stage6a.cjs')({ g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop })
+    if (!args.includes('--s6a-only') && !stop) await stage3(ctx, 'league')
     return finish()
   }
 
@@ -407,6 +413,21 @@ async function main() {
       ['summit', async () => {
         const P6 = require('./segments/stage6a.cjs').phases(c)
         for (const k of require('./segments/stage6a.cjs').ORDER) if (!stop) await P6[k]()
+      }],
+      // Stage 6b (CONTENT-S6B; INTEG-S6 wiring): through the League doors on the plaza -> the four chambers -> the Champion ->
+      // the Hall of Fame (champion_beaten), whose record machine runs S6C's s6c.leaderboard_open
+      ['league', async () => {
+        const s = await g.snap()
+        if (s.info.map === 'vr_summit') await g.takeWarp((w) => w.props.toMap === 'league_lobby', { run: true }).catch((e) => g.note('P2', `the League door: ${e.message.slice(0, 80)}`))
+        await g.waitIdle({}, 60000).catch(() => {})
+        await require('./segments/stage6b.cjs')(c)
+      }],
+      // Stage 6c (CONTENT-S6C; INTEG-S6 wiring): the Leaderboard World, the bad endings and their recovery, the true ending,
+      // the epilogue, the credits and Continue at home (main_story_done)
+      ['finale', async () => {
+        if (!args.includes('--carry')) g.o.careful = true
+        const P6 = require('./segments/stage6c.cjs').phases(c)
+        for (const k of ['open', 'fold', 'readings', 'heldout', 'sched', 'why', 'bad', 'truePath']) if (!stop) await P6[k]()
       }],
     ]
     for (let k = order.findIndex(([n]) => n === at); k < order.length && !stop; k++) {

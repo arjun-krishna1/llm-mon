@@ -6,6 +6,10 @@
 // Distill Link) to the League doors (about Lv60-61). Route/dungeon trainers: >= 85% first try for the typical player
 // (progression.test.ts); rival 5 is leader-class (BATTLE_API "Leader balance": a sensible player 70-90% first try at the
 // real arrival party, a careless one under 50%). Tuned with progression.test.ts.
+// INTEG-S6: the road was too soft for the last dungeon (Lv49-54 pairs against a team arriving 56/52: 16 of 18 won
+// 97-100%). Now three or four LLMMON at Lv55-63 with held items (the veterans with IVs), first try 85-100% for the typical
+// player; the Llama Behemoth (Summarize + Behemoth Stomp) is kept for Odile and Yilong (it walled the even-lead team),
+// and a counter-starter (GLM Max for Tam, GPT 5.5 xhigh leading for Suki) is never a lead. Odile stays the hard optional.
 
 import type { TrainerDef, TrainerPartyEntry } from './trainers.ts'
 
@@ -31,7 +35,7 @@ export const S6A_TRAINERS: TrainerDef[] = [
     preBattle: ['Eight badges, same as you. Only one of us gets to the doors first.'], postBattle: ['I trained for a year for this road.', 'I think I trained for the wrong road.'] }),
   // ---------------------------------------------------------------- vr_cave_1: the gradient gallery
   t({ id: 'vr_vet_corwin', trainerClass: 'Ace Veteran', name: 'Corwin', sprite: 'veteran_m_front', overworldSprite: 'veteran_m', background: CAVE,
-    party: [p('command_a', 55), p('deepseek_pro', 55, { heldItem: 'cache_berry' })], aiTier: 'smart', prize: 5000, loseText: 'The floor was right. I was wrong.',
+    party: [p('command_a', 56), p('deepseek_pro', 54, { heldItem: 'cache_berry' })], aiTier: 'smart', prize: 5000, loseText: 'The floor was right. I was wrong.',
     preBattle: ['I reached the League doors twice. This floor sent me back down once.', 'Let’s see what it does to you.'], postBattle: ['Walk the loss back to every input. All of the paths.', 'The one that looks biggest isn’t always the one that counts.'] }),
   // ---------------------------------------------------------------- vr_cave_2: the echo forks
   t({ id: 'vr_astro_lin', trainerClass: 'Astronomer', name: 'Lin', sprite: 'astronomer_front', overworldSprite: 'astronomer', background: CAVE,

@@ -17,16 +17,12 @@
 import type Phaser from 'phaser'
 import { def, line, say, type S } from './util'
 import { eggLine } from './eggs'
-import { registerMusicAlias } from '../systems/music'
 import { location, registerLocation } from '../systems/locations'
 import { params } from '../params'
 import { group, txt, type Thing } from './waveDraw'
 
-// ============================================================================ music, the town map
-registerMusicAlias('summit_town', ['hayes_valley', 'soma_node'])
-registerMusicAlias('victory_road', ['cascade_pass', 'gym_tower', 'highway_401'])
-registerMusicAlias('battle_rival_final', ['battle_rival'])
-
+// ============================================================================ the town map (music: summit_town, victory_road,
+// battle_rival_final, all AUDIO-6 tracks; INTEG-S6 removed the fallback aliases)
 registerLocation({ ...(location('summit') ?? { id: 'summit', name: 'The Summit', region: 'peninsula', x: 36, y: 74 }),
   kind: 'town', map: 'summit', spawn: 'lodge_door', facing: 'down', zones: ['THE SUMMIT'],
   maps: ['summit', 'summit_valley', 'summit_lodge', 'summit_mart', 'summit_observatory', 'summit_chalet_a', 'summit_chalet_b'],

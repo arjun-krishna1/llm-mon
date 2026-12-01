@@ -547,6 +547,47 @@ module.exports = async function stage5b(ctx) {
       },
       screen,
     })
+    // INTEG-S6: a bench LLMMON whose every move has a long name (nothing fits the meter after his reply) gets a paid short
+    // move from the guide's list (Prune, 4 tokens; the tutor's list grew it for this), as a player who has read the meter
+    // would buy one; at most two lessons, only with the tokens to spare. Tokens counted as the game does (core.tokenCost).
+    if (!process.argv.includes('--carry')) {
+      const needs = await g.page.evaluate(() => {
+        const core = window.__llmmonBattleKit && window.__llmmonBattleKit.core
+        const L = window.__llmmon
+        if (!core) return []
+        return L.state.party.map((m, i) => ({ i, id: m.speciesId, lv: m.level, short: m.moves.some((x) => core.getMove(x.id).power > 0 && core.tokenCost(core.getMove(x.id).name) <= 5) }))
+          .filter((m) => !m.short && m.i > 0).sort((a, b) => b.lv - a.lv).slice(0, 2).map((m) => m.i)
+      }).catch(() => [])
+      for (const idx of needs) {
+        if (((await g.snap()).money || 0) < 4000) break
+        let asked = 0
+        const teach = async (s2) => {
+          const top = s2.ui.top
+          if (top.cls === 'PartyScreen') {
+            if (typeof top.index === 'number' && top.index !== idx) { await g.press(idx > top.index ? 'down' : 'up'); await sleep(80); return }
+            await g.press('A'); await sleep(150); return
+          }
+          if (top.cls === 'ForgetMoveScreen') {
+            const known = top.powers ? top.powers.slice(0, 4) : (((await g.snap()).party[idx] || {}).pow || [])
+            const slot = known.indexOf(Math.min(...known))
+            if (typeof top.index === 'number' && top.index !== slot) { await g.press(slot > top.index ? 'down' : 'up'); await sleep(80); return }
+            await g.press('A'); await sleep(200); return
+          }
+          await g.press('B')
+        }
+        await g.talkTo('g8_guide', {
+          choice: async (p, labels) => {
+            if (labels.includes('YES')) return labels.indexOf('YES')
+            if (asked++ > 0) return labels.length - 1
+            const i = labels.findIndex((l) => /PRUNE/i.test(l))
+            return i < 0 ? labels.length - 1 : i
+          },
+          screen: teach,
+        }).catch((e) => g.note('P2', `paid lesson: ${e.message.slice(0, 80)}`))
+        const m = (await g.snap()).party[idx] || {}
+        g.note('INFO', `the guide's paid lesson (Prune) for ${m.id}:${m.lv}: ${JSON.stringify(m.moves)}`)
+      }
+    }
     const f = await flags()
     check(f.gym8_guide === true, 'the guide: the Works explained, a Big Patch')
     check(f.gym8_lesson === true || /did not learn/.test(texts()), 'the free lesson: a move with a short name (taken, or declined for four stronger moves)', JSON.stringify((await g.snap()).party.find((m) => m.id === FINAL)))

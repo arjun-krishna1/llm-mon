@@ -335,3 +335,37 @@ async function rebalanceAtPC(g, { sleep, FAST, max = 2, margin = 3 }) {
   return done
 }
 module.exports.rebalanceAtPC = rebalanceAtPC
+
+/**
+ * INTEG-S6: a short catch walk like the progression sim's typical player (STORY `catch` steps): pace between grass cells of
+ * `map` inside `rect` [x0, y0, x1, y1] and catch the first wild whose species is in `want` (run from the rest), stop after
+ * `maxBattles` encounters or a catch. A full party sends the catch to the box (rebalanceAtPC swaps it in at the next PC).
+ * Returns { caught, n }. Needs a Prompt Orb or a Great Orb (else the battle is fought out: not a catch).
+ */
+async function catchWalk(g, { map, rect, want, maxBattles = 8, minutes = 8 }) {
+  const t0 = Date.now()
+  const first = g.encounters.length
+  const caught = () => g.encounters.slice(first).some((e) => e.kind === 'wild' && e.outcome === 'catch')
+  const M = g.map(map)
+  const cells = []
+  for (let y = rect[1]; y <= rect[3]; y++) for (let x = rect[0]; x <= rect[2]; x++) if (M.tileAt(x, y).grass && !M.isSolid(x, y)) cells.push([x, y])
+  if (cells.length < 2) return { caught: false, n: 0, why: 'no grass in the rect' }
+  const prev = g.handlers
+  g.handlers = { ...prev, planBattle: (sn) => (sn.battle.kind !== 'wild' ? 'win' : caught() ? 'run' : want.includes(sn.battle.foe && sn.battle.foe.id) ? 'catch' : 'run') }
+  // the grass cell nearest the player and the farthest one a few steps from it: walk back and forth through the grass
+  const me = await g.info()
+  const d = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1])
+  const a = cells.reduce((p, c) => (d(c, [me.x, me.y]) < d(p, [me.x, me.y]) ? c : p))
+  const b = cells.filter((c) => d(c, a) <= 6).reduce((p, c) => (d(c, a) > d(p, a) ? c : p), a)
+  for (let laps = 0; laps < 60; laps++) {
+    if (caught() || g.encounters.length - first >= maxBattles || Date.now() - t0 > minutes * 60000) break
+    const s = await g.snap()
+    if (s.info.map !== map) break // a white-out or a warp: give up (the caller travels on)
+    const [tx, ty] = laps % 2 ? a : b
+    await g.walkTo({ x: tx, y: ty }, { run: true, grassCost: 0, stopOnInterrupt: true, maxAttempts: 25 }).catch(() => {})
+    await g.waitIdle(g.handlers, 120000).catch(() => {})
+  }
+  g.handlers = prev
+  return { caught: caught(), n: g.encounters.length - first }
+}
+module.exports.catchWalk = catchWalk

@@ -127,6 +127,10 @@ DIALOG = {
     '▲': '...#... ..###.. .#####. ####### .......',  # up triangle (scroll)
     '♥': '.#.#. ##### ##### .###. ..#.. .....',  # heart
     '♪': '..### ..#.# ..#.. ..#.. ###.. ###.. .....',  # note
+    # INTEG-S6: the delegates Teo Ramírez and Élodie Garnier (summit.ts, pauseMeeting.ts, finale.ts, credits6c.ts)
+    'í': '.# #. .. #. #. #. #. #. #.',  # i-acute (the accent where the dot was)
+    'É': '...#. ##### #.... #.... #.... ####. #.... #.... #.... #####',  # E-acute (the accent in the top pad row)
+    'Í': '..# ### .#. .#. .#. .#. .#. .#. .#. ###',  # I-acute (as É)
 }
 
 # ---------------------------------------------------------------- mini font
@@ -325,6 +329,7 @@ def main():
         'The quick brown fox jumps over',
         'THE LAZY DOG! 0123456789',
         'Prof. Karpathy: "Welcome… é?"',
+        'Teo Ramírez, Élodie Garnier, ÍE',
         'Lv5 (HP) 12/34 +-×$%& ; : ▶ ▼',
         'abcdefghijklmnopqrstuvwxyz',
     ])

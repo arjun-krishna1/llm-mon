@@ -342,7 +342,7 @@ module.exports = async function stage4b(ctx) {
       await g.takeWarp('wl_center', { run: true })
       await g.walkTo({ x: 11, y: 8 }, { run: true }).catch(() => {})
       await g.face('up')
-      const swaps = await require('./menu.cjs').rebalanceAtPC(g, { sleep, FAST }).catch((e) => { g.note('P2', `PC rebalance: ${e.message.slice(0, 80)}`); return [] })
+      const swaps = await require('./menu.cjs').rebalanceAtPC(g, { sleep, FAST, max: 3 }).catch((e) => { g.note('P2', `PC rebalance: ${e.message.slice(0, 80)}`); return [] })
       g.note('INFO', `PC: ${swaps.length ? swaps.join(', ') : 'no swap'}; party ${JSON.stringify((await g.snap()).party.map((m) => [m.id, m.lv]))}`)
       await g.takeWarp('waterloo')
     }

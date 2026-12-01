@@ -465,22 +465,22 @@ TABLE_LIST.push(
     id: 'vr_cave', // the caves' glowing fungus
     stepChance: 0.1,
     slots: [
-      { speciesId: 'gru', rate: 25, minLevel: 53, maxLevel: 55 },
-      { speciesId: 'residual', rate: 20, minLevel: 53, maxLevel: 55 },
-      { speciesId: 'inception', rate: 20, minLevel: 53, maxLevel: 55 },
-      { speciesId: 'attention_head', rate: 15, minLevel: 53, maxLevel: 55 },
-      { speciesId: 'quantizer', rate: 10, minLevel: 54, maxLevel: 55 },
-      { speciesId: 'deepseek_pro', rate: 10, minLevel: 54, maxLevel: 55 },
+      { speciesId: 'gru', rate: 25, minLevel: 52, maxLevel: 54 },
+      { speciesId: 'residual', rate: 20, minLevel: 52, maxLevel: 54 },
+      { speciesId: 'inception', rate: 20, minLevel: 52, maxLevel: 54 },
+      { speciesId: 'attention_head', rate: 15, minLevel: 52, maxLevel: 54 },
+      { speciesId: 'quantizer', rate: 10, minLevel: 53, maxLevel: 54 },
+      { speciesId: 'deepseek_pro', rate: 10, minLevel: 53, maxLevel: 54 },
     ],
   },
   {
     id: 'vr_water', // the underground river, while rafting
     stepChance: 0.05,
     slots: [
-      { speciesId: 'sentencepiece', rate: 30, minLevel: 51, maxLevel: 53 },
-      { speciesId: 'qwen_max', rate: 25, minLevel: 51, maxLevel: 53 },
-      { speciesId: 'command_a', rate: 25, minLevel: 51, maxLevel: 53 },
-      { speciesId: 'wavenet', rate: 20, minLevel: 52, maxLevel: 53 },
+      { speciesId: 'sentencepiece', rate: 30, minLevel: 50, maxLevel: 52 },
+      { speciesId: 'qwen_max', rate: 25, minLevel: 49, maxLevel: 51 },
+      { speciesId: 'command_a', rate: 25, minLevel: 50, maxLevel: 52 },
+      { speciesId: 'wavenet', rate: 20, minLevel: 51, maxLevel: 52 },
     ],
   },
   {

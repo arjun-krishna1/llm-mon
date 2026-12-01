@@ -17,7 +17,7 @@ export const LEARNSETS: Record<string, L> = {
   gpt_5_4_mini: [[1, 'autocomplete'], [1, 'small_talk'], [5, 'function_call'], [7, 'quick_reply'], [11, 'custom_instruction'], [16, 'reasoning_effort']],
   gpt_5_5: [[1, 'autocomplete'], [1, 'focus_token'], [7, 'function_call'], [10, 'reasoning_effort'], [15, 'custom_instruction'], [19, 'jailbreak'], [25, 'quick_reply']],
   gpt_5_5_thinking: [[1, 'autocomplete'], [1, 'focus_token'], [1, 'function_call'], [16, 'jailbreak'], [19, 'reasoning_effort'], [22, 'next_token'], [24, 'backprop'], [28, 'custom_instruction'], [33, 'big_batch']],
-  gpt_5_5_xhigh: [[1, 'function_call'], [1, 'focus_token'], [1, 'custom_instruction'], [32, 'reasoning_effort'], [38, 'brute_force'], [40, 'quick_reply'], [44, 'prune'], [46, 'loss_spike']],
+  gpt_5_5_xhigh: [[1, 'function_call'], [1, 'focus_token'], [1, 'custom_instruction'], [32, 'reasoning_effort'], [38, 'brute_force'], [40, 'prune'], [46, 'loss_spike']],
   // ── Google ──
   gemini_flash: [[1, 'prompt_pulse'], [1, 'small_talk'], [5, 'multimodal_beam'], [7, 'quick_reply'], [11, 'grounding'], [15, 'long_context'], [22, 'next_token']],
   gemini_pro: [[1, 'multimodal_beam'], [1, 'grounding'], [1, 'long_context'], [30, 'next_token'], [35, 'attend'], [40, 'tpu_slam'], [45, 'analogy']],

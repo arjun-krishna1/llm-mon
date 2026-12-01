@@ -28,13 +28,11 @@
 import type Phaser from 'phaser'
 import { def, line, say, type S } from './util'
 import { chip, gfx, group, txt, type Thing } from './highway401'
-import { registerMusicAlias } from '../systems/music'
 import { controls } from '../controls'
 import { DEPTH, FONT, TILE } from '../config'
 import { params } from '../params'
 
-// ============================================================================ music
-registerMusicAlias('leaderboard_world', ['proxy_theme', 'pause_meeting'])
+// (music: leaderboard_world, an AUDIO-6 track; INTEG-S6 removed the fallback alias)
 
 // ============================================================================ flags
 export const S6 = {
@@ -54,11 +52,11 @@ export interface Delegate { lab: string; labName: string; name: string; call: st
 /** The twelve labs' delegates, in Waterloo console order. `call` = what they say when reached from a terminal. */
 export const DELEGATES: Delegate[] = [
   { lab: 'anthropic', labName: 'Anthropic', name: 'Hollis Marsh', call: ['I brought two pens to the lodge. I’m using both.', 'Key’s in. I’ll turn it when the protocol opens.'] },
-  { lab: 'openai', labName: 'OpenAI', name: 'Teo Ramirez', call: ['My daughter asked if we practised stopping for nothing.', 'I’ll tell her tonight. Key’s in.'] },
+  { lab: 'openai', labName: 'OpenAI', name: 'Teo Ramírez', call: ['My daughter asked if we practised stopping for nothing.', 'I’ll tell her tonight. Key’s in.'] },
   { lab: 'google', labName: 'Google', name: 'Annika Brandt', call: ['Four seconds in rehearsal. I’d still like three.', 'My key is in. Say when.'] },
   { lab: 'zhipu', labName: 'Zhipu', name: 'Gao Ming', call: ['Fourteen hours for four seconds, at Waterloo.', 'This time I’ll take any number of seconds. Key’s in.'] },
   { lab: 'deepseek', labName: 'DeepSeek', name: 'Fang Rui', call: ['I’ve written down the time you called. I always do.', 'My key is in the cell.'] },
-  { lab: 'mistral', labName: 'Mistral', name: 'Elodie Garnier', call: ['If one lab runs while the rest stop, the rest look foolish.', 'So nobody runs. Key’s in.'] },
+  { lab: 'mistral', labName: 'Mistral', name: 'Élodie Garnier', call: ['If one lab runs while the rest stop, the rest look foolish.', 'So nobody runs. Key’s in.'] },
   { lab: 'moonshot', labName: 'Moonshot', name: 'Shen Yue', call: ['Stopping on purpose still feels strange.', 'Good strange. My key is in.'] },
   { lab: 'cohere', labName: 'Cohere', name: 'Dev Bhatt', call: ['Your board is on none of my lists.', 'I’ve made a new list. Key’s in.'] },
   { lab: 'xai', labName: 'xAI', name: 'Rosa Quintero', call: ['Our intern has been very quiet all week. It suits him.', 'Key’s in.'] },

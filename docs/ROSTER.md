@@ -243,7 +243,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Type:** OpenAI · **stage:** 3 · **ability:** Tool Use
 - **Evolution:** from GPT 5.5 Thinking Lv36
 - **Base stats:** HP 90 / Atk 112 / Def 82 / SpA 86 / SpD 92 / Spe 60 (BST 522) · catch 25 · medium_slow
-- **Learnset:** Function Call (1), Focus Token (1), Custom Instruction (1), Reasoning Effort (32), Brute Force (38), Quick Reply (40), Loss Spike (46)
+- **Learnset:** Function Call (1), Focus Token (1), Custom Instruction (1), Reasoning Effort (32), Brute Force (38), Prune (40), Loss Spike (46)
 - **Found:** evolve
 - **Concept:** Reasoning effort turned all the way up.
 - **Dex:** Deep Think — "Thinks so hard you can hear the fans. Slow to start, scary once it does."

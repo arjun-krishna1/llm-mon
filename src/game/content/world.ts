@@ -124,7 +124,12 @@ def('route.hiker', async (s) => {
 
 // ============================================================================ SoMa Node
 text('soma.town_sign', 'SOMA NODE\nThe city that never stops shipping.')
-text('soma.road_closed', 'ROAD CLOSED\nSurvey team at work. Thanks for waiting!')
+// INTEG-S6: the survey was the Summit's cable car (summit.ts). Once the player has been to the foot of the hill
+// (`s6a_arrived`), the signs and the guard say so, and the guard's taxi runs up there (the valley's taxi runs back down).
+const SUMMIT_SEEN = 's6a_arrived'
+def('soma.road_closed', (s) => (s.flag(SUMMIT_SEEN)
+  ? say(s, 'ROAD NORTH: OPEN TO TAXIS\nThe Summit cable car. Survey complete!')
+  : say(s, 'ROAD CLOSED\nSurvey team at work. Thanks for waiting!')))
 def('soma.gym_door', (s) => say(s,
   'SOMA NODE GRADIENT GYM\nLeader: Rumelhart',
   s.hasBadge('gradient')
@@ -179,6 +184,7 @@ text('soma.fountain', 'The Node Plaza fountain. A plaque reads:\n“All requests
 
 def('soma.end_sign', async (s) => {
   s.setFlag('heard_road_closed')
+  if (s.flag(SUMMIT_SEEN)) return say(s, 'ROAD NORTH: OPEN TO TAXIS\nThe Summit cable car is at the top.')
   await say(s,
     'ROAD NORTH: CLOSED\nSurvey in progress. Thanks for waiting!',
     'Heading south? Caltrain runs from SoMa Node Station,\fthrough the gate east of the square.')
@@ -186,6 +192,14 @@ def('soma.end_sign', async (s) => {
 })
 
 def('soma.guard', async (s) => {
+  if (s.flag(SUMMIT_SEEN)) {
+    await line(s, 'Guard', 'The survey’s done! It was for the Summit’s new cable car.', 'The road’s steep and narrow, so it’s taxis only.\fI can call you one.')
+    if (await s.yesNo('Take a taxi to the foot of The Summit?')) {
+      await say(s, 'The taxi climbs the road north, into the fog.')
+      await s.warp('summit_valley', 'arrival', 'up')
+    }
+    return
+  }
   await say(s,
     'Sorry, kid. The road north is closed.\fThe survey team is still checking what\u2019s up ahead.',
     'They keep saying \u201ctwo more weeks\u201d. They\u2019ve said that for three months.')

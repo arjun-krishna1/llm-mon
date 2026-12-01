@@ -435,7 +435,8 @@ export const LINK_TARGET = -6
 export function linkProduct(visited: string): number {
   return [...visited].reduce((a, k) => a * (ISLANDS[k]?.[4] ?? 1), 1)
 }
-const slopeText = (v: number): string => `×${v === 0.5 ? '½' : v}`
+// (INTEG-S6: was '½' for 0.5, a glyph neither font has: it drew as nothing)
+const slopeText = (v: number): string => `×${v}`
 let linkBusy = false
 def('vr5.early', (s) => {
   hook(s)

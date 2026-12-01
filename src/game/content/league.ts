@@ -28,7 +28,6 @@
 
 import { def, line, say, type S } from './util'
 import { eggLine } from './eggs'
-import { registerMusicAlias } from '../systems/music'
 import { params } from '../params'
 import { gfx, group, hud, txt, type Thing } from './waveDraw'
 import {
@@ -36,11 +35,7 @@ import {
   runSchedule, scoreOnFresh, scoreOnTest, tuneOn, type Picture, type Rate,
 } from './leagueMath'
 
-registerMusicAlias('league_hall', ['champion', 'gym'])
-registerMusicAlias('league_scale', ['league_hall', 'gym'])
-registerMusicAlias('league_finetune', ['league_hall', 'gym'])
-registerMusicAlias('league_eval', ['league_hall', 'gym'])
-registerMusicAlias('league_align', ['league_hall', 'gym'])
+// (music: league_hall and the four chambers' tracks are AUDIO-6's; INTEG-S6 removed the fallback aliases)
 
 /** Story flags (FLAGS.md). */
 export const LG = {

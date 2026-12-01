@@ -103,8 +103,9 @@ function phases(ctx) {
       const L = window.__llmmon
       L.state.party.length = 0
       // the team at the top of the board (STORY_BIBLE §9: the Champion's ace ~68, the bench a few levels behind)
-      L.giveMon(evo, lv)
-      for (const id of bench) L.giveMon(id, lv - 4)
+      // (bond: a team raised all game; the typical player's is 190-255 here, and phase 4's keys read it)
+      L.giveMon(evo, lv).bond = 240
+      for (const id of bench) L.giveMon(id, lv - 4).bond = 200
       for (const k of flags) L.setFlag(k, true)
       L.setFlag('starter', starter)
       for (const [id, n] of [['notebook', 1], ['town_map', 1], ['probe', 1], ['eval_suite', 1], ['distill_link', 1], ['tool_schedule', 1], ['tool_adapter', 1], ['tool_heldout', 1], ['tool_uncertainty', 1], ['max_patch', 4], ['big_patch', 6]]) L.giveItem(id, n)
@@ -120,8 +121,11 @@ function phases(ctx) {
   async function open() {
     await seg('s6c_open', async () => {
       g.handlers = { onText: shootOn(g, [[/First place already has a name/, 'hall_record'], [/Every board in the world/, 'yilong_call']]) }
-      await g.page.evaluate(() => { void window.__llmmon.runScript('s6c.leaderboard_open'); return true })
-      await sleep(400)
+      // (in the chain, S6B's record machine in the Hall of Fame has already run it: the player is on the board)
+      if ((await g.info()).map !== 'lb_fold') {
+        await g.page.evaluate(() => { void window.__llmmon.runScript('s6c.leaderboard_open'); return true })
+        await sleep(400)
+      }
       await idle()
       g.handlers = {}
       const s = await g.snap()

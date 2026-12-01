@@ -630,13 +630,23 @@ glimpsed on the Summit skyline and met only after the Champion.
 | 6 Wave | Waterloo | van den Oord | 40–44 | Dilate |
 | 7 Attention | Seattle | Vaswani | 46–49 | Attend |
 | 8 Merge | Redmond | Sennrich | 51–54 | Merge |
-| League | The Summit | Radford, Howard, Li, Russell, Karpathy | 59–62 (aces 61, 60, 66, 66; Champion 62) | — |
+| League | The Summit | Radford, Howard, Li, Russell, Karpathy | 60–64 (aces 64, 62, 66, 66; Champion 68, six LLMMON) | — |
+| Finale | The Leaderboard | Proxy (four phases) | 63–64 (Proxy 70 / 70 / 66 / 66) | — |
 
 Arrivals (INTEG-S5, the no-grind curve in `progression.test.ts`, one set of bands): Seattle 42–45, the Attention Gym
 45–48, Vaswani 46–49, the ferry 47–51, rival 4 48–51, Redmond 50–53, Sennrich 51–54, the Cascade pass 51–54, the data
 centre 53–56, Admin Latency 53–57, Admin Margin 54–58, the end of Act 3 55–58. From Seattle on the bench keeps up: Tess
 hands over the **Distill Link** (shared EXP: every LLMMON that sat a fight out earns half, all of it while more than
 five levels behind the strongest), so the typical team at Vaswani is starter 48 with the bench at 42-43.
+
+Stage 6 (INTEG-S6, the same no-grind curve and one set of bands): the Summit 55–58 (bench ~52), Victory Road's trainers
+Lv55–63 in three or four LLMMON with held items (the typical player's first try 85–100%, Odile optional and harder),
+the Halfway Hut 57–60, rival 5 59–62 (Grok Heavy 61), the League doors 59–62 (the typical player 60–61, bench 58–59),
+the League 59–63, the Champion 61–64 (the typical player 62, bench 60–61), the Leaderboard 62–65 (63–64). The bench
+keeps up through the Distill Link, so EXP is spread over six: the curve climbs about five levels from the Summit to the
+board, a level or two under the plan's 61–62 at the doors and 63–64 at the Champion. Leader-class fights are gated at
+that real party (sensible 70–90% first try): rival 5, the Frontier Four, the Champion; the finale whole-fight first try
+with the League's tools and the Probe is 70–85% (without them, near zero).
 
 **Post-game:** leader rematches with full teams, the legendary hunts, AGI,
 Turing, and a "Reproduce It" challenge: beat the League with a team caught

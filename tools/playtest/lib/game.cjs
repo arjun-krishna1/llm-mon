@@ -772,7 +772,7 @@ class Game {
       // opts.puzzle (FIX-CHAIN's trips back): the live puzzle solids (slid crates, closed doors) block too
       const extra = opts.puzzle ? [...(opts.extraBlock || []), ...(await this.puzzleSolids())] : opts.extraBlock
       const path = findPath(map, { x: s.info.x, y: s.info.y }, goalFn, {
-        blocked: this.blockersFn(s, map, extra), grassCost: opts.grassCost ?? 4, avoid: opts.avoid, open: await this.puzzleOpen(),
+        blocked: this.blockersFn(s, map, extra), grassCost: opts.grassCost ?? 4, avoid: opts.avoid, open: await this.puzzleOpen(), backprop: !!this.o.backprop,
       })
       if (!path) {
         // maybe an NPC blocks the only way: wait a bit
@@ -1169,7 +1169,7 @@ class Game {
 }
 
 /** NPCs who heal the team when talked to (YES): the Model Center nurses, Mom, Nurse Rosa, Route 101's angler. */
-const HEALERS = /(^|_)nurse$|^mom$|^rt_elder$/
+const HEALERS = /(^|_)nurse$|^mom$|^rt_elder$|^vs6_attendant_f$/ // (INTEG-S6: the League attendant on the plaza rests teams)
 /** How far (tiles) a healer on the same map may be for a careful player to walk over. */
 const NEAR = 12
 

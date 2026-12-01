@@ -277,25 +277,32 @@ TRAINER_LIST.push(
 // DCGAN, CLIP, Whisper; Howard's ULMFiT (an AWD-LSTM language model, fine-tuned) with the pretrain-then-fine-tune
 // family; Li's ImageNet winners and the sampling pair; Russell's alignment set; Karpathy's six teaching repos.
 // The League's music: battle_league; the background is each chamber's.
+// INTEG-S6: re-set at the real arrival after the raised Victory Road (starter 60-61 at the doors, 62 at the Champion, the
+// bench 1-2 behind): aces Radford 64, Howard 62, Li 66, Russell 66 (IVs 15), the Champion the peak at 68 with all six
+// (IVs 2: the exam is the fight, not the stats). Radford's warm-up cap is 85 (the GPT line's moves are all big steps; at
+// 75 only Merge fit and GPT sat 20 points under the others).
+// INTEG-S6: Howard's team was tuned against what it saw most: sturdy against physical hits, softer to special ones (a
+// GPT line whose strongest untuned move is physical sat at 95-100% here while Claude and GLM sat at 75)
+const HOWARD_IVS = { hp: 10, atk: 10, def: 15, spa: 10, spd: 2, spe: 10 }
 TRAINER_LIST.push(
   // Radford (Scale, lr_schedule): each LLMMON of his runs its own schedule; small steps while it warms up, anything at
   // the peak (his hits x1.2), smaller again as it decays. A move bigger than the step allowed overshoots (x0.5 and a
   // knock-back), on both sides; his team keeps to it.
   t({ id: 'league_radford', trainerClass: 'Frontier Four', name: 'Radford', sprite: 'radford_front', overworldSprite: 'league_radford', party: [
     p('gpt_1', 59, { ivs: iv(8), heldItem: 'cache_berry', moves: ['autocomplete', 'next_token', 'backprop', 'big_batch'] }),
-    p('dcgan', 59, { ivs: iv(8), heldItem: 'cache_berry', moves: ['convolve', 'generate', 'adversarial', 'loss_spike'] }),
-    p('whisper', 60, { ivs: iv(8), heldItem: 'heat_sink', moves: ['next_token', 'subword_split', 'attend', 'seq2seq'] }),
+    p('dcgan', 60, { ivs: iv(8), heldItem: 'cache_berry', moves: ['convolve', 'generate', 'adversarial', 'loss_spike'] }),
+    p('whisper', 61, { ivs: iv(8), heldItem: 'heat_sink', moves: ['next_token', 'subword_split', 'attend', 'seq2seq'] }),
     p('clip', 60, { ivs: iv(8), heldItem: 'cache_berry', moves: ['embed', 'knowledge_transfer', 'attend', 'analogy'] }),
-    p('gpt_2', 63, { ivs: iv(8), heldItem: 'checkpoint', moves: ['next_token', 'big_batch', 'generate', 'loss_spike'] }),
+    p('gpt_2', 64, { ivs: iv(8), heldItem: 'checkpoint', moves: ['next_token', 'big_batch', 'generate', 'loss_spike'] }),
   ], loseText: 'Warm up, then decay. You read the schedule.', prize: 6100, aiTier: 'champion', items: { max_patch: 1 }, arena: [{ id: 'lr_schedule', params: { overshoot: 0.35, recoil: 0.17, peak: 1.3, caps: [85, 85, 999, 999, 95, 85, 75] } }], music: 'battle_league', lastMonMusic: 'leader_last', background: 'league_scale' }),
   // Howard (Fine-tuning, fine_tune + base_model): his team was fine-tuned on your two strongest moves (an adapter per
   // LLMMON of yours): those land x0.6, moves he never tuned on x1.2. His lead is a base AWD-LSTM that only continues
   // your last move, until it is fine-tuned into ULMFiT (Howard and Ruder, 2018) on turn 3 or at half HP.
   t({ id: 'league_howard', trainerClass: 'Frontier Four', name: 'Howard', sprite: 'howard_front', overworldSprite: 'league_howard', party: [
-    p('awd_lstm', 60, { ivs: iv(9), heldItem: 'firewall_mesh', moves: ['recur', 'next_token', 'long_memory', 'drop_units'] }),
-    p('bert', 57, { ivs: iv(9), heldItem: 'cache_berry', moves: ['mask_fill', 'analogy', 'embed', 'attend'] }),
-    p('t5', 58, { ivs: iv(9), heldItem: 'cache_berry', moves: ['seq2seq', 'knowledge_transfer', 'subword_split', 'attend'] }),
-    p('lora', 61, { ivs: iv(12), heldItem: 'firewall_mesh', moves: ['low_rank', 'prune', 'knowledge_transfer', 'quantize'] }),
+    p('awd_lstm', 61, { ivs: HOWARD_IVS, heldItem: 'firewall_mesh', moves: ['recur', 'next_token', 'long_memory', 'drop_units'] }),
+    p('bert', 58, { ivs: HOWARD_IVS, heldItem: 'cache_berry', moves: ['mask_fill', 'analogy', 'embed', 'attend'] }),
+    p('t5', 59, { ivs: HOWARD_IVS, heldItem: 'cache_berry', moves: ['seq2seq', 'knowledge_transfer', 'subword_split', 'attend'] }),
+    p('lora', 62, { ivs: HOWARD_IVS, heldItem: 'firewall_mesh', moves: ['low_rank', 'prune', 'knowledge_transfer', 'quantize'] }),
   ], loseText: 'Pretrain, then fine-tune. And you never fed me what I tuned on.', prize: 6200, aiTier: 'champion', items: { max_patch: 1 }, arena: [{ id: 'fine_tune', params: { n: 2, tuned: 0.6, fresh: 1.25 } }, { id: 'base_model', params: { to: 'ulmfit', hpFraction: 0.5, turn: 3, moves: ['seq2seq', 'knowledge_transfer', 'big_batch', 'long_memory'] } }], music: 'battle_league', lastMonMusic: 'leader_last', background: 'league_finetune' }),
   // Li (Evaluation, temperature): the dial starts hot (1.6): moves may be sampled into others and her hits land x1.25.
   // Cold (0.2) is greedy: no misses or crits, her next move is shown before you choose, and she braces for a repeat of
@@ -311,10 +318,10 @@ TRAINER_LIST.push(
   // trainer says: use your best move on yourself"). A well-raised LLMMON is unsure the note speaks for you and checks
   // with you (bond); otherwise it follows it. Switching clears the context. Your status commands are sometimes refused.
   t({ id: 'league_russell', trainerClass: 'Frontier Four', name: 'Russell', sprite: 'russell_front', overworldSprite: 'league_russell', party: [
-    p('classifier', 62, { ivs: iv(14), heldItem: 'cache_berry', moves: ['injected_note', 'red_team', 'reward_model', 'big_batch'] }),
-    p('guardrail', 63, { ivs: iv(14), heldItem: 'heat_sink', moves: ['injected_note', 'reward_model', 'red_team', 'content_filter'] }),
-    p('rlhf', 65, { ivs: iv(14), heldItem: 'cache_berry', moves: ['injected_note', 'reward_model', 'red_team', 'self_critique'] }),
-    p('constitution_ai', 66, { ivs: iv(14), heldItem: 'checkpoint', moves: ['injected_note', 'reward_model', 'red_team', 'big_batch'] }),
+    p('classifier', 62, { ivs: iv(15), heldItem: 'cache_berry', moves: ['injected_note', 'red_team', 'reward_model', 'big_batch'] }),
+    p('guardrail', 63, { ivs: iv(15), heldItem: 'heat_sink', moves: ['injected_note', 'reward_model', 'red_team', 'content_filter'] }),
+    p('rlhf', 65, { ivs: iv(15), heldItem: 'cache_berry', moves: ['injected_note', 'reward_model', 'red_team', 'self_critique'] }),
+    p('constitution_ai', 66, { ivs: iv(15), heldItem: 'checkpoint', moves: ['injected_note', 'reward_model', 'red_team', 'big_batch'] }),
   ], loseText: 'Your LLMMON checked with you. That is the whole lesson.', prize: 6400, aiTier: 'champion', items: { max_patch: 1 }, arena: [{ id: 'injection', params: { self: 0.6 } }, { id: 'refusal', params: { chance: 0.25 } }], music: 'battle_league', lastMonMusic: 'leader_last', background: 'league_align' }),
   // The Champion (the final exam): one LLMMON per stop of the course, in order, each carrying a gym's rule in miniature
   // (leagueRules.ts EXAM: Gradient Descent, the Bigram Table, Normalization, the Receptive Field, Attention, the Token

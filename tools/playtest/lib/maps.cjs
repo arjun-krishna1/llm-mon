@@ -100,6 +100,7 @@ function loadMap(id) {
  *   avoidWarps (default true) — never path *through* a warp unless it is the goal
  *   avoidTriggers — set of "x,y" to avoid
  *   grassCost — extra cost for tall grass (Dijkstra-lite with 0-1/k buckets)
+ *   backprop — the player can hop UP one-way ledges (the BACKPROP field skill; segments opt in: g.o.backprop)
  */
 function findPath(map, from, goal, opts = {}) {
   const key = (x, y) => `${x},${y}`
@@ -132,7 +133,10 @@ function findPath(map, from, goal, opts = {}) {
       let ty = ny
       let hop = false
       if (t.ledge) {
-        if (t.ledge !== dir) continue
+        // INTEG-S6: with BACKPROP (opts.backprop) walking into a ledge from below hops up over it (OverworldScene: a ledge
+        // whose direction is the opposite of the step, and two tiles clear ahead)
+        const OPP = { up: 'down', down: 'up', left: 'right', right: 'left' }
+        if (t.ledge !== dir && !(opts.backprop && t.ledge === OPP[dir])) continue
         tx = nx + dx; ty = ny + dy; hop = true
         if (!map.inBounds(tx, ty) || solid(tx, ty) || dyn(tx, ty)) continue
       } else {

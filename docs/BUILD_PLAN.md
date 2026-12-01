@@ -104,7 +104,7 @@ Rain tileset. Gym 7 (Vaswani) with eight trainers; the Probe quest; rival
 battle 4 on the ferry. Data Centre dungeon and Proxy's escape. Gym 8
 (Sennrich). Legendary AlexNet; Transformer.
 
-### Stage 6 — The Summit ☐
+### Stage 6 — The Summit ◐ integrated (INTEG-S6)
 Victory Road using all eight skills. The Frontier Four, each handing over a
 tool. Champion. The Leaderboard World and the four-phase Proxy fight, bad
 ending and recovery, epilogue.
