@@ -319,3 +319,61 @@ visibly smaller than their finals, as wanted.
 8. softmax: the feather fan is noisy around the hand-placed face.
 9. lora: the pale whale has little contrast against light backgrounds; old back.
 10. proxy_ascendant / proxy_needle: still speckled by the UI-crystal design, and the ascendant back lost most detail.
+
+### SPR-B round 2 (after the lead critique)
+
+- **Pose variety.** All 29 people that had the shared wide lunge were regenerated (`spr3_*` sources,
+  `trainers2_gen.py --r2`, built by `tools/art/sprites/trainers2_r2.py`) with a pose chosen for the
+  character. No two people in the same gym, act or league now share a stance:
+  - Elder researchers stand calm and upright with one small gesture. Rumelhart writes on his slate
+    (a chalk graph of two nodes feeding a third). Bengio glances up from an open book. Hinton stands
+    in his gi with arms folded. Russell raises a finger, textbook under his arm. Shannon still
+    juggles on a unicycle, now drawn larger with a redrawn wheel. Turing jogs with the paper tape
+    round his neck.
+  - The rest of the gyms and the League: Ioffe balances a block tower overhead. Van den Oord holds
+    his tuning fork out, eyes closed. Vaswani holds the spotlight overhead, beam slanting down.
+    Sennrich shows a type tray of six letter sorts, redrawn at native size. Radford looks back over
+    his shoulder, scroll unrolled to the floor. Howard leans on his wrench. Li frames a shot with
+    her camera.
+  - The rival: Yilong leans back with a hand in his pocket and flips the orb.
+  - Villains are composed: Norm with a hand behind his back, Tally with arms crossed, Margin with
+    clipboard and headset. The grunts get a crouch-and-point and a selfie.
+  - Trainer classes by job and mood: the scholar reads while walking, the engineer kneels at a
+    server, the hiker shades his eyes, the commuter walks while reading her phone, the kid scientist
+    jumps, the ninja student high-kicks, the ace student hurries with a laptop and the other flicks
+    her hair. Trainer F skips and winks. Trainer M keeps the lunge, now the only one.
+  - The player portrait stands relaxed and waves.
+- **Proportions.** Heads are a quarter of the height or more, and legs are at most half.
+- **Faces.** A new `trainers2.face2` sets expressions per character:
+  - eyes: round, closed (happy), narrow (serene), wink, or focus;
+  - brows: flat, raised (smirk), arched (surprise), furrowed, or none;
+  - mouth: smile, grin, smirk, open, calm, or pout;
+  - extras: age lines, lashes, glasses, and a groomed beard in hair colour (Vaswani, the hiker)
+    instead of an ink mass.
+- **Interior lines.** Ink that only separates a material from itself now takes the shared tinted
+  outline tone (`clean(..., soft_folds=True)`); ink stays only where forms overlap.
+- **Back sprite.** It already matches the overworld player (dark navy spiky hair, orange top, teal
+  collar, navy jeans) and is kept. The follow-through frame has an open hand instead of the ink lump.
+- **Karpathy / professor.** Still clean-only, so no redraw and no face change. They now share the
+  set's softened fold lines and tinted outline. Karpathy keeps his 2-px wider stance and bigger
+  shoes; the professor keeps his bigger shoes.
+- **Unused files.** `rival_front` is preloaded in `assets.ts` but no trainer or scene uses it, and
+  `kaiming_front`, `sensei_cmp_front` and `tess_front` are not referenced at all. They were only
+  cleaned in round 1 and got no further work.
+
+Sheets and in-game shots keep the same file names in `docs/reviews/sprites2/` (spr_b_1-6 and
+spr_b_ingame_1-6) and now show the round-2 builds.
+
+**Ten weakest after round 2 (honest):**
+1. `karpathy_front`: the old slim build next to the new set (clean-only by the owner's wish).
+2. `prof_front`: the same; the player's intro portrait now stands shorter beside him.
+3. `hinton_front`: arms folded is dignified, but the figure is very narrow (about 16 px) and the
+   narrow-eye face reads small.
+4. `overfit_admin_front` (Tally): the face is small under the hair; the smirk barely reads at 1x.
+5. `shannon_front`: the wheel is still crude and partly hides the pedalling feet.
+6. `sennrich_front`: the letter sorts read as blocks, but the tray covers his hands.
+7. `hiker_front`: the face is mostly beard and cap; the eyes are small.
+8. `kid_scientist_front`: the goggles and hair merge into one mass.
+9. `director_norm_front`: the slim upright pose plus a small face is a weak silhouette at 1x.
+10. Faces are still placed by code on generated bodies, so some rims (sideburns, fringes) keep
+    stray dark pixels; the orb props are small (6 px).

@@ -420,8 +420,30 @@ DEFAULT_TUNE = dict(box=(62, 60), mb=2, contrast=1.0, line_w=1.0, colors=24,
                     back_box=(64, 80), back_vis=0.86, back_dx=0, back_dy=0, drop_small=0.0)
 
 
+def _stages():
+    """id -> (stage, evolves) from roster.ts."""
+    import re
+    t = open(os.path.join(ROOT, 'src', 'game', 'data', 'roster.ts')).read()
+    out = {}
+    for blk in re.split(r"\n\s+\{\s*\n", t):
+        m = re.search(r"id: '([a-z0-9_]+)'.*?stage: (\d)", blk, re.S)
+        if m:
+            out[m.group(1)] = (int(m.group(2)), 'evolvesTo' in blk)
+    return out
+
+
+STAGES = _stages()
+# scale by stage (round 2): a first form that evolves is drawn small, single-stage creatures
+# medium, middle forms larger, finals fill the frame. (front box, back box)
+STAGE_BOX = {(1, True): ((52, 50), (58, 70)), (1, False): ((58, 56), (62, 76)),
+             (2, True): ((60, 58), (64, 78)), (2, False): ((62, 60), (64, 80)),
+             (3, False): ((62, 60), (64, 80)), (3, True): ((62, 60), (64, 80))}
+
+
 def tune(sid):
     t = dict(DEFAULT_TUNE)
+    if sid in STAGES and route(sid) == 'redraw' and sid in R2:
+        t['box'], t['back_box'] = STAGE_BOX[STAGES[sid]]
     t.update(TUNE.get(sid, {}))
     return t
 
@@ -616,9 +638,6 @@ FACE.update({
 
 GR = (120, 232, 90)   # GLM line eye green
 FACE.update({
-    'glm_max': face(*[eye(x, y, GR, lid=False, h=2) for x, y in
-                      [(8, 16), (13, 18), (21, 8), (26, 10), (32, 17), (36, 19)]]),
-    'glm_plus': face(eye(9, 18, GR, lid=False), eye(16, 18, GR, lid=False), {(8, 18): (30, 20, 60), (15, 18): (30, 20, 60)}),
 })
 
 
