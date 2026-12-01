@@ -814,3 +814,9 @@ Not done this round:
   navy eyes and a smile; the rose twin has a pink face mask with plum eyes.
 - gpt_5_5_xhigh: the crown coins are recoloured from bronze/plum to the line's gold (front and back).
 - All still 15 colours or fewer, 0 semi-transparent pixels.
+
+### SPR-C2 final polish
+- AlexNet back: the mane repainted as the same five flat steel plates (seen from behind) as the front (`mons_c2.plates`).
+- GPT 5.5 Thinking mini: a four-coin gold arc across the top, so it no longer matches GPT 5.5 at 16 px.
+- AGI: a soft gold inner glow ring inside the orb and darker amber 3x4 eyes that show at 1x.
+- Minis rebuilt after SPR-C1's last front tweaks (gpt_5_4_mini ears, gemini_flash); roster and icon sheets regenerated.
