@@ -118,9 +118,12 @@ async function main() {
       const t = await g.snap()
       check(t.ui.top.labels[0] === 'CONTINUE', `save/reload after ${tag}: the title offers CONTINUE`, JSON.stringify(t.ui.top.labels))
       await g.pick(0, 'UI')
-      await g.page.waitForFunction(() => { const s = window.__ptSnap(); return s.info.scenes.includes('Overworld') && !s.info.busy }, null, { timeout: 30000 })
-      await g.waitIdle({}, 30000).catch(() => {})
+      await g.page.waitForFunction(() => { const s = window.__ptSnap(); return s.info.scenes.includes('Overworld') }, null, { timeout: 30000 })
+      // a map whose onEnter plays a scene (the throne's approach) is busy at once: that scene is the next segment's
+      const scene = await g.page.waitForFunction(() => !window.__ptSnap().info.busy, null, { timeout: 8000 }).then(() => false, () => true)
+      if (!scene) await g.waitIdle({}, 30000).catch(() => {})
       const after = await g.snap()
+      if (scene) g.note('INFO', `save/reload after ${tag}: CONTINUE resumes into ${after.info.map}'s arrival scene`)
       const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
       const fl = Object.keys({ ...before.flags, ...after.flags }).filter((k) => k !== 'eval_light' && JSON.stringify(before.flags[k]) !== JSON.stringify(after.flags[k]))
       check(after.info.map === before.info.map && after.info.x === before.info.x && after.info.y === before.info.y, `save/reload after ${tag}: CONTINUE lands where the save was made`, `${before.info.map} ${before.info.x},${before.info.y} -> ${after.info.map} ${after.info.x},${after.info.y}`)
@@ -152,6 +155,7 @@ async function main() {
     await g.page.waitForFunction(() => { const s = window.__ptSnap(); return s.info.scenes.includes('Overworld') && !s.info.busy }, null, { timeout: 15000 })
     g.note('P3', `resumed from ${arg('--resume')} at ${at} (a save from a real full run)`)
     if (!args.includes('--carry')) g.o.evenLead = true
+    g.resumedAt = at
     await stage3(ctx, at)
     return finish()
   }

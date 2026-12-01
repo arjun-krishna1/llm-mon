@@ -6,7 +6,7 @@
 //                           own arena rule (data/trainersPostgame.ts), one new line each (real people: their own public
 //                           technical work only, warm).
 //   the League again        the Hall of Fame's record machine calls the Frontier Four and the Champion back for a rematch
-//                           round, back to back (the bag between members, no nurse), and opens the paused board.
+//                           round, back to back (the attendant rests the team between members), and opens the paused board.
 //   Reproduce It            STORY_BIBLE §9: win that round with a team caught only on Route 101 (each catch remembers where
 //                           it was caught): a trophy in your room.
 //   AlphaGo, roaming        it lands in the grass of one route at a time (nine routes across the three regions), moves on
@@ -99,12 +99,17 @@ def('pg.record', async (s) => {
   }
   if (i !== 0) return
   const repro = routeOneOhOneTeam(s)
-  await say(s, 'The machine prints a card: REMATCH ROUND. ALL FIVE, BACK TO BACK.', 'No nurse between members. Your bag, as ever.')
+  await say(s, 'The machine prints a card: REMATCH ROUND. ALL FIVE, BACK TO BACK.', 'The attendant rests your team between members.')
   if (repro) await say(s, 'A second card slides out: REPRODUCE IT. A TEAM CAUGHT\fONLY ON ROUTE 101. THE MACHINE IS WATCHING.')
   if (!(await s.yesNo('Start the rematch round?'))) return
   if (repro) s.setFlag(PG.reproTry)
   s.setFlag(PG.leagueRuns, Number(s.getFlag(PG.leagueRuns) ?? 0) + 1)
-  for (const m of ROUND) {
+  for (const [k, m] of ROUND.entries()) {
+    // between members the Hall's attendant patches the team up (the round is gated member by member at full strength)
+    if (k > 0) {
+      await say(s, 'The Hall’s attendant tops your team up between members.')
+      await s.healParty({ silent: true })
+    }
     await say(s, `The doors open. ${m.name} walks up the hall.`)
     await line(s, m.name, ...m.line)
     const r = await s.trainerBattle(m.id, { scriptWhiteOut: true })

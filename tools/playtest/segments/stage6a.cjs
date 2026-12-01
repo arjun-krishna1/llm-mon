@@ -775,6 +775,13 @@ function phases(ctx) {
       for (let k = 0; k < 6 && !(await flags()).s6a_rival_done; k++) {
         await leadStrongest()
         if ((await g.info()).map !== 'vr_summit') await require('../lib/travel.cjs').travel(g, 'vr_summit', { puzzle: true }).catch((e) => g.note('P2', `travel back: ${e.message.slice(0, 60)}`))
+        // S7C: after a loss the player restocks at the attendant's shelf before trying again (the first try spent the
+        // Max Patches; s6sr_glm lost seven retries in a row with an empty bag, the sim's player fights each with its medicine)
+        if (k > 0) {
+          const sb = await g.snap()
+          const want = Math.min(3 - (sb.bag.max_patch || 0), Math.floor(sb.money / 2500))
+          if (want > 0) { const n = await require('./menu.cjs').buy(g, 'vs6_attendant_m', 'Max Patch', want).catch(() => 0); g.note('INFO', `rival 5 retry ${k}: restocked ${n} Max Patches`) }
+        }
         await go(16, 16)
         await hold('up', 16, 15)
         await idle()

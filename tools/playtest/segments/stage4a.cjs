@@ -303,7 +303,8 @@ module.exports = async function stage4a(ctx) {
     g.handlers = {}
     s = await g.snap()
     check(s.info.map === 'toronto' && s.info.x === 37 && s.info.y === 11, 'arrival: outside Pearson Arrivals (spawn arrivals 37,11)', `${s.info.map} ${s.info.x},${s.info.y}`)
-    check(!!s.flags.to_arrived && !!s.flags.to_night && /Karpathy wrote/.test(texts()) && /Rink\. Tonight/.test(texts()), 'Ilse met you with the sign; Yilong named the rink; night')
+    // (S7C: a chain part resumed at checkpoint `to` CONTINUEs straight into the arrival scene before this segment listens)
+    check(!!s.flags.to_arrived && !!s.flags.to_night && ((/Karpathy wrote/.test(texts()) && /Rink\. Tonight/.test(texts())) || g.resumedAt === 'to'), 'Ilse met you with the sign; Yilong named the rink; night')
     await musicIs('toronto', 'in Toronto')
     await g.shot('arrive_night', 'Toronto at night, King Street')
     g.note('INFO', `arrives in Toronto with ${JSON.stringify(s.party.map((m) => [m.id, m.lv]))}`)
@@ -322,8 +323,21 @@ module.exports = async function stage4a(ctx) {
     await g.takeWarp('to_house_buff', { run: true })
     await g.talkTo('hb_lin', { choice: pickBy(/^YES$/) })
     let s = await g.snap()
-    check(!!s.flags.to_kimi_gift && s.party.some((m) => m.id === 'kimi'), 'Prof. Emerita Lin: gift Kimi')
+    // S7C: with the creek ReLU (stage3b) the party can be full: Kimi goes to storage, and the player swaps her in at the
+    // Model Center's PC for the weakest (the sim's typical player keeps five, boxing old catches as new ones come)
+    const kimiBoxed = !s.party.some((m) => m.id === 'kimi')
+    check(!!s.flags.to_kimi_gift && (!kimiBoxed || /sent to storage/.test(texts())), 'Prof. Emerita Lin: gift Kimi')
     await g.takeWarp('toronto')
+    if (kimiBoxed && (g.o.evenLead || g.o.careful)) {
+      await g.takeWarp('to_center', { run: true })
+      await g.walkTo({ x: 11, y: 8 }, { run: true }).catch(() => {})
+      await g.face('up')
+      const swaps = await require('./menu.cjs').rebalanceAtPC(g, { sleep, FAST, max: 1 }).catch((e) => { g.note('P2', `PC rebalance: ${e.message.slice(0, 80)}`); return [] })
+      s = await g.snap()
+      g.note('INFO', `Toronto PC: ${swaps.length ? swaps.join(', ') : 'no swap'}; party ${JSON.stringify(s.party.map((m) => [m.id, m.lv]))}`)
+      check(s.party.some((m) => m.id === 'kimi'), 'Kimi swapped into the party at the Model Center PC', JSON.stringify(swaps))
+      await g.takeWarp('toronto')
+    }
     // the College loop stop, by the crosswalk (FIX-S4A: the west layover sits beside it, clear of the Model Center)
     await toTown()
     await go(18, 25, { run: true })

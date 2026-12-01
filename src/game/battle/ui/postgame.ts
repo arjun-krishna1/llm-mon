@@ -95,7 +95,7 @@ export class PostgamePanels {
       return true
     }
     if (a.query) {
-      const name = (t: string) => (TYPES[t as keyof typeof TYPES]?.short ?? String(t ?? '?').toUpperCase())
+      const name = (t: string) => (TYPES[t as keyof typeof TYPES]?.name ?? String(t ?? '?')).toUpperCase()
       const m = a.query.mult
       this.box([
         { t: 'ITS HEADS SEEK', c: GOLD },
@@ -109,7 +109,7 @@ export class PostgamePanels {
       return true
     }
     if (a.disguise) {
-      if (a.disguise.hidden) this.box([{ t: 'IN DISGUISE', c: GOLD }, { t: 'YOUR HITS x0.6', c: RED }, { t: 'ASK: STATUS MOVE OR CARD', c: GREEN }])
+      if (a.disguise.hidden) this.box([{ t: 'IN DISGUISE', c: GOLD }, { t: 'YOUR HITS LAND SOFT', c: RED }, { t: 'ASK: STATUS MOVE OR CARD', c: GREEN }])
       else this.box([{ t: 'SEEN THROUGH', c: GREEN }, { t: 'THE CHART READS TRUE' }])
       return true
     }
@@ -138,7 +138,7 @@ export function postgameMoveKinds(moves: MoveView[], a: ArenaView | undefined): 
       return braced.includes(c) ? { label: 'INSIDE ITS LINE x0.5', braced: true, warn: true } : { label: 'OUTSIDE ITS LINE', braced: false }
     })
   }
-  if (a.disguise?.hidden) return moves.map((m) => (m.category === 'status' ? { label: 'ASKS A QUESTION', braced: false } : { label: 'AT ITS LOOKS x0.6', braced: false, warn: true }))
+  if (a.disguise?.hidden) return moves.map((m) => (m.category === 'status' ? { label: 'ASKS A QUESTION', braced: false } : { label: 'AT ITS LOOKS: SOFT', braced: false, warn: true }))
   if (a.stone && a.stone.left > 0) return moves.map((m) => (m.category === 'status' ? { label: 'CUTS THE STONE', braced: false } : { label: 'LEAVES THE STONE', braced: false, warn: true }))
   return null
 }

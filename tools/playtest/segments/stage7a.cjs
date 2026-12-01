@@ -26,8 +26,10 @@ const path = require('path')
 
 const LABS = ['anthropic', 'openai', 'google', 'zhipu', 'deepseek', 'mistral', 'moonshot', 'cohere', 'xai', 'meta', 'microsoft', 'alibaba']
 const EVOLVED = { glm: 'glm_max', gpt_5_5: 'gpt_5_5_xhigh', claude_fable: 'claude_opus' }
-const BENCH = ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a']
-const BOX = ['gemini_pro', 'deepseek_pro', 'kimi', 'phi'] // labs the debug party lacks (the two other starters and xAI come by play)
+// the typical no-grind team at the end of the story (progression.test.ts's parties: the starter, GELU, GRU, two Transformer
+// (base), Kimi), and in the box one LLMMON of each lab the team lacks (the two other starters and xAI come by play)
+const BENCH = ['gelu', 'gru', 'transformer_base', 'transformer_base', 'kimi']
+const BOX = ['gemini_pro', 'deepseek_pro', 'phi', 'mistral_large', 'command_a', 'llama_maverick', 'qwen_max']
 const POSTGAME_PAGES = ['build_one_line', 'build_imitation', 'safety_agi']
 
 function storyPages() {
@@ -38,11 +40,14 @@ const STORY_FLAGS = ['arrived', 'visited_2f', 'read_notebook', 'mom_lab_call', '
   'healed_at_center', 'badge_gradient', 'badge_likelihood', 'badge_embedding', 'badge_normal', 'badge_chain', 'badge_wave', 'badge_attention', 'badge_merge', 'gym7_badge', 'gym8_badge',
   'gym1_yard', 'gym1_backprop_done', 'eval_lamp', 'act1_complete', 'act2_complete', 'pause_meeting_done', 'pm_reception_done', 'sfo_press_done', 'act3_done', 's5c_climax_done', 's5a_probe_done',
   's6a_vr_done', 's6a_yilong_promise', 's6a_town', 's6a_vr_open', 's6b_entered', 's6b_rules_heard', 's6b_radford_beaten', 's6b_howard_beaten', 's6b_li_beaten', 's6b_russell_beaten',
-  's6b_champion_greeted', 's6b_champion_won', 's6b_hof_walked', 's6b_hof_done', 'champion_beaten', 's6c_entered', 's6c_paused', 's6c_epilogue_start', 's6c_epilogue_done', 'main_story_done',
+  'campus_greeted', 'campus_signed', 'campus_tour_done', 's6b_champion_greeted', 's6b_champion_won', 's6b_hof_walked', 's6b_hof_done', 'champion_beaten', 's6c_entered', 's6c_paused', 's6c_epilogue_start', 's6c_epilogue_done', 'main_story_done',
   'lenet_met', 'alexnet_met', 'visited_summit', 'visited_seattle', 'visited_redmond', ...LABS.map((l) => `s6a_spoke_${l}`)]
 
 module.exports = async function stage7a(ctx) {
-  const { g, seg, check, shootOn, sleep } = ctx
+  const { g, check, shootOn, sleep } = ctx
+  // (iteration aid: S7A_ONLY=start,institute runs only those segments after the DEBUG start)
+  const only = (process.env.S7A_ONLY || '').split(',').filter(Boolean)
+  const seg = (name, fn) => (only.length && name !== 's7a_start' && !only.includes(name.replace(/^s7a_/, '')) ? Promise.resolve() : ctx.seg(name, fn))
   const flags = async () => (await g.snap()).flags
   const yes = (p, labels) => { const i = labels.findIndex((l) => /^YES/i.test(l)); return i < 0 ? 0 : i }
   const idx = (labels, re, dflt) => { const i = labels.findIndex((l) => re.test(l)); return i < 0 ? (dflt ?? labels.length - 1) : i }
@@ -63,7 +68,9 @@ module.exports = async function stage7a(ctx) {
     await idle()
   }
   async function warp(map, a, b) {
-    await g.page.evaluate(([m, x, y]) => window.__llmmon.warp(m, x, y), [map, a, b])
+    console.log(`   [warp] ${map} ${a}${b !== undefined ? ',' + b : ''}`)
+    // (not awaited in the page: a map's onEnter lines run inside the warp, and the drive below answers them)
+    await g.page.evaluate(([m, x, y]) => { void window.__llmmon.warp(m, x, y) }, [map, a, b])
     await g.page.waitForFunction((m) => window.__llmmon.info().map === m, map, { timeout: 15000 }).catch(() => {})
     await idle()
     g.note('P3', `DEBUG warp to ${map} ${a}${b !== undefined ? ',' + b : ''} (a trip the chain makes by Attend and on foot)`)
@@ -109,6 +116,49 @@ module.exports = async function stage7a(ctx) {
   }
   const H = (extra = {}) => ({ battleAction: pgAction, ...extra })
 
+  // the League's counter-play for the rematch round (as segments/stage6b.cjs; gauntlet.ts's sensible player)
+  g.o.smart = true
+  g.o.careful = true
+  const baseAction = g.defaultAction.bind(g)
+  g.defaultAction = function (s) {
+    const b = s.battle
+    const base = baseAction(s)
+    const a = b && b.view && b.view.arena
+    if (!a || !b.advice || b.advice.err) return base
+    const c = this.curBattle || {}
+    if (a.temperature !== undefined && a.temperature > 0.4 && a.preview !== undefined) return { action: 'temp', dir: 'L' }
+    if (base.action !== 'fight') return base
+    const me = b.me || {}
+    if (a.note && a.note.on && a.note.check < 0.55 && !(b.disabled || []).includes('switch')) {
+      const alt = s.party.map((m, i) => ({ m, i })).filter(({ m, i }) => i !== me.partyIndex && m.hp > 0 && m.hp >= (m.max || 1) * 0.4)
+      if (alt.length) return { action: 'party', index: alt.reduce((x, y) => (y.m.lv > x.m.lv ? y : x)).i }
+    }
+    const moves = me.moves || []
+    // Radford: nothing this LLMMON has fits the step (every attack overshoots): bring in one whose moves do (once each)
+    if (a.lr && a.lr.cap < 500 && !(b.disabled || []).includes('switch')) {
+      const stab = (m) => ((me.types || []).includes(m.type) && m.type !== 'classic' ? 1.5 : 1)
+      const fits = moves.some((m) => m.pp > 0 && m.power > 0 && m.power * stab(m) <= a.lr.cap)
+      c.lrSent = c.lrSent || []
+      if (!fits) {
+        const alt = s.party.map((m, i) => ({ m, i })).filter(({ m, i }) => i !== me.partyIndex && m.hp > (m.max || 1) * 0.5 && !c.lrSent.includes(i) && (m.pow || []).some((p) => p > 0 && p <= a.lr.cap * 0.9))
+        if (alt.length) { const pick = alt.reduce((x, y) => ((y.m.pow || []).filter((p) => p > 0 && p <= a.lr.cap).length > (x.m.pow || []).filter((p) => p > 0 && p <= a.lr.cap).length ? y : x)); c.lrSent.push(pick.i); return { action: 'party', index: pick.i } }
+      }
+    }
+    const w = (m) => {
+      let k = 1
+      if (a.lr && m.power * ((me.types || []).includes(m.type) && m.type !== 'classic' ? 1.5 : 1) > a.lr.cap) k *= 0.3
+      if (a.tuned && m.power > 0) k *= a.tuned.moves.includes(m.id) ? a.tuned.tuned : a.tuned.fresh
+      if (a.preview && a.preview.band === 'cold' && c.lastMoveId === m.id) k *= 0.5
+      if (a.exam && a.exam.repeat && a.exam.repeat.run >= a.exam.memo - 1 && a.exam.repeat.moveId === m.id) k *= 0.5
+      return k
+    }
+    let pick = base.move ?? b.advice.best
+    let bestV = -Infinity
+    moves.forEach((m, i) => { const sc = b.advice.scores[i] ?? -1; if (sc < 0 || m.pp <= 0) return; const v = sc * w(m); if (v > bestV) { bestV = v; pick = i } })
+    c.lastMoveId = moves[pick] && moves[pick].id
+    return { action: 'fight', move: pick }
+  }
+
   // ================================================================== DEBUG start
   await seg('s7a_start', async () => {
     await g.goto('new=1&map=home_2f&spawn=stairs')
@@ -119,8 +169,8 @@ module.exports = async function stage7a(ctx) {
     await g.page.evaluate(([flags, pages, starter, evo, bench, box]) => {
       const L = window.__llmmon
       L.state.party.length = 0
-      L.giveMon(evo, 66).bond = 240
-      for (const id of bench) L.giveMon(id, 63).bond = 200
+      L.giveMon(evo, 67).bond = 240
+      for (const id of bench) L.giveMon(id, 66).bond = 200
       for (const id of box) L.giveMon(id, 50)
       for (const k of flags) L.setFlag(k, true)
       for (const p of pages) L.setFlag(`nb_${p}`, true)
@@ -129,7 +179,7 @@ module.exports = async function stage7a(ctx) {
       L.state.money = 60000
       L.state.healPoint = { map: 'home_1f', spawn: 'entrance' }
     }, [STORY_FLAGS, pages, starter, EVOLVED[starter], BENCH, BOX])
-    g.note('P3', `stage7a started by DEBUG setup (home 2F after the credits), ${EVOLVED[starter]} Lv66, bench Lv63, ${BOX.length} in the box; ${pages.length} story pages`)
+    g.note('P3', `stage7a started by DEBUG setup (home 2F after the credits), ${EVOLVED[starter]} Lv67, bench Lv66, ${BOX.length} in the box; ${pages.length} story pages`)
     await sleep(300)
     await idle()
     const f = await flags()
@@ -292,8 +342,15 @@ module.exports = async function stage7a(ctx) {
     await warp('hall_of_fame', 'record')
     const rec = (p, labels) => (/record machine hums/.test(p) ? idx(labels, /Call the League/) : yes(p, labels))
     g.handlers = { ...H(), choice: rec }
-    await walkToCell(7, 7)
-    await idle()
+    // a lost round whites out at home: a player rests and comes back up (DEBUG warp back; leader-class 70-90% first try)
+    for (let k = 0; k < 6 && !(await flags()).pg_league_won; k++) {
+      if ((await g.info()).map !== 'hall_of_fame') { await heal(); await warp('hall_of_fame', 'record') }
+      // the prize money buys Max Patches at the League's shop before each try (DEBUG top-up to six; P3)
+      await g.page.evaluate(() => { const L = window.__llmmon; const n = L.state.bag.max_patch || 0; if (n < 6) L.giveItem('max_patch', 6 - n) })
+      if ((await g.info()).y === 7) await walkToCell(7, 6)
+      await walkToCell(7, 7)
+      await idle()
+    }
     const f = await flags()
     check(!!f.pg_league_won, 'the League again: five back to back through the record machine')
   })
@@ -303,8 +360,10 @@ module.exports = async function stage7a(ctx) {
     await heal()
     const board = (p, labels) => (/record machine hums/.test(p) ? idx(labels, /paused board/) : yes(p, labels))
     g.handlers = { choice: board }
-    const i0 = await g.info()
-    if (i0.map === 'hall_of_fame') { await walkToCell(7, 6); await walkToCell(7, 7); await idle() }
+    if ((await g.info()).map !== 'hall_of_fame') await warp('hall_of_fame', 'record')
+    if ((await g.info()).y === 7) await walkToCell(7, 6)
+    await walkToCell(7, 7)
+    await idle()
     check((await g.info()).map === 'lb_throne', 'the record machine opens the paused board')
     g.handlers = { choice: yes }
     await read(2, 2)
@@ -322,7 +381,7 @@ module.exports = async function stage7a(ctx) {
     check(!!f.tu_game_done && !!f.nb_build_imitation, 'the imitation game: four rounds judged; BUILD page 15')
     for (let k = 0; k < 3 && !(await flags()).turing_beaten; k++) {
       await talk('tu_turing', game)
-      if ((await g.info()).map !== 'pg_turing') { await heal(); await warp('pg_turing', 'entrance') }
+      if ((await g.info()).map !== 'pg_turing') { await heal(); await warp('pg_turing', 'entrance'); await walkToCell(7, 7) }
     }
     f = await flags()
     check(!!f.turing_beaten, 'Turing beaten (the hardest optional fight)')

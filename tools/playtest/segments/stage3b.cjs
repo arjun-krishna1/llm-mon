@@ -267,6 +267,14 @@ module.exports = async function stage3b(ctx) {
         await idle()
       }
     }
+    // S7C: the typical player's creek-trail ReLU (progression.test.ts STORY `catch` relu 25, 30% of the creek grass): without
+    // it the autopilot met Ioffe with a bench of 17-18 (sim 25/19/19) and the GLM chain lost him first try
+    if (g.o.evenLead || g.o.careful) {
+      const r = await require('./menu.cjs').catchWalk(g, { map: 'mountain_view', rect: [4, 36, 35, 43], want: ['relu'], maxBattles: 8 }).catch((e) => ({ caught: false, n: 0, why: e.message.slice(0, 60) }))
+      g.note('INFO', `creek catch walk: ${r.n} wild battle(s), ReLU caught=${r.caught}${r.why ? ' ' + r.why : ''}`)
+      await toTown()
+      await topUp(0.8)
+    }
     const s = await g.snap()
     check(['mv_coder', 'mv_cyclist', 'mv_swimmer'].every((id) => s.flags[`trainer_${id}_defeated`]), 'creek trail trainers beaten')
     g.note('INFO', `before the Stream Tower: ${JSON.stringify(s.party.map((m) => [m.id, m.lv]))}`)

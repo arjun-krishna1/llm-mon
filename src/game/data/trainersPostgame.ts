@@ -103,17 +103,17 @@ export const S7A_TRAINERS: TrainerDef[] = [
       p('transformer_base', 70, { ivs: iv(0), moves: ['multi_head', 'attend', 'next_token', 'seq2seq'], heldItem: 'checkpoint' }),
     ],
     loseText: 'Spread thin again. Well attended.', prize: 7000, items: { max_patch: 1 }, arena: [{ id: 'attention' }, { id: 'copy_best_move' }] }),
-  // Sennrich (token_budget, his reply typeset first): subword units for translation.
+  // Sennrich (token_budget 18, his reply typeset first: a little more room than his gym's 16): subword units for translation.
   t({ id: 'pg_gym8_rematch', trainerClass: 'Leader', name: 'Sennrich', sprite: 'sennrich_front', overworldSprite: 'leader_sennrich', background: 'gym_token', ...LEADER,
     party: [
-      p('byte', 60, { ivs: iv(9), heldItem: 'cache_berry', moves: ['subword_split', 'byte_bite', 'smooth_curve', 'next_token'] }),
-      p('wordpiece', 60, { ivs: iv(9), heldItem: 'cache_berry', moves: ['subword_split', 'smooth_curve', 'le_chat', 'next_token'] }),
-      p('lstm', 62, { ivs: iv(9), moves: ['next_token', 'recur', 'long_memory', 'knowledge_transfer'] }),
-      p('t5', 62, { ivs: iv(9), moves: ['seq2seq', 'attend', 'subword_split', 'next_token'] }),
-      p('sentencepiece', 63, { ivs: iv(9), heldItem: 'heat_sink', moves: ['subword_split', 'smooth_curve', 'next_token', 'le_chat'] }),
-      p('bpe', 65, { ivs: iv(9), heldItem: 'checkpoint', moves: ['brute_force', 'residual_strike', 'merge', 'subword_split'] }),
+      p('byte', 58, { ivs: iv(9), heldItem: 'cache_berry', moves: ['subword_split', 'byte_bite', 'smooth_curve', 'next_token'] }),
+      p('wordpiece', 58, { ivs: iv(9), heldItem: 'cache_berry', moves: ['subword_split', 'smooth_curve', 'le_chat', 'next_token'] }),
+      p('lstm', 60, { ivs: iv(9), moves: ['next_token', 'recur', 'long_memory', 'knowledge_transfer'] }),
+      p('t5', 60, { ivs: iv(9), moves: ['seq2seq', 'attend', 'subword_split', 'next_token'] }),
+      p('sentencepiece', 61, { ivs: iv(9), heldItem: 'heat_sink', moves: ['subword_split', 'smooth_curve', 'next_token', 'le_chat'] }),
+      p('bpe', 63, { ivs: iv(9), heldItem: 'checkpoint', moves: ['brute_force', 'residual_strike', 'merge', 'subword_split'] }),
     ],
-    loseText: 'Short and merged, every time.', prize: 7000, items: { max_patch: 1 }, arena: [{ id: 'token_budget', params: { budget: 20, reserve: true, cut: 'fizzle' } }] }),
+    loseText: 'Short and merged, every time.', prize: 7000, items: { max_patch: 1 }, arena: [{ id: 'token_budget', params: { budget: 18, reserve: true, cut: 'fizzle' } }] }),
 
   // ---------------------------------------------------------------- the League again (the record machine)
   t({ id: 'pg_league_radford', trainerClass: 'Frontier Four', name: 'Radford', sprite: 'radford_front', overworldSprite: 'league_radford', background: 'league_scale', aiTier: 'champion', music: 'battle_league', lastMonMusic: 'leader_last',
@@ -147,7 +147,7 @@ export const S7A_TRAINERS: TrainerDef[] = [
     arena: [{ id: 'temperature', params: { value: 1.6, preview: true, brace: 0.5, hot: 1.25 } }] }),
   t({ id: 'pg_league_russell', trainerClass: 'Frontier Four', name: 'Russell', sprite: 'russell_front', overworldSprite: 'league_russell', background: 'league_align', aiTier: 'champion', music: 'battle_league', lastMonMusic: 'leader_last',
     party: [
-      p('classifier', 68, { ivs: iv(15), heldItem: 'cache_berry', moves: ['injected_note', 'red_team', 'reward_model', 'big_batch'] }),
+      p('classifier', 67, { ivs: iv(15), heldItem: 'cache_berry', moves: ['injected_note', 'red_team', 'reward_model', 'big_batch'] }),
       p('guardrail', 69, { ivs: iv(15), heldItem: 'heat_sink', moves: ['injected_note', 'reward_model', 'red_team', 'content_filter'] }),
       p('rlhf', 69, { ivs: iv(15), heldItem: 'cache_berry', moves: ['injected_note', 'reward_model', 'red_team', 'self_critique'] }),
       p('constitution_ai', 71, { ivs: iv(15), heldItem: 'checkpoint', moves: ['injected_note', 'reward_model', 'red_team', 'big_batch'] }),
@@ -172,7 +172,7 @@ export const S7A_TRAINERS: TrainerDef[] = [
   // human) as GLM Max; Llama Behemoth as Claude Opus (you reach for Moonshot: Meta beats it); Grok Heavy as Qwen Max
   // (DeepSeek or Cohere: xAI beats both). None of his labs beats or is beaten by any starter's: the game is the disguise,
   // not the matchup. Until you ask (any status move, or the Question Card he hands you), your hits miss what they really
-  // are (x0.6); after, the chart reads true. Four LLMMON, his ace above the Champion's (Lv69).
+  // are (x0.5); after, the chart reads true. Four LLMMON, his ace above the Champion's (Lv69).
   t({ id: 'pg_turing', trainerClass: 'Mathematician', name: 'Turing', sprite: 'turing_front', overworldSprite: 'turing', background: 'library', aiTier: 'leader', music: 'battle_champion', lastMonMusic: 'leader_last',
     party: [
       p('eliza', 65, { ivs: iv(6), heldItem: 'cache_berry' }),
@@ -181,5 +181,5 @@ export const S7A_TRAINERS: TrainerDef[] = [
       p('grok_heavy', 69, { ivs: iv(6), heldItem: 'checkpoint' }),
     ],
     loseText: 'Well played. And I still can’t say what you are.', prize: 15000, items: { max_patch: 1 },
-    arena: [{ id: 'imitation', params: { disguises: ['claude_sonnet', 'glm_max', 'claude_opus', 'qwen_max'] } }] }),
+    arena: [{ id: 'imitation', params: { disguises: ['claude_sonnet', 'glm_max', 'claude_opus', 'qwen_max'], veil: 0.5 } }] }),
 ]
