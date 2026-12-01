@@ -175,12 +175,28 @@ def fur(light=200, need=3, passes=3, protect=(), dark_max=0):
     return f
 
 
+def cut(box):
+    """Make every pixel in box=(x0, y0, x1, y1) (inclusive) transparent."""
+    return lambda im: {(x, y): (0, 0, 0, 0) for y in range(box[1], box[3] + 1) for x in range(box[0], box[2] + 1)}
+
+
+def recolor(box, pred, col):
+    """Repaint opaque non-edge pixels in box whose rgb satisfies pred(rgb)."""
+    def op(im):
+        a = np.array(im.convert('RGBA'))
+        e = C.edge_mask(a)
+        x0, y0, x1, y1 = box
+        return {(x, y): col for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)
+                if 0 <= x < 64 and 0 <= y < 64 and a[y, x, 3] and not e[y, x] and pred(tuple(int(v) for v in a[y, x, :3]))}
+    return op
+
+
 def apply(im, ops):
     allc = []
     for op in ops:
         d = op(im)
         im = C.put(im, d)
-        allc += [tuple(c[:3]) for c in d.values()]
+        allc += [tuple(c[:3]) for c in d.values() if len(c) < 4 or c[3]]
     return im, allc
 
 
@@ -325,8 +341,13 @@ def make_m1(sid):
 # SPR-C1's pixel-sprite prompt mons_c1.PIX + SIMPLE) go through SPR-C1's pipeline exactly:
 # reduce_mode at the stage box, clean2.clean, clean2.simplify(3) + recolor_outline, baseline,
 # then hand-placed pixels (R3_FACE / R3_BACK). One hand for the whole bestiary.
-R3_REJECT = set()   # round-3 sources judged worse than round 2 at 4x side by side
-R3_FACE = {}        # id -> list of ops (eye / px / fill / swap / grid) on the front
+R3_REJECT = {'agi', 'mingpt', 'nanogpt', 'nanochat'}   # pending redo; round-3 sources judged worse than round 2 at 4x side by side
+R3_FACE = {        # id -> list of ops (eye / px / fill / swap / grid / cut / recolor) on the front
+    # Proxy: no hair curl on the head (a round cream blob with big blue eyes and a curl is too
+    # close to an existing singing balloon creature): the lock lines become plain fur, the tuft goes
+    'proxy_mascot': [recolor((17, 13, 37, 27), lambda c: C.lum(c) < 236, (254, 244, 213)), cut((24, 6, 37, 12))],
+    'proxy_student': [recolor((15, 3, 34, 20), lambda c: C.lum(c) < 236, (253, 245, 215)), cut((27, 0, 36, 4))],
+}
 R3_BACK = {}        # id -> list of ops on the back
 R3_TUNE = {}        # id -> overrides (box, back_box, back_vis, contrast, line_w, colors, feet, simplify)
 BIG = {'agi', 'perceptron_mk1', 'lenet', 'alexnet', 'transformer', 'alphago', 'proxy_ascendant'}
@@ -383,6 +404,7 @@ def make_r3(sid):
     cols_f, cols_b = [], []
     if sid in R3_FACE:
         front, cols_f = apply(front, R3_FACE[sid])
+        front = C.recolor_outline(C.silhouette(front), max_new=3)
     if sid in R3_BACK:
         back, cols_b = apply(back, R3_BACK[sid])
     return C.merge_to(front, 15, sorted(set(cols_f))), C.merge_to(back, 15, sorted(set(cols_b)))
