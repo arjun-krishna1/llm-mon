@@ -57,7 +57,7 @@ export const FIGHTS: FightSpec[] = [
   // CONTENT-S5B (T-2 fix, Token Budget in BPE tokens, budget 16): this generic bench (no Seattle tutor moves) has few
   // short-named moves, so after his long reply it often has nothing that fits; a smoke test only (careless still
   // loses). The real gate, at the typical arrival party, is progression.test.ts LEADERS (sensible 70-78%).
-  { id: 'gym8_leader', ace: 53, level: 48, catches: ['relu', 'kimi', 'gru', 'lstm', 'lstm'], bag: BP(5), teach: ['attend', 'merge'], minSmart: 0.15, maxCareless: 0.5 },
+  { id: 'gym8_leader', ace: 53, level: 48, catches: ['relu', 'kimi', 'gru', 'transformer_base', 'transformer_base'], bag: BP(5), teach: ['attend', 'merge'], minSmart: 0.15, maxCareless: 0.5 },
   { id: 'league_radford', ace: 58, level: 55, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: MP(4, 2), minSmart: 0.65, maxCareless: 0.5 },
   { id: 'league_howard', ace: 58, level: 55, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: MP(4, 2), minSmart: 0.65, maxCareless: 0.5 },
   { id: 'league_li', ace: 59, level: 56, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: MP(4, 2), minSmart: 0.65, maxCareless: 0.5 },

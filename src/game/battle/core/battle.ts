@@ -1011,6 +1011,8 @@ export class Battle {
         // before this use is counted: was it the move his heads already focused on? (then he braced for it)
         const pre = this.attentionView()
         this.attnBrace = pre.moves[0]?.moveId === move.id && move.category !== 'status' ? pre.focus : 0
+        // (INTEG-S5: nor does it brace hard against the only attack an LLMMON has)
+        if (this.activeMon(c).moves.filter((m) => m.pp > 0 && getMove(m.id).category !== 'status').length <= 1) this.attnBrace = Math.min(this.attnBrace, 0.5)
         this.attnNote(move.id)
       }
     }
@@ -2110,7 +2112,11 @@ export class Battle {
     const moves = ex.map((o) => ({ moveId: o.moveId, w: o.e / sum, count: Math.round(o.count * 100) / 100 })).sort((a, b) => b.w - a.w)
     const k = Math.max(2, moves.length)
     const focus = Math.max(0, Math.min(1, (moves[0].w - 1 / k) / (1 - 1 / k)))
-    const mult = Math.round((floor + (cap - floor) * focus * focus) * 100) / 100
+    let mult = Math.round((floor + (cap - floor) * focus * focus) * 100) / 100
+    // INTEG-S5: an LLMMON with only one damaging move has no choice to spread: his heads read no habit from it, so the
+    // lock is capped (a Kimi with Moonshot alone had pushed his focus to x1.74 and lost Vaswani four times running)
+    const attacks = this.activeMon(this.player).moves.filter((m) => m.pp > 0 && getMove(m.id).category !== 'status').length
+    if (attacks <= 1) mult = Math.min(mult, Number(this.param('attention', 'loneCap', 1.1)))
     return { moves, focus: Math.round(focus * 100) / 100, mult }
   }
 
