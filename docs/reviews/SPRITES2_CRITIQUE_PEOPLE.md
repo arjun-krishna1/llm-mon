@@ -374,3 +374,187 @@ the white coat over the green shirt, the wave and the pose), all by hand at nati
 4. Party names: they still render at the large font; use the small font for the level and HP numbers and keep names
    within the row height with 2 px top/bottom padding.
 5. Keep the new dialogue frame, name tab, cursor and item icon outlines.
+
+---
+
+# Round 3 re-grade (critic 1, after SPR-A round 3 and SPR-B round 3)
+
+Fresh snapshot build, new 1x shots (Playwright, 240x160, deviceScaleFactor 1) of Hayes Valley, SoMa, the route,
+gym 1, Toronto, and the battle intros of Karpathy (champion), the engineer, the male grunt and Vaswani. Measured with
+the same scripts plus `prop.py`/`grid.py`/`three.py` (row-by-row grids). Crops: `docs/reviews/sprites2/critic/r3_01..11`.
+"ORIGINAL" = `tools/art/sprites/archive/chars/*.png`, which are byte-identical to the sheets before round 1
+(commit 6458d5b^).
+
+## 1. Overworld: original vs round 3 vs the reference - recommendation first
+
+**Recommendation: (c) a hybrid. Keep the round-3 renderer and everything it gained, but go back to the original
+adult proportions, and keep the reference's big-head proportion only for the young cast (hero, rival, teens, kids).**
+Do not return to the original sheets as files: they had 151 near-identical silhouette pairs, pure-black outlines and
+clipped hair. Do not keep round 3's adult heads either: they make every researcher look like a toddler.
+
+### What the numbers say (front stand frame, rows counted on 12x grids, crops r3_04, r3_05)
+
+| | figure h x w | head rows (crown to chin) | head : height | head width | bare skin above the eyes | eye rows | torso rows | leg rows + shoe |
+|---|---|---|---|---|---|---|---|---|
+| **Reference** (5.png, hero, de-scaled from 2x) | 20 x 14 | 12 (rows 0-11) | **0.60** | 14 incl. cap | 0 (cap/hair down to the brows) | 9-10 (3rd quarter of the head) | 5 (12-16) | 3 + 1 |
+| ORIGINAL adult (Rumelhart, Li, woman, Hinton) | 20-21 x 12 | 8-9 | **0.40-0.43** | 10-11 | 1-2 rows | 1x1, 2/3 down | 7-8 | 3-4 + 1 |
+| ORIGINAL player | 21 x 12 | 11 | 0.52 | 12 | 0 | 1x1 | 5 | 3 + 1 |
+| ROUND 3 adult (Rumelhart, Hinton, man, woman, Li) | 19-20 x 14 | 10-11 | **0.53-0.57** | 10 skull + 1-px ears each side = 12-14 | **3-4 rows** (thin hair, receding hairlines) | 1x2, 4/5 down | 5 | 3 + 1 |
+| ROUND 3 player | 21 x 14 | 12 | 0.57 | 14 | 0 | 1x2 | 5 | 3 + 1 |
+
+So the lead is right about what he sees, but the reason is not just "head too big": by ratio, round 3 is closer to
+the reference than the original is. The reference, however, is a **child hero in a cap**. Its head is big, but
+two-thirds of it is cap and hair; the face is a short, wide band of 4 rows. Round 3 applied that ratio to every
+adult and filled it with **bare skin**: a high forehead, eyes pushed to the bottom fifth, 1-px ears sticking out past
+the hair, pink cheeks. Low eyes on a big bare cranium is the infant face schema, so Rumelhart, Shannon, Howard, Hinton
+and the townsfolk read as babies (r3_01, r3_02, r3_10). The originals read as tidy adult GBA townsfolk because adults
+in a GBA cast have smaller heads than the child hero, which is what the original did by accident.
+
+Craft scores, per criterion (named cast r3_01/02, 20 townspeople r3_03):
+
+| criterion | ORIGINAL | ROUND 3 | closer to the reference |
+|---|---|---|---|
+| Head:body for adults | 0.40-0.43, reads adult | 0.53-0.57, reads child | **original** (for adults) |
+| Head:body for the hero/teens | 0.52 | 0.57 | **round 3** (ref 0.60) |
+| Face readability at 1x | 1x1 eye dots, readable but tiny | 1x2 eyes + brow light + eye-whites on deep skin: reads better | **round 3**, but the faces read as babies |
+| Cluster cleanliness | median 64 orphan pixels per sheet | median 113 | **original** |
+| Outline | pure black (edge-ink 1.0), like the reference's dark outer line | tinted, edge-ink <= 0.15 | the reference has a dark outer outline, so a *dark tinted* outline (luma 25-50) beats both |
+| Silhouette variety | 151 near-identical pairs, one body | 83 distinct of 91, coats/skirts/robes/heights | **round 3**, by far |
+| Headroom/margins | hair clips the frame top | nothing touches row 0 or the side columns | **round 3** |
+| Identity (glasses, coats, long hair, props) | partly | restored, props on the stand frame | **round 3** |
+| Walk cycle | small swing | 2-px arm swing, knee lift, head dip | **round 3** |
+
+Six of nine go to round 3, but the three that go to the original (adult head size, clean clusters, dark outer line)
+are what the lead sees first. Hence the hybrid.
+
+### Exact targets for the next round (16x24 frame, shoes on row 20, ground row 21, row 0 and columns 0/15 empty)
+
+**Adult class** (all researchers, leaders, League, townsfolk adults, villains):
+- Figure height: regular 19 rows (top row 2), tall/lean 20 (top row 1), small/petite 18 (top row 3), stooped elder 18 with
+  the head 1 px forward.
+- Head: **8 rows** crown to chin (regular), 10 px skull (x3..12); hair may add 1 px each side (max x2..13).
+  **No ears outside the hair/skull outline**: an ear is one skin pixel *inside* the outline at eye height, or nothing.
+- Hair or hat covers the top 3 rows of the head; at most **2 rows of bare forehead** (balding characters: 2 rows of
+  skin plus side hair, never a bald dome over 3 rows).
+- Eyes: 1x2 dark, on head rows 5-6 (of 8), 4 px apart (columns 5 and 10 on a front view); a lit brow pixel above
+  each is fine; keep the pale eye-white pixel on tan and deep skin. Mouth or chin shading on row 7-8. No pink cheek
+  dots on adults.
+- Torso: **6 rows** (shoulder line to belt), arms down to the belt row, hands on rows 15-16.
+- Legs: **4 rows** (5 for tall), shoes 1 row, 2-3 px each.
+- Coats/skirts/robes extend over the leg rows as round 3 does.
+**Hero/teen class** (player, player_run, rival, yilong, ace_m/f, trainer_m/f, ninja student, grunts, intern, jogger):
+- 20 rows (top row 1). Head **11 rows**, 13-14 px wide including hair; hair/hat covers the top 6 rows; face band 5
+  rows; eyes 1x2 on head rows 8-9; torso 5 rows; legs 3 rows + 1 shoe row. This is the reference's construction.
+**Kids:** 16 rows (top row 5): head 9 rows (hair 4, face 5), torso 4, legs 2 + shoe.
+**Outline:** outer silhouette in a *dark tinted* tone of each material (luma 25-50, never pure black); interior lines
+coloured. Ink only under the shoes. This is darker than round 3's outer line and matches the reference.
+**Keep from round 3 unchanged:** body variants and costumes, prop list, palette rule (<= 15 colours, hue-shifted ramps),
+walk cycle, margins, back/side view details, eye-white pixel on deep skin, the silhouette check in the build.
+**Acceptance check:** on a 3x in-game shot, a stranger must sort the cast into "adult" and "kid" without hesitation;
+the head:height ratio of every adult sheet must be 0.38-0.45, every hero/teen 0.52-0.60; orphan pixels <= 80 per
+sheet (excluding the hound and Proxy); still >= 80 distinct front silhouettes.
+
+## 2. Re-grades and counts
+
+### Overworld (92 sheets): A 0, B 28, C 62, D 2
+
+Most C grades are the shared construction problem above, not individual faults; the identity, props and silhouettes
+of round 3 are good and must be carried into the next round.
+- **B (28):** player, player_run, rival, yilong, ace_m, trainer_m, jogger, overfit_f, boy, boy_b, boy_c, girl, girl_b,
+  girl_c, kid_scientist (young class: the big head is right for them); angler, hiker, nurse, guard, coach, techie,
+  mover, woman_e, sensei_cmp, grandma, league_li (hat, hair or headgear covers the forehead, so they read adult or
+  close); proxy, proxy_poses (redrawn, matches the mascot; see the resemblance risk below).
+- **D (2):** `leader_rumelhart` (a bald, big-eared dome over a baby face: reads as an infant; respect issue for a real
+  person), `league_howard` (same, plus glasses: a near-bald balloon head). Fix: adult construction, 2 rows of forehead
+  max with side hair, no ears outside the outline.
+- **C (62)**, with the fix that applies to each beyond the construction change:
+  - Every other adult sheet (aide, admin_margin, barista, busker, cameo_arthur/dario/demis/jensen/mark/sam/satya,
+    clerk, commuter, commuter_f, elder, elder_b, founder, intern, jacket, kaiming, labhead_a-g, leader_bengio,
+    leader_hinton, leader_ioffe, leader_sennrich, leader_shannon, leader_vandenoord, leader_vaswani, league_radford,
+    league_russell, man, man_b-e, mom, norm, overfit_admin, prof, scholar, stealth, techie_b, techie_f, tess, turing,
+    vc, woman, woman_b-d): adult construction (section 1). Shannon in particular reads as a toddler under a wig.
+  - Plus map/battle mismatches: engineer, overfit_m, trainer_f, ninja_student, ace_f, leader_vandenoord, admin_margin
+    (section 3). The hero-class ones (trainer_f, ninja_student, ace_f, overfit_m) are C only because of the mismatch.
+  - `hallucihound`: better (three dashes, violet slate), but still a near-black 16-px block touching both side
+    columns; lighten the mid-tone one step and keep 1 px of margin.
+
+### Battle trainers (39 files incl. 2 aliases): A 9, B 24, C 6, D 0
+
+Round 3 is a clear improvement: props now read (fork, blocks, scroll, type block, slate with chalk graph), heights vary
+44-64 px, Hinton/Norm/Tally have real silhouettes, the derivative costumes are gone.
+- **A (9):** player_front, engineer, commuter_f, hiker, hinton (open palm, wide sleeves, warm squint), overfit_admin
+  (fan + flared coat: the best villain read), vaswani (spotlight), radford (looking back, proper scroll),
+  overfit_grunt_f (selfie).
+- **B (24):** yilong, rumelhart + leader_rumelhart, bengio (glasses now visible), ioffe, vandenoord, sennrich, russell,
+  turing, li, director_norm, admin_margin, overfit_grunt_m, trainer_m, trainer_f, ace_m, ace_f, scholar,
+  ninja_student, trainer_back, rival_front, kaiming_front, sensei_cmp_front, tess_front. Remaining nits: Russell and
+  Yilong still have heavy ink outlines (edge-ink 0.70 / 0.59); van den Oord 0.51.
+- **C (6), with fixes:**
+  - `shannon_front` + `leader_shannon_front`: face is huge round eyes and an open mouth with a red tongue; on a real
+    person this reads as a caricature. Use the gentle "wide eyes + closed smile". Feet still overlap the wheel.
+  - `howard_front`: the thinning hair reads as bald at 1x and the open grin is goofy; short sandy hair with a
+    receding line (3 rows of hair at the sides and back, 2 rows of forehead) and a closed smile.
+  - `kid_scientist_front`: screaming open mouth; use a grin. Goggles now read.
+  - `karpathy_front` and `prof_front`: see section 4.
+
+## 3. Map vs battle: every named character that still differs, and which side changes
+
+SPR-B's "canonical character colours" table (SPRITES2_NOTES.md, SPR-B round 3) is the source of truth: the battle
+sprite carries more pixels, and SPR-B already settled it. Where the two artists crossed (each copied the other's old
+version), **the map sheet changes**. Crop r3_11.
+
+| character | map sheet now | battle sprite / canon | side that changes |
+|---|---|---|---|
+| Engineer | light skin, yellow hard hat | dark-brown skin (146,94,64), orange hard hat, orange hi-vis | **map** (also keeps skin-tone variety in the cast) |
+| Overfit grunt m | light skin, white headband | medium-brown skin (Vaswani ramp), gold headband | **map** |
+| trainer_f | straw/yellow hat, blond, blue-and-white outfit | long dark braids, mint rain jacket, mustard top, denim overall shorts, no hat | **map** |
+| Ninja student | navy gi, brown hair, no topknot | teal dojo jacket, yellow belt, maroon trousers, topknot | **map** |
+| ace_f | white top, navy skirt | navy track jacket with white sleeve stripes | **map** (add the jacket) |
+| van den Oord | teal headphones, clean-shaven | orange headphones, short blond beard | **map** |
+| Margin | brown bob | dark low bun, side fringe, black headset | **map** |
+| Hinton | ankle-length navy coat | navy gi with wide sleeves, black belt, grey scarf | **map**: keep the length but add the belt and wide sleeves so it reads as the gi |
+| Karpathy / prof | clear-rim glasses | battle lenses now read darker than before (section 4) | **battle** (revert the face) |
+| Kaiming (unused front) | glasses | no glasses on the new front | **battle**, only if it is ever wired in |
+| Matched now | player, rival (and the new rival_front), yilong, Rumelhart, Shannon, Bengio, Ioffe, Vaswani (176,118,78 vs 198,134,92: same ramp family, fine), Sennrich, Radford, Howard, Li, Russell, Turing, Norm, Tally, grunt f, trainer_m, hiker, commuter_f, kid scientist, scholar, tess, sensei | - | - |
+
+## 4. Karpathy and the professor (spr_b_7, r3_06, r3_09)
+
+- `prof_front`: **the face changed too much.** The glasses, the professor's key identity feature, are effectively gone
+  at 1x (a faint frame), the eyes became large round dark pupils with highlights, and the smile is a different, younger
+  person. The coat clean-up (white, pale cool grey, blue-grey) and the outline are real improvements.
+  **Recommendation: revert the head (from the brow line up to the collar) to the archived `prof_front.png` pixels and
+  keep only the coat, hair-cluster and outline clean-up.** If the old grin must be softened, change at most 2 pixels
+  (close the teeth row); do not touch the glasses or eyes.
+- `karpathy_front`: still recognisably him (hair, coat, pose unchanged), but the new 2x2 dark eyes fill the lenses, so
+  the glasses now read **more** like sunglasses than in the archive, where the lenses were a light grey-blue band.
+  **Recommendation: same as the professor: revert the face to the archive, keep the coat clean-up**; the only face
+  edit allowed is replacing the dark mouth smear with a 2-px warm line. The 2-px head enlargement still needs the
+  owner's yes.
+- Neither is creepy now; the risk is the opposite: the owner liked a specific face and it has been swapped for a
+  generic one.
+
+## 5. Resemblance check
+
+- The four costume changes are fine: ninja student (topknot, teal jacket, yellow belt), trainer_f (braids, mint
+  jacket, overalls), trainer_m (beanie, windbreaker), ace_f (track jacket). None reads as Ryu, Ken, May/Leaf or a
+  magical girl any more.
+- **New risk, medium: Proxy (chars/proxy, proxy_poses, and the mascot creature it copies).** A round cream body with
+  yellow-tipped ears, rosy cheek dots and a **zig-zag lightning-bolt tail** combines Pikachu's two signature traits
+  (bolt tail + red cheeks) on a Togepi/Jigglypuff-like body. Replace the bolt tail with something of our own (a
+  loading-ring or cursor-arrow tail) and drop the cheek circles. This belongs to the creature artists, but the map
+  sheets must follow.
+- Low: `hiker_front` (red cap, beard, big frame pack, staff) is the classic monster-game Hiker class archetype; it is
+  generic enough, but a non-red hat would distance it. `boy` overworld (green cap, yellow shirt) is the generic
+  "bug catcher" kid; fine.
+- Nothing else in the round-3 cast is close to a specific existing character.
+
+## 6. Instructions for the next round
+
+**SPR-A (overworld), in order:** (1) apply the adult/hero/kid construction in section 1 inside folk.py, keeping all
+round-3 variants, props and margins; (2) remove the protruding 1-px ears and cap bare forehead at 2 rows; (3) adult
+outer outline in a dark tinted tone (luma 25-50); (4) fix the seven map-side mismatches in section 3; (5) re-check
+orphans <= 80 per sheet and distinct silhouettes >= 80; (6) send a three-way sheet (ORIGINAL | NEW | reference cell)
+for the named cast at 4x plus a 3x in-game crowd shot.
+**SPR-B (battle), in order:** (1) revert the Karpathy and professor faces to the archive, keep the coat/outline work;
+(2) Shannon, Howard and kid scientist expressions to closed or gentle smiles; Howard's hair; (3) lift ink outlines on
+Russell, Yilong and van den Oord to cloth tones; (4) Proxy tail and cheeks (with the creature artist).
