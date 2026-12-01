@@ -838,18 +838,18 @@ FACE.update({
 for _k in ('claude_fable', 'claude_sonnet', 'claude_opus'):   # round 3 redrew them: old hand faces off
     FACE.pop(_k, None)
 
-COIN = dict(o=(150, 82, 24), G=(242, 182, 48), H=(255, 236, 140), d=(196, 120, 30))
+COIN = dict(o=(176, 104, 28), G=(250, 196, 56), H=(255, 240, 160), d=(214, 140, 36))
 
 
 def halo(xs, y):
     """Gold glyph coins (4x4) floating above a head (they are too small to survive the reduction)."""
     out = {}
     for x in xs:
-        out.update(pmap(x, y, [".oo.", "oHGo", "oGdo", ".oo."], COIN))
+        out.update(pmap(x, y, [".ooo.", "oHGGo", "oGdGo", "oGGGo", ".ooo."], COIN))
     return out
 
 
-FACE['gpt_5_5_thinking'] = halo([8, 15, 22, 29], 4)
+FACE['gpt_5_5_thinking'] = halo([6, 13, 20, 27], 3)
 
 GR = (120, 232, 90)   # GLM line eye green
 FACE.update({
