@@ -320,6 +320,10 @@ POSE4 = {
     'sensei_cmp_front': "Sensei, an old dojo master (an original design): bald head, a long white beard, a "
         "white martial-arts top, wide dark-navy hakama trousers, sandals. Pose: standing calmly, holding a "
         "wooden practice sword upright in front of him with both hands; serene closed eyes and a small smile.",
+    'commuter_m_front': "Sanjay, a busy commuter (an original design): short neat black hair, warm "
+        "medium-brown skin, a tan trench coat open over a dark charcoal shirt, dark navy trousers, brown "
+        "shoes, a slim brown messenger bag. Pose: mid-step, raising his left wrist to check his wristwatch, "
+        "a steel travel mug in the other hand; a slightly harried frown.",
     'tess_front': "Tess, a young test engineer (an original design): shoulder-length brown hair, round "
         "glasses, a teal parka open over a dark T-shirt, a lanyard with a badge, dark jeans, brown boots. Pose: "
         "holding a light-grey tablet out to the side and tapping it with a finger; a focused little smile.",
@@ -328,7 +332,7 @@ POSE4 = {
 
 def gen4(key, force=False):
     import imagegen
-    refs = [os.path.join(REFS2, 'anchor_trainer_m.png'), ref(key)]
+    refs = [os.path.join(REFS2, 'anchor_trainer_m.png')] + ([ref(key)] if os.path.exists(ref(key)) else [])
     friendly = FRIENDLY if key in ('hinton_front', 'sennrich_front', 'rumelhart_front', 'kaiming_front') else ''
     return imagegen.generate('spr4_' + key, LEAD3 + POSE4[key] + friendly, refs, force)
 

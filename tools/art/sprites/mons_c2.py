@@ -373,11 +373,18 @@ def make_m1(sid):
 # reduce_mode at the stage box, clean2.clean, clean2.simplify(3) + recolor_outline, baseline,
 # then hand-placed pixels (R3_FACE / R3_BACK). One hand for the whole bestiary.
 R3_REJECT = set()   # round-3 sources judged worse than round 2 at 4x side by side
+def _pinkf(c):
+    r, g, b = c
+    return r > 200 and r - g > 45 and b > 110 and b < r
+
+
+NOBLUSH_F = recolor((0, 0, 63, 63), _pinkf, (250, 236, 200))
+
 R3_FACE = {        # id -> list of ops (eye / px / fill / swap / grid / cut / recolor) on the front
     # Proxy: no hair curl on the head (a round cream blob with big blue eyes and a curl is too
     # close to an existing singing balloon creature): the lock lines become plain fur, the tuft goes
-    'proxy_mascot': [recolor((17, 13, 37, 27), lambda c: C.lum(c) < 236, (254, 244, 213)), cut((24, 6, 37, 12))],
-    'proxy_student': [recolor((15, 3, 34, 20), lambda c: C.lum(c) < 236, (253, 245, 215)), cut((27, 0, 36, 4)),
+    'proxy_mascot': [NOBLUSH_F, recolor((17, 13, 37, 27), lambda c: C.lum(c) < 236, (254, 244, 213)), cut((24, 6, 37, 12))],
+    'proxy_student': [NOBLUSH_F, recolor((15, 3, 34, 20), lambda c: C.lum(c) < 236, (253, 245, 215)), cut((27, 0, 36, 4)),
                       # the brief's perfect little graduation cap (and a silhouette the mascot does not have)
                       grid(15, 3, ["...................",
                                    "NNNNNNNNNNNNNNNNNNN",
@@ -386,6 +393,13 @@ R3_FACE = {        # id -> list of ops (eye / px / fill / swap / grid / cut / re
                                    "....NNNNNNNNNN...yy"],
                            dict(N=(44, 52, 96), B=(70, 84, 140), y=(244, 186, 44)))],
 }
+def _pink(c):
+    r, g, b = c
+    return r > 200 and r - g > 45 and b > 110 and b < r
+
+
+NOBLUSH = recolor((0, 0, 63, 63), _pink, (250, 236, 200))   # Proxy line: no cheek blush (critique)
+
 R3_BACK = {         # id -> list of ops on the back
     'proxy_mascot': [cut((27, 8, 43, 19)), recolor((22, 18, 48, 40), lambda c: C.lum(c) < 236, (254, 244, 213))],
     'proxy_student': [cut((30, 2, 53, 13)), recolor((26, 12, 52, 40), lambda c: C.lum(c) < 236, (253, 245, 215)),
