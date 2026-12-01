@@ -489,3 +489,273 @@ originality fix), char_rnn, rlhf, boltzmann_machine, attention_head (flecks only
 08 white glut; 09 near-duplicates; 10 side-view backs; 11 back scale; 12 worst speckle (4x); 13 keep;
 14 outline inconsistency; 15 eye conventions; 16-19 in-game battles (1x at 3x); 20-21 party menus; 22 storage;
 23 dex list; 24 all 107 icons at 3x; 25 item icon templates.
+
+---
+
+## Round 3 re-grade (after SPR-C1 round 3, SPR-C2 round 3 and 3b)
+
+I re-ran my own scripts on the shipped files and copied the results to `scratchpad/sprites/critic2/r3/`,
+because the artists had overwritten the round-2 numbers. I also built a fresh snapshot and took new 1x
+screenshots (port 5471, deviceScaleFactor 1): 34 battles covering every starter at every stage, all four
+Proxy forms as foe and as the player's back, all six legendaries, and the redesigned species (Qwen, Gemini,
+T5, Whisper, the minGPT line, Softmax); two party menus of six; the PromptDex list; and a full 30-slot
+storage box. New crops are `docs/reviews/sprites2/critic2/r3_01..15_*.png`.
+
+**Summary.** This is a large, real improvement. The noise problem is solved, the backs are true rear views,
+most of the original originality flags are fixed, the battle box frame is unified, and the orb is now the
+game's own. One originality problem now blocks shipping, and it is worse than before: **the GPT 5.5 starter
+line**. A few moderate concerns are new or still open. On craft, the set has moved from "mostly C" to "mostly
+B-": coherent and clean, but only Classifier, AlphaGo, Haiku and GPT-5.4 mini reach the level of the
+references.
+
+### Measured (critic scripts, round 3)
+
+| | Round 2 | Round 3 |
+| --- | --- | --- |
+| Interior speckle, fronts, median (C1 / C2) | 3.5 / 24.9 | **1.6 / 1.2** (worst: makemore 9.4) |
+| Interior speckle, backs, median (C1 / C2) | - | 0.6 / 0.0 |
+| Near-black outline share, front median (C1 / C2) | 32% / 28% mean | **6.2% / 10.1%**; the only ones over 30% are gpt_5_5_xhigh 36%, sgd 33%, inception 32%, bpe 31% |
+| Colours / semi-transparent pixels | <=15 / 0 | <=15 / 0 |
+| Backs smaller than 0.8x their front | 2 | **0** |
+| Side-view backs | 10 | **0** (all checked by eye) |
+| Legendary pixel area | 2099-2643 | 2161-3167 (AlphaGo is the smallest at 2161; Proxy ascendant 3323) |
+| Highest silhouette pairs | sgd/momentum 0.92 | proxy_mascot/student **0.92** (intended), sgd/capsule 0.89, sgd/glove 0.85, byte/bpe 0.84 |
+| Eye pair detected (fronts) | - | 85 of 107 (the misses are mostly profile views with one eye, plus bpe, vgg, embedding, alphago and the Proxy forms with glossy eyes) |
+
+### 1. Grade counts and everything still C or D
+
+| Grade | Fronts R2 -> R3 | Backs R2 -> R3 |
+| --- | --- | --- |
+| A (A-) | 1 -> **1** | 0 -> **0** |
+| B (B+ / B / B- in R3) | 42 -> **92** (3 / 32 / 57) | 55 -> **85** (4 / 25 / 56) |
+| C (C+ / C) | 60 -> **14** (14 / 0) | 51 -> **22** (21 / 1) |
+| D | 4 -> **0** | 1 -> **0** |
+
+- **By half:** C1 fronts 48 B, 6 C (backs 46 B, 8 C). C2 fronts 1 A, 44 B, 8 C (backs 39 B, 14 C).
+- **Reading the B grades:** 57 of the 92 B fronts are B-. That means clean and readable, but a little stiff or
+  busy next to the references.
+- **The GPT 5.5 line:** graded on craft (B-). It is listed separately under originality, where it fails.
+
+**Fronts still C+, with the fix:**
+- `qwen` (C+): a small, tangled orange S-shape, and the face is lost in lantern blobs at 1x. Fix: bigger head
+  (12+ px), a body in two values, two lanterns, not four.
+- `qwen_max` (C+): an orange mass of lanterns and fur. Fix: the same as Qwen; make the S-curve a clean 4-px
+  ribbon.
+- `llama_maverick` (C+): the old design, cleaned; the braids are still busy. Fix: two thick ropes and three beads.
+- `adam` (C+) and `adamw` (C+): the plates are patchy at 1x. Fix: four flat plates with one highlight each;
+  AdamW's silver trim as one continuous band.
+- `mlp` (C+): three beetles, but heavy dark-red shading and a small body. Fix: lighten the shadow tone one
+  step and fill the stage-2 box.
+- `markov_chain` (C+): a busy brown lemur; the stones are dark lumps. Fix: two tones on the body, stones
+  6 px with an arrow.
+- `clip` (C+): busy feathers. Fix: the two wings as two flat "pictures".
+- `lora` (C+): a pale whale on pale; the remora is still small. Fix: remora 14 px in lime, whale one value
+  darker.
+- `distiller` (C+): hat, flask and tail compete. Fix: drop the flask glow and keep one prop.
+- `constitution_ai` (C+): pale gold on cream with noisy flame edges. Fix: a darker body value and the scroll
+  as one ribbon.
+- `makemore` (C+): the name-tag string sits at the speckle limit (9.4). Fix: three tags.
+- `alexnet` (C+): the mane reads as a bunch of blue grapes, and the face is crude. Fix: five flat
+  steel-blue plates radiating from the head; a cleaner face with a 2x3 eye convention.
+- `transformer` (C+): still a dense white sprite with a small face. Fix: one main head two values darker than
+  the wings, with a gold eye; side heads as four clear shapes.
+
+**Backs still C, with the fix:**
+- C+: gpt_5_5_thinking and gpt_5_5_xhigh (a teal swirl mass; show the head and halo), gemini_pro (tangled),
+  llama_maverick, qwen, qwen_max, adam, adamw, dropout and entropy (still close to the front), markov_chain,
+  clip, lora, quantizer, distiller, constitution_ai, nanogpt and nanochat (lilac mass), agi (cut by the box,
+  reads as a featureless ellipse), proxy_needle and proxy_ascendant (a cream blob; add ear bumps and the crown
+  so the escalation reads from behind).
+- C: alexnet (a blue grape cluster).
+
+### 2. Originality (the most important part)
+
+Crops: `r3_02_gpt_line_originality.png`, `r3_03_originality_remaining.png`, `r3_04_originality_resolved.png`.
+I re-checked every species I flagged, then scanned all 107 fronts and backs again at 2x and at 1x in battle.
+
+**Blocks shipping (strong):**
+- **GPT 5.5, GPT 5.5 Thinking, GPT 5.5 xhigh: Leafeon, recoloured teal. Strong, and closer than in round 2.**
+  The redraw gives a slim cream-bodied fox:
+  - tall pointed ears with dark inners;
+  - a spiky tuft on the forehead;
+  - a leaf-shaped tail;
+  - dark-brown lower legs, standing in Leafeon's own three-quarter pose.
+
+  "Fin ears" did not change the read: the tuft and the tail are leaf shapes, and cream body + crest + pointed
+  ears + leaf tail + dark paws is that creature's whole design. Thinking is the same creature sitting; xhigh is
+  the same creature with wings. This is the player's starter, seen in the first five minutes. Smallest change
+  that removes it, all four needed:
+  1. Body colour teal with a cream belly and socks, not a cream body.
+  2. No forehead tuft; the gold glyph coin (the family motif) floats there instead.
+  3. Ears as short rounded fins (a half-disc with a cream rim), not tall points.
+  4. The tail as a looping ribbon or circuit trace ending in a coin, not a leaf.
+
+  Keep the paws the leg colour. GPT-5.4 mini already shows the right language (round, teal, swirl marks);
+  the 5.5 line should grow from it.
+
+**Moderate (fix before shipping if at all possible):**
+- **Gemini Flash / Gemini Pro.** A pastel blue (and pink) four-pointed star with a simple face and tiny
+  limbs/ribbons reads as the star creatures (Lumas) of a famous space platformer, and as a star-hero mascot.
+  Pro's two stars holding hands in a ring of stars makes it stronger. Smallest change: give it a non-star body
+  (a round twin-spark core with four short rays as a crown, or a diamond/gem body) and add a real creature
+  feature (a tail, wings, or a muzzle) so it is an animal with star markings, not a star with a face.
+- **AGI.** A pale lilac, big-headed, thin-limbed humanoid with purple eyes reads as the psychic clone
+  legendary type. The gold ring around its body echoes the ring-wheel of a famous "creator" legendary. Each
+  alone would be low; together, on the final mythical, it is moderate. Smallest change: remove the humanoid
+  body (no slender torso, arms or legs); keep the ring and put a pearl orb core with a calm face at its
+  centre, plus two light wisps. Or warm the palette (pearl and gold) and give it a non-human silhouette.
+- **nanoGPT (and the minGPT line to a lesser degree).** nanoGPT is a lilac quadruped fox build with tall
+  pointed frond-ears and a long tail. With the GPT 5.5 line beside it, the game has a teal leaf-fox and a
+  lilac fox: two eeveelution-family reads. The axolotl gills of minGPT and nanochat are fine (low). Smallest
+  change: give nanoGPT the axolotl head and gills of its siblings (no tall fox ears), and make the body
+  stockier and lizard-like.
+
+**Low (no action needed; listed so nothing is hidden):**
+- DeepSeek Pro: a blue sea serpent with a cream belly and a spiky crest; mild sea-serpent-legend echo. Optional:
+  make the crest swept fins, not spikes.
+- Proxy line: a round cream body with huge glossy blue eyes. Mild echo of round "balloon" mascots; the
+  lightning tail, tipped ears and head curl are all gone. Not a concern.
+- Whisper: a lilac mouse with round target-ring ears; generic.
+- RMSProp: a white rabbit with a ribbon scarf; generic.
+- Softmax: a round pink chick with a fan of petal feathers; the fan sits behind the head like a tail fan, but
+  the body is a bird. Low.
+- HalluciHound: a violet wolf with a red zigzag glitch tail; mild dark-canine echo.
+- ELIZA: a green tortoise with long ears; mild sprout-turtle echo.
+- Claude Fable/Sonnet: a dark fox with gold circle spirals; the ring-marking echo is weaker now (spirals, not
+  rings).
+- GloVe: a tan hedgehog with slate spines; generic hedgehog.
+- **Item icons:** Patch and Max Patch use a red cross on a light ground. Games are routinely asked to remove
+  the Red Cross emblem (it is legally protected). Swap it for a green cross, a heart or a stitched "+" in
+  another colour.
+
+**Resolved (confirmed):**
+- Proxy line: no lightning tail, plain ears, no cheek dots, no curl. Fully resolved.
+- Qwen / Qwen Max: no longer the famous purple dragon.
+- T5: a badger with banners. Original and charming.
+- GPT-1 / GPT-2: sepia, with coins. Resolved.
+- Mistral line: a coral fox with streamers. Was Fennekin; now low.
+- Whisper (was Fennekin), VGG (was Crustle), Inception (was Kecleon), GloVe (was Shaymin), N-gram (was
+  Caterpie), PixelCNN (was Smeargle): all resolved.
+- GLM Plus mane: resolved. AlexNet: resolved.
+- The orb: a teal sphere in a gold orbit ring, no band or button. Resolved and original.
+
+**Does anything block shipping?** Yes, the GPT 5.5 starter line. Gemini and AGI are moderate and should be
+done in the same pass. Nothing else blocks.
+
+### 3. Starters, evolution lines, legendaries, the Proxy line
+
+Crops: `r3_06_starter_lines.png`, `r3_07_legendaries.png`, `r3_05_proxy_line.png`.
+
+- **Claude: close (was no).**
+  - Fable now has a readable face (cream mask, orange eyes).
+  - Sonnet visibly merges Haiku (amber legs, tufted ears) with Fable, as the brief asks.
+  - Opus holds its head in front of a darker shell.
+  - The escalation is clear. Opus is still a large lump at 1x; that is acceptable.
+- **GPT: no, on originality only.** On craft it is now a proper family:
+  - mini -> 5.5 -> Thinking -> xhigh share the cream/teal palette, swirl marks and gold coins.
+  - Thinking's four-coin halo and seated pose differentiate it.
+  - The redesign above must keep this family logic.
+- **GLM: would pass.** Indigo, jade and gold throughout; leaf wings -> constellation mane -> three heads.
+  The mane now reads as flower-like locks, which is fine.
+- **Legendaries: close (was no).**
+  - All fill the 64x63 box and have faces.
+  - LeNet (an ice tiger with digit stripes) and Perceptron Mk I (a brass insect with a lamp) now look
+    special.
+  - AlphaGo is still the best, but at 2161 px it is now the *smallest* legendary. It should fill its box like
+    the others.
+  - AlexNet (grape mane) and Transformer (dense white) are still C+.
+  - AGI now looks mythical, but see Originality.
+- **Proxy line: close (was no).** Clean, cute, recognisably one creature at every stage, original, and never
+  evil. The escalation is size plus decoration:
+  - the student gains a medal and a cap;
+  - the needle has three medals and three dials;
+  - the ascendant is huge, symmetrical, crowned, with a medal column, a flat-line mouth and a stitched seam.
+
+  The "over-optimised" half reads well. The "uncanny" half is only faint: every stage has the same sweet face,
+  so a player sees "the mascot got more medals", not "something is wrong". Smallest changes that keep it
+  never-evil:
+  1. From the needle on, the pupils shrink by 1 px and the highlights sit identically in both eyes, so the
+     stare is fixed.
+  2. The smile is the same 3-px curve at every size, so it looks too small on the ascendant.
+  3. The ascendant's body is perfectly mirror-symmetric down to the fur clumps. It nearly is now; the stitched
+     seam helps.
+  4. One bar of its bar-chart tail is taller than the frame, cut at the top.
+
+  The mascot and student silhouettes are 0.92 alike by design; the student's cap must be bigger (see menus).
+
+### 4. Menu minis at 1x
+
+Crops: `r3_13_ingame_party_minis.png`, `r3_14_ingame_storage.png`, `r3_15_ingame_dex_list.png`.
+**Close (was no).**
+- **Party menu:** every mini now has eyes and a feature. Claude Opus clears the row. Transformer(base),
+  DeepSeek Pro, HalluciHound, Proxy, Qwen Max, Gemini Pro, T5 and Kimi are all identifiable.
+- **Storage box, pairs that still cannot be told apart reliably at 1x:**
+  1. **proxy_mascot / proxy_student**: the cap is 1-2 px. Make the cap a 4-px navy board, or put the gold
+     medal on the mini.
+  2. **byte / bpe**: two charcoal boxes. Give BPE its gold seam lines in the mini.
+  3. **mingpt / nanogpt / nanochat**: three lilac shapes. Pose only separates them; give nanochat its green
+     speech bubble and nanoGPT a running pose with the slate panel stripe.
+  4. **rnn / lstm**: better now (LSTM's amber marks), but both are white blobs at a glance.
+  5. **sgd / momentum**: two brown balls; Momentum's streaks are 1 px.
+- **PromptDex list:** the four Claude forms now differ (the Haiku orange stands out; Fable, Sonnet and Opus
+  differ by antlers and shell). GPT 5.5 and Thinking are still near-identical cream/teal minis; fix them with
+  the GPT 5.5 redesign.
+- **Remaining issue:** the minis are generated reductions with hand features added. They read, but they do
+  not yet have the confident, hand-drawn quality of the overworld people. That is polish, not a blocker.
+
+### 5. Items, orb, frames
+
+- **Orb: would pass.** A teal sphere in a tilted gold orbit ring with a spark, the same in the bag, the
+  throw, the catch flare and on the ground (`c2_orb_r3.png`). Original, readable, and on palette.
+- **Items: would pass** (pending the red-cross swap). There are 14 hand-drawn 16-px items with distinct
+  shapes: plaster, bandage roll, gold case, hourglass, magnifier and bug, brick firewall, five berry shapes,
+  flag. The rest use the clean templates.
+- **Frames: would pass.** The battle message box is now the navy 2-px frame, as recommended; navy and cream
+  everywhere, with orange only for selection and headers.
+- **Text regression:** in the storage party column "Mistral Medium" now shows as "Mistral", which drops the
+  stage name. Prefer the condensed font, or "Mistral M.", over truncating.
+
+### 6. Verdict per area (round 3)
+
+| Area | R2 | R3 |
+| --- | --- | --- |
+| Technical hygiene | would pass | would pass |
+| Fronts, C1 half | close | **would pass** (6 C+) |
+| Fronts, C2 half | no | **close** (8 C+, the legendaries AlexNet and Transformer among them) |
+| Backs | close | **close** (0 side views; 22 C, mostly busy masses) |
+| Evolution lines | GLM close; others no | GLM would pass; Claude close; Proxy close; **GPT no (originality)** |
+| Legendaries | no | **close** |
+| Bestiary as one set | no | **close**: one hand, one eye convention, one outline rule, one scale system; palette gluts reduced (the teal fox glut is gone, the brown/gold optimiser cluster remains) |
+| Menu minis and icons | no | **close** |
+| Item icons and orb | close | **would pass** (swap the red cross) |
+| fx | would pass | would pass |
+| Frames / UI | close | **would pass** |
+| Originality | no | **no, one blocker** (the GPT 5.5 line); Gemini and AGI moderate |
+| One game | close | **close to would pass**: C1 and C2 now look like one artist's set and sit well with tiles and UI |
+
+### Must fix before shipping
+
+1. **GPT 5.5 / Thinking / xhigh: break the Leafeon read.** Teal body with a cream belly, no forehead tuft (the
+   gold coin instead), short rounded fin ears, a ribbon/coin tail, paws the leg colour. Redo the fronts,
+   backs and minis.
+2. **Gemini Flash / Pro: stop being a star with a face.** An animal body with star markings, or a non-star
+   core.
+3. **AGI: remove the slender humanoid body.** Keep the ring and a pearl core with a calm face.
+4. **nanoGPT: axolotl head and gills like its siblings, no tall fox ears.**
+5. **Red cross on Patch / Max Patch:** replace it with a green cross, a heart or a stitched plus.
+6. **AlexNet front and back:** a mane of five flat plates, not a grape cluster (it is a story legendary seen in
+   a cutscene battle).
+7. **Proxy mascot / student minis:** make them distinguishable (a bigger cap or the medal).
+
+### Polish later
+
+- C+ fronts: Qwen, Qwen Max, Llama Maverick, Adam, AdamW, MLP, Markov Chain, CLIP, LoRA, Distiller,
+  Constitution, makemore, Transformer.
+- C+ backs listed above, especially the Proxy needle/ascendant backs (ear bumps, crown) and AGI's back.
+- Proxy "uncanny" tells (fixed identical highlights, a smile that does not scale, a cut-off tail bar).
+- AlphaGo up to full 64x63 legendary size.
+- Mini pairs byte/bpe, rnn/lstm, sgd/momentum, the minGPT trio.
+- The brown/gold optimiser cluster (SGD, Momentum, Adam, AdamW, Perceptron, MLP, ResNet): give each line its
+  own second colour.
+- The near-black rims on gpt_5_5_xhigh, sgd, inception and bpe (31-36%).
+- The "Mistral" truncation in storage.
