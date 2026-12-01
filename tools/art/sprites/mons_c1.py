@@ -648,7 +648,8 @@ def _src(sid, side):
 
 def _reduce(src, box, t):
     return Image.fromarray(M2.reduce_mode(src, *box, colors=t['colors'], contrast=t['contrast'],
-                                          line_w=t['line_w'], thresh=t.get('thresh', 0.5)))
+                                          line_w=t['line_w'], thresh=t.get('thresh', 0.5),
+                                          min_island=t.get('min_island', 6)))
 
 
 def redraw_front(sid):
@@ -799,6 +800,8 @@ for _sid, _box, _bbox in [('claude_fable', (52, 50), (58, 70)), ('claude_haiku',
     TUNE.setdefault(_sid, {}).update(box=_box, back_box=_bbox)
 TUNE.setdefault('qwen', {}).update(line_w=0.0, contrast=0.0)
 TUNE.setdefault('batchnorm', {}).update(box=(58, 56))
+TUNE.setdefault('gpt_5_5_thinking', {}).update(min_island=2)   # keep the gold glyph halo
+TUNE.setdefault('gpt_5_5_xhigh', {}).update(min_island=2)
 TUNE.setdefault('mlp', {}).update(line_w=0.0, contrast=0.5)   # dark source outlines swamped the small beetles   # tall and thin: the stage-1 box left it tiny
 
 OR = (244, 138, 36)   # Claude line eye orange
@@ -834,6 +837,19 @@ FACE.update({
 })
 for _k in ('claude_fable', 'claude_sonnet', 'claude_opus'):   # round 3 redrew them: old hand faces off
     FACE.pop(_k, None)
+
+COIN = dict(o=(150, 82, 24), G=(242, 182, 48), H=(255, 236, 140), d=(196, 120, 30))
+
+
+def halo(xs, y):
+    """Gold glyph coins (4x4) floating above a head (they are too small to survive the reduction)."""
+    out = {}
+    for x in xs:
+        out.update(pmap(x, y, [".oo.", "oHGo", "oGdo", ".oo."], COIN))
+    return out
+
+
+FACE['gpt_5_5_thinking'] = halo([8, 15, 22, 29], 4)
 
 GR = (120, 232, 90)   # GLM line eye green
 FACE.update({

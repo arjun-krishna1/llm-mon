@@ -656,7 +656,7 @@ def redmond():
     m.npc('rd_ducks', 24, 34, 'girl', script='rd.fountain_girl', facing='up')
     m.npc('rd_proofer', 35, 31, 'commuter_f', script='rd.proofer', facing='left', movement='look')
     m.npc('rd_trucker', 14, 31, 'man', script='rd.trucker', facing='up')
-    m.npc('rd_ranger', 41, 20, 'hiker', script='rd.creek_ranger', facing='left', hideIfFlag='s5b_bridge_merged')
+    m.npc('rd_ranger', 41, 20, 'angler', script='rd.creek_ranger', facing='left', hideIfFlag='s5b_bridge_merged')
     m.npc('rd_trailer', 20, 6, 'angler', script='rd.trail_hiker', facing='right', movement='look')
     m.npc('rd_grandpa', 31, 37, 'elder_b', script='rd.grandpa', facing='right')
     m.npc('rd_intern', 30, 22, 'intern', script='rd.intern', facing='down', movement='look')

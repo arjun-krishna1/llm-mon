@@ -438,7 +438,7 @@ def pa_garage():
     S('table', 3, 4)
     S('boxes', 1, 5)
     mat(m, 5, 'palo_alto', 'garage_door', 'red')
-    m.npc('gg_founder_a', 2, 3, 'founder', script='pa.garage_a', facing='right')
+    m.npc('gg_founder_a', 2, 3, 'woman_d', script='pa.garage_a', facing='right')
     m.npc('gg_founder_b', 6, 4, 'founder', script='pa.garage_b', facing='left')
     signs(m, [(1, 2), (2, 2)], 'pa.garage_shelf')
     signs(m, [(4, 1), (5, 1)], 'pa.garage_whiteboard')

@@ -282,7 +282,7 @@ def town_objects(m):
     m.npc('mv_jogger', 9, 17, 'jogger', script='mv.jogger', facing='right', movement='wander', radius=2,
           evalScript='mv.jogger_eval', evalMovement='look')
     m.npc('mv_kid', 9, 30, 'boy', script='mv.dino_kid', facing='down', movement='look')
-    m.npc('mv_keeper', 22, 27, 'engineer', script='mv.fountain_keeper', facing='right', movement='look')
+    m.npc('mv_keeper', 22, 27, 'woman_e', script='mv.fountain_keeper', facing='right', movement='look')
     m.npc('mv_jensen', 14, 30, 'cameo_jensen', script='mv.jensen', facing='left', movement='look')  # outside the Token Mart
     m.npc('mv_commuter', 13, 22, 'commuter', script='mv.commuter', facing='down', movement='look')
     m.npc('mv_student', 25, 33, 'girl', script='mv.student', facing='left', movement='look',

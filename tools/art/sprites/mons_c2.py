@@ -380,7 +380,7 @@ R3_FACE = {        # id -> list of ops (eye / px / fill / swap / grid / cut / re
     'proxy_student': [recolor((15, 3, 34, 20), lambda c: C.lum(c) < 236, (253, 245, 215)), cut((27, 0, 36, 4))],
 }
 R3_BACK = {}        # id -> list of ops on the back
-R3_TUNE = {k: dict(simplify=5) for k in ('temperature', 'lenet', 'transformer', 'capsule', 'whisper',
+R3_TUNE = {k: dict(simplify=5, accent=170) for k in ('temperature', 'lenet', 'transformer', 'capsule', 'whisper',
                                           'micrograd', 'makemore', 'residual', 'markov_chain')}  # id -> overrides (box, back_box, back_vis, contrast, line_w, colors, feet, simplify)
 BIG = {'agi', 'perceptron_mk1', 'lenet', 'alexnet', 'transformer', 'alphago', 'proxy_ascendant'}
 
