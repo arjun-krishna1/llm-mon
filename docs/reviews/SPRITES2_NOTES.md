@@ -142,3 +142,64 @@ yard_office:
 yard_shed:
   engineer "yd_clerk" (13,9) yard.clerk -> clerk  (has its own sprite)
 ```
+
+## SPR-B: battle trainers, intro portraits, the player's back sprite
+
+Scope: all 39 human battle files in `public/assets/game/sprites/battle/` (37 `*_front.png`, of which
+`player_front` and `prof_front` are the 64x96 intro portraits, plus `trainer_back.png`, 4 frames).
+Proxy uses its creature sprite (not in scope). File names, sizes, frame counts and feet rows are
+unchanged; `npx tsc --noEmit` is clean.
+
+**Construction standard** (one hand for everyone): about 4 heads tall, feet on the bottom row,
+adults 60 px tall (the teen dojo student 54, the kid scientist 50), shoulders and a wide planted
+stance, shoes 5-7 px, arms held clear of the torso, an active pose with a prop. <= 15 colours,
+1-px outline tinted by the material it borders (shared 3 outline tones + one ink kept for overlaps
+and ground contact), top-left light, no speckle. Faces are hand-placed at native size: 2x2 eyes with
+a highlight, brows in the hair colour, a nose shade and a mouth (`trainers2.face`).
+
+**Pipeline**: `tools/art/sprites/trainers2_gen.py` generated one source per character with a shared
+construction prompt, the old sprite as an identity reference and the accepted new trainer_m as the
+style anchor (`tools/art/gen/raw/spr2_*.png`). `tools/art/sprites/trainers2.py` reduces, cleans and
+caps them; `trainers2_edits.py` holds the per-sprite hand pixels (faces, hands, the game's
+gold/teal orb instead of a generic ball, Rumelhart's chalk arrows, Shannon's unicycle wheel and
+balls, Howard's hair). It runs in `build.py` after the pinned copies, reads the pre-pass originals
+from `tools/art/sprites/archive/`, and re-pins every result, so a full rebuild is idempotent.
+
+**Redrawn (32)**: player_front (hair now dark navy like the overworld player), trainer_back,
+yilong (broad, wide stance, big shoes, readable face, lighter jacket), trainer_m/f, all eight
+leaders (Rumelhart chalk + chain-rule slate, Shannon juggling on a unicycle, Bengio book, Ioffe
+balancing equal blocks, Hinton in a dojo gi, van den Oord tuning fork, Vaswani spotlight beam,
+Sennrich letterpress block + composing stick), Radford scroll, Howard wrench, Li camera, Russell
+textbook, Turing paper tape, Director Norm chart tablet, Admin Tally fan, Admin Margin clipboard +
+watch, both grunts, ace m/f, scholar, engineer (cable coil), kid scientist, ninja student, hiker,
+commuter. Each was judged side by side with its archived original at 4x; every real person keeps
+hair, glasses and outfit colours and reads friendly.
+
+**Cleaned, not redrawn (6)**: `karpathy_front` and `prof_front` (clean-only by the owner's pin;
+palette, tinted outline, de-speckle; Karpathy also got a 2-px wider stance and bigger shoes).
+`rival_front`, `kaiming_front`, `sensei_cmp_front`, `tess_front`: no trainer or scene uses them
+(rival_front is only preloaded), so they were cleaned and left for whoever wires them in.
+`leader_rumelhart_front` / `leader_shannon_front` are aliases and match their redrawn files.
+
+**Sheets** (`docs/reviews/sprites2/`): `spr_b_1_leaders_rival.png`, `spr_b_2_league_villains.png`,
+`spr_b_3_trainer_classes.png`, `spr_b_4_intro_portraits.png`, `spr_b_5_player_back.png` (before |
+after at 4x, labelled REDRAWN / CLEANED), `spr_b_6_lineup_1x_at3x.png` (every opponent and the back
+sheet at 1x, scaled 3x), in game at 3x: `spr_b_ingame_1_rival_yilong.png`,
+`spr_b_ingame_2_hinton_dojo.png`, `spr_b_ingame_3_shannon_unicycle.png`,
+`spr_b_ingame_4_champion_karpathy.png`, `spr_b_ingame_5_player_throw_windup.png`,
+`spr_b_ingame_6_intro_portraits.png`.
+
+**Ten weakest remaining (honest)**:
+1. `karpathy_front`: clean-only, so still the old slim 5.5-head build with small feet; next to the
+   redrawn cast in the champion fight he reads as a different artist. Needs the owner's OK to redraw.
+2. `prof_front`: same old build (intro only, beside the redrawn player portrait).
+3. `shannon_front`: on the unicycle the figure is small, the face busy, the wheel spokes crude.
+4. `howard_front`: the blond hair merged into the skin in reduction and was repainted by hand; it
+   reads a little like a cap.
+5. `vaswani_front`: the beard is an ink mass; the face is small for the coat.
+6. `vandenoord_front`: hand cupped to the ear crowds the face; beard/hair edges noisy.
+7. `trainer_back`: the in-hand orb is 6 px and the follow-through hand is an ink lump.
+8. `hiker_front`: face mostly beard; eyes small.
+9. `sennrich_front`: the type block and composing stick are dark lumps at 1x.
+10. Faces in general come from one template (2x2 eyes, small smile): readable, but expressions are
+    samey, and some generated interior ink lines are still heavier than the references'.

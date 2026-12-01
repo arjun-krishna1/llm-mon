@@ -350,7 +350,29 @@ def satchel():
     return im
 
 
+def overhaul2(im, shadow_ok=False):
+    """Sprite overhaul 2 (SPR-C2): coloured 1px outline (a dark, cooler tone of the
+    material it borders, clean2.recolor_outline) instead of the one near-black OUT, and
+    hard alpha (the soft ground shadow under small props is dropped: GBA field items sit
+    on the tile without one). `shadow_ok` keeps the semi-transparent pixels (fx/shadow)."""
+    import clean2
+    if not shadow_ok:
+        im = clean2.hard_alpha(im, thresh=200)
+    return clean2.recolor_outline(im)
+
+
 def build():
+    _build()
+    import os
+    from PIL import Image as _I
+    for f in ('emote_exclaim', 'emote_question', 'emote_heart', 'emote_dots', 'emote_music',
+              'item_ball', 'satchel', 'orb_throw', 'orb_big'):
+        p = os.path.join(SPRITES, 'fx', f + '.png')
+        if os.path.exists(p):
+            overhaul2(_I.open(p).convert('RGBA')).save(p)
+
+
+def _build():
     save(emote_exclaim(), SPRITES, 'fx', 'emote_exclaim.png')
     save(emote_question(), SPRITES, 'fx', 'emote_question.png')
     save(emote_heart(), SPRITES, 'fx', 'emote_heart.png')

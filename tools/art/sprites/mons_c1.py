@@ -404,7 +404,8 @@ def build(only=None):
         front, back = out
         save(front, SPRITES, 'mons', sid + '_front.png')
         save(back, SPRITES, 'mons', sid + '_back.png')
-        save(make_icon(sid), SPRITES, 'mons', sid + '_icon.png')
+        # 16px icons + party faces are cut from these fronts by faces.py (SPR-C2), which
+        # build.py runs after this step; make_icon() is kept only as a fallback.
         res[sid] = route(sid)
     return res
 
@@ -423,6 +424,8 @@ for _sid, _box, _bbox in [('claude_fable', (52, 50), (58, 70)), ('claude_haiku',
 
 OR = (244, 138, 36)   # Claude line eye orange
 FACE.update({
+    'claude_fable': face(eye(13, 35, OR), eye(20, 35, OR, w=3), {
+        (17, 31): OR, (16, 32): OR, (17, 32): (255, 210, 120), (18, 32): (194, 82, 0), (17, 33): (194, 82, 0)}),
     'claude_sonnet': pmap(5, 18, [
         ".KKKKKOKKKK.",
         "KKKKKOoKKKKK",

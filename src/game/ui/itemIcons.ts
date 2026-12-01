@@ -131,11 +131,9 @@ const CAT_TINT: Record<ItemCategory, number> = {
 }
 
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`
-function shade(c: number, k: number): number {
-  const ch = (s: number) => {
-    const v = (c >> s) & 255
-    return Math.max(0, Math.min(255, Math.round(k >= 0 ? v + (255 - v) * k : v * (1 + k))))
-  }
+/** Linear mix of two 0xRRGGBB colours (t = share of `b`). */
+function mix(a: number, b: number, t: number): number {
+  const ch = (s: number) => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t)
   return (ch(16) << 16) | (ch(8) << 8) | ch(0)
 }
 
@@ -143,9 +141,12 @@ function paint(scene: Phaser.Scene, key: string, rows: string[], main: number): 
   const tex = scene.textures.createCanvas(key, 16, 16)
   if (!tex) return
   const c = tex.getContext()
+  // Sprite overhaul 2: a coloured 1px outline (a dark, cooler tone of the item's own colour
+  // instead of one near-black for every icon) and hue-shifted ramps: the shadow leans to navy,
+  // the highlight to warm cream, as on the creature and trainer sprites.
   const pal: Record<string, string> = {
-    o: '#28222e', w: '#fcfaf0', m: hex(main), l: hex(shade(main, 0.45)), d: hex(shade(main, -0.35)),
-    i: '#fcfaf0', a: '#28222e', g: '#58b257', e: '#3c8a44',
+    o: hex(mix(main, 0x221c3a, 0.72)), w: '#fcfaf0', m: hex(main), l: hex(mix(main, 0xfff4d0, 0.5)), d: hex(mix(main, 0x2c2850, 0.35)),
+    i: '#fcfaf0', a: '#3a2a3e', g: '#58b257', e: '#3c8a44',
   }
   const top = Math.floor((16 - rows.length) / 2)
   rows.forEach((row, y) => {
@@ -179,7 +180,7 @@ export function heldMarkerKey(scene: Phaser.Scene): string {
   if (!tex) return key
   const c = tex.getContext()
   const rows = ['.oooooo.', 'oyyyyyyo', 'oyoyyyyo', 'oyyyyyyo', 'oyyyyyyo', 'oyyyyyyo', '.oyyyyo.', '..oooo..']
-  const pal: Record<string, string> = { o: '#28222e', y: '#f8d838' }
+  const pal: Record<string, string> = { o: '#7a4c1c', y: '#f8d838' }
   rows.forEach((row, y) => [...row].forEach((ch, x) => {
     if (!pal[ch]) return
     c.fillStyle = pal[ch]
