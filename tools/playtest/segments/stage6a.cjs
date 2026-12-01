@@ -141,6 +141,33 @@ function phases(ctx) {
   async function rest(id) {
     await talk(id, { choice: async (p, labels) => (/shelf/.test(p) ? labels.length - 1 : 0) })
   }
+  /** Put the strongest LLMMON first (a big fight is no place to switch-train: progression.test.ts replays the leader-class
+   * fights starter-led). The PARTY screen's SWITCH, like lib leadWeakest. */
+  async function leadStrongest() {
+    let s = await g.snap()
+    const best = s.party.map((m, i) => ({ m, i })).filter((x) => x.m.hp > 0).reduce((a, x) => (x.m.lv > a.m.lv ? x : a))
+    if (!best || best.i === 0) return
+    const menu = require('./menu.cjs')
+    try {
+      s = await menu.openStart(g)
+      await g.pick(s.ui.top.labels.indexOf('LLMMON'), 'UI')
+      await menu.waitTop(g, (t) => t.cls === 'PartyScreen')
+      await sleep(FAST ? 120 : 400)
+      for (let k = 0; k < best.i; k++) { await g.press('down'); await sleep(FAST ? 60 : 120) }
+      await g.press('A')
+      s = await menu.waitTop(g, (t) => t.cls === 'ListMenu' && t.labels.includes('SWITCH'))
+      await g.pick(s.ui.top.labels.indexOf('SWITCH'), 'UI')
+      await sleep(FAST ? 120 : 300)
+      for (let k = 0; k < best.i; k++) { await g.press('up'); await sleep(FAST ? 60 : 120) }
+      await g.press('A')
+      await sleep(FAST ? 200 : 500)
+      for (let k = 0; k < 6 && (await g.snap()).ui.top; k++) { await g.press('B'); await sleep(FAST ? 120 : 250) }
+      await idle()
+    } catch (e) {
+      g.note('P3', `lead the strongest: ${e.message.slice(0, 80)}`)
+      for (let k = 0; k < 6 && (await g.snap()).ui.top; k++) { await g.press('B'); await sleep(200) }
+    }
+  }
   const vars = () => g.page.evaluate(() => { const sc = window.__llmmon.game.scene.getScene('Overworld'); return (sc && sc.puzzle && sc.puzzle.S && sc.puzzle.S.vars) || {} })
 
   // ------------------------------------------------------------------ DEBUG start (`--from stage6a`)
@@ -630,8 +657,8 @@ function phases(ctx) {
     await seg('s6a_scree', async () => {
       g.o.careful = false
       await idle()
-      await fight('vs_ossian', 'vr_vet_ossian', 'Ace Veteran Ossian')
       await fight('vs_tam', 'vr_hopeful_tam', 'League Hopeful Tam')
+      await fight('vs_ossian', 'vr_vet_ossian', 'Ace Veteran Ossian')
       await read(2, 16)
       await g.shot('s6a_scree', 'The black lake')
       await useAt(5, 16, 'up', 'SELECT') // pa: the south shore -> the west isle
@@ -660,13 +687,17 @@ function phases(ctx) {
       await rest('vs6_attendant_f')
       const wo0 = (g.whiteouts || []).length
       g.handlers = { choice: yes, onText: async (t) => { if (/first for a reason/i.test(t)) await g.shot('s6a_promise', 'Yilong’s promise') } }
+      const even = g.o.evenLead
+      g.o.evenLead = false
       for (let k = 0; k < 4 && !(await flags()).s6a_rival_done; k++) {
+        await leadStrongest()
         if ((await g.info()).map !== 'vr_summit') await require('../lib/travel.cjs').travel(g, 'vr_summit', { puzzle: true }).catch((e) => g.note('P2', `travel back: ${e.message.slice(0, 60)}`))
         await go(16, 16)
         await hold('up', 16, 15)
         await idle()
       }
       g.handlers = {}
+      g.o.evenLead = even
       const f = await flags()
       const lost = (g.whiteouts || []).length > wo0
       for (const w of (g.whiteouts || []).slice(wo0)) if (!w.counted) { w.counted = true; g.note('WARN', `rival 5 lost on an attempt (leader-class: in spec 70-90% first try): ${w.foe}`) }
