@@ -741,3 +741,12 @@ shipped C1 files):**
 8. Kept sprites (dropout, entropy, layernorm, boltzmann) are at the old single-stage scale, not the stage boxes.
 9. Makemore and micrograd keep small name-tag / node details near the speckle limit.
 10. Word2Vec / byte / alphago rims are still 38-41% near-black.
+
+### SPR-C2 round 3b (lead follow-ups)
+- Proxy line: cheek blush removed from all four fronts (recolour pass in `mons_c2.R3_FACE`) and from the hand-drawn minis.
+- Eyes: the 53 fronts were checked with the critic's eye metric; the faces that did not read at 1x got convention eyes via `clean2.gba_eye` (op `ceye`): embedding, markov_chain, vgg, pixelcnn, hallucihound. (Proxy keeps its glossy eyes; profile species keep one eye.)
+- Minis: hand-placed identifying features (`minis._feat`, relative to the body box so one spec serves 16 and 20 px) for the Claude line, the GPT line + GPT-1/2, the GLM line, the three llamas, the Mistral line, RNN/LSTM/GRU, SGD/Momentum/Adam/AdamW, minGPT/nanoGPT/nanochat and every legendary; dark body colours now win the reduction (Fable / GLM keep their purple), and the colour cap runs before the eyes go in so outlines stay coloured. Storage box at 1x with these species: `c2_ingame_7_storage_1x.png` (+ `_3x`).
+- Scale: the kept sprites are re-reduced from their sources at SPR-C1's stage boxes (classifier, char_rnn, rlhf, attention_head, layernorm, dropout, entropy, vq_vae, bpe, quantizer, byte); AlphaGo at 64x63; boltzmann_machine stays native (its source is drawn at sprite size, so re-reducing would resample).
+- Rims: word2vec 17%, byte 22%, alphago 26% near-black (dark-bodied species take their rim from the lightest neighbouring tone).
+- Measured (critic scripts): C2 front interior speckle median 1.2, back 0.0; no C2 front over 35% near-black rim or over 10 speckle.
+- Superseded first round-3 raws for agi / mingpt / nanogpt / nanochat deleted.

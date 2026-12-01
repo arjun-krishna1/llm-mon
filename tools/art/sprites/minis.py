@@ -185,14 +185,15 @@ def mini(sid, size, box=None):
                 pts[(mx, my - 1)] = (255, 255, 255)
         else:
             pts = {(mx, my): light if on_dark else ink}
-        for (xx, yy), c in pts.items():
-            if 0 <= yy < size and 0 <= xx < size and res[yy, xx, 3]:
-                res[yy, xx, :3] = c
-        col = ink
-        eyecols += [light, ink, (255, 255, 255)]
-        eyecols.append(col)
+        eyecols.append(pts)
     img = outline(Image.fromarray(res))
-    img = C.merge_to(img, n=MAX_COLORS, keep=[pal[dark]] + eyecols)
+    # colour cap BEFORE the eyes go in, so the outline keeps its own coloured tones
+    img = C.merge_to(img, n=MAX_COLORS - 2, keep=[pal[dark]]).copy()
+    px = img.load()
+    for pts in eyecols:
+        for (xx, yy), c in pts.items():
+            if 0 <= yy < size and 0 <= xx < size and px[xx, yy][3]:
+                px[xx, yy] = tuple(c[:3]) + (255,)
     if (sid, size) in FIX:
         img = C.put(img, FIX[(sid, size)])
     for fn in POST.get(sid, ()):
@@ -230,11 +231,96 @@ def _cool(c):
     return b > r + 15 and b > 150 and r > 120   # pale lavender / ice-blue markings
 
 
+def _feat(*spots):
+    """Hand-placed identifying features, given relative to the mini's body box so the same
+    spec serves the 16 px icon and the 20 px party mini: (fx, fy, w, h, rgb[, over]) puts a
+    w x h block (scaled x1.25 on the 20 px mini) at fx/fy of the body's width/height; `over`
+    lets it stand outside the silhouette (antenna beads, halos, crests)."""
+    def f(img, size):
+        a = np.array(img)
+        m = a[..., 3] > 0
+        ys, xs = np.nonzero(m)
+        if not len(xs):
+            return img
+        x0, x1, y0, y1 = xs.min() + 1, xs.max() - 1, ys.min() + 1, ys.max() - 1
+        k = 1.25 if size >= 20 else 1.0
+        for sp in spots:
+            fx, fy, w, h, col = sp[:5]
+            over = len(sp) > 5 and sp[5]
+            X = int(round(x0 + fx * (x1 - x0)))
+            Y = int(round(y0 + fy * (y1 - y0)))
+            new = []
+            for yy in range(Y, Y + max(1, int(round(h * k)))):
+                for xx in range(X, X + max(1, int(round(w * k)))):
+                    if 0 <= xx < size and 0 <= yy < size and (over or m[yy, xx]):
+                        a[yy, xx] = list(col) + [255]
+                        new.append((yy, xx))
+            if over:   # outline the part that stands outside the body
+                oc = list(C.shade(col, dl=-0.35, hue=0.5, chroma=0.9)) + [255]
+                taken = set(new)
+                for yy, xx in new:
+                    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                        Y2, X2 = yy + dy, xx + dx
+                        if 0 <= Y2 < size and 0 <= X2 < size and not a[Y2, X2, 3] and (Y2, X2) not in taken:
+                            a[Y2, X2] = oc
+                m = a[..., 3] > 0
+        return Image.fromarray(a)
+    return f
+
+
+def outline_fill(img):
+    """Re-outline after spots were placed outside the silhouette (outline only where missing)."""
+    a = np.array(img)
+    m = a[..., 3] > 0
+    o = np.array(outline(Image.fromarray(a)))
+    return Image.fromarray(np.where(m[..., None], a, o))
+
+
+GOLD, ORG, CYAN, VIO, BLUE, RED = (244, 186, 44), (240, 138, 36), (90, 228, 228), (170, 96, 222), (64, 132, 232), (220, 60, 60)
+INK = (44, 26, 44)
+
 # sibling separation (critique: RNN / LSTM / Transformer(base), SGD / Momentum read alike)
 POST = {
     'lstm': [_recolor_mini(_cool, (236, 168, 48))],          # LSTM's gates: amber marks
     'transformer_base': [_recolor_mini(_cool, (120, 150, 236))],  # deeper blue orbs
-    'momentum': [_streaks()],
+    'momentum': [_streaks(), _feat((0.1, 0.0, 2, 1, (250, 222, 150), True))],
+    # hand-placed identifying features (critique round 3: lines that read alike at 1x)
+    'claude_haiku': [_feat((0.22, -0.08, 1, 2, INK, True), (0.48, -0.08, 1, 2, INK, True), (0.3, 0.3, 1, 1, ORG))],
+    'claude_fable': [_feat((0.6, 0.62, 2, 2, GOLD), (0.22, 0.3, 1, 1, ORG))],
+    'claude_sonnet': [_feat((0.18, -0.06, 1, 2, INK, True), (0.55, 0.55, 2, 2, GOLD), (0.3, 0.92, 4, 1, ORG))],
+    'claude_opus': [_feat((0.45, 0.45, 1, 1, GOLD), (0.66, 0.42, 1, 1, GOLD), (0.2, 0.3, 1, 1, ORG))],
+    'gpt_5_4_mini': [_feat((0.33, 0.55, 1, 2, CYAN), (0.62, 0.55, 1, 2, CYAN), (0.95, 0.1, 1, 1, CYAN, True))],
+    'gpt_5_5': [_feat((0.3, 0.35, 1, 1, CYAN), (0.75, 0.75, 2, 1, (40, 150, 150)))],
+    'gpt_5_5_thinking': [_feat((0.2, -0.1, 1, 1, GOLD, True), (0.4, -0.12, 1, 1, GOLD, True), (0.6, -0.1, 1, 1, GOLD, True))],
+    'gpt_5_5_xhigh': [_feat((0.7, 0.0, 3, 1, GOLD, True), (0.1, 0.0, 2, 1, GOLD, True))],
+    'gpt_1': [_feat((0.45, -0.08, 2, 1, GOLD, True), (0.4, 0.45, 1, 1, INK))],
+    'gpt_2': [_feat((0.25, -0.08, 1, 1, GOLD, True), (0.6, -0.08, 1, 1, GOLD, True), (0.85, 0.45, 1, 2, (60, 160, 150)))],
+    'glm': [_feat((0.28, 0.38, 1, 1, (190, 236, 80)), (0.48, 0.38, 1, 1, (190, 236, 80)))],
+    'glm_plus': [_feat((0.12, 0.05, 3, 2, VIO)), _feat((0.2, 0.25, 1, 1, (190, 236, 80)))],
+    'glm_max': [_feat((0.08, -0.06, 2, 1, VIO, True), (0.36, -0.1, 2, 1, VIO, True), (0.62, -0.06, 2, 1, VIO, True))],
+    'llama_scout': [_feat((0.3, 0.25, 1, 1, INK))],
+    'llama_maverick': [_feat((0.3, 0.35, 1, 1, GOLD), (0.34, 0.5, 1, 1, GOLD), (0.3, 0.2, 1, 1, INK))],
+    'llama_behemoth': [_feat((0.45, 0.32, 3, 1, GOLD), (0.25, 0.25, 1, 1, INK))],
+    'mistral_small': [_feat((0.15, 0.3, 1, 1, INK))],
+    'mistral_medium': [_feat((0.6, 0.6, 2, 2, (120, 170, 230)), (0.15, 0.3, 1, 1, INK))],
+    'mistral_large': [_feat((0.2, 0.3, 1, 1, INK), (0.1, -0.08, 3, 1, (250, 150, 90), True))],
+    'rnn': [_feat((0.85, 0.15, 2, 2, BLUE), (0.25, 0.3, 1, 1, INK))],
+    'gru': [_feat((0.55, 0.3, 2, 1, BLUE), (0.2, 0.3, 1, 1, INK), (0.05, 0.6, 1, 3, (236, 168, 48)))],
+    'sgd': [_feat((0.4, 0.35, 1, 1, (110, 200, 90)), (0.65, 0.6, 1, 1, (110, 200, 90)))],
+    'adam': [_feat((0.85, 0.55, 2, 2, (110, 220, 150)), (0.25, 0.2, 1, 1, INK))],
+    'adamw': [_feat((0.85, 0.55, 2, 2, (110, 220, 150)), (0.3, 0.05, 2, 1, (210, 220, 230), True), (0.25, 0.2, 1, 1, INK))],
+    'mingpt': [_feat((0.3, 0.3, 1, 1, (40, 190, 140)), (0.6, 0.55, 2, 1, (60, 64, 90)))],
+    'nanogpt': [_feat((0.2, 0.3, 1, 1, (40, 190, 140)), (0.45, 0.25, 4, 1, (60, 64, 90)))],
+    'nanochat': [_feat((0.3, 0.3, 1, 1, (40, 190, 140)), (0.9, -0.05, 2, 2, (130, 236, 180), True))],
+    'perceptron_mk1': [_feat((0.75, 0.55, 3, 3, (255, 220, 70)), (0.15, -0.06, 1, 1, GOLD, True), (0.3, -0.1, 1, 1, GOLD, True),
+                             (0.1, 0.5, 1, 1, ORG))],
+    'lenet': [_feat((0.45, -0.08, 1, 2, CYAN, True), (0.6, -0.1, 1, 2, CYAN, True), (0.7, 0.5, 1, 2, (40, 60, 140)),
+                    (0.82, 0.5, 1, 2, (40, 60, 140)), (0.15, 0.35, 1, 1, (60, 170, 240)))],
+    'alexnet': [_feat((0.3, 0.1, 4, 2, (70, 110, 190)), (0.4, 0.3, 1, 1, GOLD), (0.55, 0.3, 1, 1, GOLD))],
+    'transformer': [_feat((0.47, 0.2, 1, 6, GOLD), (0.45, 0.15, 1, 1, GOLD), (0.2, -0.04, 1, 1, CYAN, True),
+                          (0.75, -0.04, 1, 1, CYAN, True))],
+    'alphago': [_feat((0.1, 0.05, 2, 1, RED), (0.0, 0.2, 1, 1, GOLD, True))],
+    'agi': [_feat((0.42, 0.3, 1, 1, VIO), (0.55, 0.3, 1, 1, VIO))],
 }
 
 
