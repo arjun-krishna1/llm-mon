@@ -813,7 +813,7 @@ the Yilong ids.
 | `league_howard` | Frontier Four Howard | minGPT 56, AWD-LSTM 56, LoRA 56, ULMFiT 58 | champion | base_model | 6000 |
 | `league_li` | Frontier Four Li | Softmax 57, VGG 58, ResNet 58, Temperature 59 | champion | temperature | 6000 |
 | `league_russell` | Frontier Four Russell | Classifier 59, Guardrail 59, RLHF 59, Constitution 61 | champion | refusal | 6200 |
-| `champion_karpathy` | Champion Karpathy | micrograd 59, makemore 59, char-rnn 60, minGPT 60, nanoGPT 61, nanochat 62 | champion | gradient_descent | 10000 |
+| `champion_karpathy` | Champion Karpathy | micrograd 58, makemore 58, char-rnn 59, minGPT 59, nanoGPT 58, nanochat 62 | champion | exam (six gym rules, one per LLMMON) | 10000 |
 | `caltrain_1` | Commuter Priya | N-gram 12, Softmax 12 | basic |  | 360 |
 | `caltrain_2` | Commuter Dev | Mistral Small 13 | basic |  | 390 |
 | `caltrain_3` | Bike Car Rider Jo | Llama Scout 13, SGD 12 | basic |  | 390 |
@@ -938,7 +938,7 @@ that end a dungeon when the lead says so). Route and gym trainers keep the typic
 | Howard (CONTENT-S6B, AWD-LSTM 59 -> ULMFiT, BERT 56, T5 56, LoRA 60; fine_tune n 2, x0.6 / x1.25; base_model) | 78 / 85 / 80 | 33 / 8 / 18 | 2 / 0 / 2 | 2 / 0 / 0 |
 | Li (CONTENT-S6B, Softmax 63, VGG 63, Inception 64, ResNet 65, Temperature 66; temperature 1.6, preview, brace 0.5, hot x1.25) | 75 / 87 / 88 | 8 / 0 / 0 | 0 / 0 / 0 | 5 / 12 / 17 |
 | Russell (CONTENT-S6B, Classifier 62, Guardrail 63, RLHF 65, Constitution 66, IVs 12; injection self x0.6, refusal 0.25) | 88 / 75 / 78 | 0 / 0 / 2 | 0 / 0 / 0 | 0 / 0 / 0 |
-| Champion Karpathy (CONTENT-S6B, micrograd 58, makemore 58, char-rnn 59, minGPT 59, nanoGPT 58, nanochat 62 with Zero to Hero x2; exam) | 77 / 78 / 80 | 8 / 3 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| Champion Karpathy (CONTENT-S6B, micrograd 58, makemore 58, char-rnn 59, minGPT 59, nanoGPT 58, nanochat 62, no PP tricks; exam) | 80 / 83 / 77 | 10 / 2 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
 
 No per-starter exceptions (INTEG-S4 removed the FIX-S4A / FIX-S4B ones: Claude at Hinton and Yilong, GLM and
 Claude at van den Oord, and van den Oord's missing spam gate). A second seed (5003, 120 runs) gives the same picture:

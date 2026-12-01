@@ -203,39 +203,40 @@ const forkOf = (s: S): number => lastNum(String((s.ctx.trigger as { name?: strin
 const LETTER_COL = [0xe8a040, 0x58a8e0, 0xc070d8]
 
 function drawForkPanel(s: S, f: Fork, die: number | null): Thing[] {
+  // top-left, clear of the EVAL lamp (top-right) and of the choice box (bottom-right): 190 x 47
   const g = group(s, 'fork')
-  const x0 = 6
-  const y0 = 4
-  const w = 228
+  const x0 = 4
+  const y0 = 2
+  const w = 190
   const gr = gfx(s, g, { hud: true, depth: 789 })
   gr.fillStyle(0x20222e, 0.94)
-  gr.fillRect(x0, y0, w, 70)
+  gr.fillRect(x0, y0, w, 47)
   gr.fillStyle(0x48bcae)
-  gr.fillRect(x0, y0 + 70, w, 1)
-  const head = `AFTER ${f.after}:  ` + f.letters.map((l, i) => `${l} ${f.counts[i]}`).join('   ')
-  txt(s, g, x0 + 4, y0 + 3, head, { hud: true, depth: 790 })
-  txt(s, g, x0 + w - 4 - 44, y0 + 3, die === null ? 'DIE  ?' : `DIE ${die}`, { hud: true, depth: 790, color: die === null ? 0x9098b0 : 0xf8d838 })
-  const bx = x0 + 52
-  const bw = 168
+  gr.fillRect(x0, y0 + 47, w, 1)
+  const head = `AFTER ${f.after}: ` + f.letters.map((l, i) => `${l} ${f.counts[i]}`).join('  ')
+  txt(s, g, x0 + 3, y0 + 2, head, { hud: true, depth: 790 })
+  txt(s, g, x0 + w - 38, y0 + 2, die === null ? 'DIE  ?' : `DIE ${die}`, { hud: true, depth: 790, color: die === null ? 0x9098b0 : 0xf8d838 })
+  const bx = x0 + 46
+  const bw = 140
   VR_TEMPS.forEach((T, r) => {
-    const y = y0 + 16 + r * 18
-    txt(s, g, x0 + 4, y + 3, TEMP_NAMES[r], { hud: true, depth: 790 })
+    const y = y0 + 12 + r * 12
+    txt(s, g, x0 + 3, y + 1, TEMP_NAMES[r], { hud: true, depth: 790 })
     const bands = forkBands(f, T)
     let prev = 0
     bands.forEach((c, i) => {
       const a = bx + Math.round((prev / 100) * bw)
       const b = bx + Math.round((c / 100) * bw)
       gr.fillStyle(LETTER_COL[i])
-      gr.fillRect(a, y, Math.max(1, b - a - 1), 12)
-      if (b - a >= 8) txt(s, g, Math.round((a + b) / 2), y + 3, f.letters[i], { hud: true, depth: 790, center: true, color: 0x20222e, shadow: false })
+      gr.fillRect(a, y, Math.max(1, b - a - 1), 9)
+      if (b - a >= 8) txt(s, g, Math.round((a + b) / 2), y + 2, f.letters[i], { hud: true, depth: 790, center: true, color: 0x20222e, shadow: false })
       prev = c
     })
   })
   if (die !== null) {
     const mx = bx + Math.round((die / 100) * bw)
     gr.fillStyle(0xfcfaf0)
-    gr.fillRect(mx, y0 + 13, 1, 54)
-    gr.fillRect(mx - 1, y0 + 13, 3, 2)
+    gr.fillRect(mx, y0 + 10, 1, 36)
+    gr.fillRect(mx - 1, y0 + 10, 3, 2)
   }
   return g
 }

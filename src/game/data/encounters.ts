@@ -475,12 +475,12 @@ TABLE_LIST.push(
   },
   {
     id: 'vr_water', // the underground river, while rafting
-    stepChance: 0.08,
+    stepChance: 0.05,
     slots: [
-      { speciesId: 'sentencepiece', rate: 30, minLevel: 53, maxLevel: 55 },
-      { speciesId: 'qwen_max', rate: 25, minLevel: 53, maxLevel: 55 },
-      { speciesId: 'command_a', rate: 25, minLevel: 53, maxLevel: 55 },
-      { speciesId: 'wavenet', rate: 20, minLevel: 54, maxLevel: 55 },
+      { speciesId: 'sentencepiece', rate: 30, minLevel: 52, maxLevel: 54 },
+      { speciesId: 'qwen_max', rate: 25, minLevel: 52, maxLevel: 54 },
+      { speciesId: 'command_a', rate: 25, minLevel: 52, maxLevel: 54 },
+      { speciesId: 'wavenet', rate: 20, minLevel: 53, maxLevel: 54 },
     ],
   },
   {

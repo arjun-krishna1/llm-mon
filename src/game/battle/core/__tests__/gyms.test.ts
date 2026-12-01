@@ -76,6 +76,11 @@ export const FIGHTS: FightSpec[] = [
   { id: 'proxy_final_3', ace: 68, level: 64, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: { ...MP(4, 4), probe: 1, eval_suite: 1, tool_heldout: 1, tool_schedule: 1, tool_adapter: 1 }, minSmart: 0.8, maxCareless: 0.5 },
   { id: 'proxy_final_4', ace: 68, level: 64, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: { ...MP(4, 4), probe: 1, eval_suite: 1, tool_heldout: 1, tool_schedule: 1, tool_adapter: 1 }, minSmart: 0.8, maxCareless: 0.5 },
 ]
+// CONTENT-S6B: Radford (lr_schedule) here is a smoke test, as gym8_leader is: this generic team gives GLM Max only
+// level-up moves (Blank Infill, a same-type step of 105, and Multi-Head 90), both over the warm-up and decay caps on
+// five turns of seven, so the synthetic GLM sits near 60% (Claude 98%, GPT 90%). The real gate, at the typical
+// no-grind arrival party (which carries smaller steps), is progression.test.ts LEADERS: sensible 87 / 78 / 82.
+FIGHTS.find((f) => f.id === 'league_radford')!.minSmart = 0.5
 
 const N = 60
 

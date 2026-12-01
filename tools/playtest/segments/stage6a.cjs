@@ -508,6 +508,8 @@ function phases(ctx) {
       let v = await vars()
       check(!!v.calm1 && !!v.calm3 && !v.calm2 && /POWER 2\/2/.test(textsSince(n0)), 'stations 1 and 3 on; a third is refused (power for two)', JSON.stringify(v))
       await g.shot('s6a_river', 'The river: rapids 2 and 4 still white')
+      await require('./menu.cjs').useMedicine(g, { sleep, FAST, min: 0.8, keep: 0 }).catch(() => 0)
+      await idle()
       // NORMALIZE onto the rough water at (12,14)
       await useAt(12, 15, 'up')
       let s = await g.snap()
@@ -538,8 +540,9 @@ function phases(ctx) {
       g.o.careful = false
       await idle()
       // the Halfway Hut first: rest (a player arriving from the river with a worn team does)
-      await go(32, 32)
-      await warp('vr_hut')
+      await require('./menu.cjs').useMedicine(g, { sleep, FAST, min: 0.8, keep: 0 }).catch(() => 0)
+      await idle()
+      if ((await g.info()).map === 'vr_trail_2') { await go(32, 32, { grassCost: 30 }); await warp('vr_hut') }
       await g.shot('s6a_hut', 'The Halfway Hut')
       await rest('hut_nurse')
       const hp = await g.page.evaluate(() => ({ ...window.__llmmon.state.healPoint }))
