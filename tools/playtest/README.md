@@ -86,6 +86,17 @@ python3 tools/playtest/sheets.py tools/playtest/out/tests/anims --out tools/play
 
 `PT_DEBUG=1` prints walking hiccups (interrupted / stuck holds).
 
+`--save-reload [REGEX]` (QA-S7C): after every segment whose name matches (default `^s6[abc]_`: every Victory Road room,
+each League member, each board of the Leaderboard World) the run saves from the start menu, reloads the page, CONTINUEs
+from the title and checks it lands where it saved with flags, party, bag and money intact on a walkable cell; the run then
+plays on from the reloaded save. `node tools/playtest/run.cjs --fast --from stage6a --save-reload` (about 40 min).
+
+The full chain is restart-safe through checkpoints: a driver re-invokes `run.cjs --resume <newest checkpoint_<at>.json>
+--at <at>` after a crash or a container restart (QA-S7C used scratchpad `chain.sh STARTER PORT BASE DIST`). From Gym 4 on
+the autopilot keeps its bench like the progression sim's typical player: the creek-trail ReLU at Mountain View
+(stage3b), gifts and catches that land in storage swapped in at the next Model Center PC (Kimi in Toronto, the 401's
+GRU/LSTM and Theo's LSTM in Waterloo: `menu.rebalanceAtPC`), Prompt Orbs bought before a catch walk when the bag is empty.
+
 **One snapshot for every script** (`lib/snapshot.cjs`): run.cjs, kit.cjs, battle_kit.cjs,
 tests.cjs, tests3.cjs, tests4.cjs and trainer_sight.cjs all serve `out/dist`, a symlink to
 `out/snapshots/<id>`. It is rebuilt (under a lock, then the symlink is swapped) only when a file
