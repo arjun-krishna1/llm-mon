@@ -768,11 +768,13 @@ export const PG_LEADERS: Record<string, { rule: boolean }> = Object.fromEntries(
 describe('the post-game: the typical player plays on from the true ending', () => {
   const POLICIES: PlayerPolicy[] = ['smart', 'spam', 'careless', 'mash']
   const ALL = [...STORY, ...POSTGAME]
-  for (const starter of STARTER_IDS) {
+  // (tuning aid: PG_STARTER=glm PG_RUNS=20 npx vitest run progression -t post-game --silent=false)
+  const runs = Number(process.env.PG_RUNS ?? RUNS)
+  for (const starter of STARTER_IDS.filter((s) => !process.env.PG_STARTER || s === process.env.PG_STARTER)) {
     it(`${starter}: arrivals in band, legendaries 50-85%, the rematches and Turing on the leader gate`, () => {
       const wins: Record<string, Record<string, number>> = {}
       const seen: Record<string, number> = {}
-      const r = playProgression(starter, ALL, RUNS, 101, (id, at) => {
+      const r = playProgression(starter, ALL, runs, 101, (id, at) => {
         if (!PG_LEADERS[id]) return
         seen[id] = (seen[id] ?? 0) + 1
         wins[id] ??= {}
@@ -785,7 +787,7 @@ describe('the post-game: the typical player plays on from the true ending', () =
         const n = seen[id] ?? 0
         const rate = (p: PlayerPolicy) => (wins[id]?.[p] ?? 0) / Math.max(1, n)
         lines.push(`  ${id}: sensible ${Math.round(100 * rate('smart'))}%, spam ${Math.round(100 * rate('spam'))}%, careless ${Math.round(100 * rate('careless'))}%, mash ${Math.round(100 * rate('mash'))}%`)
-        expect(n, `${id} reached`).toBe(RUNS)
+        expect(n, `${id} reached`).toBe(runs)
         expect.soft(rate('smart'), `${starter} ${id} sensible`).toBeGreaterThanOrEqual(0.7)
         expect.soft(rate('smart'), `${starter} ${id} sensible (not a pushover)`).toBeLessThanOrEqual(0.9)
         expect.soft(rate('spam'), `${starter} ${id} ignoring the arena rule`).toBeLessThan(0.35)

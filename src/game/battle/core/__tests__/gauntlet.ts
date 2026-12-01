@@ -14,6 +14,7 @@ import { randInt, type Rng } from '../rng.ts'
 import { tokenCost } from '../arena.ts'
 import { overshoots, stepOf, tempBand } from '../leagueRules.ts'
 import { answerFor } from '../finaleRules.ts'
+import { cellOf } from '../postgameRules.ts'
 
 /**
  * smart: the sensible player (type chart, switches, medicine, the arena's counter-play). careless: random
@@ -185,6 +186,29 @@ function playerInputRaw(b: Battle, rng: Rng, policy: PlayerPolicy, bag: Record<s
     if (best && matchup(b, best.i, false) >= here * 2 && b.validate({ type: 'switch', partyIndex: best.i }) === null) return { type: 'switch', partyIndex: best.i }
   }
   if (policy === 'spam') return { type: 'fight', moveIndex: bestMove(b) }
+  // CONTENT-S7A, the post-game's rules, read off their panels (battle/core/postgameRules.ts).
+  // Turing (imitation): its looks are not evidence: ask a question (any status move) before reading the chart.
+  if (v.arena?.disguise?.hidden) {
+    const q = v.player.moves.findIndex((m) => m.category === 'status' && m.pp > 0)
+    if (q >= 0) return { type: 'fight', moveIndex: q }
+  }
+  // AlphaGo (move_37): the odd stone stands on the board: a quiet move (any status move) cuts it.
+  if (v.arena?.stone && v.arena.stone.left > 0) {
+    const q = v.player.moves.findIndex((m) => m.category === 'status' && m.pp > 0)
+    if (q >= 0) return { type: 'fight', moveIndex: q }
+  }
+  // The Transformer (query_key): both heads have found this key: bring in a healthy LLMMON neither head is asking for.
+  if (v.arena?.query && v.arena.query.mult >= 1.5 && !disabled.includes('switch')) {
+    const qs = v.arena.query.queries
+    const free = alive.filter(({ m }) => m.hp / m.maxHp > 0.5 && !qs.some((q) => (m.types as string[]).includes(q)))
+    const to = free.length ? free.reduce((a, c) => (matchup(b, c.i, false) > matchup(b, a.i, false) ? c : a)) : undefined
+    if (to && b.validate({ type: 'switch', partyIndex: to.i }) === null) return { type: 'switch', partyIndex: to.i }
+  }
+  // The Perceptron Mk I (linear): the best move outside its line (a braced move lands at half).
+  if (v.arena?.line) {
+    const braced = v.arena.line.braced
+    return { type: 'fight', moveIndex: leagueMove(b, (m, sc) => { const c = cellOf(m.category, m.power); return c && braced.includes(c) ? sc * 0.5 : sc }) }
+  }
   // The League (CONTENT-S6B): each member's counter-play, read off the panel.
   // Russell (injection): a note in your LLMMON's context that it would likely follow (the panel shows how often it checks
   // with you): switch it out (that clears its context) if a healthy one can come in.
