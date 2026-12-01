@@ -56,10 +56,10 @@ export const S6A_TRAINERS: TrainerDef[] = [
     preBattle: ['Underground rivers sound like radio static. I like it. Battle!'], postBattle: ['The river under the mountain has never seen a star.', 'I tell it about them anyway.'] }),
   // ---------------------------------------------------------------- vr_trail_2: the upper switchbacks
   t({ id: 'vr_climber_juno', trainerClass: 'Climber', name: 'Juno', sprite: 'climber_front', overworldSprite: 'climber', background: TRAIL,
-    party: [p('gelu', 52), p('adamw', 52)], prize: 5000, loseText: 'Rope’s fine. I’m not.',
+    party: [p('gelu', 51), p('adamw', 50)], prize: 5000, loseText: 'Rope’s fine. I’m not.',
     preBattle: ['Halfway up! The air’s thin. Let’s make it thinner.'], postBattle: ['The links across the chasm each pull a little different.', 'Multiply them. That’s what the far rim feels.'] }),
   t({ id: 'vr_vet_bram', trainerClass: 'Ace Veteran', name: 'Bram', sprite: 'veteran_m_front', overworldSprite: 'veteran_m', background: TRAIL,
-    party: [p('llama_behemoth', 51), p('command_a', 51), p('qwen_max', 53)], prize: 5400, aiTier: 'smart', loseText: 'Steady hands. Yours, not mine.',
+    party: [p('llama_behemoth', 50), p('command_a', 50), p('qwen_max', 52)], prize: 5400, aiTier: 'smart', loseText: 'Steady hands. Yours, not mine.',
     preBattle: ['The Halfway Hut has a kettle and a bed. I’ve earned neither yet.'], postBattle: ['Rest at the hut. Fly back down if you must. Nobody here is keeping score.', 'Well. Not on this side of the doors.'] }),
   t({ id: 'vr_hopeful_suki', trainerClass: 'League Hopeful', name: 'Suki', sprite: 'ace_f_front', overworldSprite: 'ace_f', background: TRAIL,
     party: [p('gpt_5_5_xhigh', 54), p('phi', 53)], prize: 5000, aiTier: 'smart', loseText: 'Okay. Okay okay okay.',
@@ -69,7 +69,7 @@ export const S6A_TRAINERS: TrainerDef[] = [
     party: [p('boltzmann_machine', 54), p('pixelcnn', 53)], prize: 5200, loseText: 'My eyes were adjusted. My team wasn’t.',
     preBattle: ['Shh. I’m dark-adapting. It takes twenty minutes. You’ve undone it.'], postBattle: ['Your eyes need a long while to adjust to the dark.', 'DILATE is faster. Rude, but faster.'] }),
   t({ id: 'vr_vet_greta', trainerClass: 'Ace Veteran', name: 'Greta', sprite: 'veteran_f_front', overworldSprite: 'veteran_f', background: CAVE,
-    party: [p('transformer_base', 54), p('deepseek_pro', 54), p('layernorm', 53)], aiTier: 'smart', prize: 5600, loseText: 'I fell through a hole here once. Today, a battle.',
+    party: [p('transformer_base', 52), p('deepseek_pro', 52), p('layernorm', 51)], aiTier: 'smart', prize: 5600, loseText: 'I fell through a hole here once. Today, a battle.',
     preBattle: ['I know every hole in this gallery. I found most of them by falling.'], postBattle: ['Widen your light before you walk. It sees further than your feet.'] }),
   // ---------------------------------------------------------------- vr_clue: Kai
   t({ id: 'vr_kai', trainerClass: 'Student', name: 'Kai', sprite: 'overfit_grunt_m_front', overworldSprite: 'overfit_m', background: CAVE,
@@ -81,7 +81,7 @@ export const S6A_TRAINERS: TrainerDef[] = [
     party: [p('glm_max', 50), p('qwen_max', 50)], aiTier: 'smart', prize: 5400, loseText: 'Joined the wrong rocks.',
     preBattle: ['I used my three joins on the pretty island. Now I’m stuck on the shore.', 'Battle me while I think.'], postBattle: ['Plan the whole crossing before the first join.', 'The lake only forgives you three times.'] }),
   t({ id: 'vr_vet_ossian', trainerClass: 'Ace Veteran', name: 'Ossian', sprite: 'veteran_m_front', overworldSprite: 'veteran_m', background: CAVE,
-    party: [p('claude_opus', 54), p('gemini_pro', 53), p('mistral_large', 53)], aiTier: 'smart', prize: 6000, loseText: 'The doors are close. Go on.',
+    party: [p('claude_opus', 52), p('gemini_pro', 53), p('mistral_large', 53)], aiTier: 'smart', prize: 6000, loseText: 'The doors are close. Go on.',
     preBattle: ['The last test before the doors is me. It always has been.'], postBattle: ['Beyond the lake, the doors. Beyond the doors, the Four.', 'I never met the Four. Tell me about them some time.'] }),
   // ---------------------------------------------------------------- the old workings (optional, hard)
   t({ id: 'vr_vet_odile', trainerClass: 'Ace Veteran', name: 'Odile', sprite: 'veteran_f_front', overworldSprite: 'veteran_f', background: CAVE,

@@ -988,7 +988,7 @@ def vr_trail_2():
     # the old workings, east over the rope bridge
     st(m, 'cave_mouth', 33, 17)                  # door (34, 18)
     m.door(34, 18, 'vr_side_b', 'south', 'side_door')
-    m.npc('vr5_bram', 14, 22, 'veteran_m', facing='right', trainer='vr_vet_bram', sight=4)
+    m.npc('vr5_bram', 23, 22, 'veteran_m', facing='right', trainer='vr_vet_bram', sight=1)
     m.npc('vr5_suki', 22, 31, 'ace_f', facing='left', trainer='vr_hopeful_suki', sight=4)
     m.npc('vr5_juno', 20, 19, 'climber', facing='left', trainer='vr_climber_juno', sight=3)
     m.npc('vr5_crew', 30, 33, 'man_e', script='vr5.crew', facing='left')
