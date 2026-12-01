@@ -688,11 +688,13 @@ function phases(ctx) {
       await g.shot('s6a_plaza', 'The Frontier League')
       await musicAny(['summit_town', 'hayes_valley'], 'on the League plaza')
       await rest('vs6_attendant_f')
+      const bought = await require('./menu.cjs').buy(g, 'vs6_attendant_m', 'Max Patch', 3)
+      check(bought >= 1, 'the League’s supply shelf (Max Patches before the doors)', String(bought))
       const wo0 = (g.whiteouts || []).length
       g.handlers = { choice: yes, onText: async (t) => { if (/first for a reason/i.test(t)) await g.shot('s6a_promise', 'Yilong’s promise') } }
       const even = g.o.evenLead
       g.o.evenLead = false
-      for (let k = 0; k < 4 && !(await flags()).s6a_rival_done; k++) {
+      for (let k = 0; k < 6 && !(await flags()).s6a_rival_done; k++) {
         await leadStrongest()
         if ((await g.info()).map !== 'vr_summit') await require('../lib/travel.cjs').travel(g, 'vr_summit', { puzzle: true }).catch((e) => g.note('P2', `travel back: ${e.message.slice(0, 60)}`))
         await go(16, 16)

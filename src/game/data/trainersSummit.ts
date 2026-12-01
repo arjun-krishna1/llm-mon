@@ -106,7 +106,7 @@ const COUNTER_MOVES: Record<string, string[]> = {
 export const YILONG5: Record<string, number[]> = {
   claude_fable: [51, 55, 55, 54, 60],
   gpt_5_5: [49, 52, 52, 48, 59],
-  glm: [50, 55, 55, 55, 59],
+  glm: [52, 54, 54, 55, 59],
 }
 for (const mine of Object.keys(RIVAL_FOR)) {
   const lv = YILONG5[mine]

@@ -676,12 +676,14 @@ def('vs6.attendant', async (s) => {
   await s.healParty()
   s.setHealPoint('vr_summit', 'plaza')
   await line(s, A, s.flag(VR.done) ? 'Your team is ready. The doors are open.' : 'Your team is ready. The challenger ahead of you\fis waiting on the steps, I believe.')
-  if (await s.yesNo('Look at the League’s supply shelf?')) await s.shop(['max_patch', 'big_patch', 'rate_reset', 'great_orb', 'checkpoint'], 'The League’s own stock. Same prices as the town.')
 })
-def('vs6.attendant_m', (s) => rot(s, 'attendant_m', [
-  ['Four rooms, four of the Frontier Four, and the Champion\fbeyond them. You may rest between rooms. You may not leave.', 'Well. You may leave. Most people don’t.'],
-  ['The Hall of Fame is past the Champion’s room.\fEvery team that wins is recorded there.'],
-]))
+def('vs6.attendant_m', async (s) => {
+  await rot(s, 'attendant_m', [
+    ['Four rooms, four of the Frontier Four, and the Champion\fbeyond them. I keep the League’s supply shelf.'],
+    ['The Hall of Fame is past the Champion’s room.\fEvery team that wins is recorded there.'],
+  ])
+  await s.shop(['max_patch', 'big_patch', 'rate_reset', 'great_orb', 'checkpoint'], 'The League’s own stock. Same prices as the town.')
+})
 def('vs6.doors_shut', (s) => say(s, s.flag(VR.done) ? 'The gold doors are open, but the hall beyond is still\fbeing made ready. (The League opens soon.)' : 'The gold doors are shut. Someone is sitting on the steps.'))
 def('vs6.trail_sign', (s) => say(s, 'THE FRONTIER LEAGUE\nDOWN: VICTORY ROAD, THE SUMMIT'))
 def('vs6.scope', (s) => rot(s, 'league_scope', [
