@@ -195,6 +195,8 @@ def recolour_outline(a, ground_rows=2, tones=3, soft_folds=False, dark_cloth=Fal
                     continue
                 c = max(set(nb), key=nb.count)
                 if luma(np.array(c)) < 75:
+                    if dark_cloth and nb.count(c) >= 4:     # round 4: folds inside dark cloth too
+                        dark[(y, x)] = np.clip(np.asarray(c, float) * 0.74 + np.array([0, 0, 6]), 0, 255)
                     continue
                 lc = oklab(np.array(c, float)[None])[0]
                 if all(np.abs(oklab(np.array(n, float)[None])[0] - lc).sum() < 0.22 for n in nb):
@@ -741,7 +743,9 @@ def build_one(key):
     import trainers2_r3  # noqa: F401  (round 3 replaces round 2 key by key)
     fn = EDITS.get(key)
     if fn:
-        return fn()
+        im = fn()
+        # round 4: no ink left on outer edges (clean-only portraits and the back sheet excepted)
+        return im if key in ('karpathy_front', 'prof_front', 'trainer_back') else edge_tint(im)
     im = source(key)
     return None if im is None else cap(clean(im))
 
@@ -847,3 +851,39 @@ def remap_ramp(im, pred, ramp, box=None):
 
 def is_skin(r, g, b):
     return (r > 150) & (g > 90) & (g < 235) & (b < 200) & (r > b + 35) & (r >= g)
+
+
+def edge_tint(im, ground_rows=2, radius=2):
+    """Round 4: any outer-edge pixel still in ink takes a darker tone of the nearest material within
+    `radius` px (thick generated outlines left ink two pixels deep), snapped to the nearest colour already
+    in the sprite that is darker than that material, so the palette does not grow."""
+    a = np.array(im)
+    H, W = a.shape[:2]
+    edge = outline_mask(a)
+    op = a[..., 3] > 0
+    pal = [tuple(int(v) for v in c) for c in np.unique(a[op][:, :3], axis=0)]
+    pal = [c for c in pal if not is_ink(np.array(c))]
+    lp = oklab(np.array(pal, float))
+    out = a.copy()
+    for y, x in zip(*np.nonzero(edge)):
+        if y >= H - ground_rows or not is_ink(a[y, x, :3]):
+            continue
+        best = None
+        for r in range(1, radius + 1):
+            cand = [tuple(int(v) for v in a[Y, X, :3]) for Y in range(max(0, y - r), min(H, y + r + 1))
+                    for X in range(max(0, x - r), min(W, x + r + 1))
+                    if op[Y, X] and not is_ink(a[Y, X, :3])]
+            if cand:
+                best = max(set(cand), key=cand.count)
+                break
+        if best is None:
+            continue
+        lb = float(luma(np.array(best, float)))
+        t = tone_for(best) if lb >= 75 else np.clip(np.asarray(best, float) * 0.74 + np.array([0, 0, 6]), 0, 255)
+        lt = oklab(np.asarray(t, float)[None])[0]
+        ok = [i for i, c in enumerate(pal) if float(luma(np.array(c, float))) <= max(lb - 10, 55)]
+        if not ok:
+            continue
+        j = min(ok, key=lambda i: ((lp[i] - lt) ** 2).sum())
+        out[y, x, :3] = pal[j]
+    return Image.fromarray(out).copy()

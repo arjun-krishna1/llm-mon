@@ -30,7 +30,7 @@ def _x1(geo):
 @L('head')
 def glasses(gr, geo, d, f, ctx):
     """Thin rims either side of each eye and a bridge; the pupils stay dark."""
-    y = geo.T + 4
+    y = geo.F + 4
     if d == 'down':
         for x in (4, 6, 9, 11):
             gr.set(x, y, 'acc2', 2)
@@ -49,7 +49,7 @@ def glasses(gr, geo, d, f, ctx):
 
 @L('head')
 def shades(gr, geo, d, f, ctx):
-    y = geo.T + 4
+    y = geo.F + 4
     if d == 'down':
         gr.hl(4, 11, y, 'acc2', -1)
         gr.hl(4, 6, y + 1, 'acc2', 0); gr.hl(9, 11, y + 1, 'acc2', 0)
@@ -63,38 +63,35 @@ def shades(gr, geo, d, f, ctx):
 
 @L('head')
 def beard(gr, geo, d, f, ctx):
-    """Trimmed to the jaw: sideburns, moustache, chin; the mouth stays open."""
-    T = geo.T
+    """Trimmed to the jaw: sideburns, a moustache either side of the mouth,
+    the chin; the mouth stays open."""
+    F = geo.F
     if d == 'down':
-        gr.set(3, T + 5, 'hair', 0); gr.set(12, T + 5, 'hair', 0)
-        gr.set(3, T + 6, 'hair', 1); gr.set(12, T + 6, 'hair', 0)
-        gr.hl(6, 9, T + 6, 'hair', 0)                                     # moustache
-        gr.hl(4, 6, T + 7, 'hair', 1); gr.hl(9, 11, T + 7, 'hair', 0)
-        gr.hl(5, 10, T + 8, 'hair', 1); gr.hl(9, 10, T + 8, 'hair', 0)
-        gr.set(7, T + 7, 'skin', -1); gr.set(8, T + 7, 'skin', -1)
-        gr.hl(6, 9, T + 9, 'hair', 0)
+        gr.set(3, F + 5, 'hair', 1); gr.set(12, F + 5, 'hair', 0)
+        gr.hl(4, 6, F + 6, 'hair', 1); gr.hl(9, 11, F + 6, 'hair', 0)
+        gr.hl(5, 10, F + 7, 'hair', 1); gr.hl(9, 10, F + 7, 'hair', 0)
+        gr.set(7, F + 6, 'skin', -1); gr.set(8, F + 6, 'skin', -1)
+        gr.hl(6, 9, F + 8, 'hair', 0)
     elif d == 'left':
-        gr.set(3, T + 6, 'hair', 0)
-        gr.hl(4, 8, T + 7, 'hair', 1)
-        gr.hl(4, 8, T + 8, 'hair', 1)
-        gr.hl(4, 7, T + 9, 'hair', 0)
-        gr.set(7, T + 6, 'hair', 1)
-        gr.set(4, T + 7, 'skin', -1)
+        gr.hl(3, 8, F + 6, 'hair', 1)
+        gr.hl(4, 8, F + 7, 'hair', 1)
+        gr.hl(5, 7, F + 8, 'hair', 0)
+        gr.set(4, F + 6, 'skin', -1)
 
 
 @L('head')
 def moustache(gr, geo, d, f, ctx):
-    T = geo.T
+    F = geo.F
     if d == 'down':
-        gr.hl(6, 9, T + 6, 'hair', 0)
-        gr.set(6, T + 6, 'hair', 1)
+        gr.hl(6, 9, F + 6, 'hair', 0)
+        gr.set(6, F + 6, 'hair', 1)
     elif d == 'left':
-        gr.hl(3, 4, T + 6, 'hair', 0)
+        gr.hl(3, 4, F + 6, 'hair', 0)
 
 
 @L('head')
 def goggles(gr, geo, d, f, ctx):
-    y = geo.T + 1
+    y = geo.F + 1
     if d == 'down':
         gr.hl(2, 13, y, 'acc2', 0)
         for x0 in (4, 9):
@@ -124,17 +121,17 @@ def nurse_cap(gr, geo, d, f, ctx):
 @L('head')
 def blush(gr, geo, d, f, ctx):
     if d == 'down':
-        gr.set(4, geo.T + 6, 'blush', 1); gr.set(11, geo.T + 6, 'blush', 1)
+        gr.set(4, geo.F + 5, 'blush', 1); gr.set(11, geo.F + 5, 'blush', 1)
     elif d == 'left':
-        gr.set(5, geo.T + 6, 'blush', 1)
+        gr.set(5, geo.F + 5, 'blush', 1)
 
 
 @L('head')
 def earrings(gr, geo, d, f, ctx):
     if d == 'down':
-        gr.set(2, geo.T + 6, 'acc2', 2); gr.set(13, geo.T + 6, 'acc2', 1)
+        gr.set(3, geo.F + 5, 'acc2', 2); gr.set(12, geo.F + 5, 'acc2', 1)
     elif d == 'left':
-        gr.set(8, geo.T + 6, 'acc2', 2)
+        gr.set(8, geo.F + 6, 'acc2', 2)
 
 
 # ------------------------------------------------------------------ torso ---
@@ -510,6 +507,19 @@ def bowtie(gr, geo, d, f, ctx):
         gr.set(7, geo.S0, 'acc2', 0); gr.set(8, geo.S0, 'acc2', 0)
 
 
+def black_belt(gr, geo, d, f, ctx):
+    """Hinton: his long navy garment is a gi - a black belt at the waist."""
+    y = geo.HIP - 1
+    if d in ('down', 'up'):
+        gr.hl(geo.tx0, geo.tx1, y, 'acc2', 1); gr.set(geo.tx1, y, 'acc2', 0)
+        if d == 'down':
+            gr.set(6, y + 1, 'acc2', 1); gr.set(8, y + 1, 'acc2', 0)
+            for i in range(3):
+                gr.set(6 + i, geo.S0 + i, 'coat', 0)
+    else:
+        gr.hl(5, 9, y, 'acc2', 1)
+
+
 def gi_belt(gr, geo, d, f, ctx):
     y = geo.HIP - 1
     if d in ('down', 'up'):
@@ -750,29 +760,54 @@ def epaulettes(gr, geo, d, f, ctx):
 @L('head')
 def phones(gr, geo, d, f, ctx):
     """Van den Oord: headphones worn over the hair, cups over the ears."""
-    T = geo.T
+    T, F = geo.T, geo.F
     if d in ('down', 'up'):
-        gr.hl(4, 11, T - 1, 'acc2', 1); gr.set(11, T - 1, 'acc2', 0)
-        gr.set(3, T, 'acc2', 1); gr.set(12, T, 'acc2', 0)
+        gr.hl(5, 10, T, 'acc2', 1); gr.set(10, T, 'acc2', 0)
+        gr.set(4, T + 1, 'acc2', 1); gr.set(11, T + 1, 'acc2', 0)
         for x in (2, 13):
-            for y in (T + 3, T + 4, T + 5):
+            for y in (F + 3, F + 4, F + 5):
                 gr.set(x, y, 'acc2', 0 if x == 13 else 1)
+        for y in range(T + 2, F + 3):
+            gr.set(3, y, 'acc2', 1); gr.set(12, y, 'acc2', 0)
     else:
-        for y in range(T - 1, T + 4):
+        for y in range(T, F + 3):
             gr.set(8, y, 'acc2', 1)
-        for y in (T + 3, T + 4, T + 5):
+        for y in (F + 3, F + 4, F + 5):
             gr.set(8, y, 'acc2', 1); gr.set(9, y, 'acc2', 0)
 
 
 @L('head')
 def band(gr, geo, d, f, ctx):
-    """ace_f: a hairband across the crown."""
+    """A hairband across the crown."""
     T = geo.T
     if d in ('down', 'up'):
-        gr.hl(4, 11, T, 'acc', 1); gr.set(11, T, 'acc', 0)
-        gr.set(3, T + 1, 'acc', 1); gr.set(12, T + 1, 'acc', 0)
+        gr.hl(5, 10, T + 1, 'acc', 1); gr.set(10, T + 1, 'acc', 0)
+        gr.set(4, T + 2, 'acc', 1); gr.set(11, T + 2, 'acc', 0)
     else:
-        gr.hl(5, 9, T, 'acc', 1)
+        gr.hl(5, 9, T + 1, 'acc', 1)
+
+
+@L('head')
+def headset(gr, geo, d, f, ctx):
+    """Margin: a black headset with a mic arm."""
+    T, F = geo.T, geo.F
+    if d in ('down', 'up'):
+        gr.hl(5, 10, T, 'acc2', 0)
+        gr.set(3, F + 4, 'acc2', 0); gr.set(12, F + 4, 'acc2', 0)
+        if d == 'down':
+            gr.set(4, F + 5, 'acc2', 1); gr.set(5, F + 6, 'acc2', 1)
+    else:
+        gr.vl(8, T, F + 3, 'acc2', 0)
+        gr.set(8, F + 4, 'acc2', 0); gr.hl(5, 7, F + 6, 'acc2', 1)
+
+
+def sleeve_stripes(gr, geo, d, f, ctx):
+    """ace_f's track jacket: a white stripe down each sleeve."""
+    for y in range(geo.S0 + 1, geo.HIP):
+        for x in (geo.tx0 - geo.arm_w, geo.tx1 + geo.arm_w):
+            p = gr.get(x, y)
+            if p and p[0] in ('top', 'coat'):
+                gr.set(x, y, 'white', 1 if x < 8 else 0)
 
 
 def define():
@@ -795,11 +830,11 @@ def define():
 
     # ---- the player and the rivals -------------------------------------------------
     add('player', 'spiky_p', PLAYER_H, ORANGE, DENIM, skin='fair', shoes=SNEAK_R, acc2=TEAL,
-        details=[hoodie, headphones])
+        details=[hoodie, headphones], height='hero')
     add('rival', 'rival', ORANGE_H, TEAL, DARK, skin='fair', shoes=SNEAK_W, acc=WHITE,
-        details=[zip_], build='lean')
+        details=[zip_], build='lean', height='hero')
     add('yilong', 'mop', DKBROWN, CHARC, GREY, skin='fair', acc2=tri('#7c7c88', '#a8a8b4', '#d0d0d8'),
-        shoes=SNEAK_W, details=[bomber])
+        shoes=SNEAK_W, details=[bomber], height='hero')
     # ---- home, lab, helpers ------------------------------------------------------------
     add('mom', 'bob_clip', LBROWN, GREEN, YELLOW, skin='fair', acc=WHITE, height='small',
         outfit={'legs': 'dress', 'sleeves': 3, 'waist': True}, shoes=BOOTS, details=[apron])
@@ -821,21 +856,21 @@ def define():
         details=[glasses, collar], build='lean')
     # ---- generic townspeople (v1 bodies) ---------------------------------------------
     add('boy', 'cap', LBROWN, YELLOW, BLUE, skin='tan', acc=GREEN, height='kid',
-        outfit={'legs': 'shorts', 'sleeves': 1}, shoes=SNEAK_W, details=[backpack])
+        outfit={'legs': 'shorts', 'sleeves': 1}, shoes=SNEAK_W, details=[])
     add('girl', 'pigtails', YELLOW, PINK, VIOLET, skin='fair', acc=RED, height='kid',
         outfit={'legs': 'skirt', 'sleeves': 1}, shoes=SNEAK_R, details=[blush])
     add('man', 'crew', BLACKH, GREEN, GREY, skin='deep', outfit={'sleeves': 2}, shoes=SHOE_D,
-        details=[collar])
+        details=[collar], build='broad')
     add('woman', 'long', BLACKH, RED, RED, skin='tan', outfit={'legs': 'longskirt', 'sleeves': 2, 'waist': True},
         shoes=SHOE_D, build='lean', acc2=GOLD, details=[earrings])
     add('elder', 'elder', SILVER, BROWNT, DARK, skin='warm', coat=MUSTARD, height='elder',
         outfit={'coat': 'short'}, shoes=BOOTS, acc2=WOOD, details=[moustache, cane], build='stout')
     add('techie', 'beanie', BLACKH, CHAR, DENIM, skin='tan', acc=GREEN, acc2=SNEAK_W,
         shoes=SNEAK_W, details=[bag_strap], build='lean')
-    add('trainer_m', 'beanie', BLACKH, TEAL, DARK, skin='warm', acc=GREYB, acc2=GREYB, height='kid',
+    add('trainer_m', 'beanie', BLACKH, TEAL, DARK, skin='warm', acc=GREYB, acc2=GREYB, height='hero',
         outfit={'sleeves': 9}, shoes=SNEAK_W, details=[zip_])
-    add('trainer_f', 'beret', LBROWN, BLUE, WHITE, skin='fair', acc=MUSTARD, height='kid',
-        outfit={'legs': 'skirt', 'sleeves': 1, 'waist': True}, shoes=SHOE_D, details=[collar])
+    add('trainer_f', 'braids', BLACKH, MUSTARD, DENIM, skin='fair', acc=RED, height='hero',
+        outfit={'coat': 'short', 'legs': 'shorts', 'sleeves': 9}, shoes=SHOE_D, details=[overalls], coat=tri('#3c9c84', '#6cd0b0', '#a8ecd0'))
     add('barista', 'topbun', LBROWN, WHITE, DARK, skin='tan', acc=BROWNT, height='small',
         outfit={'sleeves': 2, 'waist': True}, shoes=BOOTS, details=[apron, cup])
     add('vc', 'neat', LBROWN, SKY, KHAKI, skin='fair', acc=SLATE, shoes=BOOTS,
@@ -849,14 +884,14 @@ def define():
     add('guard', 'cap', BLACKH, SLATE, DARK, skin='warm', acc=NAVY, acc2=GOLD, outfit={'sleeves': 2},
         shoes=SHOE_D, details=[badge, epaulettes], build='broad', height='tall')
     # ---- Team Overfit -------------------------------------------------------------------
-    add('overfit_m', 'headband', LBROWN, WHITE, WHITE, skin='fair', acc=WHITE, shoes=GOLD,
-        details=[track], build='broad')
+    add('overfit_m', 'headband', LBROWN, WHITE, WHITE, skin='medium', acc=GOLD, shoes=GOLD,
+        details=[track], build='broad', height='hero')
     add('overfit_f', 'hipony', REDH, WHITE, DARK, skin='fair', acc=GOLD, shoes=GOLD,
-        outfit={'legs': 'shorts', 'waist': True}, details=[track], build='lean')
+        outfit={'legs': 'shorts', 'waist': True}, details=[track], build='lean', height='hero')
     add('overfit_admin', 'slick', YELLOW, DARK, DARK, skin='fair', coat=WHITE, acc2=GOLD,
         outfit={'coat': 'long'}, shoes=SHOE_D, details=[trim, epaulettes], build='broad')
-    add('admin_margin', 'bob', BROWNT, DARK, DARK, skin='fair', coat=MAROONC, acc2=GOLD, height='small',
-        outfit={'coat': 'long', 'waist': True}, shoes=BOOTS, details=[trim, earrings])
+    add('admin_margin', 'lowbun', BLACKH, DARK, DARK, skin='fair', coat=MAROONC, acc2=tri('#1e1e26', '#3a3a46', '#5a5a66'), height='small',
+        outfit={'coat': 'long', 'waist': True}, shoes=BOOTS, details=[trim, headset])
     # ---- gym leaders ----------------------------------------------------------------------
     add('leader_rumelhart', 'part', SANDY, WHITE, BROWNT, skin='warm', coat=MUSTARD, acc=RED,
         outfit={'coat': 'short'}, shoes=BOOTS, details=[cardigan_pin], height='tall')
@@ -866,12 +901,12 @@ def define():
         acc2=GLASSES, outfit={'coat': 'short'}, shoes=BOOTS, details=[scarf, glasses])
     add('leader_ioffe', 'short', BLACKH, SKY, KHAKI, skin='fair', acc=GREY, outfit={'sleeves': 2},
         shoes=BOOTS, details=[vest])
-    add('leader_hinton', 'swept', WHITEH, WHITE, NAVY, skin='fair', coat=NAVY, acc=GREY,
-        outfit={'coat': 'long'}, shoes=BOOTS, details=[scarf], build='lean', height='tall')
+    add('leader_hinton', 'neat', WHITEH, WHITE, NAVY, skin='fair', coat=NAVY, acc=GREY,
+        outfit={'coat': 'long'}, shoes=BOOTS, details=[scarf, black_belt], build='regular', height='tall', acc2=tri('#1a1a20', '#2c2c34', '#46464e'))
     add('leader_vandenoord', 'curls_side', tri('#a85c20', '#e09038', '#f8c060'), TEAL, DENIM,
-        skin='fair', acc2=tri('#1c5c60', '#2a8c88', '#5cc0b4'), shoes=ORANGE_PATCH, details=[hoodie, phones])
+        skin='fair', acc2=tri('#a8481c', '#e47830', '#f8a858'), shoes=ORANGE_PATCH, details=[hoodie, phones, beard])
     add('leader_vaswani', 'short', BLACKH, WHITE, DARK, skin='medium', coat=FOREST, acc=MUSTARD,
-        outfit={'coat': 'long'}, shoes=BOOTS, details=[beard, scarf], height='tall')
+        outfit={'coat': 'long'}, shoes=BOOTS, details=[beard, scarf], height='tall', build='lean')
     add('leader_sennrich', 'founder', LBROWN, RED, GREY, skin='fair', acc=BROWNT, acc2=WOOD,
         outfit={'sleeves': 2}, shoes=BOOTS, details=[beard, apron, tool], build='broad')
     # ---- the Frontier Four and Turing -----------------------------------------------------
@@ -886,11 +921,11 @@ def define():
     add('turing', 'short', DKBROWN, CREAM, GREY, skin='fair', coat=BROWNT, acc=tri('#5a4a30', '#8a7448', '#b09a68'),
         outfit={'coat': 'short'}, shoes=BOOTS, details=[scarf, tape], build='lean')
     # ---- lab-head cameos (generic bodies, no likenesses) ---------------------------------
-    add('labhead_a', 'neat', LBROWN, NAVY, GREY, skin='fair', shoes=BOOTS, details=[collar], height='small')
+    add('labhead_a', 'neat', LBROWN, NAVY, GREY, skin='fair', shoes=BOOTS, details=[collar], height='small', build='lean')
     add('labhead_b', 'crew', BLACKH, GREY, DARK, skin='warm', acc2=WHITE, shoes=SNEAK_W,
         details=[hoodie], build='stout', height='small')
     add('labhead_c', 'slick', SILVER, WHITE, DARK, skin='tan', coat=CHAR, outfit={'coat': 'long'},
-        shoes=BOOTS, height='tall')
+        shoes=BOOTS, height='tall', build='broad')
     add('labhead_d', 'curly', REDH, TEAL, DENIM, skin='fair', acc2=GLASSES, outfit={'sleeves': 1},
         shoes=SNEAK_W, details=[glasses], build='lean', height='small')
     add('labhead_e', 'afro', BLACKH, CRIMSON, DARK, skin='deep', coat=WHITE, outfit={'coat': 'short', 'waist': True},
@@ -900,17 +935,17 @@ def define():
         details=[bomber], build='lean', outfit={'waist': True})
     # ---- gym-trainer archetypes ------------------------------------------------------------
     add('ace_m', 'spiky', TEALH, WHITE, WHITE, skin='warm', coat=NAVY, acc=BROWNT, acc2=GOLD,
-        outfit={'coat': 'short'}, shoes=NAVY, details=[trim, bag_strap])
-    add('ace_f', 'long', YELLOW, WHITE, NAVY, skin='fair', acc=NAVY, acc2=GOLD,
-        outfit={'legs': 'skirt', 'waist': True}, shoes=SNEAK_W, details=[zip_, band], build='lean')
+        outfit={'coat': 'short'}, shoes=NAVY, details=[trim, bag_strap], height='hero')
+    add('ace_f', 'long', YELLOW, NAVY, NAVY, skin='fair', acc=WHITE, acc2=GOLD,
+        outfit={'legs': 'skirt', 'waist': True}, shoes=SNEAK_W, details=[zip_, band, sleeve_stripes], build='lean', height='hero')
     add('scholar', 'part', LBROWN, WHITE, BROWNT, skin='fair', acc=MUSTARD, acc2=GLASSES,
         shoes=BOOTS, details=[vest, glasses, book], height='small')
-    add('engineer', 'hardhat', LBROWN, NAVY, GREY, skin='warm', acc=HATY,
+    add('engineer', 'hardhat', LBROWN, NAVY, GREY, skin='deep', acc=tri('#a8481c', '#ec7c2c', '#f8b058'),
         shoes=BOOTS, details=[hivis], build='broad')
     add('kid_scientist', 'curly', REDH, WHITE, BLUE, skin='fair', acc2=SLATE, height='kid',
         outfit={'legs': 'shorts'}, shoes=SNEAK_R, details=[goggles])
-    add('ninja_student', 'spiky', DKBROWN, NAVY, NAVY, skin='warm', acc=NAVY, height='kid',
-        shoes=SHOE_D, details=[gi_belt])
+    add('ninja_student', 'topknot', DKBROWN, TEAL, tri('#4a1c22', '#6c2a30', '#904044'), skin='warm', acc=YELLOW, height='hero',
+        shoes=SHOE_D, details=[gi_belt], build='lean')
     add('hiker', 'beanie', BROWNT, ORANGE, BROWNT, skin='warm', acc=RED, acc2=CREAM, shoes=BOOTS,
         details=[beard, backpack], build='stout')
     add('commuter_f', 'bob', BLACKH, VIOLET, DARK, skin='fair', coat=TAN, outfit={'coat': 'long', 'waist': True},
@@ -918,15 +953,15 @@ def define():
     # ---- cameos (by role and outfit only) ------------------------------------------------
     add('cameo_dario', 'curly', BLACKH, SKY, DARK, skin='fair', acc2=GLASSES, shoes=SHOE_D,
         details=[collar, glasses], build='broad')
-    add('cameo_sam', 'short', LBROWN, GREY, DENIM, skin='fair', shoes=SNEAK_W, build='lean', height='small')
+    add('cameo_sam', 'founder', LBROWN, GREY, DENIM, skin='fair', shoes=SNEAK_W, build='regular', height='adult')
     add('cameo_demis', 'crew', BLACKH, WHITE, DARK, skin='tan', coat=NAVY, outfit={'coat': 'short'},
         shoes=SHOE_D, details=[collar], build='broad')
     add('cameo_arthur', 'neat', LBROWN, DARK, DARK, skin='fair', coat=SLATE, acc2=ORANGE,
-        outfit={'coat': 'short'}, shoes=BOOTS, details=[beard])
+        outfit={'coat': 'short'}, shoes=BOOTS, details=[beard], height='small')
     add('cameo_satya', 'balding', CHAR, NAVY, DARK, skin='tan', acc2=GLASSES, shoes=SHOE_D,
         details=[glasses, zip_], height='small')
     add('cameo_jensen', 'slick', SILVER, DARK, DARK, skin='tan', acc2=SILVER, shoes=SHOE_D,
-        details=[leather], build='stout')
+        details=[leather], build='broad')
     add('cameo_mark', 'puff', LBROWN, GREY, DENIM, skin='fair', outfit={'sleeves': 2}, shoes=SNEAK_W,
         build='lean')
     # ---- townspeople ----------------------------------------------------------------------
@@ -955,7 +990,7 @@ def define():
     add('man_e', 'afro', BLACKH, VIOLET, GREY, skin='deep', acc=TAN, shoes=SNEAK_W,
         details=[bag_strap], build='lean', height='tall')
     add('jogger', 'headband', REDH, TEAL, DARK, skin='fair', acc=WHITE,
-        outfit={'legs': 'shorts', 'sleeves': 0}, shoes=ORANGE, build='lean', height='tall')
+        outfit={'legs': 'shorts', 'sleeves': 0}, shoes=ORANGE, build='regular', height='hero')
     add('girl_b', 'afro', BLACKH, YELLOW, YELLOW, skin='tan', acc=RED, height='kid',
         outfit={'legs': 'dress', 'sleeves': 1}, shoes=SNEAK_R)
     add('girl_c', 'bun', REDH, WHITE, BLUE, skin='fair', acc=GOLD, height='kid',
@@ -968,12 +1003,12 @@ def define():
         details=[hoodie, glasses])
     add('techie_f', 'ponytail', BLACKH, NAVY, GREY, skin='tan', acc2=GLASSES, shoes=SNEAK_W,
         details=[hoodie, glasses], build='lean', outfit={'waist': True}, height='small')
-    add('intern', 'bun', LBROWN, WHITE, NAVY, skin='fair', acc=TEAL, acc2=GOLD, height='small',
+    add('intern', 'bun', LBROWN, WHITE, NAVY, skin='fair', acc=TEAL, acc2=GOLD, height='hero',
         outfit={'legs': 'skirt', 'sleeves': 2, 'waist': True}, details=[lanyard], shoes=SHOE_D, build='lean')
     add('stealth', 'hood', BLACKH, tri('#4a5468', '#6c7890', '#98a4bc'), DARK, skin='fair',
         acc=tri('#4a5468', '#6c7890', '#98a4bc'), acc2=DARK, details=[shades], shoes=SNEAK_W)
     add('jacket', 'buzz', SILVER, CHAR, DARK, skin='warm', acc2=SILVER, shoes=SHOE_D,
-        details=[leather, moustache], build='broad')
+        details=[leather, moustache], build='broad', height='tall')
     add('coach', 'cap', LBROWN, CRIMSON, GREY, skin='warm', acc=CRIMSON, acc2=SILVER, shoes=SNEAK_W,
         details=[zip_, whistle], height='tall')
     return C
@@ -1005,7 +1040,7 @@ def build():
             shutil.copy2(src, dst)
 
     cast = define()
-    check_silhouettes(cast)
+    check_acceptance(cast)
     for cid, person in cast.items():
         keep_old(cid)
         sh = person.sheet()
@@ -1097,3 +1132,29 @@ def check_silhouettes(cast=None, fail=True):
     if bad and fail:
         raise SystemExit('named characters share a front silhouette: %s' % bad)
     return n, groups
+
+
+def check_acceptance(cast=None, fail=True):
+    """Critic round-3 acceptance: adult head:height 0.38-0.45, hero/teen
+    0.52-0.60 (head rows crown..chin over figure rows crown..shoe), kids
+    noted; >= 80 distinct front silhouettes; no named clash."""
+    cast = cast or define()
+    ranges = {'adult': (0.38, 0.45), 'hero': (0.52, 0.60), 'kid': (0.50, 0.60)}
+    bad = []
+    rows = {}
+    for cid, p in cast.items():
+        g = p.geo
+        ratio = g.HR / (g.SHOE - g.T + 1)
+        lo, hi = ranges[g.cls]
+        rows.setdefault(g.cls, []).append((cid, ratio))
+        if not lo <= ratio <= hi:
+            bad.append((cid, round(ratio, 3)))
+    for cls, lst in rows.items():
+        rs = [r for _, r in lst]
+        print('%-5s %2d sheets, head:height %.2f-%.2f' % (cls, len(lst), min(rs), max(rs)))
+    n, _ = check_silhouettes(cast, fail=fail)
+    if n < 80:
+        bad.append(('distinct silhouettes', n))
+    if bad and fail:
+        raise SystemExit('acceptance failed: %s' % bad)
+    return bad

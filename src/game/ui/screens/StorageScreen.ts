@@ -41,7 +41,7 @@ const PARTY_X = 152
 const PARTY_Y = 34
 // names start right after the icon well and may run to the panel's inner edge (art audit: squeezed)
 const PARTY_NAME_X = 173
-const PARTY_NAME_MAX = 232 - PARTY_NAME_X
+const PARTY_NAME_MAX = 227 - PARTY_NAME_X   // 1px clear of the panel rim incl. the text shadow (Mistral Medium overran)
 const HEADER_TEAL = 0x2a9490
 
 const WHITE: TextStyle = { color: 0xfcfaf0, shadowColor: 0x101a22, shadow: 'drop' }

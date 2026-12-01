@@ -24,6 +24,53 @@ lift_blacks, put) can also be used alone.
 import numpy as np
 from PIL import Image
 
+# ------------------------------------------------------------------------------------------
+# THE EYE CONVENTION (shared by SPR-C1 and SPR-C2; critic round 2): every creature eye is
+#   * a dark pupil block, 2 px wide x 3 px tall (2x2 allowed for small stage-1 creatures),
+#   * ONE white glint pixel at the pupil's top-left,
+#   * optionally a coloured iris row (the pupil's bottom row in the species' eye colour),
+#   * on DARK faces a lighter socket: the 1-px ring around the pupil is set to a light tone
+#     (light-on-dark inversion), so the eye reads at 1x.
+# Anime-glossy multi-highlight eyes are reserved for the Proxy line. Use gba_eye() below;
+# eyes() places several at once. Coordinates are the pupil's top-left in sprite pixels.
+# ------------------------------------------------------------------------------------------
+EYE_INK = (34, 22, 38)
+EYE_GLINT = (255, 255, 255)
+
+
+def gba_eye(im, x, y, w=2, h=3, pupil=EYE_INK, iris=None, glint=EYE_GLINT, socket=None):
+    """Draw one convention eye on `im` (in place, returns im). socket: rgb of the light ring
+    for dark faces (only written on opaque pixels, never outside the silhouette)."""
+    px = im.load()
+    W, H = im.size
+    if socket is not None:
+        for yy in range(y - 1, y + h + 1):
+            for xx in range(x - 1, x + w + 1):
+                if 0 <= xx < W and 0 <= yy < H and px[xx, yy][3] and not (x <= xx < x + w and y <= yy < y + h):
+                    px[xx, yy] = tuple(socket[:3]) + (255,)
+    for j in range(h):
+        for i in range(w):
+            if 0 <= x + i < W and 0 <= y + j < H:
+                c = iris if (iris is not None and j == h - 1 and h >= 3) else pupil
+                px[x + i, y + j] = tuple(c[:3]) + (255,)
+    if 0 <= x < W and 0 <= y < H:
+        px[x, y] = tuple(glint[:3]) + (255,)
+    return im
+
+
+def eyes(im, spec):
+    """spec: list of dicts / tuples for gba_eye: (x, y) or (x, y, kwargs)."""
+    im = im.copy()
+    for e in spec:
+        if isinstance(e, dict):
+            gba_eye(im, **e)
+        elif len(e) == 3:
+            gba_eye(im, e[0], e[1], **e[2])
+        else:
+            gba_eye(im, e[0], e[1])
+    return im
+
+
 N8 = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
 N4 = [(-1, 0), (1, 0), (0, -1), (0, 1)]
 
@@ -588,3 +635,40 @@ def simplify(im, min_cluster=3, passes=2, keep=(), protect_glints=True, open_bot
                     out[p[0], p[1], :3] = best
         a = out
     return Image.fromarray(a)
+
+
+def lift_rim(im, max_lum=45, target_L=0.36, ground_rows=1, open_bottom=False):
+    """Set-wide line-weight rule (critic round 2: near-black <= 35% of the rim): rim pixels darker
+    than `max_lum` (luma) are re-toned to a dark, cooler tone (OKLab L = target_L) of the material
+    they border, except the lowest `ground_rows` rim pixels of each column (ground contact)."""
+    a = np.array(im.convert('RGBA'))
+    H, W = a.shape[:2]
+    m = _mask(a)
+    e = edge_mask(a, open_bottom)
+    rgb = a[..., :3].astype(int)
+    lumi = rgb @ np.array([299, 587, 114]) // 1000
+    out = a.copy()
+    cache = {}
+    for y, x in zip(*np.nonzero(e & (lumi < max_lum))):
+        col = np.nonzero(m[:, x])[0]
+        if not open_bottom and y > col.max() - ground_rows:
+            continue
+        nb = []
+        for r in (2, 3, 4, 6):
+            nb = [tuple(a[yy, xx, :3]) for yy in range(max(0, y - r), min(H, y + r + 1))
+                  for xx in range(max(0, x - r), min(W, x + r + 1)) if m[yy, xx] and not e[yy, xx] and lumi[yy, xx] >= max_lum]
+            if nb:
+                break
+        if not nb:
+            continue
+        mat = max(set(nb), key=nb.count)
+        if mat not in cache:
+            L0 = to_oklab(np.array(mat, float))[0]
+            Lt = max(0.325, min(target_L, L0 - 0.06))
+            t = shade(mat, dl=Lt - L0, hue=0.5, chroma=0.9)
+            while lum(t) < max_lum + 3 and Lt < 0.7:
+                Lt += 0.02
+                t = shade(mat, dl=Lt - L0, hue=0.5, chroma=0.9)
+            cache[mat] = t
+        out[y, x, :3] = cache[mat]
+    return Image.fromarray(out)

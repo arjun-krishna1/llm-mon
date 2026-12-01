@@ -67,10 +67,17 @@ def frame_menu(w=24, h=24):
                       inner_shadow=PAPER[1])
 
 
-def frame_battle(w=24, h=24):
-    # warm battle message box: navy line, orange bevel band, navy line, paper
+def frame_battle_orange(w=24, h=24):
+    # (before sprite overhaul 2 round 3) warm battle message box: navy, orange bevel band, navy, paper
     return ring_frame(w, h, [FRAME[0], ACC[2], ACC[1], FRAME[0]], PAPER[2], radius=3,
                       inner_shadow=PAPER[1])
+
+
+def frame_battle(w=24, h=24):
+    """Sprite overhaul 2 round 3: the battle message box uses the same 2-px navy / mid-blue /
+    cream frame as every other text box (critique: one frame system; orange is reserved for
+    selection highlights and headers)."""
+    return frame_dialog(w, h)
 
 
 # ---------------------------------------------------------------- HUD -----

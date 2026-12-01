@@ -153,31 +153,44 @@ class Grid:
 
 
 # ---------------------------------------------------------------- geometry --
+# Three classes (critic round-3 targets), all with the shoes on row 20:
+#   adult  - head 8 rows on a 10-px skull, torso 6, legs 4: 19 rows (head 0.42)
+#            tall: torso 5, legs 5 (longer-legged, leaner); small / elder 18 rows
+#   hero   - the young leads and teens: head 10 rows (hair 5, face 5), torso 5,
+#            legs 3: 19 rows (head 0.53), the reference's construction
+#   Row 0 stays empty for everyone (the crown is on row 2, its outline on 1).
+#   kid    - head 9 rows (hair 4, face 5), torso 4, legs 2: 16 rows
+# Hair templates are written for the adult head; a hero head inserts 3 hair
+# rows and a kid head 1 (EXTRA), so every style works for every class.
 HEIGHTS = {
-    # name: (T head top, S0 shoulder row, HIP seat row)
-    'adult': (3, 12, 16),    # head y3..11 (hair crown y2, outline y1), 4-row chest, 3-row legs
-    'tall': (3, 12, 15),     # same head, shorter chest, 4-row legs: the tall-lean figure
-    'small': (4, 13, 16),    # small adult: 1 px lower head, 3-row chest
-    'elder': (4, 13, 16),    # stooped: as small, head pushed forward in profile
-    'kid': (6, 15, 17),      # kids 3 px shorter than adults: 2-row chest, 2-row legs
+    # name: (T head top, head rows, S0 shoulder row, HIP seat row)
+    'adult': (2, 8, 10, 16),
+    'tall': (2, 8, 10, 15),
+    'small': (3, 8, 11, 16),
+    'elder': (3, 8, 11, 16),
+    'hero': (2, 10, 12, 17),
+    'kid': (5, 9, 14, 18),
 }
 HEIGHTS['short'] = HEIGHTS['small']
+EXTRA = {8: 0, 9: 1, 10: 2}
 
 
 class Geo:
-    """Vertical layout. Every head is the same 10x9 skull; heights differ by
-    where the head starts, the chest length and the leg length. Nothing is
-    drawn on row 0 or columns 0 / 15 (the outline needs that margin)."""
+    """Vertical layout for one class. Nothing is drawn on row 0 or columns
+    0/1/14/15 (the outline needs that margin)."""
 
     def __init__(self, height='adult', build='regular'):
         self.height = height
         self.build = build
-        self.T, self.S0, self.HIP = HEIGHTS[height]
+        self.T, self.HR, self.S0, self.HIP = HEIGHTS[height]
+        self.X = EXTRA[self.HR]          # extra hair rows above the face
+        self.F = self.T + self.X         # face origin: eyes on F+4..5, mouth F+6, chin F+7
         self.SHOE = 20
         self.neck = False
         self.hw = 4 if build in ('broad', 'stout') else 3
         self.arm_w = 1 if build == 'lean' else 2
         self.kid = height == 'kid'
+        self.cls = 'hero' if height == 'hero' else ('kid' if height == 'kid' else 'adult')
 
     @property
     def tx0(self):
@@ -188,50 +201,56 @@ class Geo:
         return 7 + self.hw
 
 
+def head_spans(n, side=False):
+    """Skull row spans for an n-row head: two narrow rows at the top and at
+    the chin, the full 10 px (x3..12) in between."""
+    sp = {}
+    for r in range(n):
+        if r == 0 or r == n - 1:
+            sp[r] = (5, 10) if not (side and r == n - 1) else (5, 9)
+        elif r == 1 or r == n - 2:
+            sp[r] = (4, 11)
+        else:
+            sp[r] = (3, 12)
+    return sp
+
+
 # ------------------------------------------------------------------- head --
-# Skull 10 px wide (x3..12) and 9 rows (r0..r8); ears stick out at x2 / x13 on
-# r4..5. Front eyes x5 / x10 on r4..5, mouth r7. Side: nose x2 r5, eye x4
-# r4..5, ear x8 r4..5, mouth x4 r7.
-FRONT_SPANS = {0: (5, 10), 1: (4, 11), 7: (4, 11), 8: (5, 10)}
-SIDE_SPANS = {0: (5, 10), 1: (4, 11), 7: (4, 11), 8: (5, 9)}
 DARK_SKINS = ('tan', 'medium', 'deep')
 
 
 def head(gr, geo, d, skin='skin', skin_kind='fair'):
-    T = geo.T
-    if d in ('down', 'up'):
-        for r in range(9):
-            x0, x1 = FRONT_SPANS.get(r, (3, 12))
-            gr.hl(x0, x1, T + r, skin, 1)
-        for r in range(2, 7):
-            gr.set(12, T + r, skin, 0)
-        gr.set(11, T + 7, skin, 0); gr.hl(9, 10, T + 8, skin, 0)
-        gr.set(2, T + 4, skin, 1); gr.set(2, T + 5, skin, 0)       # ears
-        gr.set(13, T + 4, skin, 0); gr.set(13, T + 5, skin, 0)
+    """No ears outside the outline; 1x2 eyes on face rows 4-5 (x5 / x10 front,
+    x4 side) with a lit brow pixel above; a pale eye-white on darker skin."""
+    T, n, F = geo.T, geo.HR, geo.F
+    side = d == 'left'
+    for r, (x0, x1) in head_spans(n, side).items():
+        gr.hl(x0, x1, T + r, skin, 1)
+    for r in range(2, n - 2):
+        gr.set(12, T + r, skin, 0)
+    gr.set(11, T + n - 2, skin, 0)
+    if not side:
+        gr.hl(9, 10, T + n - 1, skin, 0)
         if d == 'down':
             for x in (5, 10):
-                gr.set(x, T + 4, 'eye', 1)
-                gr.set(x, T + 5, 'eye', 1)
-                gr.set(x, T + 3, skin, 2)                              # lit brow over the eye
+                gr.set(x, F + 4, 'eye', 1)
+                gr.set(x, F + 5, 'eye', 1)
+                gr.set(x, F + 3, skin, 2)
             if skin_kind in DARK_SKINS:
-                gr.set(6, T + 4, 'white', 0); gr.set(9, T + 4, 'white', 0)   # eye whites
-            gr.set(7, T + 7, skin, -1); gr.set(8, T + 7, skin, -1)    # mouth
-            gr.set(4, T + 6, skin, 2)                                 # lit cheek
-    else:  # left profile
-        for r in range(9):
-            x0, x1 = SIDE_SPANS.get(r, (3, 12))
-            gr.hl(x0, x1, T + r, skin, 1)
-        for r in range(2, 7):
-            gr.set(12, T + r, skin, 0)
-        gr.hl(7, 9, T + 8, skin, 0)
-        gr.set(2, T + 5, skin, 1)                                     # nose bump
-        gr.set(4, T + 4, 'eye', 1); gr.set(4, T + 5, 'eye', 1)        # one eye
-        gr.set(4, T + 3, skin, 2)
+                gr.set(6, F + 4, 'white', 0); gr.set(9, F + 4, 'white', 0)
+            gr.set(7, F + 6, skin, -1); gr.set(8, F + 6, skin, 0)
+        else:
+            gr.set(3, F + 4, skin, 0); gr.set(12, F + 4, skin, 0)      # ear hint inside
+    else:
+        gr.hl(7, 9, T + n - 1, skin, 0)
+        gr.set(2, F + 5, skin, 1)                                     # nose bump
+        gr.set(4, F + 4, 'eye', 1); gr.set(4, F + 5, 'eye', 1)
+        gr.set(4, F + 3, skin, 2)
         if skin_kind in DARK_SKINS:
-            gr.set(3, T + 4, 'white', 0)
-        gr.set(4, T + 7, skin, -1)                                    # mouth
-        gr.set(8, T + 4, skin, 0); gr.set(8, T + 5, skin, 0)          # ear
-        gr.set(9, T + 4, skin, -1); gr.set(9, T + 5, skin, -1)
+            gr.set(3, F + 4, 'white', 0)
+        gr.set(4, F + 6, skin, -1)                                    # mouth
+        gr.set(8, F + 4, skin, 0); gr.set(9, F + 4, skin, -1)         # ear, inside the outline
+        gr.set(8, F + 5, skin, 0)
 
 
 # ------------------------------------------------------------------- hair --
@@ -256,6 +275,23 @@ SYM = {
     'x': ('acc2', 1), 'X': ('acc2', 0), 'y': ('acc2', 2),
     'w': ('white', 1), 'e': ('eye', 1),
 }
+
+
+def expand(rows, extra):
+    """Adult template -> hero (extra 3) / kid (extra 1): repeat hair rows
+    above the face so the hair mass, not the face, gets taller."""
+    if not extra:
+        return rows
+    hat = any(c in 'aAbxX' for c in rows[2]) if len(rows) > 2 else False
+    r1 = rows[1]
+    r2 = rows[2] if len(rows) > 2 else rows[1]
+    if hat:
+        ins = {1: [r1], 2: [r1, r1]}[extra]
+    else:
+        ins = {1: [r2], 2: [r1, r2]}[extra]
+    # inserted rows are body of the hair mass: no repeated highlight slab
+    ins = [r.replace('j', 'h') for r in ins]
+    return rows[:2] + ins + rows[2:]
 
 
 def stamp(gr, rows, y0, mirror=False):
@@ -571,29 +607,64 @@ def render(gr, cols):
     return out
 
 
+def declutter(im, keep=()):
+    """Clean clusters (critic: <= 80 stray pixels per sheet): a pixel whose
+    colour matches none of its 8 neighbours is merged into its neighbourhood -
+    an outline pixel into the commonest neighbouring outline tone, an inner
+    pixel into the commonest 4-neighbour colour. Eyes and eye-whites stay."""
+    from collections import Counter
+    w, h = im.size
+    src = im.copy().load()
+    px = im.load()
+
+    def edge(x, y):
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            xx, yy = x + dx, y + dy
+            if not (0 <= xx < w and 0 <= yy < h) or src[xx, yy][3] == 0:
+                return True
+        return False
+
+    for y in range(h):
+        for x in range(w):
+            c = src[x, y]
+            if c[3] == 0 or c in keep:
+                continue
+            nb8 = [src[x + dx, y + dy] for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+                   if (dx or dy) and 0 <= x + dx < w and 0 <= y + dy < h]
+            if any(n == c for n in nb8):
+                continue
+            if edge(x, y):
+                cands = [src[x + dx, y + dy] for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+                         if (dx or dy) and 0 <= x + dx < w and 0 <= y + dy < h
+                         and src[x + dx, y + dy][3] and edge(x + dx, y + dy)
+                         and src[x + dx, y + dy] not in keep]
+            else:
+                cands = [src[x + dx, y + dy] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                         if src[x + dx, y + dy][3] and src[x + dx, y + dy] not in keep]
+            if cands:
+                px[x, y] = Counter(cands).most_common(1)[0][0]
+    return im
+
+
 def _luma(c):
     return c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114
 
 
 def _outline_tone(ramp_):
-    """One outline rule for the whole cast: the outer outline is the darkest
-    tone of the material it borders. Light and mid materials get their own
-    outline step (a darker, cooler tone of the same hue); for dark materials,
-    where that step would be ink (luma < 44), the outline is the material's
-    own shadow tone instead. Ink (GROUND) is used only under the shoes."""
-    o, sh = ramp_[-1], ramp_[0]
-    if _luma(o) >= 44:
-        return o
-    k = 0.0
-    c = o
-    while _luma(c) < 44 and k < 1.0:
-        k += 0.1
-        c = tuple(round(o[i] + (sh[i] - o[i]) * k) for i in range(3)) + (255,)
-    if _luma(c) < 44:
-        # still ink-dark: lift the shadow tone evenly so it keeps its hue
-        add = 46 - _luma(c)
-        c = tuple(min(255, round(c[i] + add)) for i in range(3)) + (255,)
-    return c
+    """One outline rule (critic round 3): the outer line is a DARK TINTED tone
+    of the material it borders - its outline ramp step, brought into luma
+    25-50 while keeping the hue - never pure black. Ink-black (GROUND) is
+    only the ground line under the shoes."""
+    o = ramp_[-1]
+    lo, hi = 28, 48
+    lu = _luma(o)
+    if lu > hi:
+        k = hi / lu
+        o = tuple(round(o[i] * k) for i in range(3)) + (255,)
+    elif lu < lo:
+        add = lo - lu
+        o = tuple(min(255, round(o[i] + add)) for i in range(3)) + (255,)
+    return o
 
 
 def _lab(c):
@@ -706,10 +777,20 @@ class Person:
         for fn in self.details:
             if getattr(fn, 'layer', 'top') == 'body':
                 fn(gr, geo, src, f, ctx)
+        if self.stoop and src == 'left':
+            # stooped: the body sits 1 px behind the head (head forward)
+            for y in range(geo.S0, H):
+                gr.g[y] = [None] + gr.g[y][:-1]
         hg = Grid()
         head(hg, geo, src, skin_kind=self.skin_kind)
-        tpl = HAIR[self.hair][src]
-        stamp(hg, tpl, geo.T - 1)
+        tpl = expand(HAIR[self.hair][src], geo.X)
+        # in the top hair rows a gap in the template is background, not scalp
+        for i in range(min(len(tpl), geo.X + 2)):
+            for x, ch in enumerate(tpl[i]):
+                p = hg.get(x, geo.T + i)
+                if ch == '.' and p and p[0] == 'skin':
+                    hg.clear(x, geo.T + i)
+        stamp(hg, tpl, geo.T)
         for fn in self.details:
             if getattr(fn, 'layer', 'top') == 'head':
                 fn(hg, geo, src, f, ctx)
@@ -739,7 +820,8 @@ class Person:
         gr = self.grid(d, f, run)
         if d == 'right':
             gr.mirror()
-        return render(gr, self.cols)
+        keep = {EYE, WHITE_PX, self.cols['white'][0], self.cols['glass'][2], self.cols['glass'][1]}
+        return declutter(render(gr, self.cols), keep)
 
     def sheet(self, run=False):
         sh = new(W * 3, H * 4)

@@ -1468,7 +1468,7 @@ def build():
     import folk_cast
     import folk
     out = folk_cast.build()
-    hs = folk.coloured_outline(hound_clean(hound_face(hound_sheet())))
+    hs = folk.coloured_outline(hound_narrow(hound_clean(hound_face(hound_sheet()))))
     folk.limit_colours(hs, 15)
     save(hs, SPRITES, 'chars', 'hallucihound.png')
     out['hallucihound'] = hs
@@ -1507,6 +1507,29 @@ def hound_face(sh):
         px[ox + 7, ey + 2] = NOSE; px[ox + 8, ey + 2] = NOSE
         px[ox + 7, ey + 3] = DARK; px[ox + 8, ey + 3] = DARK
     return sh
+
+
+def hound_narrow(sh):
+    """Round 4: 2 px narrower (one body column dropped each side of the
+    centre, so a 1-px margin stays clear) and the darkest fur lifted a step."""
+    from PIL import Image as _I
+    out = new(sh.width, sh.height)
+    for r in range(4):
+        for c in range(3):
+            fr = sh.crop((c * W, r * H, (c + 1) * W, (r + 1) * H))
+            keep = [x for x in range(W) if x not in (4, 11)]
+            nf = new(W, H)
+            for i, x in enumerate(keep):
+                nf.paste(fr.crop((x, 0, x + 1, H)), (i + 1, 0))
+            out.paste(nf, (c * W, r * H))
+    px = out.load()
+    lift = {(40, 34, 60, 255): (56, 48, 80, 255), (58, 52, 86, 255): (72, 64, 104, 255),
+            (23, 19, 34, 255): (40, 32, 56, 255), (14, 11, 21, 255): (34, 28, 48, 255)}
+    for y in range(out.height):
+        for x in range(out.width):
+            if px[x, y] in lift:
+                px[x, y] = lift[px[x, y]]
+    return out
 
 
 def hound_clean(sh):

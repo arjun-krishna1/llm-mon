@@ -11,20 +11,22 @@ import { itemInfo, type ItemCategory } from '../adapters/monInfo'
 import { isPlaceholder } from '../assets'
 
 const PX: Record<ItemCategory, string[]> = {
+  // the game's own orb (sprite overhaul 2 round 3): a crystal sphere in a tilted gold orbit
+  // ring with a spark, not a two-halves ball with a band and button (ui/item_<orb>.png wins)
   orb: [
-    '.....oooooo.....',
-    '...oommmmmmoo...',
-    '..ommllmmmmmmo..',
-    '.omllmmmmmmmmmo.',
-    '.omlmmmmmmmmmmo.',
-    'ommmmmmoommmmmdo',
-    'oooooooawooooooo',
-    'owwwwwwoowwwwwwo',
-    '.owwwwwwwwwwwwo.',
-    '.owwwwwwwwwwwgo.',
-    '..owwwwwwwwwgo..',
-    '...oowwwwwwoo...',
-    '.....oooooo.....',
+    '............yy..',
+    '.....oooooo..y..',
+    '...oollmmmmoo...',
+    '..olwlmmmmmmmo..',
+    '.olwmmmmmmmmmdo.',
+    '.olmmmmmmmmyyyyo',
+    'ommmmmmmmyyymdo.',
+    'ommmmmyyyymmmdo.',
+    'omyyyyymmmmmddo.',
+    'oyymmmmmmmmmddo.',
+    '.ommmmmmmmmddo..',
+    '..oommmmmmddo...',
+    '....oooooooo....',
   ],
   medicine: [
     '...oooooooooo...',
@@ -117,7 +119,7 @@ const PX: Record<ItemCategory, string[]> = {
 
 /** Main colour per item (procedural icons). Unlisted ids use their category's default. */
 const TINT: Record<string, number> = {
-  prompt_orb: 0x9078dc, great_orb: 0x4878d8,
+  prompt_orb: 0x34b6b0, great_orb: 0x5474d6,
   patch: 0xe8b880, big_patch: 0xf09048, max_patch: 0xf8d038, debugger: 0x70c060,
   context_berry: 0xf89848, cache_berry: 0x88c8f8, debug_berry: 0x90e070, clarity_berry: 0xd0b0f8, retry_berry: 0xf8d050,
   checkpoint: 0x88b0f0, red_team_report: 0xe05858, eval_report: 0xf0c040,
@@ -127,7 +129,7 @@ const TINT: Record<string, number> = {
   firewall: 0xe06040,
 }
 const CAT_TINT: Record<ItemCategory, number> = {
-  orb: 0x9078dc, medicine: 0xe8b880, berry: 0xf8a0a0, chip: 0xb0c8e8, doc: 0xf0c040, evolution: 0x80d8b0, field: 0xe06040, key: 0xe8b830,
+  orb: 0x34b6b0, medicine: 0xe8b880, berry: 0xf8a0a0, chip: 0xb0c8e8, doc: 0xf0c040, evolution: 0x80d8b0, field: 0xe06040, key: 0xe8b830,
 }
 
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`
@@ -146,7 +148,7 @@ function paint(scene: Phaser.Scene, key: string, rows: string[], main: number): 
   // the highlight to warm cream, as on the creature and trainer sprites.
   const pal: Record<string, string> = {
     o: hex(mix(main, 0x221c3a, 0.72)), w: '#fcfaf0', m: hex(main), l: hex(mix(main, 0xfff4d0, 0.5)), d: hex(mix(main, 0x2c2850, 0.35)),
-    i: '#fcfaf0', a: '#3a2a3e', g: '#58b257', e: '#3c8a44',
+    i: '#fcfaf0', a: '#3a2a3e', g: '#58b257', e: '#3c8a44', y: '#ecb430',
   }
   const top = Math.floor((16 - rows.length) / 2)
   rows.forEach((row, y) => {

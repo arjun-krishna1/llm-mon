@@ -320,7 +320,77 @@ def make_m1(sid):
     return M.make_front(sid, src), M.make_back(sid, src, M.load_back_source(sid))
 
 
+# ------------------------------------------------------------- round 3 ----
+# Species with a round-3 source (tools/art/gen/raw/c2r3_<id>_{front,back}.png, generated with
+# SPR-C1's pixel-sprite prompt mons_c1.PIX + SIMPLE) go through SPR-C1's pipeline exactly:
+# reduce_mode at the stage box, clean2.clean, clean2.simplify(3) + recolor_outline, baseline,
+# then hand-placed pixels (R3_FACE / R3_BACK). One hand for the whole bestiary.
+R3_REJECT = set()   # round-3 sources judged worse than round 2 at 4x side by side
+R3_FACE = {}        # id -> list of ops (eye / px / fill / swap / grid) on the front
+R3_BACK = {}        # id -> list of ops on the back
+R3_TUNE = {}        # id -> overrides (box, back_box, back_vis, contrast, line_w, colors, feet, simplify)
+BIG = {'agi', 'perceptron_mk1', 'lenet', 'alexnet', 'transformer', 'alphago', 'proxy_ascendant'}
+
+
+def r3raw(sid, side):
+    return os.path.join(GEN_RAW, 'c2r3_%s_%s.png' % (sid, side))
+
+
+def r3_ok(sid):
+    return os.path.exists(r3raw(sid, 'front')) and sid not in R3_REJECT
+
+
+def r3_tune(sid):
+    import mons_c1 as C1
+    t = dict(colors=24, contrast=1.0, line_w=1.0, back_vis=0.86, feet=61, simplify=3)
+    st = C1.STAGES.get(sid, (1, False))
+    t['box'], t['back_box'] = C1.STAGE_BOX.get(st, ((62, 60), (64, 80)))
+    if st == (1, True):
+        t['line_w'] = 0.35
+    if sid in BIG:
+        t['box'], t['back_box'] = (64, 63), (64, 84)
+    t.update(R3_TUNE.get(sid, {}))
+    return t
+
+
+def _r3src(sid, side):
+    return C.key_pure_magenta(Image.open(r3raw(sid, side)))
+
+
+def _r3reduce(src, box, t):
+    return Image.fromarray(M2.reduce_mode(src, *box, colors=t['colors'], contrast=t['contrast'],
+                                          line_w=t['line_w'], thresh=t.get('thresh', 0.5)))
+
+
+def make_r3(sid):
+    import mons_c1 as C1
+    t = r3_tune(sid)
+    spr = _r3reduce(_r3src(sid, 'front'), t['box'], t)
+    front = M.place(np.array(spr), 64, 64, margin_bottom=2)
+    if os.path.exists(r3raw(sid, 'back')):
+        bs = _r3reduce(_r3src(sid, 'back'), t['back_box'], t)
+    else:
+        bs = _r3reduce(_r3src(sid, 'front').transpose(Image.FLIP_LEFT_RIGHT), t['back_box'], t)
+    back = Image.new('RGBA', (64, 64))
+    back.paste(bs, ((64 - bs.width) // 2 + t.get('back_dx', 0),
+                    max(0, 64 - round(bs.height * t['back_vis']) + t.get('back_dy', 0))), bs)
+    front = C.clean(front)
+    back = C.clean(back, back=True)
+    if t['simplify']:
+        front = C.recolor_outline(C.simplify(front, t['simplify']), max_new=3)
+        back = C.recolor_outline(C.simplify(back, t['simplify'], open_bottom=True), max_new=3, open_bottom=True)
+    front = C1.baseline(front, t['feet'])
+    cols_f, cols_b = [], []
+    if sid in R3_FACE:
+        front, cols_f = apply(front, R3_FACE[sid])
+    if sid in R3_BACK:
+        back, cols_b = apply(back, R3_BACK[sid])
+    return C.merge_to(front, 15, sorted(set(cols_f))), C.merge_to(back, 15, sorted(set(cols_b)))
+
+
 def make(sid):
+    if r3_ok(sid):
+        return make_r3(sid)
     o = opts(sid)
     if sid in M.SPECIES and sid not in M2.PROMPTS:
         return finish(sid, o, *make_m1(sid))
@@ -374,6 +444,9 @@ def finish(sid, o, front, back):
         if o.get('simplify', 2):
             im = simplify(im, passes=o.get('simplify', 2), max_size=o.get('cluster', 3),
                           protect=[(x - 2, y - 2, x + 3, y + 4) for x, y, *_ in eyes_here])
+        if o.get('c1simplify', 3):   # round 3: SPR-C1's simplify + outline rebuild as well
+            im = C.recolor_outline(C.simplify(im, o.get('c1simplify', 3), open_bottom=not is_front),
+                                   max_new=3, open_bottom=not is_front)
         if eyes_here:
             fx = list(fx or []) + [eye(x, y, tuple(e[0]) if e else (44, 26, 44), w=2, h=3,
                                        iris=tuple(e[0]) if e else (44, 26, 44)) for x, y, *e in eyes_here]

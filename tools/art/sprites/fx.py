@@ -380,10 +380,10 @@ def _build():
     save(emote_music(), SPRITES, 'fx', 'emote_music.png')
     save(grass_rustle(), SPRITES, 'fx', 'grass_rustle.png')
     save(grass_overlay(), SPRITES, 'fx', 'grass_overlay.png')
-    save(item_ball(), SPRITES, 'fx', 'item_ball.png')
+    save(item_ball2(), SPRITES, 'fx', 'item_ball.png')
     save(shadow(), SPRITES, 'fx', 'shadow.png')
-    save(orb_throw(), SPRITES, 'fx', 'orb_throw.png')
-    save(orb_big(32), SPRITES, 'fx', 'orb_big.png')
+    save(orb_throw2(), SPRITES, 'fx', 'orb_throw.png')
+    save(orb_big2(32), SPRITES, 'fx', 'orb_big.png')
     save(truck(), SPRITES, 'fx', 'truck.png')
     save(satchel(), SPRITES, 'fx', 'satchel.png')
 
@@ -514,3 +514,56 @@ def orb_big(size=24):
 
 if __name__ == '__main__':
     build()
+
+
+# ------------------------------------------------ sprite overhaul 2, round 3 ----
+# The Prompt Orb is the game's own design everywhere (bag icon, ground item, throw, catch):
+# a glowing teal crystal sphere inside a tilted gold orbit ring with a spark (items.orb).
+# The old two-halves + band + centre gem ball read as the classic capture-ball pattern.
+
+def _orb_frames(size):
+    import items
+    from PIL import Image as _I
+    k = size / 16.0
+    closed = items.orb(items.TEAL, size=size, r=size * 0.34)
+    tilt_a = items.orb(items.TEAL, size=size, r=size * 0.34, tilt=-0.15)
+    tilt_b = items.orb(items.TEAL, size=size, r=size * 0.34, tilt=-0.85)
+    opened = items.orb(items.TEAL, size=size, r=size * 0.34, ring_open=0.55, star=False)
+    # open: the core flares (a bright burst over the sphere)
+    px = opened.load()
+    c = size / 2
+    for y in range(size):
+        for x in range(size):
+            d = ((x + 0.5 - c) ** 2 + (y + 0.5 - c) ** 2) ** 0.5
+            if d < size * 0.2:
+                px[x, y] = (255, 255, 236, 255) if d < size * 0.11 else (200, 250, 236, 255)
+    for i in range(4):   # four light rays
+        for t in range(int(3 * k), int(6 * k)):
+            for dx, dy in ((t, 0), (-t, 0), (0, t), (0, -t)):
+                xx, yy = int(c + dx), int(c + dy)
+                if 0 <= xx < size and 0 <= yy < size and not px[xx, yy][3]:
+                    px[xx, yy] = (255, 236, 140, 255)
+    return [items.outline(f) if size == 16 else f for f in (closed, tilt_a, tilt_b, opened)]
+
+
+def orb_throw2():
+    sheet = new(64, 16)
+    for i, f in enumerate(_orb_frames(16)):
+        sheet.paste(f, (i * 16, 0))
+    return sheet
+
+
+def orb_big2(size=32):
+    sheet = new(size * 4, size)
+    for i, f in enumerate(_orb_frames(size)):
+        sheet.paste(f, (i * size, 0))
+    return sheet
+
+
+def item_ball2():
+    """Ground item: the orb lying on the tile (no shadow)."""
+    import items
+    im = new(16, 16)
+    o = items.outline(items.orb(items.TEAL, size=16, r=4.6, star=False))
+    im.alpha_composite(o, (0, 2))
+    return im

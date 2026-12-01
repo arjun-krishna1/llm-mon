@@ -586,3 +586,47 @@ also redrawn to the standard; still no trainer uses them.
 8. `sennrich_front`: the type block is small (6 px) for its importance.
 9. Some generated rims (sideburns, fringes) still carry stray dark pixels.
 10. The orb props stay small (6-8 px).
+
+### SPR-B round 4 (critic re-grade: battle A 9 / B 24 / C 6 / D 0)
+
+- **`prof_front`:** the head from the brow line to the collar is the archived face again, pixel for
+  pixel. Exactly two pixels changed: the outer ends of the old grin's dark mouth line are now warm
+  skin shade, which closes the grin; the glasses and eyes are untouched. Kept from round 3: the
+  three-tone coat, the hair snapped to three browns, and the outline.
+- **`karpathy_front`:** the face is the archive again, with its light grey-blue lens band. The only
+  face edit is the mouth smear, now a 2-px warm line in an archived tone. The coat clean-up is kept;
+  the head is not enlarged.
+  - Both faces were checked pixel by pixel against `tools/art/sprites/archive/`: 2 pixels differ in
+    each. The rest of each sprite is fitted to 15 colours or fewer around the untouched face
+    (`trainers2_r3.fit_around_face`).
+  - `spr_b_7_karpathy_prof.png` is now a three-way comparison: archive | round 3 | round 4.
+- **Shannon** (and its `leader_shannon_front` alias): friendly round eyes with a closed smile; a
+  smaller wheel set below his feet.
+- **Howard:** short sandy hair (178,134,78) with a receding line (a hair band on top, 2 rows of
+  forehead, 2-3 px at the sides), clear glasses, a closed smile.
+- **Kid scientist:** a grin instead of the shout.
+- **Heavy ink outlines:** any outer-edge pixel still in ink now takes a darker tone of the nearest
+  material (`trainers2.edge_tint`, applied to every trainer except the two clean-only portraits and
+  the back sheet). Share of outer-edge pixels still in ink, round 3 → round 4:
+
+  | sprite | round 3 | round 4 |
+  |---|---|---|
+  | Russell | 0.70 | 0.13 |
+  | Yilong | 0.59 | 0.19 |
+  | van den Oord | 0.51 | 0.09 |
+  | Li | - | 0.03 |
+  | Margin | - | 0.09 |
+  | ace f | - | 0.07 |
+  | ninja student | - | 0.05 |
+
+- **Hiker:** an olive bucket hat with a brim instead of the red cap.
+- **Canon, now visible in the PNGs:**
+  - van den Oord: orange headphones round his neck and a short blond beard (painted on the jaw).
+  - Margin: a dark LOW bun at the nape (the generated top knot was removed), a side fringe and a
+    black headset.
+  - Hinton: a navy gi with wide sleeves and a black belt, and a grey scarf.
+
+  Canon-table updates: Howard's hair is short sandy (178,134,78) with a receding line; the hiker
+  wears an olive bucket hat (140,150,70).
+
+Sheets, the line-up and the in-game shots are regenerated under the same names.

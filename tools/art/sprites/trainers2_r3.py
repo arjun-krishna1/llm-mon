@@ -92,7 +92,9 @@ def ioffe():
 @edit('vandenoord_front')
 def vandenoord():
     im, g = r3('vandenoord_front', 59)
-    face2(im, *g(39, 12, 10, 18, 4), eyes='closed', mouth='grin', shade=SKIN_SH)
+    cx, ey, top, bottom, hw = g(39, 12, 10, 18, 4)
+    face2(im, cx, ey, top, bottom, hw, eyes='closed', mouth='grin', shade=SKIN_SH,
+          beard=(226, 170, 56), beard_from=ey + 4)          # canon: a short blond beard
     # the tuning fork: a U with two parallel tines and a stem (it read as scissors)
     put(im, 8, 3, [' ' * 17] * 15, {})
     put(im, 8, 18, [' ' * 8], {})
@@ -116,13 +118,22 @@ def vaswani():
 @edit('howard_front')
 def howard():
     im, g = r3('howard_front', 58)
-    face2(im, *g(34, 13, 11, 19, 5), eye_dx=2, glasses=(170, 150, 130), mouth='grin', shade=SKIN_SH)
+    face2(im, *g(34, 13, 11, 19, 5), eye_dx=2, glasses=(170, 150, 130), mouth='smile', shade=SKIN_SH)
     im = cap(im)
-    # thinning sandy hair (as on the map): sandy ramp, a high forehead, short at the sides
-    recolor_box(im, [((255, 221, 115), (206, 172, 116)), ((254, 251, 247), (232, 204, 150))], (22, 4, 46, 14))
-    put(im, 29, 9, ['ddddddd', 'ddddddddd'], {'d': (255, 190, 132)})
-    put(im, 30, 8, ['h.h.h'], {'h': (206, 172, 116)})
-    return cap(im)
+    # round 4: short sandy hair with a receding line (hair band on top, 2 rows of forehead, 2-3 px at
+    # the sides), not the near-bald dome of round 3
+    Hh = {'4': (110, 81, 78), 'H': (178, 134, 78), 'h': (128, 92, 54), 'e': (255, 190, 132), ' ': None}
+    put(im, 22, 5, [' ' * 20], {})
+    put(im, 29, 6, ['444444'], Hh)
+    put(im, 27, 7, ['4hHHHHHHh4'], Hh)
+    put(im, 25, 8, ['4hHHHHHHHHHHh4'], Hh)
+    put(im, 24, 9, ['4HHHeeeeeeeeHHH4'], Hh)
+    put(im, 23, 10, ['4HHheeeeeeeeehHH4'], Hh)
+    put(im, 23, 11, ['4HHheeeeeeeeeehH4'], Hh)
+    put(im, 24, 12, ['4Hheeeeeeeeeeeh4'], Hh)
+    put(im, 24, 13, ['4Hh'], Hh)
+    put(im, 24, 14, ['4h'], Hh)
+    return cap(im, keep=[Hh['H'], Hh['h']])
 
 
 @edit('russell_front')
@@ -241,7 +252,7 @@ def player_front():
 @edit('kid_scientist_front')
 def kid_scientist():
     im, g = r3('kid_scientist_front', 46, w=56, old_h=50)        # a child: 46 px
-    face2(im, *g(35, 23, 21, 28, 4), eyes='closed', mouth='shout', shade=SKIN_SH)
+    face2(im, *g(35, 23, 21, 28, 4), eyes='closed', mouth='grin', shade=SKIN_SH)
     im = cap(im)
     cx, ey = g(35, 23, 0, 0, 0)[:2]
     # goggles pushed up: light lenses in a dark frame, two rows clear above the eyes
@@ -285,7 +296,7 @@ def shannon():
     from trainers2_edits import ball, wheel
     im = clean(from_gen('shannon_front', box=(62, 61), ver='spr3', crop_top=0.12), soft_folds=True,
                dark_cloth=True)
-    face2(im, 33, 10, 8, 15, 4, eyes='wide', brows='arch', mouth='grin', shade=SKIN_SH)
+    face2(im, 33, 10, 8, 15, 4, eyes='round', brows='arch', mouth='smile', shade=SKIN_SH)   # round 4: no caricature
     # a clean 14-px wheel with four spokes; the red shoes on the pedals are put back on top
     px = im.load()
     shoes = {(x, y): px[x, y] for y in range(46, 58) for x in range(18, 46)
@@ -293,7 +304,7 @@ def shannon():
     for y in range(49, 64):
         for x in range(23, 43):
             px[x, y] = (0, 0, 0, 0)
-    wheel_clean(im, 32, 56, 6.5)
+    wheel_clean(im, 32, 58, 5.5)                 # round 4: smaller, below the pedalling feet
     for (x, y), c in shoes.items():
         px[x, y] = c
     for x, y, c in ((14, 10, (220, 80, 80)), (46, 9, (60, 100, 220)), (19, 2, (255, 212, 14))):
@@ -505,9 +516,112 @@ def prof():
     im = clean(im, soft_folds=True)
     im = recolor_box(im, [((148, 98, 64), (120, 72, 48)), ((224, 156, 116), (176, 108, 76))], (20, 0, 46, 9))
     im = coat3(im, (22, 24, 64, 96))
-    im = coat3_peach(im, (24, 30, 52, 70))
+    im = coat3_peach(im, (23, 25, 60, 76))
     F = {'f': (150, 100, 70), '0': K, '8': (240, 244, 250), 'b': (248, 200, 160), '5': (120, 72, 48),
          '9': (224, 156, 116), 'r': (196, 112, 84)}
     put(im, 29, 10, ['5ffffbbffff5', '5f08fbbf08f5', '5f00fbbf00f5', '5bffbb9bffb5', '.5bbbbbbbb5.',
                      '.5bbrrrbbb5.', '..5bbbbbb5..'], F)
     return cap(im)
+
+
+# ================= round 4 (critic re-grade): small, precise ======================================
+def revert_box(im, key, box):
+    """Copy the archived (pre-pass) pixels back inside box: used to restore the owner-liked faces."""
+    src = source(key).load()
+    px = im.load()
+    x0, y0, x1, y1 = box
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            px[x, y] = src[x, y]
+    return im
+
+
+@edit('prof_front')
+def prof():
+    """Clean-only portrait. Round 4: the head from the brow line to the collar is the ARCHIVED face again
+    (glasses, eyes and expression untouched); kept from round 3: coat in three tones, hair re-snapped
+    to three browns, the outline. Exactly two pixels changed: the outer ends of the old grin's dark
+    mouth line become warm skin shade, so the grin reads as a closed smile."""
+    import battle
+    im = bigger_feet(source('prof_front'), rows=3, grow=1)
+    im = battle.solid_outline(im)
+    im = clean(im, soft_folds=True, materials=9)
+    im = recolor_box(im, [((148, 98, 64), (120, 72, 48)), ((224, 156, 116), (176, 108, 76))], (20, 0, 46, 9))
+    im = coat3(im, (22, 24, 64, 96))
+    im = coat3_peach(im, (23, 25, 60, 76))
+    revert_box(im, 'prof_front', (24, 9, 44, 19))
+    put(im, 34, 16, ['r..r'], {'r': (224, 156, 116)})
+    return fit_around_face(im, (24, 9, 44, 19), thr=0.012)
+
+
+@edit('karpathy_front')
+def karpathy():
+    """Clean-only portrait. Round 4: the archived face again (light grey-blue lens band, archived eyes);
+    the only face edit is the dark mouth smear -> a 2-px warm line. Coat clean-up kept; head not enlarged."""
+    im = source('karpathy_front')
+    im = widen(im, 32, 44, 2)
+    im = bigger_feet(im, rows=3, grow=1, cx=33)
+    im = clean(im, soft_folds=True, materials=9)
+    im = coat3(im, (16, 15, 64, 64))
+    im = coat3_peach(im, (14, 26, 56, 50))
+    revert_box(im, 'karpathy_front', (27, 4, 40, 14))
+    put(im, 34, 12, ['rr'], {'r': (190, 115, 72)})       # an archived warm tone, so no new colour
+    return fit_around_face(im, (27, 4, 40, 14))
+
+
+def fit_around_face(im, box, n=15, thr=0.035):
+    """<= n colours without touching the archived face in box: body colours close to a face colour
+    snap to it; the rest merge closest-first into the colours left over."""
+    import numpy as np
+    from PIL import Image
+    from trainers2 import oklab, merge_palette
+    a = np.array(im)
+    x0, y0, x1, y1 = box
+    inface = np.zeros(a.shape[:2], bool)
+    inface[y0:y1 + 1, x0:x1 + 1] = True
+    op = a[..., 3] > 0
+    F = sorted({tuple(int(v) for v in c) for c in a[inface & op][:, :3]})
+    LF = oklab(np.array(F, float))
+    body = op & ~inface
+    for c in {tuple(int(v) for v in c) for c in a[body][:, :3]}:
+        d = np.sqrt(((LF - oklab(np.array(c, float)[None])[0]) ** 2).sum(-1))
+        if d.min() < thr:
+            m = body & (a[..., :3] == c).all(-1)
+            a[m, :3] = F[int(d.argmin())]
+    rest = body & ~np.isin(a[..., :3].reshape(-1, 3).view([('', a.dtype)] * 3).ravel(),
+                           np.array(F, a.dtype).view([('', a.dtype)] * 3).ravel()).reshape(a.shape[:2])
+    left = n - len(F)
+    a = merge_palette(a, rest, max(1, left))
+    return Image.fromarray(a).copy()
+
+
+
+def _post(key, extra):
+    """Round 4: wrap a registered build with a post-pass (after its cap), then re-cap."""
+    import trainers2
+    base = trainers2.EDITS[key]
+
+    def fn():
+        im = base()
+        im = extra(im)
+        return cap(im)
+    trainers2.EDITS[key] = fn
+
+
+def _hiker_hat(im):
+    # an olive bucket hat instead of the red cap (the red cap + beard + pack read as the stock hiker)
+    recolor_box(im, [((229, 62, 50), (140, 150, 70)), ((140, 44, 30), (96, 104, 46)), ((84, 46, 53), (62, 66, 34))],
+                (24, 2, 40, 9))
+    put(im, 37, 8, ['kOOk'], {'k': (62, 66, 34), 'O': (96, 104, 46)})      # brim on the far side
+    return im
+
+
+def _margin_low_bun(im):
+    # canon: a dark LOW bun (the generated one sat on top), side fringe, black headset
+    put(im, 33, 5, [' ' * 9, ' ' * 9], {})
+    put(im, 21, 15, ['.22.', '2772', '2777', '2772', '.22.'], {'2': (83, 37, 42), '7': (113, 50, 49)})
+    return im
+
+
+_post('hiker_front', _hiker_hat)
+_post('admin_margin_front', _margin_low_bun)
