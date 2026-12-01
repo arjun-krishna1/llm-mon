@@ -759,3 +759,33 @@ Crops: `r3_13_ingame_party_minis.png`, `r3_14_ingame_storage.png`, `r3_15_ingame
   own second colour.
 - The near-black rims on gpt_5_5_xhigh, sgd, inception and bpe (31-36%).
 - The "Mistral" truncation in storage.
+
+---
+
+## Must-fix check (round 4)
+
+This is a quick, focused check. I built a fresh snapshot and took six 1x battles: GPT 5.5 vs Gemini
+Flash, Thinking vs Gemini Pro, xhigh vs AGI, nanoGPT vs AlexNet, AlexNet's back vs GPT 5.5, and AGI's back vs
+Thinking. I also took a 30-slot storage box holding every mini pair in question. I looked at all the changed
+fronts and backs at 3x. Crops: `docs/reviews/sprites2/critic2/r4_01..06_*.png`.
+
+| # | Item | Result |
+| --- | --- | --- |
+| 1 | GPT 5.5 / Thinking / xhigh | **Pass.** The leaf-fox read is gone. It is now a stocky, round-headed teal biped with a cream face and belly, small round ears, swirl marks, a coin halo and a thin tail ending in a coin. It does not read as the otter water-starter line (no white head, no shell on the belly, no whiskers, no otter muzzle), nor as any seal. The nearest echo is **low**: a round, cream-bellied water mouse whose thin tail ends in a ball. The coin, the swirls and the teal palette keep it apart; no action needed. On craft, it reads as a cub, more than an otter or a "diver". xhigh (winged, crested) is distinct. |
+| 1b | gpt_5_4_mini beside it | **Pass, polish.** A teal orb with pointed leaf ears and a forehead tuft on a round body: the leaf-fox read does not survive without the slim fox body (low). But the mini now shares no ear shape with its evolution. Polish: give the mini the same short rounded fins so the line reads as one family. |
+| 2 | Gemini Flash / Pro | **Pass, low concern.** Flash is a sky-blue/rose flying squirrel; Pro is the pair side by side holding a gold chain. Flying squirrels are a generic animal, and this is not the existing white/black/yellow electric glider. The twin pair in blue and pink-red faintly echoes a well-known plus/minus twin duo (**low**). Smallest fix, if wanted: make the rose twin gold or violet. Craft: Flash's front is a pink/blue tangle at 1x (C+). Separate the two bodies by a value step and give the blue one a clear face. |
+| 3a | AGI | **Pass.** A pearl orb with a calm face inside an open ring of teal/gold token beads. Original: no humanoid, no clone or creator-god read; a faint "moon face" at most. Craft: very plain for the final mythical (B-). Polish: one more layer (an inner glow ring, or eyes that shine amber as described) so it looks more than a smiling egg. |
+| 3b | nanoGPT and the minGPT trio | **Pass.** nanoGPT is now an axolotl like its siblings; the fox read is gone. Against the well-known axolotl creatures (a blue one with gills, and a fin-headed water starter) the trio is pink-lilac glass with frond gills and code panels: **low**, a real-animal likeness only. |
+| 3c | AlexNet | **Front pass, back still a concern (craft, not originality).** The front's mane is now five blocky steel plates; it reads, though the face is crude. **The back was not changed:** it is still the cluster of blue spheres ("grapes"), now mismatched with the front. Smallest fix: redraw the back mane as the same five plates seen from behind. |
+| 4 | Patch / Max Patch, item sheet | **Pass.** Patch has a pink heart and Max Patch a green leaf; no red cross anywhere. All 14 item icons are distinct, coloured-outlined and on palette. |
+| 5 | Minis at 1x in storage | **Pass, one exception.** These now separate: proxy_mascot vs proxy_student (navy cap and medal), byte vs bpe (gold seam on BPE), the minGPT trio (sitting lilac / running / magenta with a speech bubble), sgd vs momentum (ball vs elongated with a streak), and rnn vs lstm (amber on LSTM, borderline but OK). **GPT 5.5 vs Thinking** are still near-identical teal bipeds at 16 px; only a 1-2 px coin row differs. Smallest fix: draw Thinking's four-coin arc 2 px tall across the top of the icon, or show it seated. "MISTRAL MEDIUM" now condenses instead of truncating. |
+| 6 | New blockers | **None.** No redesign drifted toward another existing character. |
+
+**Overall verdict: ship.** Nothing blocks.
+
+Quick polish before or after release:
+1. AlexNet back: the five plates.
+2. GPT 5.5 vs Thinking minis.
+3. gpt_5_4_mini fin ears.
+4. The Gemini Flash front's tangle.
+5. Optionally, a little more presence for AGI.
