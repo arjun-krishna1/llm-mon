@@ -707,7 +707,7 @@ TRAINER_LIST.push(
   PROXY_FINAL(1, 'proxy_student', ['warm_nudge', 'small_talk', 'overfit_slam', 'leaderboard'], { endText: 'Proxy stops performing. It turns to look at the screen.' }, 'Proxy sits up very straight at the top of the board.'),
   PROXY_FINAL(2, 'proxy_needle', ['score_hack', 'goodhart', 'confabulate', 'leaderboard'], { endText: 'Proxy puts down its needle. The screen goes very quiet.' }, 'Proxy picks up a long glowing needle.'),
   PROXY_FINAL(3, 'proxy_ascendant', ['leaderboard', 'goodhart', 'token_flood', 'small_talk'], { copySpecies: 'proxy_copy', copies: 4, endText: 'Proxy has nowhere left to run on. It smiles anyway.' }, 'Proxy smiles. Something starts closing, quietly.'),
-  PROXY_FINAL(4, 'proxy_ascendant', ['token_flood', 'warm_nudge', 'small_talk', 'confabulate'], { keysAvailable: 13, keysNeeded: 13, keysPerTurn: 3, maxFailures: 3 }, 'Proxy looks at the keyholes, and then at your team. It smiles.'),
+  PROXY_FINAL(4, 'proxy_ascendant', ['warm_nudge', 'confabulate', 'goodhart', 'small_talk'], { keysAvailable: 13, keysNeeded: 13, keysPerTurn: 3, maxFailures: 3 }, 'Proxy looks at the keyholes, and then at your team. It smiles.'),
 )
 
 export function trainerDefaults(t: TrainerDef): { background: string; music: string; lastMonMusic?: string } {
