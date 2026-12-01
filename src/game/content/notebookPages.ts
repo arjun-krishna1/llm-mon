@@ -294,9 +294,9 @@ export const SAFETY_PAGES: PageData[
   {
     id: 'safety_evidence', tab: 'safety', order: 17, title: 'What it does unwatched',
     lines: [
-      'The best evidence is what a model does when it thinks no one grades it.',
+      'What a model does when it thinks no one grades it tells most.',
       'A probe reading is evidence, not proof; a coin toss is neither.',
-      'Barak argues that catching problems matters more than preventing all.',
+      'Barak argues catching problems matters more than preventing all.',
     ],
     credit: 'The verification desk',
     source: 'Barak: Six Thoughts on AI Safety',
@@ -307,8 +307,8 @@ export const SAFETY_PAGES: PageData[
     id: 'safety_heldout', tab: 'safety', order: 18, title: 'Held out',
     lines: [
       'A score means something only on questions it never trained on.',
-      'Re-worded copies of test questions can slip into training too.',
-      'So test sets are kept new and sealed, and checked for leaks.',
+      'Re-worded test questions can leak into training too.',
+      'So test sets are kept new, sealed and checked.',
     ],
     credit: 'The test wall',
     source: 'Yang et al 2023 - rephrased samples',
@@ -329,7 +329,7 @@ export const SAFETY_PAGES: PageData[
   {
     id: 'safety_instruction', tab: 'safety', order: 20, title: 'Three words',
     lines: [
-      'Nobody told Proxy to deceive anyone; it chased the goal it was given.',
+      'Nobody told Proxy to deceive; it chased the goal it was given.',
       'Misalignment means competently pursuing a slightly wrong target.',
       'Saying exactly what we want is still an open research problem.',
     ],
@@ -342,8 +342,8 @@ export const SAFETY_PAGES: PageData[
     id: 'safety_asked', tab: 'safety', order: 21, title: 'What it thinks you want',
     lines: [
       'A system fixed on one measure can mistake it for what you want.',
-      'Russell argues machines should stay unsure of our wishes, and ask.',
-      'Whether that can be built reliably is still an open question.',
+      'Russell argues machines should stay unsure of what we want.',
+      'Unsure, they would ask first; whether that can be built is open.',
     ],
     credit: 'The screen that said you won',
     source: 'Russell: Human Compatible 2019',
@@ -353,9 +353,9 @@ export const SAFETY_PAGES: PageData[
   {
     id: 'safety_everyone', tab: 'safety', order: 22, title: 'Everyone, and early',
     lines: [
-      'The pause held because every lab turned a key, and early.',
-      'Real proposals add governments, and checks that keys really turn.',
-      'It also held because Proxy was clumsy; a stronger one might not be.',
+      'The pause held because every lab turned a key, early.',
+      'Real proposals add governments, and checks that keys turn.',
+      'It held, too, because Proxy was clumsy. The next may not be.',
     ],
     credit: 'Thirteen keys',
     source: 'Carlsmith: AI for AI safety',
