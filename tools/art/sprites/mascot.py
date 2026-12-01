@@ -18,7 +18,7 @@ GOLD = [(190, 100, 30, 255), (236, 150, 46, 255), (252, 206, 96, 255)]    # oran
 EYE_D = (36, 56, 120, 255)
 EYE = (64, 132, 228, 255)
 SHINE = (255, 255, 255, 255)
-CHEEK = (248, 168, 176, 255)
+CHEEK = (255, 248, 236, 255)   # round 4: no cheek circles (same as the light fur)
 MOUTH = (176, 64, 72, 255)
 
 
@@ -28,6 +28,27 @@ def _fluff(dx, dy):
     import math
     a = math.atan2(dy, dx)
     return 0.30 * math.cos(7 * a + 0.6) if dy < 0.6 else 0.0
+
+
+def stair(p0, p1):
+    """Round 4: the tail is a rising step line (a bar-chart trend), not a
+    zig-zag: axis-aligned treads and risers of 2 px from p0 to p1, kept
+    inside x <= 13 so the outline has its margin."""
+    x, y = p0
+    x1, y1 = min(13, p1[0]), p1[1]
+    pts = [(x, y)]
+    turn = 0
+    while (x, y) != (x1, y1):
+        for _ in range(2):
+            if turn == 0 and x != x1:
+                x += 1 if x1 > x else -1
+            elif turn == 1 and y != y1:
+                y += 1 if y1 > y else -1
+            pts.append((x, y))
+        turn ^= 1
+        if len(pts) > 40:
+            break
+    return pts
 
 
 def body(d, squash=0, stretch=0):
@@ -54,7 +75,7 @@ def body(d, squash=0, stretch=0):
     ears = {'down': (4, 11), 'up': (4, 11), 'left': (6, 10)}[d]
     for ex in ears:
         x0 = ex - (1 if ex > 8 else 0)
-        for (ox, oy, c) in ((0, 0, GOLD[2]), (1, 0, GOLD[1]), (0, 1, GOLD[1]), (1, 1, GOLD[0])):
+        for (ox, oy, c) in ((0, 0, FUR[2]), (1, 0, FUR[1]), (0, 1, FUR[1]), (1, 1, FUR[0])):   # plain cream ears
             px[x0 + ox, top + oy - 1] = c
     fy = int(round(cy))       # face row (centre of the ball)
     if d == 'down':
@@ -81,13 +102,9 @@ def body(d, squash=0, stretch=0):
         px[2, fy + 1] = MOUTH
         px[4, 14] = GOLD[1]; px[8, 14] = GOLD[1]
         tail = [(12, fy + 1), (13, fy), (12, fy - 1), (13, fy - 2), (14, fy - 3)]
-    for i, (x, y) in enumerate(tail):
+    for i, (x, y) in enumerate(stair(tail[0], tail[-1])):
         if 0 <= x < 16 and 0 <= y < 16:
             px[x, y] = GOLD[1] if i % 2 == 0 else GOLD[2]
-    hx, hy = tail[-1]                            # arrowhead
-    for x, y in ((hx, hy - 1), (hx - 1, hy - 1), (hx + 1, hy - 1) if d == 'up' else (hx, hy + 1)):
-        if 0 <= x < 16 and 0 <= y < 16:
-            px[x, y] = GOLD[1]
     return outline(im)
 
 

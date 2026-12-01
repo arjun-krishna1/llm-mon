@@ -22,7 +22,7 @@ import os
 from PIL import Image
 
 from common import new, outline, save, SPRITES, ROOT
-from mascot import FUR, GOLD, EYE_D, EYE, SHINE, CHEEK, MOUTH, _fluff
+from mascot import FUR, GOLD, EYE_D, EYE, SHINE, CHEEK, MOUTH, _fluff, stair
 
 W, H = 16, 24
 NAMES = ['sleep_a', 'sleep_b', 'tilt_l', 'tilt_r',
@@ -53,15 +53,17 @@ def blob(px, pts, c):
 
 
 def ear(px, x0, y0):
-    """Gold-tipped 2x2 ear, as in mascot.body."""
-    blob(px, [(x0, y0)], GOLD[2]); blob(px, [(x0 + 1, y0)], GOLD[1])
-    blob(px, [(x0, y0 + 1)], GOLD[1]); blob(px, [(x0 + 1, y0 + 1)], GOLD[0])
+    """Plain cream ear (round 4: no gold tips)."""
+    blob(px, [(x0, y0)], FUR[2]); blob(px, [(x0 + 1, y0)], FUR[1])
+    blob(px, [(x0, y0 + 1)], FUR[1]); blob(px, [(x0 + 1, y0 + 1)], FUR[0])
 
 
 def tail(px, pts, head):
-    for i, p in enumerate(pts):
+    """A rising step line (bar-chart trend) from the body out to the tip; the
+    old arrowhead is dropped."""
+    a, b = (pts[0], pts[-1]) if pts[0][1] >= pts[-1][1] else (pts[-1], pts[0])
+    for i, p in enumerate(stair(a, b)):
         blob(px, [p], GOLD[1] if i % 2 == 0 else GOLD[2])
-    blob(px, head, GOLD[1])
 
 
 CLOTH = [(96, 168, 208, 255), (150, 214, 228, 255)]
