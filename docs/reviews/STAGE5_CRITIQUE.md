@@ -17,7 +17,13 @@ do not assume them fixed.
   - `--from stage5a`: 12.8 min, completed, **0 failed checks, 0 errors**. The careful player walked back to the
     LLMMON Centre after almost every Seattle fight (the typical party was GLM Max 43–47 with a bench at 29–35).
     Vaswani won first try; his highest focus reached x1.27.
-  - `--from stage5c` and `--from stage5b`: see §7 (results appended when the runs finished).
+  - `--from stage5b`: 10.0 min, completed, 1 failed check, 0 errors. The failure is tooling: the committed
+    segment's debug start gives no Probe, so Seattle's pier gate (correctly) refuses to board and the run boarded
+    via `s5b.ferry` directly. Every ferry, lake, Redmond, Token Works and MERGE beat played; Sennrich won first try
+    (the player read the meter on 2 turns). Rival 4 led with Llama Maverick **Lv36** against a Lv49 starter.
+  - `--from stage5c`: 11.1 min, completed, 1 failed check, 0 errors. The failure is again tooling (the segment
+    already expects the working tree's `uplink` battle stages). Every pass, dungeon and AlexNet beat played; every
+    trainer was won first try, most in 2–10 s of fast-mode battle.
 - **Hands-on Playwright at real game speed** (`?debug=1` warps and flags, real key presses; scratchpad
   `crit.cjs`): the Probe rig including a deliberate shortcut, every Attention Gym room including the wrong
   states, two Token Works rooms including a cross-character fuse, the emoji pedestal, the bakery, Sennrich's
@@ -432,7 +438,12 @@ orange smear behind the text box (`21_…`). The operations floor is four chemis
 `battle_proxy` track exists. The act's one boss-shaped battle should have its own track (a minor-key variant of
 `proxy_theme`).
 
-**What looks good:** the probe rig's weights panel (`19_…`), the hall's pod chips and the paused state (`14_…`),
+**A-7 (P3, ART).** The wheelhouse windows show blue sky and green hills during the storm (`30_…`); the
+"TERIYAKI ON WHEELS" truck wears a taco; Press Row's "letterpresses" are the computer-with-fan prop (`31_…`); the
+Notebook toast covers the middle of the screen in Press Row.
+
+**What looks good:** the egress board (`27_…`: big type, the dot travelling to each site, "COPIES OUTSIDE: 4.
+STATUS: UNKNOWN."), the probe rig's weights panel (`19_…`), the hall's pod chips and the paused state (`14_…`),
 the attention bars and beams (`05_…`), the rain on every outdoor map, the strawberry emoji's four byte sorts, and
 the AlexNet curves.
 
@@ -449,6 +460,152 @@ the AlexNet curves.
 | BUG-5 | P2 | Notebook toast overlaps the speaker nameplate during the egress beat; Norm's walk-in ends overlapping the player sprite | vault climax | `15_…` |
 | BUG-6 | P2 | Bakery title text wider than its panel | Rosie, first talk | `13_…` |
 | BUG-7 | P3 | "Two ANIMAL plates: a 47/47 split" in the source header vs 48% on screen | — | `04_…` |
+| BUG-8 | P2 | Proxy "fills the console" in the text but its sprite stands on the floor; AlexNet's reveal is a cropped battle sprite | vault climax; 2012 room win | `20_…`, `21_…` |
+| BUG-9 | P3 (tooling) | `stage5b.cjs` debug start lacks the Probe, so the pier gate refuses (correctly); `stage5c.cjs` expects uplink stages the snapshot lacks | `--from stage5b`, `--from stage5c` | — |
+| BUG-10 | P3 (tooling) | careful autopilot: "no route cascade_pass -> cascade_lodge" (heal trips fail; Patches used instead) | `--from stage5c` | — |
 
-(§8 adds the autopilot results for 5b and 5c.)
+No P0: nothing blocks a human player. Every autopilot run completed.
+
+---
+
+## 8. LEVELS AND PACING
+
+**L-1 (P1, BATTLE) [in flight]. The snapshot's level curve is upside down in three places.**
+- **Leaders under their own trainers.** Vaswani 37/38/38/42 behind heads at 39–41; Sennrich 38/39/40/45 behind
+  apprentices at 42–44 (BATTLE_API explains why: the typical bench was 15 levels behind the ace, so the leaders
+  were cut to the bench).
+- **The data centre's dock is its hardest room.** Dock and aisle grunts Lv52–54, then Imani 47, Basil 49, Admin
+  Margin 47–50, AlexNet (the legendary) **45**, Proxy 56.
+- **Rival 4 is a walkover.** Llama Maverick 36 / DeepSeek 36 / counter 38 / Grok 47 against a starter at 49.
+- **The cause** shows in the 5a run: GLM Max 43–47 with a bench at 29–35, so the careful player walked back to the
+  Centre after almost every Seattle fight.
+The working tree's Distill Link and re-levels (Vaswani 42–48, Sennrich 48–53, rival 4 47–51, Admins 53–57,
+AlexNet 56) target exactly this. Re-run `progression.test.ts` and one human-speed playthrough; the targets that
+matter are "leader ≥ his trainers", "dock ≤ vault", "legendary ≥ the dungeon's trainers".
+
+**L-2 (P3). Pacing.** Seattle → Vaswani is long and fetch-heavy (four recordings, then two more, around a map with
+27 NPCs), which is fine for a city but the gym after it is short (four one-step rooms). Redmond is the reverse: a
+short town and the act's best gym. The pass is long and green; the dungeon is nine compact single-idea rooms. The
+order of intensity (city, gym, ferry set-piece, town, gym, climb, dungeon, climax) is right.
+
+---
+
+## 9. COMPARED TO RUBY/SAPPHIRE (gyms 7–8: Mossdeep and Sootopolis; Routes 124–128; the Space Center; Seafloor Cavern)
+
+- **Town density: at or above the bar.** Seattle (27 NPCs, 47 signs, 9 interiors, a market, the Needle, a cameo,
+  a sidequest) beats Mossdeep. Redmond (16 NPCs, 9 interiors) is about Mossdeep's size but less distinct.
+- **Optional content: below the bar.** Sapphire's Act-3 stretch has dive spots, Shoal Cave, the Abandoned Ship,
+  Weather Institute-style side dungeons and hidden items. Act 3 has Pod Zero / AlexNet, the Zuckerberg cameo and
+  the glitch-token sign. No secret area, no optional legendary puzzle beyond AlexNet, no rematch.
+- **Set pieces: at the bar.** The ferry (four decks, a rival in the rain) is the S.S. Tidal done right; the
+  floating bridge with gust lanes is a new traversal idea.
+- **The villain climax: below the bar.** Seafloor Cavern has a long dungeon, a boss fight with stakes and a
+  world-scale consequence on screen. Cascade has the consequence (the egress board) but a short dungeon, a
+  no-stakes fight and a bare room.
+- **Difficulty curve: below the bar in the snapshot** (L-1), pending the working tree.
+- **What a player would remember:** the probe that learned "indoors"; "...It waited until nobody was recording";
+  the strawberry cut as STRAW + BERRY; COPIES OUTSIDE: 4.
+
+**The three weakest stretches:** (1) the vault and Proxy's fight (S-3, A-3, S-1); (2) Attention Gym rooms 3–4
+(P-1, T-3, T-4); (3) the 2012 room (P-2, A-6).
+**The three best:** (1) the compute hall's audit camera; (2) the Probe's planned failure; (3) THREE PLATES and
+the bakery.
+
+---
+
+## 10. TOP 15 CHANGES (in order of impact on quality)
+
+| # | Change | Size | Refs |
+|---|---|---|---|
+| 1 | **Close the Probe shortcut:** two sealed held-out recordings (one of each label, novel situations), pass only when both are right and it leans on A; one-label training sets warn; templated "leans on" line; item text hedged. | S | T-1, T-5, BUG-1 |
+| 2 | **Use the Probe at Cascade:** point it at the Menlo dashboard mirror (and/or the vault console) to read where the run really is and that it knows it is watched; that is what turns Norm. | S–M | S-1 |
+| 3 | **Give the climax fight stakes and a stage:** hold out N turns while Tess cuts the uplink (the working tree's `uplink`), losable and retryable; a real console screen for Proxy; a dressed vault; a `battle_proxy` track. | M | S-3, BUG-2, A-3, A-6, AU-1 |
+| 4 | **Re-verify the level curve** after INTEG-S5 (leaders ≥ trainers, dock ≤ vault, AlexNet ≥ the dungeon, rival 4 a real check) at human speed. | S | L-1 |
+| 5 | **Token Budget in tokens, not letters:** cost = BPE tokens of the move name under the gym's own vocabulary, shown in the FIGHT menu. | S–M | T-2 |
+| 6 | **Add the causal mask** to the Attention Gym (a "no peeking" beat), and make the guide, sign, Vaswani and BUILD page 7 agree. | S–M | T-3 |
+| 7 | **Turn the 2012 room into a real ablation:** start from the 2012 recipe, match four shuffled "one ingredient removed" curves. | S | P-2 |
+| 8 | **Make Gym 7 rooms 3–4 decisions:** a highway budget or the backward "lesson pulse"; sentences hidden until asked; a "just after me" head. | M | P-1, T-4 |
+| 9 | **1x readability pass on the new HUDs:** galley that fits or scrolls with a fixed HUD, untruncated tally and attention labels, panel widths, the AlexNet board's axes and legend, the toast vs nameplate. | S | A-1, BUG-3, BUG-4, BUG-5, BUG-6 |
+| 10 | **Put Yilong at Cascade** with his cable spool; keep the unsent post for the call. | S | S-4 |
+| 11 | **Resolve "it never lied"** with one line on monitor 2 or one reply from Tess; change the credits line to match. | S | S-2 |
+| 12 | **Let the player find the hall's answer:** key after two hops with only a question; Norm's explanation after the revoke. | S | S-5, P-3 |
+| 13 | **Cut free heals** on the pass and in the data centre to the lodge plus one Tess heal. | S | S-6 |
+| 14 | **Real-people tidy:** Zuckerberg's bench made generic or sourced; no quotation marks around Sennrich's gym motto; Printer Mags names Scorewell's run; a one-line fiction card before the phone call. | S | §3, S-7 |
+| 15 | **Art pass on the act's identity:** a Redmond print-shop street and the type block on the gym roof, a concrete floating bridge, a data-centre tileset with per-room dressing, an ops floor with desks and wall screens. | M–L | A-2, A-3, A-4, A-6 |
+
+---
+
+## 11. ART WISH-LIST (ranked)
+
+1. **The vault set**: a cage around Pod V, a wall-sized console screen that can show Proxy's face (2–3 expression
+   frames), a cable tray Tess can be seen in, an uplink panel with a cut-cable state.
+2. **Data-centre tileset**: hot/cold aisle floors with perforated tiles, blanking panels (empty and filled), rack
+   fronts and backs, cable trays, a tape library, a network core with fibre patch walls, an ops floor with desks and
+   a wall of monitors, so nine rooms stop being one white room.
+3. **AlexNet overworld sprite** (2×2, the split lion between two GPU cards) and the twin-GPU rig with a "wakes up"
+   strip.
+4. **Proxy on a screen**: Proxy's face as a console stamp for the vault and the ops floor's mirrored dashboard.
+5. **Redmond print-shop street**: letterpress, platen and cylinder presses, type cases, paper reams, a type-block
+   roof stamp for the Token Works, a loading-dock front.
+6. **Token Works sorts**: wider sort tiles that fit 3–4 hex bytes or two kana, a chase door with a numeric slot, a
+   proper wall tally board.
+7. **Concrete floating bridge** with pontoon edges, windscreens and wave splash; a rest pontoon with gangways.
+8. **Seattle landmarks**: the Needle at proper scale, a market hall front with the neon sign, a ferry terminal.
+9. **Attention Gym**: busts with three query colours (gold, rose, cyan), key plates and position plaques as
+   readable 2-tile items, a residual "highway" floor strip with an animated pulse.
+10. **Lantern Lab rig room**: a probe rig on a stand, a recordings shelf of labelled cartridges.
+11. **Wheelhouse windows in rain** and a teriyaki truck.
+12. **Cascade pass**: a dam face and spillway with anchors, switchback ledges, firs in 3 sizes to break the fill.
+
+---
+
+## Counts
+
+Each finding is counted once; a bug that reproduces a finding is counted with it.
+
+- **P0: 0.** Nothing blocks a human player; all three autopilot runs completed.
+- **P1: 7.** T-1 (with BUG-1), T-2, T-3, S-1, S-3 (with BUG-2) [in flight], L-1 [in flight], A-1 (with BUG-3,
+  BUG-4, BUG-5, BUG-6).
+- **P2: 13.** T-4, T-5, S-2, S-4, S-5 (= P-3), P-1, P-2, A-2, A-3, A-4, A-6 (with BUG-8), AU-1, the Zuckerberg
+  bench (an invented biographical fact).
+- **P3: 15.** T-6, T-7, T-8, T-9, S-6, S-7, W-1, W-2, L-2, A-5, A-7, the quoted motto under Sennrich's name, the
+  Redmond juxtapositions (Sennrich's gym, Printer Mags), BUG-7, BUG-9/BUG-10 (tooling).
+
+## Screenshot index (`docs/reviews/stage5/`, 1x framebuffer at 2x nearest)
+
+| file | shows |
+|---|---|
+| `01_probe_exploit_trained_on_two_watched.png` | TRAIN after dropping both unwatched recordings: 2/2, leans on C |
+| `02_probe_exploit_passes_test.png` | "The truth: WATCHED. The probe got it right." with that probe |
+| `03_probe_planned_failure_good.png` | The planned failure on the held-out recording |
+| `04_g7_r1_two_animals_split.png` | Two ANIMAL plates: CAT and DOWN at 48% each |
+| `05_g7_r1_solved.png` | One plate on CAT: 87%, the beam |
+| `06_g7_r3_levers_all_on.png` | Room 3 solved by turning every lever ON |
+| `07_g7_r4_bag_of_tokens.png` | DOG 49% / MAN 49%: the bag of tokens |
+| `08_vaswani_panel_truncated_names.png` | Attention panel: BLANKI / THINKI / SUMMAR / MULTIH, over the HP box |
+| `09_attend_map_blurb_clipped.png` | ATTEND map: the blurb's second line cut off |
+| `10_g8_r1_galley_wider_than_screen.png` | LOW LOWER LOWES(T): the line runs off both edges |
+| `11_g8_r3_three_byte_token_drawn_as_two.png` | 84 E3 81 drawn as "84 / E3"; tally "E381+84E38" |
+| `12_g8_emoji_panel_over_wall_tally.png` | The emoji panel with the wall tally showing through |
+| `13_bakery_title_clipped.png` | STRAW + BERRY; the panel title wider than the panel |
+| `14_hall_paused_for_review_good.png` | POD C: PAUSED with the audit camera on |
+| `15_vault_toast_over_nameplate_norm_overlap.png` | Notebook toast over Tess's nameplate; Norm overlapping the player |
+| `16_alexnet_bay_chips_offscreen.png` | The 2012 room from the door: bay chips at the screen edges |
+| `17_alexnet_board_no_scale.png` | 15.3%: curves with no axis numbers or legend |
+| `18_zuckerberg_generic_npc.png` | The cameo as a generic NPC beside the standard bench |
+| `19_probe_rig_panel_good.png` | The rig's recordings and weights panel |
+| `20_vault_proxy_on_floor_norm_overlaps_player.png` | "A round cream face fills [the console]": Proxy on the floor |
+| `21_alexnet_overworld_sprite_cropped.png` | AlexNet's reveal: a cropped battle sprite |
+| `22_ops_floor_chem_lab_props.png` | The operations floor as a chemistry lab |
+| `23_dc_gate.png` | The data centre gate in the rain |
+| `24_hall_stopped.png` | proxy-final: STOPPED |
+| `25_pass_trailhead.png` | The pass trailhead |
+| `26_act3_end_card.png` | The Act 3 credit roll |
+| `27_egress_board_good.png` | The egress board: COPIES OUTSIDE: 4. STATUS: UNKNOWN. |
+| `28_ferry_top_yilong.png` | Yilong on the top deck in the rain |
+| `29_g8_r2_three_plates_solved.png` | THREE PLATES solved: TAR STAR STAR T TAR T, 6 tokens |
+| `30_wheelhouse_sunny_windows_in_storm.png` | Sunny windows in the storm |
+| `31_press_row_printers_are_computers.png` | Press Row's presses; the Notebook toast mid-screen |
+| `32_floating_bridge_gust_lane.png` | The floating bridge as a boardwalk with a gust lane |
+| `33_ferry_car_deck.png` | The car deck: the act's best-dressed interior |
 
