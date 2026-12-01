@@ -107,7 +107,7 @@ def('mv.arrival', async (s) => {
   s.face('player', 'down')
   if (!s.flag(MV_FLAGS.started)) {
     s.playMusic('benchmark_corp', 600)
-    s.spawn({ id: 'mv_tess', sprite: 'engineer', x: 27, y: 12, facing: 'left' })
+    s.spawn({ id: 'mv_tess', sprite: 'tess', x: 27, y: 12, facing: 'left' })
     await s.emote('mv_tess', 'exclaim')
     await line(s, TESS, '{player}! Over here! From the campus tour!')
     await walkTo(s, 'mv_tess', p.x, p.y + 1, false, 'run')

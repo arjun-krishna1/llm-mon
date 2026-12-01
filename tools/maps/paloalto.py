@@ -271,14 +271,14 @@ def town_objects(m):
     m.npc('pa_remy', 10, 43, 'trainer_m', script='pa.remy', facing='right', trainer='palo_alto_2', sight=4,
           sightScript='pa.remy')
     # the gym is closed until Bengio is back from the library (pa_bengio_met)
-    m.npc('pa_gym_note', 30, 30, 'man', script='pa.gym_note', facing='right', hideWhen='flag:pa_bengio_met | flag:badge_embedding')
+    m.npc('pa_gym_note', 30, 30, 'man_b', script='pa.gym_note', facing='right', hideWhen='flag:pa_bengio_met | flag:badge_embedding')
     m.trigger(31, 30, 1, 1, 'pa.gym_closed', unlessFlag='pa_bengio_met')
     # Yilong waits at the gym door after you lose to him in the library (rematch: winner goes in first)
     m.npc('pa_yilong_door', 32, 30, 'yilong', script='pa.yilong_rematch', facing='left',
           showWhen='flag:rival2_lost & !flag:rival2_beaten')
     m.trigger(31, 30, 1, 1, 'pa.yilong_block', ifFlag='rival2_lost', unlessFlag='rival2_beaten')
     # after the theft: Engineer Tess at the leaderboard (her lines change with the board)
-    m.npc('pa_tess', 22, 27, 'engineer', script='pa.tess', facing='up', showIfFlag='gym3_theft_done')
+    m.npc('pa_tess', 22, 27, 'tess', script='pa.tess', facing='up', showIfFlag='gym3_theft_done')
     # the board reveal plays the first time you step out of the gym after the theft
     m.trigger(30, 30, 3, 2, 'pa.board_reveal', ifFlag='gym3_theft_done', unlessFlag='pa_board_seen')
     # the archive crates: heavy blocks, EMBED slides each to its kin and clears the road
@@ -439,7 +439,7 @@ def pa_garage():
     S('boxes', 1, 5)
     mat(m, 5, 'palo_alto', 'garage_door', 'red')
     m.npc('gg_founder_a', 2, 3, 'founder', script='pa.garage_a', facing='right')
-    m.npc('gg_founder_b', 6, 4, 'techie', script='pa.garage_b', facing='left')
+    m.npc('gg_founder_b', 6, 4, 'founder', script='pa.garage_b', facing='left')
     signs(m, [(1, 2), (2, 2)], 'pa.garage_shelf')
     signs(m, [(4, 1), (5, 1)], 'pa.garage_whiteboard')
     signs(m, [(7, 2), (8, 2)], 'pa.garage_rack')

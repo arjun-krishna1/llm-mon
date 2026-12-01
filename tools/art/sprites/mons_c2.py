@@ -191,6 +191,36 @@ def recolor(box, pred, col):
     return op
 
 
+def lift_rim(im, max_dark=0.25, ground=2):
+    """Rim rule (critique round 2): near-black only where the creature touches the ground.
+    Silhouette-edge pixels darker than lum 45 that are not in the bottom `ground` rows of
+    their column become a dark coloured tone of the material they border."""
+    a = np.array(im.convert('RGBA'))
+    m = a[..., 3] > 0
+    e = C.edge_mask(a)
+    H, W = m.shape
+    out = a.copy()
+    L = a[..., :3].astype(float) @ np.array([0.299, 0.587, 0.114])
+    for y, x in zip(*np.nonzero(e)):
+        if L[y, x] >= 45:
+            continue
+        col = np.nonzero(m[:, x])[0]
+        if y >= col.max() - ground + 1:
+            continue
+        nb = [tuple(int(v) for v in a[yy, xx, :3]) for yy in range(max(0, y - 2), min(H, y + 3))
+              for xx in range(max(0, x - 2), min(W, x + 3)) if m[yy, xx] and not e[yy, xx] and L[yy, xx] > 70]
+        if not nb:
+            continue
+        mat = max(set(nb), key=nb.count)
+        t = C.shade(mat, dl=-0.32, hue=0.5, chroma=0.9)
+        for k in range(6):
+            if 0.299 * t[0] + 0.587 * t[1] + 0.114 * t[2] >= 50:
+                break
+            t = C.shade(t, dl=0.05, hue=0.0, chroma=1.0)
+        out[y, x, :3] = t
+    return Image.fromarray(out)
+
+
 def apply(im, ops):
     allc = []
     for op in ops:
@@ -236,14 +266,15 @@ SET = {
         eye(18, 31, (15, 42, 152), iris=(59, 198, 251), w=3, h=3),
         px([(6, 37), (7, 37)], (232, 132, 156)),
         px([(7, 38), (8, 39), (9, 39)], (82, 108, 181))]),
-    'alphago': dict(_NEW),
+    'alphago': dict(_NEW, box=(64, 64), mb=0, c1simplify=5),
+    'attention_head': dict(c1simplify=5),
     'softmax': dict(_NEW, fix=[
         fill((11, 24, 27, 34), (253, 232, 214), only_dark=170),
         eye(13, 26, (96, 30, 54), iris=(186, 70, 96), w=3, h=4),
         eye(21, 26, (96, 30, 54), iris=(186, 70, 96), w=3, h=4),
         px([(17, 30), (18, 30), (17, 31), (18, 31), (18, 32)], (236, 140, 52)),
         px([(12, 31), (25, 31), (26, 31)], (242, 136, 150))]),
-    'boltzmann_machine': dict(_NEW, post=[fur(protect=[(6, 16, 32, 34)])], bpost=[fur()], fix=[
+    'boltzmann_machine': dict(_NEW, c1simplify=5, post=[fur(protect=[(6, 16, 32, 34)])], bpost=[fur()], fix=[
         fill((10, 20, 31, 23), (250, 248, 244), only_dark=120),
         eye(13, 21, (58, 40, 84), iris=(104, 92, 170), w=3, h=3),
         eye(22, 21, (58, 40, 84), iris=(104, 92, 170), w=3, h=3),
@@ -260,10 +291,10 @@ SET = {
         swap((5, 3, 6), (40, 28, 56)),
         eye(9, 32, (92, 10, 44), glint=(255, 220, 230), iris=(255, 64, 112), w=3, h=3)]),
     'capsule': dict(post=[fur(dark_max=120, protect=[(4, 38, 26, 60)])], bpost=[fur(dark_max=120)]),
-    'char_rnn': dict(post=[fur(dark_max=120, protect=[(2, 14, 26, 38)])], bpost=[fur(dark_max=120)]),
+    'char_rnn': dict(c1simplify=5, post=[fur(dark_max=120, protect=[(2, 14, 26, 38)])], bpost=[fur(dark_max=120)]),
     'constitution_ai': dict(fix=[eye(29, 9, (84, 40, 22), iris=(44, 22, 30), w=2, h=3)],
                             post=[fur(light=190, dark_max=120, protect=[(8, 4, 30, 26)])], bpost=[fur(light=190, dark_max=120)]),
-    'quantizer': dict(post=[fur(dark_max=120, protect=[(10, 20, 36, 44)])], bpost=[fur(dark_max=120)]),
+    'quantizer': dict(c1simplify=5, post=[fur(dark_max=120, protect=[(10, 20, 36, 44)])], bpost=[fur(dark_max=120)]),
     'dropout': dict(post=[fur(dark_max=120, protect=[(0, 18, 26, 48)])], bpost=[fur(dark_max=120)]),
     'ulmfit': dict(post=[fur(light=185, dark_max=120, protect=[(4, 2, 28, 26)])], bpost=[fur(light=185, dark_max=120)]),
     'nanogpt': dict(smooth=4),
@@ -341,7 +372,7 @@ def make_m1(sid):
 # SPR-C1's pixel-sprite prompt mons_c1.PIX + SIMPLE) go through SPR-C1's pipeline exactly:
 # reduce_mode at the stage box, clean2.clean, clean2.simplify(3) + recolor_outline, baseline,
 # then hand-placed pixels (R3_FACE / R3_BACK). One hand for the whole bestiary.
-R3_REJECT = {'agi', 'mingpt', 'nanogpt', 'nanochat'}   # pending redo; round-3 sources judged worse than round 2 at 4x side by side
+R3_REJECT = set()   # round-3 sources judged worse than round 2 at 4x side by side
 R3_FACE = {        # id -> list of ops (eye / px / fill / swap / grid / cut / recolor) on the front
     # Proxy: no hair curl on the head (a round cream blob with big blue eyes and a curl is too
     # close to an existing singing balloon creature): the lock lines become plain fur, the tuft goes
@@ -349,12 +380,18 @@ R3_FACE = {        # id -> list of ops (eye / px / fill / swap / grid / cut / re
     'proxy_student': [recolor((15, 3, 34, 20), lambda c: C.lum(c) < 236, (253, 245, 215)), cut((27, 0, 36, 4))],
 }
 R3_BACK = {}        # id -> list of ops on the back
-R3_TUNE = {}        # id -> overrides (box, back_box, back_vis, contrast, line_w, colors, feet, simplify)
+R3_TUNE = {k: dict(simplify=5) for k in ('temperature', 'lenet', 'transformer', 'capsule', 'whisper',
+                                          'micrograd', 'makemore', 'residual', 'markov_chain')}  # id -> overrides (box, back_box, back_vis, contrast, line_w, colors, feet, simplify)
 BIG = {'agi', 'perceptron_mk1', 'lenet', 'alexnet', 'transformer', 'alphago', 'proxy_ascendant'}
 
 
+# second round-3 designs (the first came back too close to existing creatures: a lilac
+# long-eared fox for AGI, a multi-tailed lilac fox for the minGPT line)
+R3_ALIAS = {'agi': 'agi_v2', 'mingpt': 'mingpt_v2', 'nanogpt': 'nanogpt_v2', 'nanochat': 'nanochat_v2'}
+
+
 def r3raw(sid, side):
-    return os.path.join(GEN_RAW, 'c2r3_%s_%s.png' % (sid, side))
+    return os.path.join(GEN_RAW, 'c2r3_%s_%s.png' % (R3_ALIAS.get(sid, sid), side))
 
 
 def r3_ok(sid):
@@ -407,6 +444,7 @@ def make_r3(sid):
         front = C.recolor_outline(C.silhouette(front), max_new=3)
     if sid in R3_BACK:
         back, cols_b = apply(back, R3_BACK[sid])
+    front, back = lift_rim(front), lift_rim(back, ground=0)
     return C.merge_to(front, 15, sorted(set(cols_f))), C.merge_to(back, 15, sorted(set(cols_b)))
 
 
@@ -472,9 +510,11 @@ def finish(sid, o, front, back):
         if eyes_here:
             fx = list(fx or []) + [eye(x, y, tuple(e[0]) if e else (44, 26, 44), w=2, h=3,
                                        iris=tuple(e[0]) if e else (44, 26, 44)) for x, y, *e in eyes_here]
+        cols = []
         if fx:
             im, cols = apply(im, fx)
-            im = C.merge_to(im, n=n, keep=list(keep) + sorted(set(cols)))
+        im = lift_rim(im, ground=2 if is_front else 0)
+        im = C.merge_to(im, n=n, keep=list(keep) + sorted(set(cols)))
         out.append(im)
     return out
 

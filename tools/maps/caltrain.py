@@ -383,7 +383,7 @@ def objects(m):
     m.item(10, 20, 'great_orb', 'item_cal_terrace_orb', count=2)
     m.item(10, 35, 'big_patch', 'item_cal_hidden_patch', hidden=True)
     m.item(12, 33, 'cache_berry', 'item_cal_west_berry')
-    m.npc('cal_dev', 27, 24, 'commuter', script='cal.dev', facing='left', sight=1, trainer='caltrain_2')
+    m.npc('cal_dev', 27, 24, 'jacket', script='cal.dev', facing='left', sight=1, trainer='caltrain_2')
     m.npc('cal_jo', 20, 26, 'girl', script='cal.jo', facing='down', sight=2, trainer='caltrain_3')
     m.stamp('bike_rack', 23, 29)
     m.sign(23, 29, script='cal.bike', anySide=True)
@@ -398,7 +398,7 @@ def objects(m):
     m.sign(18, 39, script='cal.crossing_sign', anySide=True)
     m.sign(21, 42, script='cal.crossing_sign', anySide=True)
     m.trigger(CROSS_X[0], 38, 2, 1, 'cal.crossing', unlessFlag='cal_crossing_seen')
-    m.npc('cal_signal', 22, 38, 'man', script='cal.signal_worker', facing='left', movement='look')
+    m.npc('cal_signal', 22, 38, 'man_b', script='cal.signal_worker', facing='left', movement='look')
     m.sign(23, 42, script='cal.poster_2', anySide=True)
     # ---------------------------------------------------------------- sidings pocket + underpass
     m.npc('cal_hal', 13, 47, 'trainer_m', script='cal.hal', facing='right', sight=3, trainer='caltrain_4')

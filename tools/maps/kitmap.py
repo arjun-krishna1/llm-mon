@@ -282,7 +282,7 @@ def build_kit(cat):
       text='The HalluciHound sits very still and looks very good.')
     k.set('detail', 50, 32, k.et('sign_wood'))
     o('sign', 50, 32, script='kit.eval_switch', anySide=True)
-    o('npc', 55, 32, id='kit_terminal', sprite='clerk', facing='down', script='kit.tamper')
+    o('npc', 55, 32, id='kit_terminal', sprite='intern', facing='down', script='kit.tamper')
     o('zone', 49, 31, 10, 11, name='Eval Lab', weather='rain')
 
     # corridor zone (no banner spam: one name for both corridors)

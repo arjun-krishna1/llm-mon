@@ -353,7 +353,7 @@ def el_camino_objects(m):
     m.npc('ec_ama', 27, 66, 'scholar', script='ec.ama', facing='left', sight=3, trainer='ec_scholar')
     m.item(6, 71, 'great_orb', 'item_ec_garden_orb', count=2)
     m.item(9, 66, 'context_berry', 'item_ec_garden_hidden', hidden=True)
-    m.npc('ec_librarian', 10, 69, 'elder', script='ec.seed_librarian', facing='left', movement='look')
+    m.npc('ec_librarian', 10, 69, 'elder_b', script='ec.seed_librarian', facing='left', movement='look')
     for (x, y) in ((6, 59), (6, 61)):
         m.sign(x, y, script='ec.seed_drawers', anySide=True)
     # ---------------------------------------------------------------- E: terraces

@@ -232,7 +232,7 @@ def objects(m):
     # Mythos Movers truck: parked on the drive at new game, drives off during the arrival
     m.prop('truck', 16, 96, 'fx/truck', w=3, h=2, hideIfFlag='arrived', script='hayes.truck')
     m.npc('hv_boy', 20, 93, 'boy', script='hayes.boy', facing='down', movement='look')
-    m.npc('hv_mover', 19, 97, 'man', script='hayes.mover', facing='right', hideIfFlag='arrived')
+    m.npc('hv_mover', 19, 97, 'mover', script='hayes.mover', facing='right', hideIfFlag='arrived')
     m.npc('hv_woman', 19, 105, 'woman', script='hayes.woman', facing='down', movement='wander', radius=2)
     m.npc('hv_elder', 25, 102, 'elder', script='hayes.elder', facing='right', movement='look')
     m.npc('hv_girl', 30, 100, 'girl', script='hayes.girl', facing='left', movement='wander', radius=3)
@@ -249,9 +249,9 @@ def objects(m):
           trainer='route_101_b')
     m.npc('rt_calvin', 33, 54, 'trainer_m', facing='left', sight=9,
           trainer='route_101_a')
-    m.npc('rt_elder', 28, 50, 'elder', script='route.angler', facing='right')
-    m.npc('rt_techie', 17, 61, 'techie', script='route.grass_researcher', facing='down', movement='look')
-    m.npc('rt_girl', 25, 83, 'girl', script='route.picnic_girl', facing='left', movement='look',
+    m.npc('rt_elder', 28, 50, 'angler', script='route.angler', facing='right')
+    m.npc('rt_techie', 17, 61, 'techie_b', script='route.grass_researcher', facing='down', movement='look')
+    m.npc('rt_girl', 25, 83, 'girl_b', script='route.picnic_girl', facing='left', movement='look',
           showIfFlag='rescue_done')
     m.item(33, 43, 'prompt_orb', 'item_route_prompt_orb')
     m.item(21, 49, 'patch', 'item_route_hidden_patch', hidden=True)
@@ -262,7 +262,7 @@ def objects(m):
     m.sign(18, 82, script='route.field_notes', anySide=True)   # on the stump itself
     m.tile('detail2', 19, 82, 'notes', tileset='props')
     m.tile('detail2', 18, 83, 'notes', tileset='props')
-    m.npc('rt_hiker', 31, 57, 'man', script='route.hiker', facing='left', movement='look')
+    m.npc('rt_hiker', 31, 57, 'hiker', script='route.hiker', facing='left', movement='look')
 
     # ---------------------------------------------------------------- SoMa Node
     m.door(26, 17, 'center', 'entrance', 'center_door')
@@ -284,18 +284,18 @@ def objects(m):
     m.sign(17, 34, script='soma.town_sign', anySide=True)
     m.sign(18, 34, script='soma.town_sign', anySide=True)
     m.sign(21, 9, script='soma.road_closed')
-    m.npc('sn_guard', 22, 10, 'man', script='soma.guard', facing='down')
+    m.npc('sn_guard', 22, 10, 'guard', script='soma.guard', facing='down')
     # (the end card moved to the end of the Caltrain Line: caltrain.ts `cal.south_gate`)
     # rival Yilong: meets you outside your house, ambushes you at the north end of Route 101
     m.trigger(12, 98, 1, 1, 'rival.intro', ifFlag='arrived', unlessFlag='met_rival')
     m.trigger(13, 99, 1, 1, 'rival.intro', ifFlag='arrived', unlessFlag='met_rival')
     m.trigger(20, 36, 4, 1, 'rival.ambush', ifFlag='rival_starter', unlessFlag='rival_beaten')
-    m.npc('sn_girl', 16, 19, 'girl', script='soma.girl', facing='down', movement='wander', radius=2)
-    m.npc('sn_techie', 22, 14, 'techie', script='soma.techie', facing='left')
-    m.npc('sn_woman', 26, 21, 'woman', script='soma.woman', facing='left', movement='look')
-    m.npc('sn_elder', 16, 24, 'elder', script='soma.elder', facing='right', movement='look')
-    m.npc('sn_man', 14, 27, 'man', script='soma.man', facing='right', movement='wander', radius=2)
-    m.npc('sn_boy', 21, 31, 'boy', script='soma.boy', facing='down', movement='wander', radius=2)  # Stage 2a: was 25,32 (wandered into the station lane mouth)
+    m.npc('sn_girl', 16, 19, 'girl_c', script='soma.girl', facing='down', movement='wander', radius=2)
+    m.npc('sn_techie', 22, 14, 'techie_f', script='soma.techie', facing='left')
+    m.npc('sn_woman', 26, 21, 'woman_b', script='soma.woman', facing='left', movement='look')
+    m.npc('sn_elder', 16, 24, 'elder_b', script='soma.elder', facing='right', movement='look')
+    m.npc('sn_man', 14, 27, 'man_b', script='soma.man', facing='right', movement='wander', radius=2)
+    m.npc('sn_boy', 21, 31, 'boy_b', script='soma.boy', facing='down', movement='wander', radius=2)  # Stage 2a: was 25,32 (wandered into the station lane mouth)
     for x in (20, 21, 22):
         m.sign(x, 25, script='soma.fountain')
     eggs(m)
@@ -313,29 +313,29 @@ def eggs(m):
     m.sign(24, 97, script='egg.coffee_cart', anySide=True)
     m.sign(25, 97, script='egg.coffee_cart', anySide=True)
     post(23, 97, 'egg.coffee_sign')
-    m.npc('egg_barista', 24, 96, 'woman', script='egg.barista', facing='down')
-    m.npc('egg_queue1', 25, 98, 'techie', script='egg.queue1', facing='up')
-    m.npc('egg_queue2', 26, 98, 'man', script='egg.queue2', facing='left')
+    m.npc('egg_barista', 24, 96, 'barista', script='egg.barista', facing='down')
+    m.npc('egg_queue1', 25, 98, 'stealth', script='egg.queue1', facing='up')
+    m.npc('egg_queue2', 26, 98, 'man_c', script='egg.queue2', facing='left')
     m.stamp('bike_rack', 17, 104)                              # next door: definitely not a hacker house
     post(17, 103, 'egg.not_hacker_house')
     m.sign(24, 101, script='egg.pocket_park', anySide=True)    # garden fence plaque
-    m.npc('egg_founder', 11, 100, 'man', script='egg.pigeon_pitch', facing='left')
+    m.npc('egg_founder', 11, 100, 'founder', script='egg.pigeon_pitch', facing='left')
     # ---- Route 101
     m.stamp('billboard', 28, 39)
     for x in (28, 29, 30):
         m.sign(x, 40, script='egg.route_billboard', anySide=True)
     m.sign(10, 55, script='egg.scooter', anySide=True)          # e-scooter tangled in a bush
     # ---- SoMa Node
-    m.npc('egg_vc', 17, 17, 'man', script='egg.vc_vest', facing='down')
-    m.npc('egg_vc2', 16, 17, 'woman', script='egg.vc_circle', facing='right')
-    m.npc('egg_stealth', 24, 26, 'techie', script='egg.stealth', facing='up')
-    m.npc('egg_busker', 23, 21, 'boy', script='egg.busker', facing='down', movement='look')
+    m.npc('egg_vc', 17, 17, 'man_d', script='egg.vc_vest', facing='down')
+    m.npc('egg_vc2', 16, 17, 'woman_c', script='egg.vc_circle', facing='right')
+    m.npc('egg_stealth', 24, 26, 'stealth', script='egg.stealth', facing='up')
+    m.npc('egg_busker', 23, 21, 'busker', script='egg.busker', facing='down', movement='look')
     post(31, 29, 'egg.caltrain')   # Stage 2a: on the station lane's hedge (was 28,31, in the lane mouth)
     post(8, 18, 'egg.parking')
     # friendly cameos (STORY_BIBLE lab heads), generic sprites
-    m.npc('cameo_dario', 20, 17, 'man', script='egg.dario', facing='down')
-    m.npc('cameo_sam', 28, 19, 'techie', script='egg.sam', facing='left', movement='wander', radius=2)
-    m.npc('cameo_jensen', 32, 27, 'man', script='egg.jensen', facing='left')
+    m.npc('cameo_dario', 20, 17, 'cameo_dario', script='egg.dario', facing='down')
+    m.npc('cameo_sam', 28, 19, 'cameo_sam', script='egg.sam', facing='left', movement='wander', radius=2)
+    m.npc('cameo_jensen', 32, 27, 'cameo_jensen', script='egg.jensen', facing='left')
 
 
 def s2a_objects(m):

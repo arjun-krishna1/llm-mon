@@ -602,7 +602,7 @@ async function kaimingWalkIn(s: S, solved: boolean): Promise<void> {
   s.setFlag(F.met2)
   const p = s.pos('player')
   if (!p) return
-  s.spawn({ id: 'g4_kaiming2', sprite: 'scholar', x: 29, y: 2, facing: 'down' })
+  s.spawn({ id: 'g4_kaiming2', sprite: 'kaiming', x: 29, y: 2, facing: 'down' })
   await s.emote('g4_kaiming2', 'note')
   await walkTo(s, 'g4_kaiming2', p.x + (p.x < 29 ? 1 : -1), 7, true)
   s.face('g4_kaiming2', 'player')

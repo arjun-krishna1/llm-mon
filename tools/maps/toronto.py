@@ -363,10 +363,10 @@ def town_objects(m):
     m.npc('to_commuter2', 16, 25, 'commuter_f', script='to.commuter2', facing='up', movement='look')
     m.npc('to_kid', 23, 38, 'boy', script='to.kid', facing='left', movement='look')
     m.npc('to_elder', 14, 37, 'elder', script='to.elder', facing='up', movement='look')
-    m.npc('to_jogger', 26, 11, 'ace_m', script='to.jogger', facing='right', movement='wander', radius=2)
+    m.npc('to_jogger', 26, 11, 'jogger', script='to.jogger', facing='right', movement='wander', radius=2)
     m.npc('to_plough', 40, 21, 'engineer', script='to.plough', facing='left', movement='look')
     m.npc('to_scorewell', 33, 20, 'overfit_f', script='to.scorewell_flyer', facing='down', movement='look', showIfFlag='to_arrived')
-    m.npc('to_coach', 33, 26, 'hiker', script='to.coach', facing='down', hideIfFlag='to_night')
+    m.npc('to_coach', 33, 26, 'coach', script='to.coach', facing='down', hideIfFlag='to_night')
     m.npc('to_yilong', 35, 31, 'yilong', script='to.yilong', facing='left', showIfFlag='to_night', hideIfFlag='to_rival_done')
     m.npc('to_yilong_note', 34, 26, 'yilong', script='to.yilong_after', facing='down', showIfFlag='to_rival_talk', hideIfFlag='to_rival_gone')
     m.npc('to_skater_a', 29, 37, 'trainer_m', script='to.skater_a', facing='right', sight=3, trainer='to_skater_a',
@@ -375,7 +375,7 @@ def town_objects(m):
           sightScript='to.skater_b', hideIfFlag='to_night')
     m.npc('to_student', 9, 29, 'scholar', script='to.student', facing='right', movement='look')
     m.npc('to_dojo_greeter', 13, 33, 'girl', script='to.dojo_night', facing='down', showIfFlag='to_night')
-    m.npc('to_jensen', 21, 20, 'labhead_b', script='tm.jensen', facing='left', movement='look')
+    m.npc('to_jensen', 21, 20, 'cameo_jensen', script='tm.jensen', facing='left', movement='look')
     m.npc('to_hinton_out', 10, 22, 'leader_hinton', script='to.hinton_bridge', facing='left',
           showIfFlag='to_chain_lesson', hideIfFlag='to_chain_done')
     # ---------------------------------------------------------------- triggers
@@ -418,7 +418,7 @@ def to_arrivals():
     S('plant', 15, 3)
     S('plant', 1, 8)
     mat(m, 7, 'toronto', 'arrivals_door', 'teal', width=2)
-    m.npc('ar_mensch', 13, 5, 'labhead_e', script='ar.mensch', facing='left', movement='look')
+    m.npc('ar_mensch', 13, 5, 'cameo_arthur', script='ar.mensch', facing='left', movement='look')
     m.npc('ar_crew', 2, 7, 'commuter_f', script='ar.crew', facing='right', movement='look')
     m.npc('ar_traveller', 11, 8, 'man', script='ar.traveller', facing='up', movement='look')
     m.npc('ar_agent', 2, 5, 'guard', script='ar.agent', facing='right')
@@ -625,7 +625,7 @@ def to_inn():
     S('plant', 13, 6)
     mat(m, 7, 'toronto', 'inn_door', 'red')
     m.npc('inn_clerk', 2, 2, 'clerk', script='inn.clerk', facing='down')
-    m.npc('inn_tess', 8, 5, 'engineer', script='inn.tess', facing='left', showIfFlag='to_tess_inn')
+    m.npc('inn_tess', 8, 5, 'tess', script='inn.tess', facing='left', showIfFlag='to_tess_inn')
     m.npc('inn_lux', 5, 6, 'overfit_m', script='inn.crisis_a', facing='right')
     m.npc('inn_nell', 9, 7, 'overfit_f', script='inn.crisis_b', facing='up', movement='look')
     signs(m, [(6, 5), (7, 5), (6, 6), (7, 6)], 'inn.table')
@@ -690,7 +690,7 @@ def to_path():
     m.npc('ph_busker', 22, 15, 'busker', script='ph.busker', facing='up', movement='look')
     m.npc('ph_commuter_a', 10, 8, 'commuter', script='ph.commuter_a', facing='left', sight=4, trainer='path_commuter',
           sightScript='ph.commuter_a')
-    m.npc('ph_commuter_b', 27, 9, 'techie', script='ph.commuter_b', facing='down', sight=3, trainer='path_coder',
+    m.npc('ph_commuter_b', 27, 9, 'techie_f', script='ph.commuter_b', facing='down', sight=3, trainer='path_coder',
           sightScript='ph.commuter_b')
     m.item(30, 15, 'big_patch', 'item_path_east_end')
     m.item(1, 16, 'great_orb', 'item_path_corner', hidden=True)
@@ -749,7 +749,7 @@ def gym5_lobby():
     shoji(m, 7, 'gym5_k1', 'entrance')
     mat(m, 7, 'toronto', 'dojo_door', 'red')
     m.spawn('leader_return', 7, 5, facing='down')
-    m.npc('g5_cmp', 9, 4, 'ninja_student', script='gym5.cmp_lobby', facing='left')
+    m.npc('g5_cmp', 9, 4, 'sensei_cmp', script='gym5.cmp_lobby', facing='left')
     m.sign(4, 8, script='gym5.plaque_1986', anySide=True)
     m.sign(10, 8, script='gym5.plaque_badges', anySide=True)
     signs(m, [(5, 1), (6, 1)], 'gym5.motto')
@@ -782,8 +782,8 @@ def gym5_k1():
     m.sign(10, 1, script='gym5.k1_scroll')
     m.obj('trigger', 2, 7, name='k1_reset', script='gym5.reset', room='k1')
     mat(m, 10, 'gym5_lobby', 'back', 'red')
-    m.npc('g5_cmp1', 10, 4, 'ninja_student', script='gym5.cmp', facing='down')
-    m.npc('g5_ilse', 6, 7, 'girl', script='gym5.ilse', facing='right', sight=3, trainer='gym5_a', sightScript='gym5.ilse')
+    m.npc('g5_cmp1', 10, 4, 'sensei_cmp', script='gym5.cmp', facing='down')
+    m.npc('g5_ilse', 6, 7, 'ninja_student', script='gym5.ilse', facing='right', sight=3, trainer='gym5_a', sightScript='gym5.ilse')
     return m
 
 
@@ -812,7 +812,7 @@ def gym5_k2():
     m.sign(9, 1, script='gym5.k2_scroll')
     m.obj('trigger', 10, 10, name='k2_reset', script='gym5.reset', room='k2')
     mat(m, 9, 'gym5_k1', 'back', 'red')
-    m.npc('g5_cmp2', 9, 6, 'ninja_student', script='gym5.cmp', facing='down')
+    m.npc('g5_cmp2', 9, 6, 'sensei_cmp', script='gym5.cmp', facing='down')
     m.npc('g5_ravi', 11, 3, 'ace_m', script='gym5.ravi', facing='down', sight=3, trainer='gym5_b', sightScript='gym5.ravi')
     return m
 
@@ -850,7 +850,7 @@ def gym5_k3():
     plates(m, [(18, 6)], 'gym5.k3_col')
     m.sign(13, 1, script='gym5.k3_scroll')
     mat(m, 9, 'gym5_k2', 'back', 'red')
-    m.npc('g5_cmp3', 13, 8, 'ninja_student', script='gym5.cmp', facing='up')
+    m.npc('g5_cmp3', 13, 8, 'sensei_cmp', script='gym5.cmp', facing='up')
     m.npc('g5_mei', 4, 8, 'ace_f', script='gym5.mei', facing='right', sight=4, trainer='gym5_c', sightScript='gym5.mei')
     return m
 

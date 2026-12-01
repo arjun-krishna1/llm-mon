@@ -275,7 +275,7 @@ def pass_objects(m):
     m.tile('detail', 18, 49, 'sign_wood')
     m.trigger(23, 50, 1, 2, 'cp.washout_crossed', once='s5c_washout_crossed')
     # ---------------------------------------------------------------- the logging road
-    m.npc('cp_gunnar', 30, 49, 'man', script='cp.gunnar', facing='down', trainer='cp_logger', sight=2)
+    m.npc('cp_gunnar', 30, 49, 'hiker', script='cp.gunnar', facing='down', trainer='cp_logger', sight=2)
     m.npc('cp_marisol', 39, 52, 'hiker', script='cp.marisol', facing='up', trainer='cp_hiker', sight=2)
     for (x, y) in ((40, 45), (41, 45)):
         m.sign(x, y, script='cp.logs', anySide=True)
@@ -287,7 +287,7 @@ def pass_objects(m):
     # ---------------------------------------------------------------- the switchbacks
     m.npc('cp_kenji', 33, 43, 'trainer_m', script='cp.kenji', facing='right', trainer='cp_runner', sight=5)
     m.npc('cp_opal', 52, 35, 'trainer_f', script='cp.opal', facing='left', trainer='cp_birder', sight=4)
-    m.npc('cp_wendell', 42, 34, 'elder', script='cp.wendell', facing='up', trainer='cp_forager', sight=3)
+    m.npc('cp_wendell', 42, 34, 'hiker', script='cp.wendell', facing='up', trainer='cp_forager', sight=3)
     m.npc('cp_bao', 50, 27, 'ace_m', script='cp.bao', facing='right', trainer='cp_climber', sight=4)
     m.npc('cp_crew', 44, 29, 'engineer', script='cp.crew', facing='down', movement='look')
     m.sign(45, 32, script='cp.logs', anySide=True)
@@ -323,7 +323,7 @@ def pass_objects(m):
     # ---------------------------------------------------------------- the data centre
     m.door(89, 5, 'cdc_dock', 'entrance', 'dc_door')
     m.sign(87, 6, script='cp.dc_sign', anySide=True)
-    m.npc('cp_guard', 91, 7, 'guard', script='cp.gate_guard', facing='left')
+    m.npc('cp_guard', 91, 7, 'coach', script='cp.gate_guard', facing='left')
     m.trigger(90, 10, 2, 1, 'cp.dc_first', once='s5c_dc_seen')
     m.sign(86, 9, script='cp.vents', anySide=True)
     m.spawn('dc_gate', 90, 11, facing='up')
@@ -680,7 +680,7 @@ def cdc_network():
     m.sign(9, 2, script='net.door_log', anySide=True)
     for (x, y) in ((1, 11), (22, 12), (6, 11)):
         m.stamp('boxes', x, y)
-    m.npc('cd_priti', 14, 9, 'commuter_f', script='net.engineer', facing='left', movement='look')
+    m.npc('cd_priti', 14, 9, 'engineer', script='net.engineer', facing='left', movement='look')
     m.npc('cd_latency', 20, 10, 'overfit_admin', script='net.latency', facing='left', trainer='cd_admin_a', sight=2)
     m.item(22, 11, 'max_patch', 'item_cdc_net_patch', hidden=True)
     return m
@@ -705,7 +705,7 @@ def cdc_ops():
     m.npc('ops_lead', 14, 9, 'woman', script='ops.lead', facing='down', movement='look')
     m.npc('ops_op_a', 4, 8, 'techie', script='ops.op_a', facing='up')
     m.npc('ops_op_b', 17, 12, 'commuter', script='ops.op_b', facing='up')
-    m.npc('cd_imani', 22, 7, 'scholar', script='ops.imani', facing='left', trainer='cd_tech_c', sight=3)
+    m.npc('cd_imani', 22, 7, 'commuter_f', script='ops.imani', facing='left', trainer='cd_tech_c', sight=3)
     m.npc('cd_nova', 6, 13, 'overfit_f', script='ops.nova', facing='right', trainer='cd_grunt_d', sight=6)
     m.npc('ops_norm', 12, 6, 'norm', script='ops.norm', facing='up', showIfFlag='s5c_norm_here', hideIfFlag='s5c_hall_norm')
     m.npc('ops_tess', 14, 6, 'tess', script='ops.tess', facing='up', showIfFlag='s5c_norm_here', hideIfFlag='s5c_hall_norm')

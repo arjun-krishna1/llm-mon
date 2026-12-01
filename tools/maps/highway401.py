@@ -653,9 +653,9 @@ def objects_401(m, P):
         m.prop('h401_rig_%d' % i, x, 24, 'fx/truck', 3, 2, script='h401.rig', solid=True)
     m.npc('h401_bev', 101, 23, 'woman', script='h401.bev', facing='left', trainer='h401_trucker', sight=6)
     m.npc('h401_trucker_a', 95, 23, 'man', script='h401.trucker_a', facing='down')
-    m.npc('h401_trucker_b', 112, 22, 'hiker', script='h401.trucker_b', facing='left', movement='look')
+    m.npc('h401_trucker_b', 112, 22, 'mover', script='h401.trucker_b', facing='left', movement='look')
     # ---------------------------------------------------------------- the service centre lot
-    m.npc('h401_plough_driver', 66, 32, 'man', script='h401.plough_driver', facing='down')
+    m.npc('h401_plough_driver', 66, 32, 'man_b', script='h401.plough_driver', facing='down')
     m.prop('h401_rig_lot_a', 62, 27, 'fx/truck', 3, 2, script='h401.rig', solid=True)
     m.prop('h401_rig_lot_b', 76, 30, 'fx/truck', 3, 2, script='h401.rig', solid=True)
     m.sign(62, 35, script='h401.depot', anySide=True)
@@ -685,14 +685,14 @@ def objects_401(m, P):
     m.item(51, 19, 'retry_berry', 'item_h401_white_berry')
     m.trigger(51, 22, 1, 3, 'h401.whiteout_in', once='h401_whiteout_seen')
     # ---------------------------------------------------------------- the upper pond (P3)
-    m.npc('h401_petra', 46, 14, 'trainer_f', script='h401.petra', facing='left', trainer='h401_skier', sight=3)
+    m.npc('h401_petra', 46, 14, 'ace_f', script='h401.petra', facing='left', trainer='h401_skier', sight=3)
     m.item(34, 3, 'checkpoint', 'item_h401_pond_checkpoint')
     m.item(38, 3, 'max_patch', 'item_h401_pond_patch')
     m.sign(43, 16, script='h401.upper_sign', anySide=True)
     m.tile('detail', 43, 16, 'sign_wood_snow')
     # ---------------------------------------------------------------- Little Mud Lake
-    m.npc('h401_walt', 36, 37, 'elder', script='h401.walt', facing='right', trainer='h401_fisher_a', sight=2)  # eyes on his tip-up, not the trail: the hut first
-    m.npc('h401_marie', 44, 41, 'woman', script='h401.marie', facing='up', trainer='h401_fisher_b', sight=2)
+    m.npc('h401_walt', 36, 37, 'hiker', script='h401.walt', facing='right', trainer='h401_fisher_a', sight=2)  # eyes on his tip-up, not the trail: the hut first
+    m.npc('h401_marie', 44, 41, 'woman_b', script='h401.marie', facing='up', trainer='h401_fisher_b', sight=2)
     for (x, y) in ((33, 35), (34, 35), (41, 39), (42, 39)):
         m.sign(x, y, script='h401.ice_hole', anySide=True)
     m.sign(30, 35, script='h401.hut', anySide=True)
@@ -701,7 +701,7 @@ def objects_401(m, P):
     m.item(37, 37, 'great_orb', 'item_h401_lake_orb', hidden=True)
     m.item(45, 42, 'big_patch', 'item_h401_lake_patch')
     # ---------------------------------------------------------------- Maple Hollow
-    m.npc('h401_beaulieu', 13, 12, 'elder', script='h401.beaulieu', facing='down', movement='look')
+    m.npc('h401_beaulieu', 13, 12, 'grandma', script='h401.beaulieu', facing='down', movement='look')
     m.npc('h401_hollow_kid', 22, 14, 'boy', script='h401.hollow_kid', facing='left', movement='wander', radius=2)
     m.sign(6, 11, script='h401.house_beaulieu', anySide=True)
     m.sign(11, 10, script='h401.house_red', anySide=True)
@@ -720,7 +720,7 @@ def objects_401(m, P):
     m.sign(17, 37, script='h401.river_sign', anySide=True)
     # ---------------------------------------------------------------- the carpool (west end)
     # the river warden at the barred bridge: a thermos for anyone going over the ice (heals)
-    m.npc('h401_warden', 21, 28, 'hiker', script='h401.warden', facing='up', movement='look')
+    m.npc('h401_warden', 21, 28, 'angler', script='h401.warden', facing='up', movement='look')
     m.npc('h401_jun', 11, 22, 'ace_m', script='h401.jun', facing='down', trainer='h401_coop_a', sight=3)
     m.npc('h401_bea', 5, 22, 'ace_f', script='h401.bea', facing='down', trainer='h401_coop_b', sight=3)
     m.npc('h401_coop_c', 6, 20, 'kid_scientist', script='h401.coop_c', facing='up')
@@ -1040,7 +1040,7 @@ def h401_relay_control():
     cable(m, run(11, 3, 15, 3) + run(15, 3, 15, 5)[1:])
     m.npc('rl_uptime', 8, 4, 'overfit_admin', script='relay.uptime', facing='down')
     m.npc('rl_bram', 12, 8, 'scholar', script='relay.bram', facing='left', trainer='h401_tech_b', sight=2)
-    m.npc('rl_tess', 4, 6, 'engineer', script='relay.tess', facing='right', showIfFlag='h401_tess_here')
+    m.npc('rl_tess', 4, 6, 'tess', script='relay.tess', facing='right', showIfFlag='h401_tess_here')
     m.item(16, 10, 'max_patch', 'item_relay_control_patch', hidden=True)
     return m
 
@@ -1160,8 +1160,8 @@ PM_SEATS = [
 ]
 # the reception (REAL people, lobby only, before the session; pauseMeeting.ts GUESTS)
 PM_GUESTS = [
-    ('pm_dario', 10, 14, 'man', 'right'), ('pm_sam', 14, 14, 'techie', 'left'), ('pm_demis', 9, 12, 'labhead_c', 'right'),
-    ('pm_arthur', 15, 12, 'labhead_e', 'left'), ('pm_satya', 17, 14, 'labhead_f', 'left'), ('pm_hinton', 18, 12, 'leader_hinton', 'left'),
+    ('pm_dario', 10, 14, 'cameo_dario', 'right'), ('pm_sam', 14, 14, 'cameo_sam', 'left'), ('pm_demis', 9, 12, 'cameo_demis', 'right'),
+    ('pm_arthur', 15, 12, 'cameo_arthur', 'left'), ('pm_satya', 17, 14, 'cameo_satya', 'left'), ('pm_hinton', 18, 12, 'leader_hinton', 'left'),
 ]
 
 
@@ -1233,12 +1233,12 @@ def wl_conference():
     m.npc('pm_roy', 21, 5, 'elder', script='pm.talk', facing='left', showIfFlag='pause_meeting_open')
     for (id, x, y, sp) in PM_SEATS:
         m.npc(id, x, y, sp, script='pm.talk', facing='down' if y == 5 else 'up', showIfFlag='pause_meeting_open')
-    m.npc('pm_tess', 18, 8, 'engineer', script='pm.talk', facing='up', showIfFlag='pause_meeting_open', hideIfFlag='pause_meeting_done')
+    m.npc('pm_tess', 18, 8, 'tess', script='pm.talk', facing='up', showIfFlag='pause_meeting_open', hideIfFlag='pause_meeting_done')
     m.npc('pm_yilong', 15, 4, 'yilong', script='pm.talk', facing='down', showIfFlag='pause_meeting_open', hideIfFlag='pause_meeting_done')
     # the reception: the guests who open the summit (lobby only; gone once the doors close)
     for (id, x, y, sp, f) in PM_GUESTS:
         m.npc(id, x, y, sp, script='pm.talk', facing=f, showIfFlag='pause_meeting_open', hideIfFlag='pm_reception_done')
-    m.npc('pm_tess_lobby', 13, 13, 'engineer', script='pm.tess_lobby', facing='down', showIfFlag='pause_meeting_done')
+    m.npc('pm_tess_lobby', 13, 13, 'tess', script='pm.tess_lobby', facing='down', showIfFlag='pause_meeting_done')
     m.npc('pm_yilong_lobby', 16, 15, 'yilong', script='pm.yilong_lobby', facing='left', showIfFlag='pause_meeting_done', hideIfFlag='act2_complete')
     # the meeting starts a step into the lobby (the disclaimer card, the reception, then the session);
     # the hall's doorway runs it too (a save made in the old hall between the two)

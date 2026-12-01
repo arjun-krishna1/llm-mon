@@ -300,7 +300,7 @@ def('toronto.arrive', async (s) => {
   drawNight(s)
   await s.banner('TORONTO')
   await s.wait(params.fast ? 10 : 500)
-  s.spawn({ id: 'to_ilse_sign', sprite: 'girl', x: 32, y: 11, facing: 'right' })
+  s.spawn({ id: 'to_ilse_sign', sprite: 'ninja_student', x: 32, y: 11, facing: 'right' })
   const sign = group(s, 'ilse_sign')
   await s.move('to_ilse_sign', 'right 4')
   s.face('player', 'left')
@@ -620,7 +620,7 @@ def('toc.nurse', async (s) => {
 
 async function tessArrives(s: S): Promise<void> {
   if (s.flag(TO_FLAGS.tess)) return
-  s.spawn({ id: 'to_tess_walk', sprite: 'engineer', x: 16, y: 20, facing: 'left' })
+  s.spawn({ id: 'to_tess_walk', sprite: 'tess', x: 16, y: 20, facing: 'left' })
   await s.move('to_tess_walk', 'left 4')
   s.face('player', 'right')
   await line(s, TESS,

@@ -279,12 +279,12 @@ def town_objects(m):
     m.npc('mv_elder', 15, 11, 'elder', script='mv.elder', facing='left', movement='look')
     m.npc('mv_bikeshare', 21, 14, 'techie', script='mv.bikeshare', facing='down', movement='look')
     m.npc('mv_truck', 24, 16, 'barista', script='mv.truck', facing='right')
-    m.npc('mv_jogger', 9, 17, 'ace_m', script='mv.jogger', facing='right', movement='wander', radius=2,
+    m.npc('mv_jogger', 9, 17, 'jogger', script='mv.jogger', facing='right', movement='wander', radius=2,
           evalScript='mv.jogger_eval', evalMovement='look')
     m.npc('mv_kid', 9, 30, 'boy', script='mv.dino_kid', facing='down', movement='look')
     m.npc('mv_keeper', 22, 27, 'engineer', script='mv.fountain_keeper', facing='right', movement='look')
-    m.npc('mv_jensen', 14, 30, 'labhead_b', script='mv.jensen', facing='left', movement='look')  # outside the Token Mart
-    m.npc('mv_commuter', 13, 22, 'commuter_f', script='mv.commuter', facing='down', movement='look')
+    m.npc('mv_jensen', 14, 30, 'cameo_jensen', script='mv.jensen', facing='left', movement='look')  # outside the Token Mart
+    m.npc('mv_commuter', 13, 22, 'commuter', script='mv.commuter', facing='down', movement='look')
     m.npc('mv_student', 25, 33, 'girl', script='mv.student', facing='left', movement='look',
           evalScript='mv.student_eval')
     m.npc('mv_birder', 20, 40, 'hiker', script='mv.birder', facing='up', movement='look')
@@ -297,10 +297,10 @@ def town_objects(m):
           trainer='mv_cyclist', sightScript='mv.cyclist')
     m.npc('mv_swimmer', 24, 42, 'trainer_f', script='mv.swimmer', facing='left', sight=4,
           trainer='mv_swimmer', sightScript='mv.swimmer')
-    m.npc('mv_coder', 31, 34, 'techie', script='mv.coder', facing='left', sight=3,
+    m.npc('mv_coder', 31, 34, 'engineer', script='mv.coder', facing='left', sight=3,
           trainer='mv_coder', sightScript='mv.coder')
     # after the badge: Kaiming waits at the washed-out footbridge (NORMALIZE lesson)
-    m.npc('mv_kaiming', 30, 21, 'scholar', script='mv.kaiming_out', facing='right',
+    m.npc('mv_kaiming', 30, 21, 'kaiming', script='mv.kaiming_out', facing='right',
           showIfFlag='badge_normal', hideIfFlag='mv_normalize_done')
     # ---------------------------------------------------------------- triggers
     # Tess calls you into the EVAL EXPO the moment you arrive (the gap is the only way in)
@@ -428,7 +428,7 @@ def mv_expo():
     m.spawn('watch', 8, 6, facing='up')
     m.npc('ex_proxy', 8, 3, 'proxy', script='expo.proxy', facing='down')
     m.npc('ex_presenter', 5, 4, 'woman', script='expo.presenter', facing='right', movement='look')
-    m.npc('ex_tess', 10, 6, 'engineer', script='expo.tess', facing='up', movement='look')
+    m.npc('ex_tess', 10, 6, 'tess', script='expo.tess', facing='up', movement='look')
     m.npc('ex_janitor', 13, 7, 'man', script='expo.janitor', facing='left', movement='look')
     m.npc('ex_visitor', 4, 7, 'commuter', script='expo.visitor', facing='up', movement='look')
     m.npc('ex_visitor2', 11, 9, 'girl', script='expo.visitor2', facing='up', movement='look')
@@ -459,7 +459,7 @@ def mv_goclub():
     S('plant', 1, 5)
     S('plant', 9, 5)
     mat(m, 5, 'mountain_view', 'goclub_door', 'green')
-    m.npc('gc_demis', 3, 5, 'labhead_c', script='mv.demis', facing='right')
+    m.npc('gc_demis', 3, 5, 'cameo_demis', script='mv.demis', facing='right')
     m.npc('gc_player', 6, 5, 'elder', script='mv.go_elder', facing='left')
     m.npc('gc_kid', 8, 3, 'kid_scientist', script='mv.go_kid', facing='down', movement='look')
     signs(m, [(4, 4), (5, 4), (4, 5), (5, 5)], 'mv.go_board')
@@ -552,7 +552,7 @@ def gym4_lobby():
     m.spawn('from_hard', 3, 9, facing='right')
     mat(m, 6, 'mountain_view', 'gym_door', 'teal')
     m.spawn('leader_return', 6, 4, facing='down')
-    m.npc('g4_kaiming', 5, 6, 'scholar', script='gym4.guide', facing='right')
+    m.npc('g4_kaiming', 5, 6, 'kaiming', script='gym4.guide', facing='right')
     m.sign(4, 8, script='gym4.plaque_leader', anySide=True)
     m.sign(10, 8, script='gym4.plaque_badges', anySide=True)
     signs(m, [(2, 5), (3, 5), (11, 5), (12, 5)], 'gym4.lobby_fountain')

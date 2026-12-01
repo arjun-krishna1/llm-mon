@@ -93,7 +93,7 @@ def yard_shed():
     # trainers here never walk up (they would end up standing in the puzzle): a trigger calls them out
     m.npc('yd_lin', 1, 9, 'overfit_f', script='yard.lin', facing='right')
     m.trigger(2, 9, 3, 1, 'yard.lin_spot', unlessFlag='trainer_overfit_yard_1_defeated')
-    m.npc('yd_clerk', 13, 9, 'engineer', script='yard.clerk', facing='left', movement='look')
+    m.npc('yd_clerk', 13, 9, 'clerk', script='yard.clerk', facing='left', movement='look')
     return m
 
 
@@ -140,7 +140,7 @@ def yard_office():
     m.npc('yd_bree', 11, 4, 'overfit_f', script='yard.bree', facing='left', sight=4, trainer='overfit_grunt_2', sightScript='yard.bree')
     m.npc('yd_tally', 7, 5, 'overfit_admin', script='yard.tally', facing='up', hideIfFlag='trainer_overfit_admin_defeated')
     m.npc('yd_tally_side', 8, 6, 'overfit_admin', script='yard.tally', facing='left', showIfFlag='trainer_overfit_admin_defeated')
-    m.npc('yd_engineer', 11, 9, 'woman', script='yard.engineer', facing='left', movement='look')
+    m.npc('yd_engineer', 11, 9, 'engineer', script='yard.engineer', facing='left', movement='look')
     for x in (4, 5, 6, 7):
         m.sign(x, 1, script='yard.office_board')
     m.sign(9, 1, script='yard.launch_board')

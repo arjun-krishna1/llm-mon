@@ -1173,7 +1173,7 @@ def('relay.console', async (s) => {
 })
 async function tessArrives(s: S): Promise<void> {
   s.setFlag(RF.tess)
-  s.spawn({ id: 'rl_tess_walk', sprite: 'engineer', x: 9, y: 10, facing: 'up' })
+  s.spawn({ id: 'rl_tess_walk', sprite: 'tess', x: 9, y: 10, facing: 'up' })
   await s.move('rl_tess_walk', 'up 3')
   s.face('player', 'down')
   const T = 'Engineer Tess'
