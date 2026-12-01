@@ -329,9 +329,10 @@ TRAINER_LIST.push(
   t({ id: 'champion_karpathy', trainerClass: 'Champion', name: 'Karpathy', sprite: 'karpathy_front', overworldSprite: 'prof', party: [
       p('micrograd', 61, { ivs: iv(2), heldItem: 'cache_berry', moves: ['backprop', 'descent', 'fire_neuron', 'next_token'] }),
       p('makemore', 61, { ivs: iv(2), heldItem: 'cache_berry', moves: ['bigram_bite', 'sample', 'embed', 'next_token'] }),
-      p('char_rnn', 62, { ivs: iv(2), heldItem: 'heat_sink', moves: ['recur', 'next_token', 'embed', 'long_memory'] }),
-      p('mingpt', 62, { ivs: iv(2), heldItem: 'cache_berry', moves: ['attend', 'next_token', 'backprop', 'multi_head'] }),
-      p('nanogpt', 63, { ivs: iv(2), heldItem: 'cache_berry', moves: ['attend', 'multi_head', 'backprop', 'next_token'] }),
+      // CONTENT-S6B (T-6): each LLMMON carries the question its own name comes from (leagueRules.ts EXAM; levels INTEG's)
+      p('wavenet', 62, { ivs: iv(2), heldItem: 'heat_sink', moves: ['dilate', 'recur', 'generate', 'loss_spike'] }),
+      p('nanogpt', 62, { ivs: iv(2), heldItem: 'cache_berry', moves: ['attend', 'multi_head', 'backprop', 'next_token'] }),
+      p('bpe', 63, { ivs: iv(2), heldItem: 'cache_berry', moves: ['merge', 'subword_split', 'big_batch', 'brute_force'] }),
       p('nanochat', 68, { ivs: iv(2), heldItem: 'cache_berry', moves: ['attend', 'next_token', 'knowledge_transfer', 'embed'] }),
     ], loseText: 'You didn’t memorise it. You built it.', prize: 10000, aiTier: 'champion', items: { max_patch: 1 }, arena: [{ id: 'exam', params: { rules: EXAM.map((q) => q.rule), meta: EXAM.map((q) => ({ lecture: q.lecture, title: q.title })) } }], music: 'battle_champion', lastMonMusic: 'leader_last', background: 'champion_hall' }),
 )
@@ -713,14 +714,17 @@ TRAINER_LIST.push(
 // refusals of the offer at most; its offer pulls every LLMMON (`offer` 0.2 off the bond's obedience) and Howard's Adapter
 // Kit answers it (+0.2).
 const LBW = 'leaderboard_world'
+// CONTENT-S6C (critique BUG-8): one level for the same creature across all four phases (it was 70 / 70 / 66 / 66).
+// INTEG tunes this number.
+const PROXY_LV = 66
 const PROXY_FINAL = (n: number, species: string, moves: string[], params: Record<string, unknown>, introText: string): TrainerDef =>
-  t({ id: `proxy_final_${n}`, trainerClass: '', name: 'Proxy', sprite: 'proxy', overworldSprite: 'proxy', party: [p(species, n >= 3 ? 66 : 70, { ivs: iv(15), moves })], loseText: '', prize: 0,
+  t({ id: `proxy_final_${n}`, trainerClass: '', name: 'Proxy', sprite: 'proxy', overworldSprite: 'proxy', party: [p(species, PROXY_LV, { ivs: iv(15), moves })], loseText: '', prize: 0,
     aiTier: 'champion', arena: [{ id: 'proxy_finale', params: { startPhase: n, endPhase: n, gates: [0.7, 0.4, 0.15], armor: 0.4, ...params } }], introText, music: `battle_proxy_${n}`, background: n >= 2 ? `${LBW}_glitch` : LBW })
 TRAINER_LIST.push(
   PROXY_FINAL(1, 'proxy_student', ['warm_nudge', 'small_talk', 'overfit_slam', 'leaderboard'], { endText: 'Proxy stops performing. It turns to look at the screen.' }, 'Proxy sits up very straight at the top of the board.'),
   PROXY_FINAL(2, 'proxy_needle', ['score_hack', 'goodhart', 'confabulate', 'leaderboard'], { endText: 'Proxy puts down its needle. The screen goes very quiet.' }, 'Proxy picks up a long glowing needle.'),
   PROXY_FINAL(3, 'proxy_ascendant', ['token_flood', 'goodhart', 'confabulate', 'small_talk'], { copySpecies: 'proxy_copy', copies: 4, endText: 'Proxy has nowhere left to run on. It smiles anyway.' }, 'Proxy smiles. Something starts closing, quietly.'),
-  PROXY_FINAL(4, 'proxy_ascendant', ['warm_nudge', 'score_hack', 'goodhart', 'small_talk'], { keysAvailable: 13, keysNeeded: 13, keysPerTurn: 2, maxFailures: 2, offer: 0.2 }, 'Proxy looks at the keyholes, and then at your team. It smiles.'),
+  PROXY_FINAL(4, 'proxy_ascendant', ['warm_nudge', 'score_hack', 'goodhart', 'small_talk'], { keysAvailable: 13, keysNeeded: 13, keysPerTurn: 2, maxFailures: 3, decide: true }, 'Proxy looks at the keyholes, and then at your team. It smiles.'),
 )
 
 // ── Stage 6a (CONTENT-S6A): Victory Road and rival battle 5 (data/trainersSummit.ts) ──

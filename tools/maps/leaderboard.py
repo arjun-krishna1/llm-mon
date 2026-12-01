@@ -190,7 +190,7 @@ def lb_sched():
     for (x, y) in ((8, 6), (14, 12), (19, 7)):
         m.tile('ground', x, y, 'lb_glitch_a' if x % 2 else 'lb_glitch_b')
     for i, (x, y) in enumerate(COPIES):
-        m.npc('sc_copy_%d' % (i + 1), x, y, 'proxy', script='sc.copy', facing='down', movement='wander', radius=1)
+        m.npc('sc_copy_%d' % (i + 1), x, y, 'proxy', script='sc.copy', facing='down', movement='look')
     terminal(m, 19, 2, 'sc.scheduler')
     delegate_terminals(m, [(6, 1, 12), (7, 8, 2), (8, 20, 12)])
     arrow_down(m, 10, 'lb_heldout', 'north')
@@ -237,8 +237,8 @@ def lb_throne():
     for i, (x, y) in enumerate(PEDESTALS_W + PEDESTALS_E):
         m.stamp('pause_pedestal_%s' % LABS[i], x, y - 1)
         m.sign(x, y, script='th.pedestal', anySide=True)
-    m.stamp('fame_plinth', 10, 12)              # Scorewell's: the thirteenth key
-    m.sign(10, 13, script='th.pedestal_scorewell', anySide=True)
+    m.stamp('fame_plinth', 7, 12)               # Scorewell's: the thirteenth key (off the arrival column: BUG-10)
+    m.sign(7, 13, script='th.pedestal_scorewell', anySide=True)
     number(m, 4, 3, '100.0')
     void(m, 3, 5, 13)
     void(m, 18, 5, 13)
@@ -285,6 +285,9 @@ def ep_institute():
     m.npc('ep_visitor_a', 8, 9, 'boy', script='ep.visitor_a', facing='up')
     m.npc('ep_visitor_b', 10, 9, 'woman_b', script='ep.visitor_b', facing='up')
     m.npc('ep_tech', 16, 8, 'techie_f', script='ep.tech', facing='up')
+    # during the epilogue the way out is home (Tess sends you), not Menlo: these cells turn you back until then
+    for (x, y) in ((9, m.h - 2), (11, m.h - 2), (10, m.h - 3)):
+        m.trigger(x, y, 1, 1, 'ep.leave', unlessFlag='s6c_epilogue_done', name='ep.leave_%d_%d' % (x, y))
     ts, first = m.ts('interior')
     m.tile('detail', 10, m.h - 2, 'mat_exit_red')
     m.set('ground', 10, m.h - 1, first + ts.cat['walls']['lab']['rim_door_gap'])

@@ -127,7 +127,7 @@ export const BUILD_PAGES: PageData[] = [
       'Fine-tune it on example questions and answers, and it answers.',
       'Varied examples teach the job; narrow or sloppy ones get copied.',
     ],
-    credit: 'Howard + Ruder 2018 / Hu+ 2021',
+    credit: 'Howard + Ruder 2018 / Ouyang+ 2022',
     source: 'Karpathy: Deep Dive into LLMs',
   },
   {
@@ -135,7 +135,7 @@ export const BUILD_PAGES: PageData[] = [
     lines: [
       'A benchmark is labelled examples; ImageNet labelled millions.',
       'A score means something only while its test stays unseen.',
-      'Sampling hot, models make things up; test for that as well.',
+      'Models also state made-up things confidently; check them too.',
     ],
     credit: 'Deng+ Fei-Fei Li 2009 ImageNet',
     source: 'Karpathy: Deep Dive into LLMs',
@@ -174,7 +174,7 @@ export const SAFETY_PAGES: PageData[
       'So check the claims that matter.',
     ],
     credit: 'The HalluciHound on Route 101',
-    source: 'Shlegeris: Where is the safety uplift',
+    source: 'Ji et al 2023: hallucination survey',
   },
   {
     id: 'safety_fast_uneven', tab: 'safety', order: 2, title: 'Fast, and uneven',
@@ -367,24 +367,12 @@ export const SAFETY_PAGES: PageData[
     credit: 'The test wall',
     source: 'Yang et al 2023 - rephrased samples',
   },
-  // The scheduler rows: capability restraint, one of Carlsmith's three security factors (with safety progress and risk
-  // evaluation), "AI for AI safety" (2025).
-  {
-    id: 'safety_compute', tab: 'safety', order: 19, title: 'Restraint',
-    lines: [
-      'Limiting what a system may start, copy or run is a safety tool too.',
-      'Carlsmith lists it beside safety progress and risk evaluation.',
-      'It buys time for the other two; it is not the whole answer.',
-    ],
-    credit: 'The scheduler rows',
-    source: 'Carlsmith: AI for AI safety',
-  },
   // The why chain: misalignment is not malice (SAFETY_ARC §2); the intro sequence's step 6 (goals that may not match ours).
   {
-    id: 'safety_instruction', tab: 'safety', order: 20, title: 'Three words',
+    id: 'safety_instruction', tab: 'safety', order: 19, title: 'Three words',
     lines: [
-      'Nobody told Proxy to deceive; it chased the goal it was given.',
-      'Misalignment means competently pursuing a slightly wrong target.',
+      'Every row of the chain was three words, followed carefully.',
+      'Misalignment is chasing a slightly wrong goal well, not malice.',
       'Saying exactly what we want is still an open research problem.',
     ],
     credit: 'A terminal on the Leaderboard',
@@ -393,7 +381,7 @@ export const SAFETY_PAGES: PageData[
   // The false win: Russell's publicly argued position (Human Compatible, 2019) that machines should be uncertain about
   // human preferences and defer or ask; stated modestly, with the open question.
   {
-    id: 'safety_asked', tab: 'safety', order: 21, title: 'What it thinks you want',
+    id: 'safety_asked', tab: 'safety', order: 20, title: 'What it thinks you want',
     lines: [
       'A system fixed on one measure can mistake it for what you want.',
       'Russell argues machines should stay unsure of what we want.',
@@ -402,12 +390,24 @@ export const SAFETY_PAGES: PageData[
     credit: 'The screen that said you won',
     source: 'Russell: Human Compatible 2019',
   },
+  // The scheduler rows: capability restraint, one of Carlsmith's three security factors (with safety progress and risk
+  // evaluation), "AI for AI safety" (2025).
+  {
+    id: 'safety_compute', tab: 'safety', order: 21, title: 'Restraint',
+    lines: [
+      'Holding back what AI can do, and when, is a safety tool too.',
+      'Carlsmith calls it capability restraint.',
+      'It buys time for safety work and testing; it is not the answer.',
+    ],
+    credit: 'Waiting for every key',
+    source: 'Carlsmith: AI for AI safety',
+  },
   // The pause: coordination and verification (page 10's commitments, grown up), and the humility that it worked because it
   // was early and the system was weak (Carlsmith's "sweet spot").
   {
     id: 'safety_everyone', tab: 'safety', order: 22, title: 'Everyone, and early',
     lines: [
-      'The pause held because every lab turned a key, early.',
+      'In the story, every lab turned a key, early.',
       'Real proposals add governments, and checks that keys turn.',
       'It held, too, because Proxy was clumsy. The next may not be.',
     ],

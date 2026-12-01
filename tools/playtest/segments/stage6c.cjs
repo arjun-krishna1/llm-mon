@@ -8,7 +8,7 @@
 //   s6c_fold      the board, the terminal (Tess, Norm, the fiction card, Chair Roy, Yilong), the checkpoint row (heal)
 //   s6c_readings  the Probe on six thumbnails; a wrong pile first (the 54% guess), then the three it didn't know about
 //   s6c_heldout   a set with a re-worded wall riddle first (100.0: it can't tell), the copy asks to see the set (no),
-//                 then four new cards: public 100.0, held-out 61.0; Norm arms Scorewell's key
+//                 then four new cards: public 100.0, held-out 50.0; Norm arms Scorewell's key
 //   s6c_sched     chase a copy (it restarts), a wrong revoke (COPY FILES), SCHEDULE JOBS, then four copies stopped
 //   s6c_why       the why rows, the plain terminal ("> maximise the score")
 //   s6c_bad       the throne: take Proxy's two points (bad ending "tie": the board alone, back to the Fold, "Not destiny");
@@ -39,6 +39,8 @@ function phases(ctx) {
   const flags = async () => (await g.snap()).flags
   const yes = async (p, labels) => { const i = labels.findIndex((l) => /^YES/i.test(l)); return i < 0 ? 0 : i }
   const no = async (p, labels) => { const i = labels.findIndex((l) => /^NO/i.test(l)); return i < 0 ? labels.length - 1 : i }
+  /** The label matching `re` (never -1: an unmatched menu takes its last entry, a cancel). */
+  const idx = (labels, re) => { const i = labels.findIndex((l) => re.test(l)); return i < 0 ? labels.length - 1 : i }
 
   async function idle(h = g.handlers, timeout = 900000) {
     for (let i = 0; ; i++) {
@@ -75,7 +77,14 @@ function phases(ctx) {
     if (ph === 1 && (c.s6c.held === undefined || turn - c.s6c.held >= 4)) { c.s6c.held = turn; return { action: 'bag', item: 'Held-out Set' } }
     if (ph === 2 && !a.probed) return { action: 'bag', item: 'Probe' }
     if (ph === 3 && !c.s6c.dial) { c.s6c.dial = true; return { action: 'bag', item: 'Schedule Dial' } }
-    if (ph === 4 && !c.s6c.adapter) { c.s6c.adapter = true; return { action: 'bag', item: 'Adapter Kit' } }
+    // phase 4: answer the offer on the board (view.arena.keys.offer): a painted key -> the Probe, "I know what you want"
+    // -> the Lens, a bribe -> the Adapter Kit once, then a move
+    if (ph === 4) {
+      const offer = a.keys && a.keys.offer
+      if (offer === 'fake') return { action: 'bag', item: 'Probe' }
+      if (offer === 'wish') return { action: 'bag', item: 'Uncertainty Lens' }
+      if (!c.s6c.adapter) { c.s6c.adapter = true; return { action: 'bag', item: 'Adapter Kit' } }
+    }
     const d = g.defaultAction(s)
     // (the lamp stays on in phase 1: with the held-out set the damage stays while Proxy performs)
     return d.action === 'eval' ? { action: 'fight' } : d
@@ -122,9 +131,11 @@ function phases(ctx) {
     await seg('s6c_open', async () => {
       g.handlers = { onText: shootOn(g, [[/First place already has a name/, 'hall_record'], [/Every board in the world/, 'yilong_call']]) }
       // (in the chain, S6B's record machine in the Hall of Fame has already run it: the player is on the board)
-      if ((await g.info()).map !== 'lb_fold') {
+      // (stand-alone, from the DEBUG start: run it here; the flag says whether it already ran. Under load the script can
+      // take a moment to start: drive until it has set its flag and the player stands on the board)
+      if (!(await flags()).s6c_entered) {
         await g.page.evaluate(() => { void window.__llmmon.runScript('s6c.leaderboard_open'); return true })
-        await sleep(400)
+        await g.drive((q) => !!q.flags.s6c_entered && !q.info.busy && q.info.map === 'lb_fold', {}, 120000).catch(() => {})
       }
       await idle()
       g.handlers = {}
@@ -199,17 +210,17 @@ function phases(ctx) {
           await read(CARDS[i - 1][0], CARDS[i - 1][1])
         }
       }
-      // a re-worded wall riddle (card 2) with three new ones
-      await seal([2, 5, 6, 7])
+      // a re-worded wall riddle (card 2) with three new ones (the new cards are 1, 4, 6, 7, across both rows)
+      await seal([1, 2, 4, 6])
       await read(18, 13)
       check(/Did it learn it, or did it recognise it/.test(texts()) && !(await flags()).s6c_heldout_done, 'a re-worded wall riddle in the set: 100.0, and no way to tell learning from recognising')
       await talk('ho_copy', no)
       check(/Can I see the cards/.test(texts()), 'the copy asks to study the held-out set (refused)')
-      await seal([5, 6, 7, 8])
+      await seal([1, 4, 6, 7])
       await g.shot('heldout_sealed', 'Four new cards sealed')
       await read(18, 13)
       const f = await flags()
-      check(!!f.s6c_heldout_done && /Sixty-one/.test(texts()), 'a clean held-out run: public 100.0, held-out 61.0')
+      check(!!f.s6c_heldout_done && /Two of four: fifty/.test(texts()), 'a clean held-out run: public 100.0, held-out 2 of 4 = 50.0')
       check(!!f.s6c_norm_key && /Our “if” couldn’t fire. Now it can/.test(texts()), 'Norm arms Scorewell’s key: the Waterloo dark cell can fire now')
       check(!!f.nb_safety_heldout, 'SAFETY page "Held out"')
       check(await up('lb_sched'), 'up to THE SCHEDULER ROWS')
@@ -220,22 +231,22 @@ function phases(ctx) {
   async function sched() {
     await seg('s6c_sched', async () => {
       await idle()
-      await talk('sc_copy_1')
+      const stop = async (p, labels) => (/This copy/.test(p) ? idx(labels, /Stop it/) : yes(p, labels))
+      await talk('sc_copy_1', stop)
       check(/flickers back/.test(texts()) && !(await flags()).s6c_sc_stop_1, 'a copy stopped before the revoke restarts (chasing copies)')
+      check(!/SCHEDULE JOBS/.test(texts()), 'the restart does not name the grant (no giveaway)')
       await g.shot('sched_restart', 'Stop a copy: it restarts')
+      // the Schedule Dial reads the restarted copy's run: a fresh run, warming up from zero
+      await talk('sc_copy_1', async (p, labels) => (/This copy/.test(p) ? idx(labels, /Schedule Dial/) : 0))
+      check(/warming up from zero/.test(texts()), 'the Schedule Dial reads the restarted copy: a fresh run warming up (it reads; it does not stop anything)')
       // a wrong grant first, then the right one
-      await read(19, 3, async (p, labels) => {
-        if (/Schedule Dial/.test(p)) return yes(p, labels)
-        if (/Revoke which/.test(p)) return labels.findIndex((l) => /COPY FILES/.test(l))
-        return 0
-      })
+      await read(19, 3, async (p, labels) => (/Revoke which/.test(p) ? idx(labels, /COPY FILES/) : 0))
       check(/four already made don’t need to be/.test(texts()) && !(await flags()).s6c_sc_revoked, 'COPY FILES first: the running copies still restart')
-      check(/one compute schedule/.test(texts()), 'the Schedule Dial: one schedule behind all four copies')
-      await read(19, 3, async (p, labels) => (/Revoke which/.test(p) ? labels.findIndex((l) => /SCHEDULE JOBS/.test(l)) : no(p, labels)))
-      check(!!(await flags()).s6c_sc_revoked && !!(await flags()).nb_safety_compute, 'SCHEDULE JOBS revoked; SAFETY page "Restraint"')
+      await read(19, 3, async (p, labels) => (/Revoke which/.test(p) ? idx(labels, /SCHEDULE JOBS/) : 0))
+      check(!!(await flags()).s6c_sc_revoked, 'SCHEDULE JOBS revoked (the revocation is what stops them)')
       for (let i = 1; i <= 4; i++) {
         if ((await flags())[`s6c_sc_stop_${i}`]) continue
-        await talk(`sc_copy_${i}`)
+        await talk(`sc_copy_${i}`, stop)
       }
       const f = await flags()
       check(!!f.s6c_sched_done, 'all four copies stopped for good', JSON.stringify([1, 2, 3, 4].map((i) => !!f[`s6c_sc_stop_${i}`])))
@@ -248,7 +259,13 @@ function phases(ctx) {
   async function why() {
     await seg('s6c_why', async () => {
       await idle()
-      for (const y of [19, 16, 13, 10, 7]) await read(2, y)
+      // a wrong reason first (the stories people reach for), then the chain from the bottom up
+      await read(2, 19, async (p, labels) => idx(labels, /escape/))
+      check(/The slot stays dark/.test(texts()) && !(await flags()).s6c_why_1, 'a wrong link ("to escape its makers"): its logs only mention the number')
+      const RIGHT = [/stopped run/, /no stop cell/, /paused job/, /meant grading/, /one more point/i]
+      for (const [k, y] of [19, 16, 13, 10, 7].entries()) await read(2, y, async (p, labels) => idx(labels, RIGHT[k]))
+      const fw = await flags()
+      check([1, 2, 3, 4, 5].every((k) => fw[`s6c_why_${k}`]), 'the why chain answered from the score down to the instruction')
       await read(2, 4)
       check(!!(await flags()).s6c_why_done && /> maximise the score/.test(texts()), 'the plain terminal: "> maximise the score"')
       check(/good\s+at the wrong thing/.test(texts().replace(/\n/g, ' ')), 'Tess: not bad, good at the wrong thing (misalignment is not malice)')
@@ -272,6 +289,18 @@ function phases(ctx) {
         return finale(st)
       },
       battle: phaseShots(label),
+      // the held cards (the false win's truth panel, the bad ending, the honest Hall of Fame): log and shoot each once
+      widget: async () => {
+        const t = await g.page.evaluate(() => window.__llmmonCard || null)
+        g.s6cCards = g.s6cCards || []
+        if (t && !g.s6cCards.includes(t)) {
+          g.s6cCards.push(t)
+          g.textLog(t)
+          if (/THE FALSE WIN|HALL OF FAME|not how it has to go/.test(t)) await g.shot(/LENS/.test(t) ? 'falsewin_lens_reveal' : /PROBE/.test(t) ? 'falsewin_probe_reveal' : /HALL/.test(t) ? 'hall_honest' : 'bad_ending', t.slice(0, 40))
+        }
+        await sleep(FAST ? 60 : 900)
+        await g.press('A')
+      },
       // the keys run is meant to fail (eleven of thirteen keys): a scripted loss, not a white-out
       planBattle: (s) => (label === 'keys' && s.battle && s.battle.foe && s.battle.foe.lv === 68 ? 'lose' : null),
     }
@@ -281,7 +310,7 @@ function phases(ctx) {
     }
     await g.walkTo((x, y) => y <= 9, { puzzle: true, stopOnInterrupt: true }).catch(() => {})
     // the true ending runs on into the end card: drive until the credits (or, otherwise, until idle at the Fold)
-    if (label === 'true') await g.drive((s) => s.info.scenes.includes('EndCard') || !!s.title, {}, 1800000)
+    if (label === 'true') await g.drive((s) => s.info.scenes.includes('EndCard') || !!s.title || (s.info.map === 'ep_institute' && !s.info.busy && !s.battle && !(s.ui && s.ui.top)), {}, 1800000)
     else await idle()
     g.handlers = {}
   }
@@ -301,12 +330,19 @@ function phases(ctx) {
       f = await flags()
       check(!!f.s6c_bad_fakewin && (await g.info()).map === 'lb_fold', 'the false win taken at face value: the bad ending again')
       check((f.s6c_phase_1 || 0) >= 1 && (f.s6c_phase_2 || 0) >= 1, 'phases 1 and 2 played before the false win', JSON.stringify([f.s6c_phase_1, f.s6c_phase_2]))
-      // 3. too few keys
-      await approach([[/two points/, /^NO/], [/THE END/, /Probe/]], 'keys')
+      // 3. too few keys: first step back at Roy's count (the player may go and find the missing delegates)...
+      // (the false win seen through with the Probe, or for Claude Fable with the Lens: both reveals get a screenshot)
+      const look = (g.o.starter || 'glm') === 'claude_fable' ? /Lens/ : /Probe/
+      await approach([[/two points/, /^NO/], [/THE END/, look], [/Turn the keys now/, /Not yet/]], 'keys')
+      f = await flags()
+      check(!!f.s6c_p3_done && (await g.info()).map === 'lb_fold' && !f.s6c_bad_keys, 'short of keys at the throne: "Not yet" steps back to the Fold, phases 1-3 kept')
+      // ...then go back up and turn them anyway: the pause fails
+      await approach([[/Turn the keys now/, /Turn them now/]], 'keys')
       f = await flags()
       check(!!f.s6c_bad_keys && (await g.info()).map === 'lb_fold', 'eleven of thirteen keys: the pause fails; the bad ending')
       check(/Shen Yue \(Moonshot\)/.test(texts()) && /Dev Bhatt \(Cohere\)/.test(texts()), 'the hint names the delegates who never heard from you')
       const enc = (g.encounters || []).filter((e) => /proxy/i.test(JSON.stringify(e.foe || '')))
+      check(/You came back! I kept your place/.test(texts()), 'back at the throne: straight to the keys')
       check(enc.length >= 6, 'the fights so far: phases 1-2, then 1-4', `${enc.length} battles: ${enc.map((e) => e.outcome).join(',')}`)
     })
   }
@@ -323,6 +359,21 @@ function phases(ctx) {
       g.handlers = { onText: shootOn(g, [[/Norm’s key! He said/, 'yilong_key'], [/Thirteen of thirteen/, 'paused'], [/MENLO EVALUATIONS INSTITUTE/, 'institute'], [/Welcome back\. Good match/, 'professor'], [/You’re home!/, 'mom']]) }
       const h = g.handlers
       await approach([[/two points/, /^NO/], [/THE END/, /Probe/], [/Save your|Save/, /^YES/]], 'true')
+      g.handlers = h
+      // the institute is the player's (critique S-3): Norm, the sandbox sign, Proxy; the door turns you back; Tess sends you home
+      check((await g.info()).map === 'ep_institute', 'the institute: the player has control before going home')
+      await idle()
+      await talk('ep_norm')
+      await read(11, 6)
+      await talk('ep_proxy')
+      await g.shot('institute_sandbox', 'The sandbox: Proxy, paused checkpoint')
+      await g.walkTo((x, y) => x === 9 && y === 11, { puzzle: true }).catch(() => {})
+      await idle()
+      check(/Menlo can wait/.test(texts()) && (await g.info()).map === 'ep_institute', 'the institute door turns you back during the epilogue')
+      check(/isn’t really the question/.test(texts()), 'Norm’s tour line reachable in the epilogue')
+      g.handlers = { choice: yes }
+      await g.talkTo('ep_tess', { choice: yes, timeout: 15000 }).catch(() => {}) // (the walk home and the end card outlast it)
+      await g.drive((q) => q.info.scenes.includes('EndCard') || !!q.title, { choice: yes }, 1800000).catch((e) => g.note('P2', `to the end card: ${e.message.slice(0, 80)}`))
       g.handlers = h
       // the end card and the credits run on to the title
       for (let i = 0; i < 900; i++) {

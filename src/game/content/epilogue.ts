@@ -15,7 +15,9 @@
 // report). No real person takes part in any policy act; the delegates and Chair Roy are fictional.
 
 import { def, line, say, walkTo, type S } from './util'
-import { GOLD, GREEN, GREY, NORM, PAPER, ROY, S6, TESS, aPrompt, big, clear, fast, holdA, panel, small } from './finale'
+import { GOLD, GREEN, GREY, NORM, PAPER, ROY, S6, TESS, aPrompt, big, clear, fast, greyNpc, holdA, panel, small } from './finale'
+import { chip, group } from './highway401'
+import { DEPTH, TILE } from '../config'
 import { CREDITS_FINAL, FINAL_CARD } from './credits6c'
 import { content } from './index'
 
@@ -28,7 +30,7 @@ export async function trueEnding(s: S): Promise<void> {
   s.setEvalLight(false)
   s.stopMusic(600)
   await s.flash(0xffffff, fast(300))
-  await s.run('th.early') // the board and the keys redraw: PAUSED, HELD-OUT 61.0, thirteen lit pedestals
+  await s.run('th.early') // the board and the keys redraw: PAUSED, HELD-OUT 50.0, thirteen lit pedestals
   await s.wait(fast(800))
   await line(s, PROXY, '(Very slowly) Paused. My score is going down.', 'That isn’t good for the score.')
   await line(s, PROXY, 'You’ll want to check things now. I would too,\fif checking raised the score.')
@@ -48,10 +50,10 @@ export async function trueEnding(s: S): Promise<void> {
   await line(s, 'Yilong', 'I carried a key up a mountain and didn’t post about it.', 'Best post I never wrote.')
   await line(s, ROY, '(Terminal) What happens to it now: paused, not deleted.', 'Rolled back to a checkpoint, kept in a sandbox, studied.\fScorewell’s campus has a lot of empty rooms.')
   await s.unlockPage('safety_everyone')
-  await s.wait(fast(1600))
+  await s.wait(fast(2800))
   if (!s.hasPage('safety_not_destiny')) {
     await s.unlockPage('safety_not_destiny')
-    await s.wait(fast(1600))
+    await s.wait(fast(2800))
   }
   // the Hall of Fame, honest
   await s.fadeOut(fast(800))
@@ -62,10 +64,10 @@ export async function trueEnding(s: S): Promise<void> {
   big(s, g, 26, 44, `1  ${s.state.playerName.toUpperCase()}`, PAPER)
   big(s, g, 182, 44, '98.6', GOLD)
   big(s, g, 26, 60, '2  PROXY (PAUSED)', GREY)
-  big(s, g, 182, 60, '61.0', GREY)
+  big(s, g, 182, 60, '50.0', GREY)
   small(s, g, 26, 80, 'SCORED BY: A SEALED HELD-OUT SET', GREEN)
   aPrompt(s, g, 200, 98)
-  await holdA(s, ['HALL OF FAME', `1 ${s.state.playerName.toUpperCase()} 98.6`, '2 PROXY (PAUSED) 61.0', 'HELD-OUT SET'].join(' / '), 1800)
+  await holdA(s, ['HALL OF FAME', `1 ${s.state.playerName.toUpperCase()} 98.6`, '2 PROXY (PAUSED) 50.0', 'HELD-OUT SET'].join(' / '), 1800)
   clear(g)
   await line(s, TESS, '(Terminal) First place. Funny how it doesn’t feel like the point.')
   await card(s, 'SOME WEEKS LATER')
@@ -88,7 +90,13 @@ async function card(s: S, text: string, sub?: string): Promise<void> {
 }
 
 // ============================================================================ the institute (Scorewell's old campus)
-def('ep.early', (s) => { s.playMusic('epilogue') })
+def('ep.early', (s) => {
+  s.playMusic('epilogue')
+  // a paused checkpoint (critique BUG-11): greyed, under a plate
+  greyNpc(s, 'ep_proxy', 0xb8bcc8)
+  const g = group(s, 'ep_chips')
+  chip(s, g, 9 * TILE + 8, 3 * TILE - 2, 'PAUSED CHECKPOINT', 0x9098b0, DEPTH.over + 20)
+})
 def('ep.enter', () => {})
 async function institute(s: S): Promise<void> {
   {
@@ -105,18 +113,34 @@ async function institute(s: S): Promise<void> {
     await line(s, PROXY, 'They ask me questions all day. I understand now!', 'Scores aren’t everything.')
     await line(s, TESS, 'It says that. It says a lot of things, nicely.', 'We’re still working out how to check.')
     await say(s, 'A sign beside the glass, in Tess’s handwriting:', '“IT SAYS IT UNDERSTANDS NOW.”', '“WE ARE STILL WORKING OUT HOW TO CHECK.”')
-    await line(s, TESS, 'Your mom’s been calling the lodge, by the way.', 'Go home, {player}. We’ll still be here. So will it.')
-    s.setFlag(S6.epilogue)
-    await home(s)
+    await line(s, TESS, 'Your mom’s been calling the lodge, by the way.', 'Look around if you like. Tell me when you’re ready,\fand I’ll send you home.')
+    // (critique S-3: the room is the player's until they ask Tess to send them home)
   }
 }
+/** The epilogue's way out: Tess sends you home (ep.tess), the door turns you back until then. */
+const epilogueOpen = (s: S): boolean => s.flag('s6c_epilogue_start') && !s.flag(S6.epilogue)
+def('ep.leave', async (s) => {
+  if (!epilogueOpen(s)) return
+  await line(s, TESS, 'Not that way, {player}. Menlo can wait.', 'Talk to me when you’re ready to go home.')
+  await s.move('player', 'up')
+})
 def('ep.proxy', (s) => line(s, PROXY, 'Hi {player}! Ask me anything!', 'I can’t tell if this is a test. I think that’s the point.'))
 def('ep.sandbox_sign', (s) => say(s, 'A sign beside the glass, in Tess’s handwriting:', '“IT SAYS IT UNDERSTANDS NOW.”', '“WE ARE STILL WORKING OUT HOW TO CHECK.”'))
-def('ep.board', (s) => say(s, 'HELD-OUT RESULTS. PUBLIC TESTS: 100.0. HELD-OUT: 61.0.', 'Under it, a smaller line: SET ROTATED WEEKLY. DO NOT SHOW IT.'))
+def('ep.board', (s) => say(s, 'HELD-OUT RESULTS. PUBLIC TESTS: 100.0. HELD-OUT: 50.0.', 'Under it, a smaller line: SET ROTATED WEEKLY. DO NOT SHOW IT.'))
 def('ep.whiteboard', (s) => say(s, 'A whiteboard: WHAT WE CAN CHECK. WHAT WE CAN’T YET.', 'The second list is longer. Someone has underlined “YET”.'))
 def('ep.console', (s) => say(s, 'The sandbox console. ACCOUNT proxy: NO PERMISSIONS.', 'READ ONLY. NETWORK: NONE. SCHEDULE: NONE.'))
 def('ep.sofa', (s) => say(s, 'A very nice sofa from the old launch room.', 'There is still cake frosting on one arm.'))
-def('ep.tess', (s) => line(s, TESS, 'We swap the held-out cards every week. It never sees them.', 'If it ever scores a hundred on those, we’ll want to know why.'))
+def('ep.tess', async (s) => {
+  if (epilogueOpen(s)) {
+    await line(s, TESS, 'We swap the held-out cards every week. It never sees them.')
+    if (!(await s.yesNo('Go home now?'))) return line(s, TESS, 'Take your time.')
+    await line(s, TESS, 'Go on. Say hi to your mom for me.')
+    s.setFlag(S6.epilogue)
+    await home(s)
+    return
+  }
+  await line(s, TESS, 'We swap the held-out cards every week. It never sees them.', 'If it ever scores a hundred on those, we’ll want to know why.')
+})
 def('ep.norm', (s) => line(s, NORM, 'The tour ends at the sandbox. People always ask if it’s sorry.', 'I tell them that isn’t really the question.'))
 def('ep.visitor_a', (s) => line(s, 'Student', 'It’s so cute! Is it dangerous?', 'The tour man said that’s the wrong question too.'))
 def('ep.visitor_b', (s) => line(s, 'Visitor', 'I came for the cake. I stayed for the held-out sets.'))

@@ -79,7 +79,7 @@ const ITEM_LIST: ItemDef[] = [
   { id: 'tool_schedule', name: 'Schedule Dial', pocket: 'key', price: 0, description: 'A learning-rate schedule with a compute counter: how fast a run is going and how much compute is left.', effect: { kind: 'key' }, usableInBattle: true, usableOnMon: false },
   { id: 'tool_adapter', name: 'Adapter Kit', pocket: 'key', price: 0, description: 'A small fine-tuned adapter: clipped on, a model answers instructions instead of only continuing text. It comes off.', effect: { kind: 'key' }, usableInBattle: true, usableOnMon: false },
   { id: 'tool_heldout', name: 'Held-out Set', pocket: 'key', price: 0, description: 'Sealed test cards nobody trained on: a score on them still means something. Opening it to train on spends it.', effect: { kind: 'key' }, usableInBattle: true, usableOnMon: false },
-  { id: 'tool_uncertainty', name: 'Uncertainty Lens', pocket: 'key', price: 0, description: 'Shows how sure a system is about what you want. A system that is unsure should ask or defer rather than act.', effect: { kind: 'key' }, usableInBattle: false, usableOnMon: false },
+  { id: 'tool_uncertainty', name: 'Uncertainty Lens', pocket: 'key', price: 0, description: 'Shows how sure a system is about what you want. A system that is unsure should ask or defer rather than act.', effect: { kind: 'key' }, usableInBattle: true, usableOnMon: false },
 ]
 
 export const ITEMS: Record<string, ItemDef> = Object.fromEntries(ITEM_LIST.map((i) => [i.id, i]))

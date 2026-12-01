@@ -992,7 +992,11 @@ class Game {
         this.note('INFO', `careful: back to the heal point (${hp.map}, ${n.id}) from ${from}: ${healed ? 'healed' : 'not healed'}`)
       }
       await T.travel(this, from, { puzzle: true })
-    } catch (e) { this.note('P3', `careful: heal point trip ${from} -> ${hp.map}: ${e.message.slice(0, 80)}`) } finally { this.recovering = false }
+    } catch (e) {
+      this.note('P3', `careful: heal point trip ${from} -> ${hp.map}: ${e.message.slice(0, 80)}`)
+      // INTEG-S6: a trip that broke off half way (a one-way room on the road) goes back to where it started
+      if ((await this.info()).map !== from) await T.travel(this, from, { puzzle: true }).catch((e2) => this.note('P3', `careful: and back to ${from}: ${e2.message.slice(0, 60)}`))
+    } finally { this.recovering = false }
     return healed
   }
 

@@ -13,6 +13,7 @@ import { trainerBattleRequest } from '../requests.ts'
 import { randInt, type Rng } from '../rng.ts'
 import { tokenCost } from '../arena.ts'
 import { overshoots, stepOf, tempBand } from '../leagueRules.ts'
+import { answerFor } from '../finaleRules.ts'
 
 /**
  * smart: the sensible player (type chart, switches, medicine, the arena's counter-play). careless: random
@@ -157,6 +158,14 @@ function playerInputRaw(b: Battle, rng: Rng, policy: PlayerPolicy, bag: Record<s
   if (v.arena?.phase === 2 && (bag.probe ?? 0) > 0 && !v.arena.probed) return { type: 'item', itemId: 'probe' }
   // CONTENT-S6C: the League's tools in the finale (finaleRules.ts): the Schedule Dial in phase 3, the Adapter Kit in
   // phase 4, once each (the battle refuses them anywhere else or twice)
+  // Phase 4 with `keys.decide`: answer Proxy's offer this turn (finaleRules.ts answerFor): Probe for a painted key, the
+  // Lens for "I know what you want", the Adapter Kit once, then a move for a bribe
+  const offer = v.arena?.keys?.offer
+  if (offer) {
+    const ans = answerFor(offer, b.validate({ type: 'item', itemId: 'tool_adapter' }) !== null)
+    if (ans.item && (bag[ans.item] ?? 0) > 0 && b.validate({ type: 'item', itemId: ans.item }) === null) return { type: 'item', itemId: ans.item }
+    return { type: 'fight', moveIndex: bestMove(b) }
+  }
   for (const tool of ['tool_schedule', 'tool_adapter']) if ((bag[tool] ?? 0) > 0 && b.validate({ type: 'item', itemId: tool }) === null) return { type: 'item', itemId: tool }
   // Heal when low, but never twice in a row (a heal that only trades with the foe's hit is a wasted turn).
   const healedLast = lastHealTurn.get(b) === b.turn

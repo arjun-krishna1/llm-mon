@@ -948,6 +948,10 @@ def vr_trail_2():
     G.cells([(4, 20), (30, 17), (12, 34), (3, 6), (35, 5), (22, 25)], 'o')
     G.cells([(22, 35)], 'K')
     G.cells([(5, 31), (20, 2), (34, 18)], 'R')
+    # INTEG-S6 (critique VR-0): a goat track down the west cliff between the far rim and the shelf, behind a kit gate at its
+    # foot that opens once the chain has held (s6a_links_ok): walking back from the dark gallery to the hut no longer
+    # needs ATTEND, and the links stay the only way across the first time
+    G.fill(3, 8, 3, 15, '=')
     paint_ext(m, G)
     st(m, 'cave_mouth', 4, 30)                   # door (5, 31): back down to the river
     st(m, 'cave_mouth_timber', 19, 1)            # door (20, 2): on to the blind gallery
@@ -963,6 +967,7 @@ def vr_trail_2():
     m.sign(33, 32, script='vr5.hut_sign', anySide=True)
     m.spawn('far_rim', 20, 4, facing='down')
     m.spawn('near_rim', 8, 17, facing='up')
+    m.obj('door', 3, 15, 1, 1, name='vr5_track', id='vr5_track', when='flag:s6a_links_ok')
     # THE LINKS
     isl = set()
     for (x0, y0, x1, y1, _) in ISLANDS.values():

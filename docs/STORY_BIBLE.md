@@ -476,24 +476,27 @@ can trust".
    commands, and his signature move tries to make the player's LLMMON obey
    *him* for a turn. Team: RLHF, Guardrail, Classifier, a Constitution.
 
-**Champion — Prof. Karpathy.** The final exam. One LLMMON per lecture, in
-order, each carrying that gym's mechanic in miniature: micrograd, makemore,
-char-rnn, minGPT, nanoGPT, nanochat. He concedes with the game's thesis:
+**Champion — Prof. Karpathy.** The final exam. Six LLMMON, each carrying the
+idea it is named for as a rule in miniature: micrograd, makemore, WaveNet,
+nanoGPT, BPE (lectures 1, 2, 6, 7, 8), then nanochat (the assistant, fine-tuned).
+He concedes with the game's thesis:
 "You didn't memorise it. You built it."
 
 **Built (CONTENT-S6B).** The lobby (the attendant's shop, no nurse: a beaten member stays beaten and the doors resume at
 the next one, so leaving to rest outside costs only the walk); four chambers, each a decision before the battle
 (leagueMath.ts): Radford's dial (a learning rate per quarter of a fixed compute budget: warm up, peak, decay), Howard's
-cards (three examples to tune a base model on: a continuation card parrots, one topic overfits, three different answers
-make an assistant), Li's benchmark (fix a wrong label, hold two pictures back, refuse to let visitors peek, catch the
-model that saw the test with a fresh card), Russell's assistant (a literal instruction misread, a proxy measure gamed,
-"ask if unsure" works; a note in the papers it reads tries to give it orders). Battles (battle/core/leagueRules.ts):
-`lr_schedule`, `fine_tune` + `base_model`, the `temperature` dial (cold: her move shown and a repeat braced; hot: moves
-sampled into others and her hits harder), `injection` + `refusal`. Tools: the Schedule Dial, the Adapter Kit, the
-Held-out Set, the Uncertainty Lens (the finale uses them). The Champion's six questions (`exam`): micrograd carries
-Gradient Descent, makemore the Bigram Table, char-rnn Normalization, minGPT the Receptive Field, nanoGPT Attention,
-nanochat the Token Budget (Gyms 3 and 5 read your pattern like Gyms 2 and 7, so the exam asks those twice instead), and
-the same answer three turns running is memorised: half marks. BUILD pages 9-13. The Hall of Fame records the team, sets
+cards (ULMFiT's pretrain-then-fine-tune idea used for instruction tuning, credited to Ouyang et al. 2022 by the room:
+three examples to tune a base model on: a continuation card parrots, one topic overfits, three different answers teach
+the job), Li's benchmark (fix a wrong label; choose the test pair yourself: the training album's harbour postcard is the
+ship's photograph, so a test with the ship is caught as a leak; on the clean pair VIEWER adds a confident detail with
+nothing behind it, the hallucination beat), Russell's assistant (an ambiguous job: act literally, to a proxy, ask about
+everything, or do the clear part and ask about the rest; then prompt injection, presented by the room as a different
+problem). Battles (battle/core/leagueRules.ts): `lr_schedule`, `fine_tune` + `base_model`, the `temperature` dial
+(cold: the likeliest move, her move shown and a repeat braced; hot: varied, less likely picks and her hits harder),
+`injection` + `refusal`. Tools: the Schedule Dial, the Adapter Kit, the
+Held-out Set, the Uncertainty Lens (the finale uses them). The Champion's six questions (`exam`), each on the LLMMON
+named for it: micrograd Gradient Descent, makemore the Bigram Table, WaveNet the Receptive Field, nanoGPT Attention, BPE
+the Token Budget, nanochat Fine-Tuned (the assistant); the same answer three turns running is memorised: half marks. BUILD pages 9-13. The Hall of Fame records the team, sets
 `champion_beaten` and hands over to the Leaderboard World (S6C).
 
 **Rival — a real person from the lab that counters your starter.** The rival

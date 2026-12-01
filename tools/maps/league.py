@@ -186,7 +186,7 @@ def league_eval():
     for k, x in zip(PICTURES, PIC_X):
         S('picture_' + k, x, 0)
         signs(m, [(x, 1), (x + 1, 1)], 'lg.picture')
-    # the TEST easel (covered while the test is held out), the reserve frame for a fresh card, the dial, benches
+    # the TEST easel (covered while the test is held out), the training album's stand (lg.reserve), the dial, benches
     S('easel', 15, 6)
     signs(m, [(15, 7)], 'lg.easel')
     S('easel', 2, 6)

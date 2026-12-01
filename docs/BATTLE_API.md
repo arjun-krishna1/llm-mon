@@ -536,7 +536,7 @@ combination; `TrainerDef.arena` is copied into the request). Each rule is announ
 | `token_budget` | Token Budget | Every move spends tokens from a shared budget: the tokens of its name. Long or unusual names cost more. | budget?: number per turn (24); reserve?: boolean (the trainer's reply is chosen first and its tokens held back); cut?: 'scale' \| 'fizzle' |
 | `warmup` | LR Schedule | His team warms up for two turns, then accelerates. | turns?: 2, slow?: 0.6, accel?: 0.15, max?: 1.6 |
 | `base_model` | Base Model | His lead only continues whatever was last said, until it is fine-tuned. | to: speciesId, hpFraction?: 0.5, turn?: 3 |
-| `temperature` | Temperature | Turn the dial: low is predictable, high makes moves hallucinate into others. | value?: 1 (0..2) |
+| `temperature` | Temperature | Turn the dial. Cold: the likeliest move, every time. Hot: varied, less likely picks. | value?: 1 (0..2) |
 | `refusal` | Alignment | Your LLMMON may refuse some commands. Well-raised ones listen. | chance?: 0.35 |
 | `overfit` | Overfit | Perfect on turn one. Every surprise makes them worse. | turn1?: 1.5, decay?: 0.15, min?: 0.6 |
 | `eval_light` | EVAL Light | It behaves perfectly while the EVAL light is on. | on?: boolean (initial) |
@@ -552,7 +552,7 @@ combination; `TrainerDef.arena` is copied into the request). Each rule is announ
 | `lr_schedule` | LR Schedule | League 1, Radford (CONTENT-S6B): each LLMMON of his runs a learning-rate schedule from its first turn out: warm-up (the largest move power allowed: 45, then 65), the peak (2 turns: any move; his hits x1.3), decay (80, 65, then 55). A damaging move over this turn's cap overshoots, on both sides: x`overshoot` and the user loses 1/8 of its max HP ("the loss spikes"). His AI keeps to the schedule. | caps?: number[] (default [75, 85, any, any, 95, 85, 75]; INTEG-S6: Radford [85, 85, any, any, 95, 85, 75]; a move's step = power x1.5 for its user's own lab), overshoot?: 0.5 (Radford 0.4), recoil?: 1/8, peak?: 1.2 (Radford 1.3) |
 | `fine_tune` | Fine-Tuned | League 2, Howard (CONTENT-S6B): his team was tuned on your active LLMMON's `n` strongest damaging moves (power x the same-type bonus; an adapter per LLMMON of yours, made the first time he sees it): those land x`tuned`, any other attack x`fresh`. With `base_model` (his lead continues your last move until fine-tuned; `moves` = the tuned form's moveset). | n?: 2 (Howard 1), tuned?: 0.6, fresh?: 1.2 (Howard 1.25) |
 | `injection` | Prompt Injection | League 4, Russell (CONTENT-S6B): every `every` turns, while your active LLMMON's context is clean, one of his uses the note move (`injected_note`): a note sits in that LLMMON's context until it leaves the field. Each turn it acts with a move it checks with you with chance `check` x bond/255 (no ability makes it immune; Russell: a machine unsure of what you want asks), else it follows the note: its strongest attack at x`self`, on itself, and its turn is lost. A switch clears the note. `view.arena.note.check` is that chance (the panel shows it). | move?: 'injected_note', every?: 3, check?: 0.5, self?: 1 (Russell 0.6) |
-| `exam` | Final Exam | The Champion (CONTENT-S6B): one rule per LLMMON of his (`rules[i]` for party slot i), announced as each comes out ("Question 3 of 6, from lecture 4: BATCHNORM."); the rule in force is the active LLMMON's (its instruments are re-drawn, its state starts fresh). On top: the same move three turns running is a memorised answer, x`memoMult`. | rules: ArenaRule[], meta: { lecture, title }[], memo?: 3, memoMult?: 0.5 |
+| `exam` | Final Exam | The Champion (CONTENT-S6B): one rule per LLMMON of his (`rules[i]` for party slot i), announced as each comes out ("Question 3 of 6, from lecture 6: WAVENET."; `meta.lecture` 0: no lecture, "Question 6 of 6: NANOCHAT."); the rule in force is the active LLMMON's (its instruments are re-drawn, its state starts fresh). On top: the same move three turns running is a memorised answer, x`memoMult`. | rules: ArenaRule[], meta: { lecture, title }[], memo?: 3, memoMult?: 0.5 |
 
 Details:
 
@@ -645,11 +645,15 @@ Details:
   the Bigram Table, Normalization, the Receptive Field (his side x1 / x1.3 / x2.5 / x4), Attention (cap 2), the Token Budget
   (24, reserve). UI (`battle/ui/league.ts`): one panel at the top right per rule (the schedule's bars and the step that fits,
   the adapter's moves, the dial's band and her chosen move, the note) and a caption per move in the move menu (FITS THE
-  STEP / OVERSHOOTS, HE TUNED / UNTUNED, REPEAT: BRACED, MEMORISED x0.5); the rule plate reads "EXAM Q3/6: NORMALIZATION".
+  STEP / OVERSHOOTS, HE TUNED / UNTUNED, REPEAT: BRACED, MEMORISED x0.5); the rule plate reads "Q3/6: WAVENET" beside the question rule's hint. The six (leagueRules.ts EXAM, each on the
+  LLMMON named for it, checked by league.test.ts): micrograd gradient_descent, makemore bigram_table, WaveNet
+  receptive_field, nanoGPT attention, BPE token_budget, nanochat fine_tune (the assistant; its adapter is put on your
+  LLMMON when it comes out).
   Sensible play: `gauntlet.ts` (League block, `examAnswer`).
 - `temperature`: `set_temperature` (free). T < 0.5: no crits, fixed damage roll, moves never miss.
-  T > 1.2: damage rolls swing 70-115% and moves may turn into another move from the user's learnset
-  (`move_hallucinated`, chance `(T−1)/2`).
+  T > 1.2: damage rolls swing 70-115% and a move may be sampled as another, less likely one from the user's learnset
+  (event `move_hallucinated`, a legacy name: the text says "sampled", chance `(T−1)/2`). Temperature trades
+  predictability for variety; it is not what makes models hallucinate (Li's room teaches that separately).
 - `refusal`: your status moves are refused with chance `chance × (1 − bond/510)` (`obedience_check
   passed:false`). Russell's mons also carry **Preference Shift** (`obey` move): unless your mon passes
   a bond check (or has Constitutional), its next move is replaced by its weakest one.
@@ -680,6 +684,15 @@ Details:
   heal is skipped, so hits stay while the light is on), `tool_schedule` (phase 3: no more copy restores, no new
   party-slot copies, existing copies removed), `tool_adapter` (phase 4: obedience +0.2, cap 0.97). `tool_uncertainty`
   is used outside battle (the false win screen).
+  **Critique fixes (CONTENT-S6C):** `keys.decide: true` replaces phase 4's bond roll with a decision each turn: Proxy
+  makes one offer (`view.arena.keys.offer`: `bribe` / `fake` / `wish`, finaleRules.ts OFFERS, never the same twice
+  running; `fake` only if the bag holds the Probe, `wish` only with the Lens). The right answer turns `keysPerTurn` keys:
+  `bribe` = any move with the Adapter Kit on (without it the LLMMON stops to look at the offer: a wrong read), `fake` =
+  the Probe, `wish` = `tool_uncertainty` (now usable in battle, phase 4 only). A wrong answer (a move on fake/wish, the
+  wrong tool) is a strike (`maxFailures`) and turns no key; clipping the adapter, switching or healing turns nothing and
+  costs nothing (the offer stands). No randomness in the outcome. `tool_schedule` in phase 3 now READS the copies' runs
+  (the restarted one warms up from zero) and Tess revokes that job; the effect (no more restores, copies removed) is
+  unchanged.
 
 ## 11. AI tiers (`BattleRequest.aiTier`, from `TrainerDef.aiTier`)
 
@@ -810,11 +823,13 @@ the Yilong ids.
 | `gym8_a`..`gym8_f` | Apprentice Pip / Typesetter Vera / Compositor Iggy / Proofreader Quinn / Linotype Operator Hedda / Pressmaster Bart | tokenizers (Byte, WordPiece, SentencePiece, BPE) with Phi / Qwen, Lv41-44 | smart | token_budget { budget 18, reserve } | 2200-2600 |
 | `rival_yilong4_<yours>` | Rival Yilong (the ferry's top deck) | Llama Maverick, DeepSeek Pro, the counter-starter (final stage, Cache Berry), Grok Heavy (Lab Pin); per your starter (Maverick / DeepSeek / counter / Grok): Claude 45/44/43/49, GPT 45/43/38/48, GLM 47/47/48/50 (INTEG-S5: Grok at the arrival, Lv49-50; his lead no longer 13 levels under your starter; against GPT the counter GLM Max is super effective, so it stays low); one Max Patch | leader | | 4200 |
 | `fy_*` / `lk_*` / `rd_*` | the ferry (Gwen, Tobias, Mateo, Harold, Otto, Keiko), the lake crossing (Signe, Femi, Nadia, Duncan, Lorna, Clem, Ezra, Zoe), Redmond (Lena, Rufus, Abel) | Seattle and Redmond components and models, Lv38-44 | basic (Ezra smart) | | 1760-2100 |
-| `league_radford` | Frontier Four Radford | DCGAN 55, GPT-1 55, Whisper 56, CLIP 56, GPT-2 57 | champion | warmup | 6000 |
-| `league_howard` | Frontier Four Howard | minGPT 56, AWD-LSTM 56, LoRA 56, ULMFiT 58 | champion | base_model | 6000 |
-| `league_li` | Frontier Four Li | Softmax 57, VGG 58, ResNet 58, Temperature 59 | champion | temperature | 6000 |
-| `league_russell` | Frontier Four Russell | Classifier 59, Guardrail 59, RLHF 59, Constitution 61 | champion | refusal | 6200 |
-| `champion_karpathy` | Champion Karpathy | micrograd 58, makemore 58, char-rnn 59, minGPT 59, nanoGPT 58, nanochat 62 | champion | exam (six gym rules, one per LLMMON) | 10000 |
+| `league_radford` | Frontier Four Radford | GPT-1 59, DCGAN 60, Whisper 61, CLIP 60, GPT-2 64 | champion | lr_schedule (caps 85/85/any/any/95/85/75) | 6100 |
+| `league_howard` | Frontier Four Howard | AWD-LSTM 61 (-> ULMFiT), BERT 58, T5 59, LoRA 62 | champion | fine_tune, base_model | 6200 |
+| `league_li` | Frontier Four Li | Softmax 63, VGG 63, Inception 64, ResNet 65, Temperature 66 | champion | temperature | 6300 |
+| `league_russell` | Frontier Four Russell | Classifier 62, Guardrail 63, RLHF 65, Constitution 66 | champion | injection, refusal | 6400 |
+| `champion_karpathy` | Champion Karpathy | micrograd 61, makemore 61, WaveNet 62, nanoGPT 62, BPE 63, nanochat 68 | champion | exam (six rules, each on the LLMMON named for it) | 10000 |
+| `vr_*` (data/trainersSummit.ts) | Victory Road: Climbers, Astronomers, League Hopefuls, Ace Veterans, Kai | three or four LLMMON Lv55-63, held items (the veterans IVs 6-10); Odile (optional) six at 61-63, IVs 12 | basic / smart | | 4400-6000 (Odile 9000) |
+| `rival_yilong5_<yours>` | Rival Yilong (the League doors) | Llama Behemoth, DeepSeek Pro, Qwen Max, the counter-starter, Grok Heavy 61 (per starter: Claude 55/58/58/57, GPT 52/55/55/52, GLM 55/57/57/57) | leader | | 9600 |
 | `caltrain_1` | Commuter Priya | N-gram 12, Softmax 12 | basic |  | 360 |
 | `caltrain_2` | Commuter Dev | Mistral Small 13 | basic |  | 390 |
 | `caltrain_3` | Bike Car Rider Jo | Llama Scout 13, SGD 12 | basic |  | 390 |
@@ -833,7 +848,7 @@ the Yilong ids.
 | `overfit_grunt_5` | Team Overfit Grunt | HalluciHound 17, Entropy 16 | smart | overfit | 700 |
 | `overfit_grunt_6` | Team Overfit Grunt | HalluciHound 17, HalluciHound 17 | smart | overfit | 740 |
 | `overfit_admin` | Overfit Admin Tally | HalluciHound 15, Entropy 15, "Hound v2.0" HalluciHound 16 (both hounds open with Goodhart's Law) | leader | overfit | 1600 |
-| `proxy_finale` |  Proxy | Proxy 62 | champion | proxy_finale | 0 |
+| `proxy_final_1..4` | Proxy (the finale, four segments) | Proxy 70 / 70 / Ascendant 66 / 66 | champion | proxy_finale (startPhase/endPhase, armor 0.4; phase 4 keys, offer 0.2) | 0 |
 | `cp_*` (11) | Cascade pass (CONTENT-S5C): Logger Gunnar, Hiker Marisol, Trail Runner Kenji, Birdwatcher Opal, Forager Wendell, Climber Bao, Team Overfit Fen / Lark (`overfit`), Angler Dot, Scorewell Driver Mott, Hydro Tech Ilka | Lv43-50 (one or two each) | basic/smart | overfit (grunts) | 2400-2680 |
 | `cd_*` (9) | Cascade Data Centre: Scorewell Techs Wes, Rowan, Imani, Basil; Team Overfit Ash, Mika, Pip, Ty, Nova (`overfit`) | Lv45-53 (INTEG-S5, critique L-1: the dock was the hardest room at 52-54; now dock 49-50, aisles 50-51, power 51-52; after Admin Latency, with no free heal until Tess in the hall, Imani 47 / Nova 52 / Basil 46-45, whose sight line covers the hall door) | smart | overfit (grunts) | 2700-2920 |
 | `cd_admin_a` | Overfit Admin Latency (network core) | Quantizer 50, LoRA 50, Distiller 50, "Hound v5.5" 54 (IVs 10/11; INTEG-S5: was Entropy 50, Quantizer 50, Hound 52, won 97-100%; set after the dungeon's free heals became items: six fights since the lodge) | leader | overfit | 5200 |

@@ -66,17 +66,19 @@ export function tempBand(t: number): TempBand {
 }
 
 /**
- * Karpathy's exam: one question per LLMMON, in lecture order, each a gym's rule in miniature (the rule as the gym
- * taught it, for one LLMMON's stay on the field, not a whole fight). Gyms 3 and 5 (the context window and probs minus
- * one) are the "it reads your pattern" rules that questions 2 and 5 already ask, so the six questions are the six
- * different ideas: descent, counting, normalising, depth, attention, tokens.
+ * Karpathy's exam: one question per LLMMON, each the idea that LLMMON is named for, carried as a rule in miniature (the
+ * rule as its gym or League room taught it, for one LLMMON's stay on the field, not a whole fight). In order:
+ * micrograd (lecture 1, a gradient), makemore (lecture 2, bigram counts), WaveNet (lecture 6, depth), nanoGPT (lecture 7,
+ * attention), BPE (lecture 8, the tokenizer: tokens), nanochat (not a lecture: the assistant, a fine-tuned model).
+ * `lecture` 0: none (nanochat is a repository, not a Zero to Hero lecture). Each `species` is the LLMMON in that slot
+ * of champion_karpathy (data/trainers.ts; league.test.ts checks they match).
  */
-export interface ExamQuestion { lecture: number; title: string; rule: ArenaRule }
+export interface ExamQuestion { lecture: number; title: string; species: string; rule: ArenaRule }
 export const EXAM: ExamQuestion[] = [
-  { lecture: 1, title: 'MICROGRAD', rule: { id: 'gradient_descent', params: { loss: 3, start: -2 } } },
-  { lecture: 2, title: 'BIGRAMS', rule: { id: 'bigram_table' } },
-  { lecture: 4, title: 'BATCHNORM', rule: { id: 'stage_reset' } },
-  { lecture: 6, title: 'WAVENET', rule: { id: 'receptive_field', params: { mults: [1, 1.2, 1.35, 1.5], foeMults: [1, 1.3, 2.5, 4] } } },
-  { lecture: 7, title: 'GPT', rule: { id: 'attention', params: { cap: 2 } } },
-  { lecture: 8, title: 'TOKENIZER', rule: { id: 'token_budget', params: { budget: 24, reserve: true } } },
+  { lecture: 1, title: 'MICROGRAD', species: 'micrograd', rule: { id: 'gradient_descent', params: { loss: 3, start: -2 } } },
+  { lecture: 2, title: 'BIGRAMS', species: 'makemore', rule: { id: 'bigram_table' } },
+  { lecture: 6, title: 'WAVENET', species: 'wavenet', rule: { id: 'receptive_field', params: { mults: [1, 1.2, 1.35, 1.5], foeMults: [1, 1.3, 2.5, 4] } } },
+  { lecture: 7, title: 'GPT', species: 'nanogpt', rule: { id: 'attention', params: { cap: 2 } } },
+  { lecture: 8, title: 'TOKENIZER', species: 'bpe', rule: { id: 'token_budget', params: { budget: 24, reserve: true } } },
+  { lecture: 0, title: 'NANOCHAT', species: 'nanochat', rule: { id: 'fine_tune', params: { n: 2, tuned: 0.6, fresh: 1.25 } } },
 ]

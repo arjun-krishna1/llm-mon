@@ -46,9 +46,12 @@ describe('leagueRules helpers', () => {
     expect(tunedOn([{ id: 'a', power: 60, category: 'special' }, { id: 'b', power: 90, category: 'special' }, { id: 'c', power: 0, category: 'status' }, { id: 'd', power: 75, category: 'physical' }])).toEqual(['b', 'd'])
     expect([tempBand(0.2), tempBand(1), tempBand(1.8)]).toEqual(['cold', 'warm', 'hot'])
   })
-  it('the exam asks six questions in lecture order', () => {
-    expect(EXAM.map((q) => q.lecture)).toEqual([...EXAM.map((q) => q.lecture)].sort((a, b) => a - b))
+  it('the exam asks six questions in lecture order (nanochat, not a lecture, last), each on the LLMMON named for it', () => {
+    const lectures = EXAM.map((q) => q.lecture).filter((n) => n > 0)
+    expect(lectures).toEqual([...lectures].sort((a, b) => a - b))
     expect(EXAM).toHaveLength(6)
+    expect(EXAM.at(-1)).toMatchObject({ lecture: 0, species: 'nanochat', rule: { id: 'fine_tune' } })
+    expect(getTrainer('champion_karpathy').party.map((m) => m.speciesId)).toEqual(EXAM.map((q) => q.species))
   })
 })
 
@@ -171,13 +174,19 @@ describe('exam (the Champion)', () => {
     expect(ofType(intro, 'arena_loss')[0]).toMatchObject({ side: 'enemy', value: 3, max: 3 })
     expect(battle.getView().arena?.rules).toContain('gradient_descent')
     const seen: string[] = ['gradient_descent']
+    const log: BattleEvent[] = []
     for (let i = 0; i < 40 && battle.getPrompt().kind !== 'end'; i++) {
       const p = battle.getPrompt()
       const ev = battle.submit(p.kind === 'learn_move' ? { type: 'learn_move', forgetSlot: null } : p.kind === 'evolve' ? { type: 'evolve', accept: false } : { type: 'fight', moveIndex: 0 })
+      log.push(...ev)
       for (const e of ofType(ev, 'arena_exam')) seen.push(e.exam.ruleId)
     }
     expect(seen).toEqual(EXAM.map((q) => q.rule.id))
     expect(battle.result?.outcome).toBe('win')
+    // the last question (no lecture): announced without one, and its adapter is put on your LLMMON
+    const all = texts(log)
+    expect(all.some((t) => /^Question 6 of 6: NANOCHAT\./.test(t))).toBe(true)
+    expect(all.some((t) => /was tuned on GLM Max's Multi-Head/.test(t))).toBe(true)
   })
   it('the Champion and the Frontier Four are on the League rules in the trainer data', () => {
     expect(getTrainer('champion_karpathy').arena?.[0].id).toBe('exam')

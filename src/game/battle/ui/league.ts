@@ -11,7 +11,10 @@
 //             SHE WILL USE MAX POOL     move she has already chosen
 //   Russell   NOTE IN CONTEXT           red while a note sits in your LLMMON's context, with the fix; green when clean
 //             SWITCH OUT TO CLEAR IT
-//   Champion  the exam's question sits on the rule plate (BattleScene); this panel shows the memorised-answer warning.
+//   Champion  the exam's question sits on the rule plate (BattleScene); this panel shows the memorised-answer warning,
+//             or the adapter (the nanochat question, fine_tune).
+// Li's and Russell's panels sit at the left, under the foe's HUD plate (the top right is the foe's sprite, and Li's
+// dial); Radford's and Howard's are short enough to sit at the top right, above the sprite's head.
 
 import Phaser from 'phaser'
 import { FONT, W } from '../../config'
@@ -27,6 +30,10 @@ const GOLD = 0xf8d838
 const RED = 0xf87858
 const GREEN = 0x60e070
 const D = DEPTH.hud + 8
+/** The left-hand panel's box: under the foe's HUD plate (x 0..120, y 10..37), above most of your LLMMON's back. */
+const LEFT_X0 = 2
+const LEFT_X1 = 112
+const LEFT_Y = 39
 
 type Row = { t: string; c?: number }
 
@@ -109,15 +116,16 @@ export class LeaguePanels {
       : band === 'hot'
         ? [{ t: 'HOT: MOVES MAY SAMPLE', c: RED }, { t: 'HER HITS LAND HARDER' }]
         : [{ t: 'WARM: PLAIN SAMPLING', c: PAPER }, { t: 'L/R TURNS THE DIAL', c: GOLD }]
-    // (under the dial, which sits at x 204..238, y 1..31)
-    this.box(rows, 134, 0, LINE, W - 2, 33)
+    // (left, under the foe's HUD plate: the dial and the foe's sprite fill the top right)
+    this.box(rows, LEFT_X0, 0, LINE, LEFT_X1, LEFT_Y)
   }
 
   /** Russell: a note in your active LLMMON's context. */
   setNote(on: boolean, mon: string, check: number): void {
     const pct = `CHECKS WITH YOU ${Math.round(check * 100)}%`
-    if (on) this.box([{ t: `NOTE IN ${mon.toUpperCase()}'S CONTEXT`, c: RED }, { t: pct, c: check >= 0.55 ? GREEN : GOLD }, { t: 'SWITCH OUT TO CLEAR IT' }], 134, 0, RED)
-    else this.box([{ t: 'CONTEXT CLEAN', c: GREEN }, { t: pct }])
+    // (left, under the foe's HUD plate, clear of the foe's sprite)
+    if (on) this.box([{ t: `NOTE IN ${mon.toUpperCase()}'S CONTEXT`, c: RED }, { t: pct, c: check >= 0.55 ? GREEN : GOLD }, { t: 'SWITCH OUT TO CLEAR IT' }], LEFT_X0, 0, RED, LEFT_X1, LEFT_Y)
+    else this.box([{ t: 'CONTEXT CLEAN', c: GREEN }, { t: pct }], LEFT_X0, 0, LINE, LEFT_X1, LEFT_Y)
   }
 
   /** The Champion: the memorised-answer warning, when the next use of a move would be one. */

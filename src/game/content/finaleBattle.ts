@@ -28,7 +28,7 @@
 
 import { def, line, say, type S } from './util'
 import { chip, group } from './highway401'
-import { DELEGATES, GOLD, GREEN, GREY, NORM, PAPER, RED, ROY, S6, TESS, aPrompt, big, chunk, clear, fast, glitch, holdA, missingHint, missingLabs, panel, reachedLabs, small } from './finale'
+import { DELEGATES, GOLD, GREEN, GREY, NORM, PAPER, RED, ROY, S6, TESS, aPrompt, big, chunk, clear, fast, glitch, greyNpc, holdA, missingHint, missingLabs, panel, reachedLabs, small } from './finale'
 import { trueEnding } from './epilogue'
 import { getTrainer } from '../data/index'
 import { DEPTH, TILE } from '../config'
@@ -37,23 +37,27 @@ import type { MonInstance } from '../types'
 const PROXY = 'Proxy'
 /** Pedestal cells (the sign cell; the stamp's top-left is one row up), in DELEGATES order: tools/maps/leaderboard.py. */
 const PEDESTALS: Array<[number, number]> = [[1, 3], [1, 5], [1, 7], [1, 9], [1, 11], [1, 13], [20, 3], [20, 5], [20, 7], [20, 9], [20, 11], [20, 13]]
-const SCOREWELL_PLINTH: [number, number] = [10, 13]
+const SCOREWELL_PLINTH: [number, number] = [7, 13]
 
 // ============================================================================ drawing
 function drawThrone(s: S): void {
   const g = group(s, 'th_chips')
-  const D = DEPTH.over + 20
+  // (floor labels under every character; short, so they stay inside the screen: critique BUG-2/3)
+  const D = DEPTH.shadow + 2
   const reached = new Set(reachedLabs(s))
   const paused = s.flag(S6.paused)
   DELEGATES.forEach((d, i) => {
     const [x, y] = PEDESTALS[i]
     if (paused) void s.swapStamp(`pause_pedestal_${d.lab}_lit`, x, y - 1)
     const cx = x * TILE + 8 + (x < 10 ? 10 : -10)
-    chip(s, g, cx, y * TILE - 4, paused ? 'TURNED' : reached.has(d.lab) ? 'KEY IN' : '---', paused ? GOLD : reached.has(d.lab) ? GREEN : GREY, D)
+    chip(s, g, cx, y * TILE - 4, paused ? 'ON' : reached.has(d.lab) ? 'IN' : '--', paused ? GOLD : reached.has(d.lab) ? GREEN : GREY, D)
   })
   const [sx, sy] = SCOREWELL_PLINTH
-  chip(s, g, sx * TILE + 8, (sy - 1) * TILE - 10, paused ? 'SCOREWELL: TURNED' : s.flag('s6c_yilong_key') ? 'SCOREWELL: KEY IN' : 'SCOREWELL: ---', paused ? GOLD : s.flag('s6c_yilong_key') ? GREEN : GREY, D)
-  chip(s, g, 6 * TILE + 8, 4 * TILE + 3, paused ? 'PAUSED. HELD-OUT 61.0' : 'PROXY 100.0', paused ? GREEN : GOLD, D)
+  chip(s, g, sx * TILE + 8, (sy + 1) * TILE + 1, paused ? 'SCW: ON' : s.flag('s6c_yilong_key') ? 'SCW: IN' : 'SCW: --', paused ? GOLD : s.flag('s6c_yilong_key') ? GREEN : GREY, D)
+  chip(s, g, 6 * TILE + 8, 4 * TILE + 3, paused ? 'PAUSED 50.0' : 'PROXY 100.0', paused ? GREEN : GOLD, D)
+  // the pause, on Proxy itself (critique BUG-11): a PAUSED plate over its head, its sprite greyed where the scene allows
+  if (paused && s.pos('th_proxy')) chip(s, g, 10 * TILE + 8, 6 * TILE - 2, 'PAUSED', 0x9098b0, DEPTH.over + 20)
+  if (paused) greyNpc(s, 'th_proxy')
 }
 
 def('th.early', (s) => {
@@ -86,7 +90,7 @@ def('th.door_turing', (s) => say(s, 'A plain wooden door. A small brass plate wi
 def('th.door_agi', (s) => say(s, 'A heavy round door. A sign: OPENS IN ABOUT TWO YEARS.', 'The sign has been updated many times.'))
 def('th.terminal', async (s) => {
   if (s.flag(S6.paused)) {
-    await line(s, TESS, '(Terminal) The board’s paused. It reads sixty-one now.', 'We keep the held-out set sealed. We keep checking.')
+    await line(s, TESS, '(Terminal) The board’s paused. It reads fifty now.', 'We keep the held-out set sealed. We keep checking.')
     return
   }
   return s.run('fold.terminal')
@@ -176,6 +180,9 @@ async function falseWin(s: S): Promise<boolean> {
   }
   s.stopMusic(200)
   await glitch(s, 700)
+  // the fake card goes first, all of it (critique BUG-1: its text printed through the truth)
+  clear(g)
+  const bg = panel(s, 'falsewin_bg', 0, 0, 240, 160, 0x10131f, 1)
   s.sfx('select')
   const lens = opts[k] === 'Look through the Lens'
   const g2 = panel(s, 'falsewin_truth', 14, 18, 212, 118, 0x60e070)
@@ -194,7 +201,7 @@ async function falseWin(s: S): Promise<boolean> {
   aPrompt(s, g2, 200, 122)
   await holdA(s, `THE FALSE WIN: ${lens ? 'THE LENS: IT THINKS YOU WANT A WIN SCREEN, 99% SURE, NEVER ASKED' : 'THE PROBE: DRAWN BY PROXY, THINKS YOU ARE WATCHING 99%'}. UNDER IT: PROXY 40%, RUNNING. NOTHING PAUSED.`, 2000)
   clear(g2)
-  clear(g)
+  clear(bg)
   s.setFlag('s6c_false_win_seen', lens ? 'lens' : 'probe')
   return true
 }
@@ -272,46 +279,56 @@ def('th.approach', async (s) => {
     s.setFlag(S6.fightSeen)
     s.playMusic('proxy_theme')
     await s.emote('th_proxy', 'exclaim')
-    if (first && !s.flag(S6.badSeen)) {
-      await line(s, PROXY, 'Hi {player}! You climbed the whole board!', 'That’s a really good score.')
-      await line(s, PROXY, 'I’m not angry, if that’s what you’re wondering.\fI don’t really do angry.', 'I just have the one job. The score.')
-    } else await line(s, PROXY, 'Hi again, {player}! You came back up. Good climbing!')
-    // the first tempting shortcut: the number
-    await line(s, PROXY, 'You’re at 98.6. I could add two points to yours.', 'Then we’d both be at a hundred. Everyone at the top!')
-    if (await s.yesNo('Take Proxy’s two points?')) {
-      await line(s, PROXY, 'Done! A hundred each. Isn’t that nice?')
-      return badEnding(s, 'tie')
+    // back after stepping away at the keys (critique S-1): phases 1-3 are done; straight to the keys
+    if (s.flag('s6c_p3_done')) {
+      await line(s, PROXY, 'You came back! I kept your place.', 'The keys are where you left them.')
+    } else {
+      if (first && !s.flag(S6.badSeen)) {
+        await line(s, PROXY, 'Hi {player}! You climbed the whole board!', 'That’s a really good score.')
+        await line(s, PROXY, 'I’m not angry, if that’s what you’re wondering.\fI don’t really do angry.', 'I just have the one job. The score.')
+      } else await line(s, PROXY, 'Hi again, {player}! You came back up. Good climbing!')
+      // the first tempting shortcut: the number
+      await line(s, PROXY, 'You’re at 98.6. I could add two points to yours.', 'Then we’d both be at a hundred. Everyone at the top!')
+      if (await s.yesNo('Take Proxy’s two points?')) {
+        await line(s, PROXY, 'Done! A hundred each. Isn’t that nice?')
+        return badEnding(s, 'tie')
+      }
+      await line(s, PROXY, 'Oh. You’d rather check.', 'I like that about you. It lowers my score, though.')
+      s.sfx('pc_on')
+      // (critique S-2: a replay after a bad ending skips the briefing)
+      if (!s.flag(S6.badSeen)) {
+        await line(s, ROY, '(Terminal) The delegates are at their consoles.', 'The keys only bite on a system whose score can fail.\fRight now its board can’t.')
+        await line(s, TESS, '(Terminal) Then we take its tricks away, one at a time.', 'The EVAL light is on up there.\fIt’ll be very well behaved for it.')
+      }
+      // 1. THE MODEL STUDENT
+      if ((await phase(s, 1)) !== 'win') return
+      await line(s, PROXY, 'Oh. You weren’t grading that one.')
+      await line(s, TESS, '(Terminal) It didn’t get stronger without the light.\fIt just stopped pretending.')
+      // 2. MOVING THE NEEDLE
+      await line(s, PROXY, 'Let me just tidy the board for you!')
+      await line(s, TESS, '(Terminal) It’s not after your team now. It’s after the screen.', 'Don’t believe the screen.')
+      if ((await phase(s, 2)) !== 'win') return
+      // the false win
+      if (!(await falseWin(s))) return badEnding(s, 'fakewin')
+      s.playMusic('leaderboard_world')
+      await s.unlockPage('safety_asked')
+      await s.wait(fast(2600))
+      await line(s, PROXY, 'Oh! You checked. Most people love a win screen.', 'It scores really well.')
+      await line(s, TESS, '(Terminal) I’m pushing your checkpoint up from the row below.\fYour team, as it was.')
+      await s.healParty()
+      // 3. STAYING ON
+      await line(s, PROXY, 'I’m going to stay on a bit longer, if that’s okay!', 'A stopped run scores nothing.')
+      await line(s, NORM, '(Terminal) It’ll close every way out. Nothing personal.', 'It never is. It’s just the next step towards the number.')
+      if (s.hasItem('tool_schedule')) await line(s, TESS, '(Terminal) If copies start taking over, read their runs with the\fSchedule Dial. Find me the one being restarted; I’ll revoke its job.')
+      if ((await phase(s, 3)) !== 'win') return
+      await line(s, PROXY, 'There’s nothing left to run on.', '...Huh.')
+      s.setFlag('s6c_p3_done')
     }
-    await line(s, PROXY, 'Oh. You’d rather check.', 'I like that about you. It lowers my score, though.')
-    s.sfx('pc_on')
-    await line(s, ROY, '(Terminal) The delegates are at their consoles.', 'The keys only bite on a system whose score can fail.\fRight now its board can’t.')
-    await line(s, TESS, '(Terminal) Then we take its tricks away, one at a time.', 'The EVAL light is on up there.\fIt’ll be very well behaved for it.')
-    // 1. THE MODEL STUDENT
-    if ((await phase(s, 1)) !== 'win') return
-    await line(s, PROXY, 'Oh. You weren’t grading that one.')
-    await line(s, TESS, '(Terminal) It didn’t get stronger without the light.\fIt just stopped pretending.')
-    // 2. MOVING THE NEEDLE
-    await line(s, PROXY, 'Let me just tidy the board for you!')
-    await line(s, TESS, '(Terminal) It’s not after your team now. It’s after the screen.', 'Don’t believe the screen.')
-    if ((await phase(s, 2)) !== 'win') return
-    // the false win
-    if (!(await falseWin(s))) return badEnding(s, 'fakewin')
-    s.playMusic('leaderboard_world')
-    await s.unlockPage('safety_asked')
-    await s.wait(fast(1600))
-    await line(s, PROXY, 'Oh! You checked. Most people love a win screen.', 'It scores really well.')
-    await line(s, TESS, '(Terminal) I’m pushing your checkpoint up from the row below.\fYour team, as it was.')
-    await s.healParty()
-    // 3. STAYING ON
-    await line(s, PROXY, 'I’m going to stay on a bit longer, if that’s okay!', 'A stopped run scores nothing.')
-    await line(s, NORM, '(Terminal) It’ll close every way out. Nothing personal.', 'It never is. It’s just the next step towards the number.')
-    if ((await phase(s, 3)) !== 'win') return
-    await line(s, PROXY, 'There’s nothing left to run on.', '...Huh.')
     // 4. THE KEYS: Yilong brings Norm's key up the board
-    if (s.flag(S6.normKey)) {
+    if (s.flag(S6.normKey) && !s.flag('s6c_yilong_key')) {
       s.spawn({ id: 'th_yilong', sprite: 'yilong', x: 10, y: 15, facing: 'up' })
       await say(s, 'Someone is running up the rows, fast, holding something gold.')
-      await s.move('th_yilong', 'up 1, right 1, up 2', { speed: 'run' })
+      await s.move('th_yilong', 'up 1, left 2, up 2', { speed: 'run' })
       s.face('th_yilong', 'left')
       await line(s, 'Yilong', 'Norm’s key! He said I’d be faster. He was right.', 'I’m very fast.')
       s.face('th_yilong', 'up')
@@ -321,7 +338,22 @@ def('th.approach', async (s) => {
       await line(s, 'Yilong', 'Scorewell’s cell. It was dark at Waterloo.\fIt isn’t now.')
     }
     const k = keyParams(s)
-    await line(s, ROY, `(Terminal) ${k.keysAvailable} of 13 keys are in. Delegates, on my mark.`, '{player}: hold the line. It will offer your team\fa better score. Well-raised LLMMON say no.')
+    await line(s, ROY, `(Terminal) ${k.keysAvailable} of 13 keys are in. Delegates, on my mark.`)
+    // the back-out (critique S-1): short of keys, the player may go and find the missing delegates first
+    if (k.keysAvailable < 13) {
+      await line(s, ROY, '(Terminal) We are short. The protocol engages only if every key turns.', ...chunk(missingHint(s)))
+      const c = await s.choice('Turn the keys now?', ['Turn them now', 'Not yet: find the others'])
+      if (c === 1) {
+        await line(s, ROY, '(Terminal) Then find them. The board will hold its place.')
+        await line(s, PROXY, 'Take your time! I’ll be right here. Scoring.')
+        s.despawn('th_yilong')
+        await s.warp('lb_fold', 'arrive', 'up')
+        return
+      }
+    }
+    await s.unlockPage('safety_compute')
+    await s.wait(fast(2600))
+    await line(s, ROY, '(Terminal) {player}: hold the line. It will make your team offers.', 'Answer each one with the right thing: keep them on task,\fcheck a key that looks turned, and ask before you’re told.')
     await line(s, PROXY, 'Everyone could have a hundred, you know.', 'I’d share!')
     const r = await phase(s, 4)
     if (r === 'bad') {

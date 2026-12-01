@@ -130,7 +130,7 @@ export interface ArenaView {
   /** Phase 2: the Probe has been used this phase (until then Proxy cannot drop past its gate). */
   probed?: boolean
   /** CONTENT-S6C: `labs` = the lab id behind each key, in key order (param keyLabs; the UI labels and colours them). */
-  keys?: { turned: number; needed: number; available: number; failures: number; maxFailures: number; labs?: string[] }
+  keys?: { turned: number; needed: number; available: number; failures: number; maxFailures: number; labs?: string[]; offer?: 'bribe' | 'fake' | 'wish' }
   /** Gym 1: the active enemy's LOSS meter (gradient descent). */
   loss?: { value: number; max: number }
   /** Gym 3: the context window (your last moves by kind) and what it braces for. */

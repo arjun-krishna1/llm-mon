@@ -1,13 +1,15 @@
 // The Champion and the Hall of Fame (Stage 6b, CONTENT-S6B).
 //
-//   league_champion  Prof. Karpathy's lecture theatre. The blackboard holds the final exam: six questions, one per stop
-//                    of the course in lecture order, each a gym's rule in miniature, carried by one LLMMON of his
-//                    (battle/core/leagueRules.ts EXAM; the rule in force switches as each comes out; the same answer
-//                    three turns running is a memorised one: half marks). He concedes with the game's thesis.
+//   league_champion  Prof. Karpathy's lecture theatre. The blackboard holds the final exam: six questions, each carried
+//                    by the LLMMON named for it (micrograd, makemore, WaveNet, nanoGPT, BPE in lecture order, then
+//                    nanochat, the assistant), each a gym's or League room's rule in miniature (battle/core/leagueRules.ts
+//                    EXAM; the rule in force switches as each comes out; the same answer three turns running is a
+//                    memorised one: half marks). He concedes with the game's thesis.
 //                    BUILD page 13.
-//   hall_of_fame     He walks you in, says a word about the course, and leaves you to the machine. It records your
-//                    team (flag s6b_hof_team), sets `champion_beaten`, and hands over to S6C (`s6c.leaderboard_open`:
-//                    the Hall folds into the Leaderboard World). The game does not end here.
+//   hall_of_fame     He walks you in, says a word about the course, and leaves you to the machine. The ceremony: each
+//                    LLMMON of your team steps up in turn under the lights, then the record board fills in to the
+//                    badge fanfare. It records your team (flag s6b_hof_team), sets `champion_beaten`, and hands over
+//                    to S6C (`s6c.leaderboard_open`: the Hall folds into the Leaderboard World). The game goes on.
 //
 // Real person (STORY_BIBLE §3): Prof. Karpathy, the owner's favourite character: a warm, encouraging teacher. His lines
 // are about teaching and building things from scratch only (listed in the Stage 6b report).
@@ -39,8 +41,10 @@ export const BOARD: string[] = EXAM.map((q, i) => {
     receptive_field: 'hits of one type fuse',
     attention: 'its heads watch your moves',
     token_budget: 'every move costs tokens',
+    fine_tune: 'tuned on your strongest moves',
   }
-  return `Q${i + 1} LECTURE ${q.lecture}, ${q.title}: ${what[q.rule.id] ?? q.rule.id}`
+  const lec = q.lecture ? 'LECTURE ' + q.lecture + ', ' : ''
+  return `Q${i + 1} ${lec}${q.title}: ${what[q.rule.id] ?? q.rule.id}`
 })
 
 def('lg.champion_enter', async (s) => {
@@ -74,16 +78,16 @@ def('lg.karpathy', async (s) => {
   if (s.flag('s6b_champion_lost')) {
     await line(s, PROF, 'Back for another go? Good. That’s how it works:\fyou try, you look at what went wrong, you try again.')
   } else {
-    await line(s, PROF, 'I told you to come back when your Notebook was full.\fLook at you.',
+    await line(s, PROF, 'I gave you a Notebook and said: write each one down\fwhen it finally clicks. Look at you.',
       'Everything you did on the way, you built from scratch:\fa gradient, a bigram, an embedding, a whole GPT, its tokenizer.',
-      'So today is the final exam. Six LLMMON, one per stop of the course,\fand each carries that gym’s rule. The board has the questions.',
+      'So today is the final exam. Six LLMMON, and each one asks about\fthe idea it’s named for. The board has the questions.',
       'And one rule of mine: don’t give me the same answer three times\frunning. That’s memorising. Show me you can build it.')
   }
   if (!(await s.yesNo('Ready for the final exam?'))) return line(s, PROF, 'Take your time. Read the board. I’ll be here.')
   const r = await s.trainerBattle('champion_karpathy', { scriptWhiteOut: true })
   if (r.outcome !== 'win') {
     s.setFlag('s6b_champion_lost')
-    await line(s, PROF, 'Good attempt. Look at the board: each question is one lecture.\fCome back when you’re ready.')
+    await line(s, PROF, 'Good attempt. Look at the board: each question is one idea.\fCome back when you’re ready.')
     await s.whiteOut()
     return
   }
@@ -118,9 +122,11 @@ def('lg.hall_enter', async (s) => {
 function teamString(s: S): string {
   return s.state.party.map((m) => `${m.speciesId}:${m.level}`).join(',')
 }
+// (the ceremony draws over the HUD's toasts, depth 800-801, so a Notebook toast never shows through it)
+const HOF_DEPTH = 806
 function drawRecord(s: S, rows: number): void {
   const g = group(s, 'hof')
-  const gr = gfx(s, g, { hud: true })
+  const gr = gfx(s, g, { hud: true, depth: HOF_DEPTH })
   const party = s.state.party
   const X = 24
   const Y = 14
@@ -129,11 +135,27 @@ function drawRecord(s: S, rows: number): void {
   gr.fillRect(X - 1, Y - 1, 194, H + 2)
   gr.fillStyle(INK, 1)
   gr.fillRect(X, Y, 192, H)
-  txt(s, g, X + 96, Y + 4, `HALL OF FAME: ${s.state.playerName.toUpperCase()}`, { hud: true, color: GOLD, center: true })
+  txt(s, g, X + 96, Y + 4, `HALL OF FAME: ${s.state.playerName.toUpperCase()}`, { hud: true, color: GOLD, center: true, depth: HOF_DEPTH + 1 })
   party.slice(0, rows).forEach((m, i) => {
-    txt(s, g, X + 8, Y + 16 + i * 10, `${s.speciesName(m.speciesId).toUpperCase()}`, { hud: true, color: PAPER })
-    txt(s, g, X + 150, Y + 16 + i * 10, `LV ${m.level}`, { hud: true, color: PAPER })
+    txt(s, g, X + 8, Y + 16 + i * 10, `${s.speciesName(m.speciesId).toUpperCase()}`, { hud: true, color: PAPER, depth: HOF_DEPTH + 1 })
+    txt(s, g, X + 150, Y + 16 + i * 10, `LV ${m.level}`, { hud: true, color: PAPER, depth: HOF_DEPTH + 1 })
   })
+}
+/** The ceremony: one LLMMON of the team under the spotlight, its picture, name and level. */
+function drawStepUp(s: S, i: number): void {
+  const g = group(s, 'hof')
+  const m = s.state.party[i]
+  const gr = gfx(s, g, { hud: true, depth: HOF_DEPTH })
+  gr.fillStyle(INK, 0.94)
+  gr.fillRect(0, 0, 240, 160)
+  gr.fillStyle(GOLD, 0.12)
+  gr.fillTriangle(120, 0, 72, 104, 168, 104)
+  gr.fillStyle(GOLD, 0.3)
+  gr.fillEllipse(120, 102, 88, 12)
+  const key = `mons/${m.speciesId}_front`
+  if (s.game.textures.exists(key)) g.push(s.game.scene.getScene('UI').add.image(120, 102, key).setOrigin(0.5, 1).setDepth(HOF_DEPTH + 1).setScrollFactor(0))
+  txt(s, g, 120, 8, `HALL OF FAME  ${i + 1} OF ${s.state.party.length}`, { hud: true, color: GOLD, center: true, depth: HOF_DEPTH + 1 })
+  txt(s, g, 120, 110, `${s.speciesName(m.speciesId).toUpperCase()}  LV ${m.level}`, { hud: true, color: PAPER, center: true, depth: HOF_DEPTH + 1 })
 }
 
 def('lg.record', async (s) => {
@@ -144,7 +166,13 @@ def('lg.record', async (s) => {
   }
   s.lock()
   try {
-    await say(s, 'You step up to the record machine. A light sweeps across your team.')
+    await say(s, 'You step up to the record machine. The lights go down.\fOne by one, your team steps into the light.')
+    // the ceremony: each LLMMON in turn under the spotlight, then the board fills in, then the fanfare
+    for (let i = 0; i < s.state.party.length; i++) {
+      drawStepUp(s, i)
+      s.sfx('select')
+      await s.wait(ms(900))
+    }
     for (let i = 1; i <= s.state.party.length; i++) {
       drawRecord(s, i)
       s.sfx('select')
@@ -152,7 +180,8 @@ def('lg.record', async (s) => {
     }
     s.setFlag(LG.hofTeam, teamString(s))
     s.setFlag(LG.hofDone)
-    s.sfx('item_get')
+    s.sfx('badge_get')
+    await s.wait(ms(1400))
     await say(s, `RECORDED: ${s.state.playerName} and team,\fon the board of the League.`)
     group(s, 'hof')
     // the hand-off: the game does not end here (S6C: the Hall folds into the Leaderboard World)

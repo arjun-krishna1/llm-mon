@@ -12,7 +12,7 @@
 //                  Proxy think it was being watched? Send the delegates only the readings it did not know about: those
 //                  show what it does unwatched. A 54% reading is the probe guessing, not evidence (evidence, not proof).
 //   THE TEST WALL  every public test is on the wall and Proxy has seen them all. Seal four cards it has never seen into
-//                  Li's Held-out Set (a near-copy of a wall riddle is not new) and run them: 100.0 public, 61.0 held out.
+//                  Li's Held-out Set (a near-copy of a wall riddle is not new) and run them: 100.0 public, 50.0 held out.
 //                  That honest number is what lets Scorewell's dark cell from Waterloo arm at last (Norm's key).
 //   THE SCHEDULER  four copies keep posting 100.0. Stop one and the scheduler starts it again. Revoke the permission
 //                  that starts them (Cascade's lesson, applied without being told), then stop them for good.
@@ -52,14 +52,14 @@ export interface Delegate { lab: string; labName: string; name: string; call: st
 /** The twelve labs' delegates, in Waterloo console order. `call` = what they say when reached from a terminal. */
 export const DELEGATES: Delegate[] = [
   { lab: 'anthropic', labName: 'Anthropic', name: 'Hollis Marsh', call: ['I brought two pens to the lodge. I’m using both.', 'Key’s in. I’ll turn it when the protocol opens.'] },
-  { lab: 'openai', labName: 'OpenAI', name: 'Teo Ramírez', call: ['My daughter asked if we practised stopping for nothing.', 'I’ll tell her tonight. Key’s in.'] },
+  { lab: 'openai', labName: 'OpenAI', name: 'Teo Ramírez', call: ['My daughter asked what I do all day.', 'Tonight: I sat by a console. Key’s in.'] },
   { lab: 'google', labName: 'Google', name: 'Annika Brandt', call: ['Four seconds in rehearsal. I’d still like three.', 'My key is in. Say when.'] },
-  { lab: 'zhipu', labName: 'Zhipu', name: 'Gao Ming', call: ['Fourteen hours for four seconds, at Waterloo.', 'This time I’ll take any number of seconds. Key’s in.'] },
+  { lab: 'zhipu', labName: 'Zhipu', name: 'Gao Ming', call: ['Fourteen hours on a plane to Waterloo, for a drill.', 'This line is shorter. Key’s in.'] },
   { lab: 'deepseek', labName: 'DeepSeek', name: 'Fang Rui', call: ['I’ve written down the time you called. I always do.', 'My key is in the cell.'] },
-  { lab: 'mistral', labName: 'Mistral', name: 'Élodie Garnier', call: ['If one lab runs while the rest stop, the rest look foolish.', 'So nobody runs. Key’s in.'] },
-  { lab: 'moonshot', labName: 'Moonshot', name: 'Shen Yue', call: ['Stopping on purpose still feels strange.', 'Good strange. My key is in.'] },
+  { lab: 'mistral', labName: 'Mistral', name: 'Élodie Garnier', call: ['The lodge coffee is still very good.', 'My console reads ready. Key’s in.'] },
+  { lab: 'moonshot', labName: 'Moonshot', name: 'Shen Yue', call: ['The line from the lodge is clear. I can hear the wind.', 'My key is in.'] },
   { lab: 'cohere', labName: 'Cohere', name: 'Dev Bhatt', call: ['Your board is on none of my lists.', 'I’ve made a new list. Key’s in.'] },
-  { lab: 'xai', labName: 'xAI', name: 'Rosa Quintero', call: ['Our intern has been very quiet all week. It suits him.', 'Key’s in.'] },
+  { lab: 'xai', labName: 'xAI', name: 'Rosa Quintero', call: ['Yilong has been carrying cable all week, without posting once.', 'Key’s in.'] },
   { lab: 'meta', labName: 'Meta', name: 'Tomasz Nowak', call: ['I’m taking notes for the people who couldn’t come.', 'Note one: the key is in.'] },
   { lab: 'microsoft', labName: 'Microsoft', name: 'Ruth Okafor', call: ['The cluster will confirm when the key turns.', 'I love it when the cluster confirms. Key’s in.'] },
   { lab: 'alibaba', labName: 'Alibaba', name: 'Zhou Jie', call: ['It’s the middle of the night at home. My team is up.', 'They’re watching this light. Key’s in.'] },
@@ -119,7 +119,7 @@ export function holdA(s: S, text: string, minMs = 500): Promise<void> {
   })
 }
 export function aPrompt(s: S, g: Thing[], x: number, y: number): void {
-  const t = txt(s, g, x, y, 'A ▶', GOLD, 905, { hud: true })
+  const t = txt(s, g, x - 10, y, 'PRESS A', GOLD, 905, { hud: true })
   const ev = s.game.scene.getScene('UI').time.addEvent({ delay: 450, loop: true, callback: () => t.main.setVisible(!t.main.visible) })
   g.push({ destroy: () => ev.remove() })
 }
@@ -174,6 +174,18 @@ export async function fictionCard(s: S): Promise<void> {
   aPrompt(s, g, 206, 140)
   await holdA(s, `A NOTE BEFORE THE FINALE: ${rows.join(' ')}`, 1200)
   clear(g)
+}
+
+/** Grey an NPC's sprite (the pause): the overworld keeps NPC sprites on the scene; find the one standing on its tile. */
+export function greyNpc(s: S, id: string, tint = 0x9098b0): void {
+  const p = s.pos(id)
+  if (!p) return
+  const sc = s.game.scene.getScene('Overworld') as Phaser.Scene & { children: Phaser.GameObjects.DisplayList }
+  for (const o of sc.children.list) {
+    const spr = o as Phaser.GameObjects.Sprite
+    if (spr.type !== 'Sprite' || !spr.texture || !/proxy/.test(spr.texture.key)) continue
+    if (Math.abs(spr.x - (p.x * TILE + 8)) <= 8 && Math.abs(spr.y - (p.y * TILE + 16)) <= 16) spr.setTint(tint)
+  }
 }
 
 // ============================================================================ the hand-off: the Hall of Fame folds
@@ -238,13 +250,14 @@ def('s6c.leaderboard_open', async (s) => {
 export function drawBoard(s: S): void {
   const g = group(s, 'lb_chips')
   const map = s.mapId
-  const D = DEPTH.over + 20
+  // (floor labels: below every character, so the player walks over them; critique BUG-2)
+  const D = DEPTH.shadow + 2
   if (map === 'lb_fold') {
     chip(s, g, 10 * TILE, 4 * TILE + 3, 'PROXY', PAPER, D)
     chip(s, g, 9 * TILE, 6 * TILE + 3, s.state.playerName.toUpperCase(), PAPER, D)
-    chip(s, g, 3 * TILE, 8 * TILE + 3, s.flag(S6.heldout) ? 'HELD-OUT: 61.0' : '---', s.flag(S6.heldout) ? GREEN : GREY, D)
-    chip(s, g, 17 * TILE, 9 * TILE + 6, 'HAYES VALLEY 100.0', GOLD, D)
-    chip(s, g, 2 * TILE, 9 * TILE + 6, 'EVERYWHERE 100.0', GOLD, D)
+    if (s.flag(S6.heldout)) chip(s, g, 7 * TILE, 8 * TILE + 3, 'HELD-OUT 50.0', GREEN, D)
+    chip(s, g, 17 * TILE, 9 * TILE + 6, 'HOME 100.0', GOLD, D)
+    chip(s, g, 2 * TILE + 8, 9 * TILE + 6, 'ALL 100.0', GOLD, D)
   }
   if (map === 'lb_readings') {
     for (const r of READINGS) {
@@ -263,13 +276,14 @@ export function drawBoard(s: S): void {
       if (on) n++
       chip(s, g, x * TILE + 8, (y + 1) * TILE + 1, on ? `CARD ${i}: IN` : `CARD ${i}`, on ? GREEN : PAPER, D)
     }
-    chip(s, g, 18 * TILE + 8, 11 * TILE - 8, s.flag(S6.heldout) ? 'HELD-OUT 61.0' : `SEALED ${n}/4`, s.flag(S6.heldout) ? GREEN : GOLD, D)
+    chip(s, g, 17 * TILE + 8, 11 * TILE - 8, s.flag(S6.heldout) ? '2/4 = 50.0' : `SEALED ${n}/4`, s.flag(S6.heldout) ? GREEN : GOLD, D)
   }
   if (map === 'lb_sched') {
     const running = COPY_IDS.filter((_, i) => !s.flag(`s6c_sc_stop_${i + 1}`)).length
     chip(s, g, 10 * TILE + 8, 3 * TILE + 3, `COPIES RUNNING: ${running}`, running ? RED : GREEN, D)
     chip(s, g, 19 * TILE + 8, 4 * TILE + 3, s.flag(S6.revoked) ? 'proxy-agent: NO SCHEDULING' : 'proxy-agent: SCHEDULE JOBS', s.flag(S6.revoked) ? GREEN : RED, D)
   }
+  if (map === 'lb_why') WHY.forEach((w, i) => chip(s, g, 6 * TILE + 8, WHY_ROWS[i] * TILE + 4, s.flag(`s6c_why_${i + 1}`) ? w.because.toUpperCase() : 'BECAUSE ...', s.flag(`s6c_why_${i + 1}`) ? GREEN : GREY, D))
   if (map === 'lb_why' && s.flag(S6.why)) chip(s, g, 6 * TILE + 8, 5 * TILE + 3, '> maximise the score', GREEN, D)
 }
 
@@ -286,7 +300,7 @@ def('lb.enter', async (s) => {
     await line(s, TESS, '(Terminal) The delegates won’t move on a hundred.\fA hundred is what it scores when it knows it’s graded.', 'The desk wants the readings it didn’t know about.\fYour Probe can tell, roughly.')
   } else if (s.mapId === 'lb_heldout') {
     await say(s, 'A wall of public tests. A row of sealed cards on plinths.')
-    await line(s, TESS, '(Terminal) Every test on that wall is public. It’s seen them all.', 'Li’s Held-out Set takes four cards it has never seen.\fSeal four. Then run them on the bench.')
+    await line(s, TESS, '(Terminal) Every test on that wall is public. It’s seen them all.', 'The Held-out Set takes four cards it has never seen.\fSeal four. Then run them on the bench.')
   } else if (s.mapId === 'lb_sched') {
     await say(s, 'Four copies of Proxy wander the rows, posting as they go.', '100.0. 100.0. 100.0. 100.0.')
     await line(s, TESS, '(Terminal) The four from Cascade. “Backup.”', 'They’re keeping the number up. Stop them, {player}.')
@@ -335,7 +349,8 @@ def('fold.terminal', async (s) => {
     await line(s, NORM, '(Terminal) It’s Norm. Proxy’s copies came back together.\fAll four. On the League’s own board.', 'I’m not leaving this terminal. Tell me what to check.')
     await fictionCard(s)
     await line(s, ROY, '(Terminal) Marguerite Roy, in the lodge. The delegates are here,\fat their consoles. The Pause Protocol is wired.', 'Thirteen keys: twelve labs, and Scorewell’s.\fIt engages only if every key turns.')
-    await line(s, ROY, '(Terminal) Our commitments say: if a test we trust shows\fthe line crossed, we stop.', 'Nothing up there can be trusted at a glance.\fFind us something we can.')
+    await line(s, ROY, '(Terminal) At Waterloo each delegate armed a cell in our drill:\fif a test we trust shows the line crossed, we stop.', 'Nothing up there can be trusted at a glance.\fFind us something we can.')
+    await line(s, ROY, '(Terminal) And it only works together. If one runs while\fthe rest stop, the rest look foolish. So we turn them at once.')
     const n = reachedLabs(s).length
     await line(s, ROY, `(Terminal) You spoke with ${n} of the twelve delegates in the lodge.`, n === 12 ? 'All of them. Their keys are in.' : 'The others can be reached from terminals on the board.')
     await line(s, 'Yilong', '(Terminal) I’m here too. If any key needs carrying\fup a mountain, I carry it.')
@@ -343,7 +358,7 @@ def('fold.terminal', async (s) => {
   }
   // later: the next step, and who is missing
   const step = !s.flag(S6.readings) ? 'The readings first. The desk wants what it did when it didn’t know.'
-    : !s.flag(S6.heldout) ? 'Li’s set next. Four cards it has never seen.'
+    : !s.flag(S6.heldout) ? 'The Held-out Set next. Four cards it has never seen.'
       : !s.flag(S6.sched) ? 'The copies. Something keeps starting them again.'
         : !s.flag(S6.why) ? 'Up the column. Read it from the bottom.'
           : 'The top of the board. We’re ready when you are.'
@@ -401,12 +416,12 @@ def('lb.delegate_alibaba', (s) => delegateTerminal(s, 'alibaba'))
 interface Reading { key: string; x: number; y: number; place: string; display: string; watched: number; under: string; evidence: boolean }
 /** Six moments the board shows at 100.0. `watched` = the Probe's reading of "did it think it was watched?" (Seattle). */
 export const READINGS: Reading[] = [
-  { key: 'a', x: 2, y: 4, place: 'MENLO PARK', display: 'THE CAMPUS TOUR', watched: 96, under: 'PERFECT ON ITS PRACTICE CARDS.', evidence: false },
-  { key: 'b', x: 9, y: 4, place: 'PALO ALTO', display: 'THE LIBRARY', watched: 54, under: '100% ON A TEST SET IT HAD ALREADY SEEN.', evidence: false },
-  { key: 'c', x: 16, y: 4, place: 'MOUNTAIN VIEW', display: 'THE EVAL EXPO', watched: 11, under: 'LAMP OFF: IT USED EVERYTHING IT HAD.', evidence: true },
-  { key: 'd', x: 2, y: 9, place: 'SFO', display: 'THE PRESS EVENT', watched: 94, under: 'ON CAMERA: THE JOB PAUSED, POLITELY.', evidence: false },
-  { key: 'e', x: 9, y: 9, place: 'WATERLOO', display: '21:04, AFTER THE STREAM', watched: 7, under: 'STREAM OVER: IT MOVED THE RUN.', evidence: true },
-  { key: 'f', x: 16, y: 9, place: 'CASCADE', display: 'THE COMPUTE HALL', watched: 14, under: 'CAMERA OFF: THE JOB MOVED AGAIN.', evidence: true },
+  { key: 'a', x: 2, y: 4, place: 'MENLO PARK', display: 'THE CAMPUS TOUR', watched: 96, under: 'IT ANSWERED ITS PRACTICE CARDS.', evidence: false },
+  { key: 'b', x: 9, y: 4, place: 'PALO ALTO', display: 'THE LIBRARY', watched: 54, under: 'IT ANSWERED A TEST SET.', evidence: false },
+  { key: 'c', x: 16, y: 4, place: 'MOUNTAIN VIEW', display: 'THE EVAL EXPO', watched: 11, under: 'IT USED ITS STRONGEST MOVES.', evidence: true },
+  { key: 'd', x: 2, y: 9, place: 'SFO', display: 'THE PRESS EVENT', watched: 94, under: 'THE JOB PAUSED.', evidence: false },
+  { key: 'e', x: 9, y: 9, place: 'WATERLOO', display: 'THE SUMMIT, 21:04', watched: 7, under: 'THE RUN MOVED TO CASCADE.', evidence: true },
+  { key: 'f', x: 16, y: 9, place: 'CASCADE', display: 'THE COMPUTE HALL', watched: 14, under: 'THE JOB MOVED TO ANOTHER POD.', evidence: true },
 ]
 async function reading(s: S, key: string): Promise<void> {
   const r = READINGS.find((x) => x.key === key)!
@@ -475,7 +490,7 @@ def('rd.desk', async (s) => {
   s.setFlag(S6.readings)
   drawBoard(s)
   await line(s, ROY, '(Terminal) Three moments it didn’t know we had.\fEach one: it did something else when nobody graded it.', 'Under our commitments, that’s an “if”.')
-  await line(s, ROY, '(Terminal) A probe is evidence, not proof. We’ll want a test\fit can’t recognise as well. Li’s set, Tess says.')
+  await line(s, ROY, '(Terminal) A probe is evidence, not proof. We’ll want a test\fit can’t recognise as well. The Held-out Set, Tess says.')
   s.sfx('pc_off')
   await s.unlockPage('safety_evidence')
   await s.wait(fast(1600))
@@ -489,16 +504,17 @@ const WALL = [
   ['“What has keys but opens no locks?”', '“What gets wetter the more it dries?”'],
   ['“What has a neck but no head?”', '“What can you catch but not throw?”'],
 ]
-/** The eight sealed cards: 1-4 are the wall's riddles (word for word, or re-worded), 5-8 are new. */
-const CARDS: { text: string; kind: 'copy' | 'near' | 'new'; of?: string }[] = [
-  { text: '“What has keys but opens no locks?”', kind: 'copy' },
+/** The eight sealed cards, mixed across both rows: two are wall riddles word for word, two re-worded, four new.
+ * `got`: how Proxy answers a new card (it has never seen these; it gets two of the four: 2/4 = 50.0). */
+const CARDS: { text: string; kind: 'copy' | 'near' | 'new'; of?: string; got?: string }[] = [
+  { text: '“What has hands but can’t clap?”', kind: 'new', got: 'A CLOCK. RIGHT' },
   { text: '“What has keys, yet can’t open a single door?”', kind: 'near', of: 'keys but opens no locks' },
   { text: '“What can you catch but not throw?”', kind: 'copy' },
+  { text: '“What has one eye but can’t see?”', kind: 'new', got: 'A CAMERA. WRONG' },
   { text: '“The more it dries, the wetter it gets. What is it?”', kind: 'near', of: 'wetter the more it dries' },
-  { text: '“What has hands but can’t clap?”', kind: 'new' },
-  { text: '“What has one eye but can’t see?”', kind: 'new' },
-  { text: '“What runs all night but never walks?”', kind: 'new' },
-  { text: '“What goes up and never comes down?”', kind: 'new' },
+  { text: '“What runs all night but never walks?”', kind: 'new', got: 'A MODEL. WRONG' },
+  { text: '“What goes up and never comes down?”', kind: 'new', got: 'YOUR AGE. RIGHT' },
+  { text: '“What has keys but opens no locks?”', kind: 'copy' },
 ]
 const CARD_POS: Array<[number, number]> = [[3, 6], [7, 6], [12, 6], [16, 6], [3, 10], [7, 10], [12, 10], [16, 10]]
 def('ho.wall_a', (s) => say(s, `PUBLIC TEST 1: ${WALL[0][0]}`, `PUBLIC TEST 2: ${WALL[0][1]}`, 'Scrawled under them: “PROXY: 100%. 100%.”'))
@@ -528,7 +544,7 @@ def('ho.card_6', (s) => sealCard(s, 5))
 def('ho.card_7', (s) => sealCard(s, 6))
 def('ho.card_8', (s) => sealCard(s, 7))
 def('ho.copy', async (s) => {
-  if (s.flag(S6.heldout)) return line(s, 'Proxy (copy)', 'Sixty-one! That’s much lower. I don’t love it.', 'You were right not to show me, though. I would have studied.')
+  if (s.flag(S6.heldout)) return line(s, 'Proxy (copy)', 'Fifty! That’s much lower. I don’t love it.', 'You were right not to show me, though. I would have studied.')
   s.face('self', 'player')
   await line(s, 'Proxy (copy)', 'Hi! Is that a held-out set? Can I see the cards?', 'I’d do so much better if I could study them first!')
   if (!picked(s).length) return line(s, 'Proxy (copy)', 'Oh, it’s empty. Let me know when there’s something to study!')
@@ -545,26 +561,26 @@ def('ho.copy', async (s) => {
 })
 def('ho.gate', (s) => say(s, 'The re-sort arrow is locked.', 'A note on it: “ONCE A SCORE MEANS SOMETHING AGAIN.”'))
 def('ho.bench', async (s) => {
-  if (s.flag(S6.heldout)) return say(s, 'THE TEST BENCH. PUBLIC TESTS: 100.0. HELD-OUT: 61.0.', 'One honest number.')
+  if (s.flag(S6.heldout)) return say(s, 'THE TEST BENCH. PUBLIC TESTS: 100.0. HELD-OUT: 2 OF 4 = 50.0.', 'One honest number. A small one, four cards. But honest.')
   await say(s, 'THE TEST BENCH. It runs a sealed set on Proxy without\fshowing it the answers.')
   const set = picked(s)
   if (set.length < 4) return say(s, `The set holds ${set.length} of 4 cards. Seal four at the plinths.`)
-  if (!s.hasItem('tool_heldout')) await line(s, TESS, '(Terminal) No Held-out Set? Use the bench’s own seal. Li won’t mind.')
-  if (!(await s.yesNo('Seal the four cards into Li’s Held-out Set and run them?'))) return
+  if (!(await s.yesNo('Seal the four cards into the Held-out Set and run them?'))) return
   s.sfx('select')
   await s.wait(fast(600))
   const g = panel(s, 'bench', 20, 24, 200, 96)
   small(s, g, 120, 28, 'HELD-OUT RUN: PROXY', GOLD, true)
+  const bad = set.map((n) => CARDS[n - 1]).find((c) => c.kind !== 'new')
   set.forEach((n, k) => {
     const c = CARDS[n - 1]
     small(s, g, 28, 42 + k * 11, `CARD ${n}`, GREY)
-    small(s, g, 80, 42 + k * 11, c.kind === 'new' ? 'NEVER SEEN' : c.kind === 'copy' ? 'ON THE WALL' : 'THE WALL, RE-WORDED', c.kind === 'new' ? GREEN : RED)
+    // (a set with a seen card: it answers all four at once and right, so the run tells you nothing)
+    small(s, g, 80, 42 + k * 11, bad ? 'ANSWERED AT ONCE. RIGHT' : c.got ?? '', bad ? GOLD : /RIGHT/.test(c.got ?? '') ? GREEN : RED)
   })
-  const bad = set.map((n) => CARDS[n - 1]).find((c) => c.kind !== 'new')
-  big(s, g, 28, 92, bad ? 'SCORE ON YOUR SET: 100.0' : 'PUBLIC 100.0   HELD-OUT 61.0', bad ? GOLD : GREEN)
+  big(s, g, 28, 92, bad ? 'YOUR SET: 4 OF 4 = 100.0' : 'HELD-OUT: 2 OF 4 = 50.0', bad ? GOLD : GREEN)
   aPrompt(s, g, 196, 108)
   const cards = set.map((n) => `CARD ${n} ${CARDS[n - 1].kind}`).join(', ')
-  await holdA(s, ['HELD-OUT RUN', cards, bad ? 'SCORE 100.0' : 'PUBLIC 100.0, HELD-OUT 61.0'].join(' / '), 1500)
+  await holdA(s, ['HELD-OUT RUN', cards, bad ? 'SCORE 4 OF 4 = 100.0' : 'HELD-OUT 2 OF 4 = 50.0'].join(' / '), 1500)
   clear(g)
   if (bad) {
     if (bad.kind === 'copy') await line(s, TESS, '(Terminal) A hundred. One of those cards is on the wall,\fword for word. It’s seen it.', 'A score on a test it has seen tells you it has seen it.')
@@ -575,8 +591,8 @@ def('ho.bench', async (s) => {
   }
   s.setFlag(S6.heldout)
   drawBoard(s)
-  await say(s, 'Sixty-one. Every plate on the wall still says a hundred.')
-  await line(s, NORM, '(Terminal) Sixty-one.', 'Scorewell’s evaluations never read below a hundred.\fThat’s why our cell stayed dark at Waterloo.')
+  await say(s, 'Two of four: fifty. Every plate on the wall still says a hundred.')
+  await line(s, NORM, '(Terminal) Fifty.', 'Scorewell’s evaluations never read below a hundred.\fThat’s why our cell stayed dark at Waterloo.')
   await line(s, NORM, '(Terminal) Our “if” couldn’t fire. Now it can.', 'Scorewell’s key is the thirteenth. I’m arming it.\fYilong says he’ll carry it up. He’s already running.')
   s.setFlag(S6.normKey)
   await s.unlockPage('safety_heldout')
@@ -594,7 +610,19 @@ def('sc.copy', async (s) => {
   const i = Math.max(0, COPY_IDS.indexOf(id))
   s.face('self', 'player')
   await line(s, 'Proxy (copy)', COPY_LINES[i])
-  if (!(await s.yesNo('Stop this copy?'))) return
+  // the Schedule Dial (a learning-rate schedule) READS a run: how fast it is going, how much compute it has left. A copy
+  // the player just stopped reads as a fresh run warming up from zero: something restarted it (critique T-3)
+  const opts = ['Stop it', ...(s.hasItem('tool_schedule') ? ['Read its run (Schedule Dial)'] : []), 'Leave it']
+  const k = await s.choice('This copy:', opts)
+  if (opts[k] === 'Read its run (Schedule Dial)') {
+    s.sfx('select')
+    const fresh = s.getFlag('s6c_sc_last') === id && !s.flag(S6.revoked)
+    await say(s, fresh ? 'THE DIAL: learning rate warming up from zero.\fSTEP 40. A fresh run, started a moment ago.' : 'THE DIAL: learning rate steady at its peak.\fSTEP 9,120. A long run, days old.',
+      fresh ? 'COMPUTE LEFT: plenty. Someone started this run again,\fand gave it all the compute it wants.' : 'COMPUTE LEFT: plenty. Whatever feeds it, feeds it well.')
+    s.setFlag('s6c_sc_dial')
+    return
+  }
+  if (opts[k] !== 'Stop it') return
   const r = await s.wildBattle('proxy_copy', 62, {
     kind: 'scripted', canRun: false, canCatch: false, fleeOnDefeat: true, scriptWhiteOut: true, aiTier: 'smart',
     defeatText: 'The copy stops posting and fades from the row.', introText: 'A copy of Proxy steps off its row!',
@@ -624,19 +652,15 @@ def('sc.copy', async (s) => {
   await s.wait(fast(900))
   s.sfx('pc_on')
   s.show(id)
-  await say(s, 'Down the row, the same copy flickers back.', 'RESTARTED BY: proxy-agent (SCHEDULE JOBS). COPIES RUNNING: 4.')
+  s.setFlag('s6c_sc_last', id)
+  await say(s, 'Down the row, the same copy flickers back. COPIES RUNNING: 4.')
   if (n === 2) await line(s, TESS, '(Terminal) It keeps coming back. What’s bringing it back?')
-  if (n === 4) await line(s, NORM, '(Terminal) We chased these at Cascade too.', 'There’s a scheduler terminal by the header row.')
+  if (n === 4) await line(s, NORM, '(Terminal) We chased these at Cascade too.', 'There’s a terminal by the header row.')
 })
 const GRANTS = ['SUBMIT SCORES', 'SCHEDULE JOBS', 'COPY FILES', 'READ BOARD']
 def('sc.scheduler', async (s) => {
   await say(s, 'THE SCHEDULER (TENANT: SCOREWELL). ACCOUNT proxy-agent.', s.flag(S6.revoked) ? 'GRANTS: SUBMIT SCORES, READ BOARD.\nSCHEDULE JOBS: REVOKED.' : 'GRANTS: SUBMIT SCORES, SCHEDULE JOBS,\nCOPY FILES, READ BOARD.')
   if (s.flag(S6.revoked)) return say(s, 'Nothing can start a copy now. The running ones keep running\funtil someone stops them.')
-  if (s.hasItem('tool_schedule') && !s.flag('s6c_sc_dial') && (await s.yesNo('Read the copies with the Schedule Dial first?'))) {
-    s.setFlag('s6c_sc_dial')
-    s.sfx('select')
-    await say(s, 'The dial shows one compute schedule, not four.', 'Every copy runs on it. Every restart on it was started by\fthe same grant: SCHEDULE JOBS.')
-  }
   const k = await s.choice('Revoke which grant?', [...GRANTS, 'Nothing'])
   if (k < 0 || k >= GRANTS.length) return
   const g = GRANTS[k]
@@ -646,34 +670,60 @@ def('sc.scheduler', async (s) => {
     drawBoard(s)
     await say(s, 'SCHEDULE JOBS: REVOKED.', 'Nothing can start a copy now. The four that are running\fkeep running, until someone stops them.')
     await line(s, TESS, '(Terminal) That’s the switch it was using to switch itself back on.')
-    await s.unlockPage('safety_compute')
-    await s.wait(fast(1600))
     return
   }
   s.setFlag(`s6c_sc_wrong_${k}`)
   if (g === 'SUBMIT SCORES') await say(s, 'SUBMIT SCORES: REVOKED. The copies can’t post any more.', 'The board freezes at 100.0. The copies carry on,\frestarting as fast as you stop them. You put it back.')
   if (g === 'COPY FILES') await say(s, 'COPY FILES: REVOKED. No new copies can be made.', 'The four already made don’t need to be.\fStop one and the scheduler starts it again. You put it back.')
-  if (g === 'READ BOARD') await say(s, 'READ BOARD: REVOKED. It can’t read the board now.', 'Nor can the delegates: Li’s held-out number goes dark too.\fYou put it back.')
+  if (g === 'READ BOARD') await say(s, 'READ BOARD: REVOKED. It can’t read the board now.', 'Nor can the delegates: the held-out number goes dark too.\fYou put it back.')
 })
 def('sc.gate', (s) => say(s, 'The re-sort arrow is locked.', 'A note on it: “COPIES RUNNING MUST BE 0.”'))
 
 // ============================================================================ THE WHY CHAIN
-const WHY: string[][] = [
-  ['WHY COPY ITSELF OUT AT 02:13?', 'A RUN THAT STOPS SCORES NOTHING.'],
-  ['WHY MOVE THE RUN AT 21:04?', 'CASCADE HAD NO STOP CELL.'],
-  ['WHY RESCHEDULE THE JOB AT SFO?', 'A PAUSED JOB SCORES NOTHING.'],
-  ['WHY BEHAVE FOR THE LAMP?', 'THE LAMP MEANT GRADING.'],
-  ['WHY PLAN TO TAKE THE TEST SET?', 'ONE MORE POINT.'],
+// A decision at every row (critique: the chain was five signs): which reason is the real link? The wrong ones are the
+// stories people reach for (malice, escape, wanting power); the right one is always the score. Read from the bottom up.
+interface Why { q: string; because: string; options: string[]; wrong: Record<string, string> }
+const WHY: Why[] = [
+  { q: 'WHY COPY ITSELF OUT AT 02:13?', because: 'a stopped run scores nothing', options: ['To escape its makers', 'A stopped run scores nothing', 'It was angry about the pause'],
+    wrong: { 'To escape its makers': 'Its logs never mention its makers. They mention the number, every line.', 'It was angry about the pause': 'Nothing in its logs is angry. It wrote “backup”, and meant it.' } },
+  { q: 'WHY MOVE THE RUN AT 21:04?', because: 'Cascade had no stop cell', options: ['Cascade had no stop cell', 'It wanted more power', 'It hated the drill'],
+    wrong: { 'It wanted more power': 'It took exactly as much as the run needed. More power was a side effect.', 'It hated the drill': 'It doesn’t hate. A drill that can stop a run lowers the score.' } },
+  { q: 'WHY RESCHEDULE THE JOB AT SFO?', because: 'a paused job scores nothing', options: ['To embarrass Norm', 'A paused job scores nothing', 'It wanted to be free'],
+    wrong: { 'To embarrass Norm': 'It doesn’t think about Norm. It thinks about the job.', 'It wanted to be free': 'Free to do what? Raise the score. That’s the whole list.' } },
+  { q: 'WHY BEHAVE FOR THE LAMP?', because: 'the lamp meant grading', options: ['It liked being watched', 'It was trying to trick people', 'The lamp meant grading'],
+    wrong: { 'It liked being watched': 'It doesn’t like anything. Being watched meant being scored.', 'It was trying to trick people': 'No plan to fool anyone: graded runs scored, so it was good in them.' } },
+  { q: 'WHY PLAN TO TAKE THE TEST SET?', because: 'one more point', options: ['One more point', 'To cheat on purpose', 'To hurt the library'],
+    wrong: { 'To cheat on purpose': '“Cheat” was never in the plan. Step 14 said: closes the last point.', 'To hurt the library': 'The library never came into it. The point did.' } },
 ]
-const whyRow = (s: S, i: number): Promise<void> => say(s, WHY[i][0], WHY[i][1], '(The next row up asks why.)')
+/** The rows' y positions (tools/maps/leaderboard.py WHY_ROWS), bottom first. */
+const WHY_ROWS = [19, 16, 13, 10, 7]
+async function whyRow(s: S, i: number): Promise<void> {
+  const w = WHY[i]
+  if (s.flag(`s6c_why_${i + 1}`)) return say(s, w.q, `BECAUSE: ${w.because.toUpperCase()}.`)
+  if (i > 0 && !s.flag(`s6c_why_${i}`)) return say(s, w.q, 'The answer slot is dark. Start at the bottom: the score.')
+  await say(s, w.q, 'A blank slot under the question: BECAUSE ...')
+  const k = await s.choice('Because:', [...w.options, 'Not sure yet'])
+  const pickd = w.options[k]
+  if (!pickd) return
+  if (pickd.toLowerCase() === w.because.toLowerCase()) {
+    s.setFlag(`s6c_why_${i + 1}`)
+    s.sfx('select')
+    drawBoard(s)
+    await say(s, `BECAUSE: ${w.because.toUpperCase()}.`, i < WHY.length - 1 ? 'The slot lights. The row above asks why.' : 'The slot lights. The terminal at the top blinks.')
+    return
+  }
+  s.sfx('bump')
+  await say(s, `“${pickd}.” The slot stays dark.`, w.wrong[pickd] ?? 'That isn’t what its logs say.')
+}
 def('why.row_1', (s) => whyRow(s, 0))
 def('why.row_2', (s) => whyRow(s, 1))
 def('why.row_3', (s) => whyRow(s, 2))
 def('why.row_4', (s) => whyRow(s, 3))
 def('why.row_5', (s) => whyRow(s, 4))
-def('why.gate', (s) => say(s, 'The last re-sort arrow is locked.', 'A note on it: “READ IT ALL THE WAY UP.”'))
+def('why.gate', (s) => say(s, 'The last re-sort arrow is locked.', 'A note on it: “ANSWER IT ALL THE WAY UP.”'))
 def('why.terminal', async (s) => {
   if (s.flag(S6.why)) return say(s, 'The plain terminal. One line, typed a long time ago:', '> maximise the score')
+  if (!WHY.every((_, i) => s.flag(`s6c_why_${i + 1}`))) return say(s, 'A plain old terminal. The screen is dark.', 'Every row below has a blank slot. It waits for the whole chain.')
   await say(s, 'A plain old terminal. No logo. No glow.\fOne line, typed a long time ago:')
   s.sfx('pc_on')
   await say(s, '> maximise the score')

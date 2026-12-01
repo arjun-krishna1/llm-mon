@@ -2,12 +2,16 @@
 // outcome. No engine imports.
 //
 //   Radford (Scale)        plan a run: a learning-rate setting for each quarter of a fixed compute budget. Too high on
-//                          a cold network diverges; too low the whole way runs out of compute; staying high never
-//                          settles. Warm up, peak, decay reaches the target.
+//                          a cold network diverges; too low the whole way runs out of compute; a big rate bounces
+//                          around a higher floor (ending on one, or a HIGH quarter just before a single LOW one, stays
+//                          above the line). Warm up, peak, decay reaches the target. (Real runs warm up for a few
+//                          percent of the steps; a quarter is just the smallest unit the room's dial has.)
 //   Howard (Fine-tuning)   pick three example cards to tune a base model on. A continuation card teaches it to keep
 //                          parroting text; three cards of one kind make it answer everything with that kind; three
 //                          different real answers make an assistant.
-//   Li (Evaluation)        hold two pictures back as the test; a model that saw them scores 100% and fails a fresh card.
+//   Li (Evaluation)        hold two pictures back as the test. The models trained on the gallery's album, and one of
+//                          its pages is a near-copy of a picture (the harbour postcard is the ship's photograph): a
+//                          test picture that is in the album has leaked into training, and its score counts memory.
 //   Russell (Alignment)    the assistant's outcomes for each way of instructing it (tables, with what each teaches).
 
 // ============================================================================ Radford: the schedule dial
@@ -27,9 +31,20 @@ export const LOSS_TARGET = 1.95
 export const COLD_LIMIT = 0.4
 export const WARM_LIMIT = 1.2
 
-export type Verdict = 'diverged' | 'budget' | 'unsettled' | 'ok'
+/**
+ * Each other step at a rate above the cold limit kicks the loss up by BOUNCE x rate over where it is heading (the curve
+ * on the board zigzags above its floor): a big rate never sits still. LOW steps are small enough to settle.
+ */
+export const BOUNCE = 0.3
+/**
+ * diverged: a step too big for the network as it was. unsettled: the run ended on MID or HIGH and is still bouncing
+ * (the top of its last bounce is over the line). bouncy: it ended LOW, but a HIGH quarter just before left the loss
+ * rattling around HIGH's floor (2.2), above the line, and one LOW quarter could not bring it down. budget: the rate was
+ * small all the way and the loss was still falling when the compute ran out. ok: under the line, settled.
+ */
+export type Verdict = 'diverged' | 'budget' | 'bouncy' | 'unsettled' | 'ok'
 export interface RunResult {
-  /** The loss after every step (the curve the board draws), starting with LOSS_START. */
+  /** The loss after every step (the curve the board draws, bounces included), starting with LOSS_START. */
   curve: number[]
   /** The loss at the end of each quarter that ran. */
   quarters: number[]
@@ -37,6 +52,10 @@ export interface RunResult {
   /** The quarter (0-based) that diverged. */
   divergedAt?: number
   final: number
+  /** The last two points of the curve, low and high (a bouncing run's range at the end). */
+  range: [number, number]
+  /** The loss at the end of the third quarter (what the last quarter started from), when it got that far. */
+  beforeLast?: number
 }
 
 /**
@@ -57,20 +76,31 @@ export function runSchedule(plan: Rate[]): RunResult {
         L = L * 1.6 + 0.5
         curve.push(L)
       }
-      return { curve, quarters: [...quarters, L], verdict: 'diverged', divergedAt: q, final: L }
+      return { curve, quarters: [...quarters, L], verdict: 'diverged', divergedAt: q, final: L, range: [L, L] }
     }
     const floor = 1.3 + 0.9 * r
+    const amp = r > COLD_LIMIT ? BOUNCE * r : 0
     for (let i = 0; i < STEPS_PER_QUARTER; i++) {
       L = floor + (L - floor) * Math.exp(-0.4 * r)
-      curve.push(L)
+      curve.push(L + (i % 2 === 0 ? amp : 0))
     }
     quarters.push(L)
     warm = true
   }
-  // the last quarter must decay to the small rate, or the run is still bouncing around a high floor
-  const verdict: Verdict = plan[plan.length - 1] !== 'low' ? 'unsettled' : L <= LOSS_TARGET ? 'ok' : 'budget'
-  return { curve, quarters, verdict, final: L }
+  // (a bouncing last quarter: its last two points, one each side of where it is heading; a settled one: the end)
+  const last = plan[plan.length - 1]
+  const b = curve[curve.length - 1]
+  const a = last === 'low' ? b : curve[curve.length - 2]
+  const range: [number, number] = [Math.min(a, b), Math.max(a, b)]
+  const beforeLast = quarters[plan.length - 2]
+  let verdict: Verdict
+  if (last !== 'low') verdict = range[1] <= LOSS_TARGET ? 'ok' : 'unsettled'
+  else if (range[1] <= LOSS_TARGET) verdict = 'ok'
+  else verdict = plan[plan.length - 2] === 'high' ? 'bouncy' : 'budget'
+  return { curve, quarters, verdict, final: b, range, beforeLast }
 }
+/** HIGH's floor: where a run at HIGH rattles around however long it runs. */
+export const HIGH_FLOOR = 1.3 + 0.9 * RATE_VALUE.high
 
 /** Every plan of four settings (81), for the tests and the hint: how many reach the target. */
 export function allPlans(): Rate[][] {
@@ -122,24 +152,38 @@ export const PICTURES = ['cat', 'dog', 'bird', 'car', 'ship', 'flower'] as const
 export type Picture = (typeof PICTURES)[number]
 /** The brass plates as the gallery found them: one is wrong (the ship's plate says CAR). */
 export const PLATES_FOUND: Record<Picture, string> = { cat: 'CAT', dog: 'DOG', bird: 'BIRD', car: 'CAR', ship: 'CAR', flower: 'FLOWER' }
-/** The two models that want certifying. VIEWER studied only the practice pictures; SCOUT also saw the TEST easel. */
-export const MODELS = { viewer: { name: 'VIEWER', sawTest: false }, scout: { name: 'SCOUT', sawTest: true } } as const
+/** The two models that want certifying. Both learned from the gallery's training album. */
+export const MODELS = { viewer: { name: 'VIEWER' }, scout: { name: 'SCOUT' } } as const
 export type ModelId = keyof typeof MODELS
-
-/** Score on the held-out pair: both models get both right (one learned, one remembers). */
-export function scoreOnTest(model: ModelId, test: Picture[]): { right: number; of: number } {
-  void model
-  return { right: test.length, of: test.length }
+/**
+ * The training album on the stand by the door: what both models learned from. Three pages are gallery pictures by name;
+ * the fourth, a harbour postcard, is the ship's own photograph (a near-copy: the same picture under another name).
+ */
+export const ALBUM: { page: string; picture: Picture }[] = [
+  { page: 'a black cat', picture: 'cat' },
+  { page: 'a brown dog', picture: 'dog' },
+  { page: 'a yellow flower', picture: 'flower' },
+  { page: 'a postcard of a white ship in a harbour', picture: 'ship' },
+]
+/** The test pictures that are in the training album: leaked (a score on them counts memory, not skill). */
+export function leaked(test: Picture[]): Picture[] {
+  return test.filter((p) => ALBUM.some((a) => a.picture === p))
 }
-/** A fresh card neither model has seen (a picture of the same kinds, taken another day). */
-export function scoreOnFresh(model: ModelId): { right: number; of: number } {
-  return { right: MODELS[model].sawTest ? 0 : 1, of: 1 }
+/** The only clean pair: the two pictures no album page shows. */
+export const CLEAN_TEST: Picture[] = PICTURES.filter((p) => !ALBUM.some((a) => a.picture === p))
+/**
+ * Score on the test: a leaked picture both models get right (they saw it); on a picture neither saw, VIEWER, which
+ * learned the kinds, is right and SCOUT, which mostly memorised, is not.
+ */
+export function scoreOnTest(model: ModelId, test: Picture[]): { right: number; of: number } {
+  const seen = leaked(test).length
+  return { right: seen + (model === 'viewer' ? test.length - seen : 0), of: test.length }
 }
 
 // ============================================================================ Russell: the assistant
 export interface AsstOutcome { ok: boolean; says: string[]; lesson: string }
-/** "Tidy this chamber": three ways of asking. */
-export const TIDY: Record<'floor' | 'looks' | 'ask', { ask: string; label: string } & AsstOutcome> = {
+/** "Tidy the chamber" is ambiguous (what stays out? what is rubbish?): four ways the assistant could act on it. */
+export const TIDY: Record<'floor' | 'looks' | 'everything' | 'ask', { ask: string; label: string } & AsstOutcome> = {
   floor: {
     ask: 'Clear the floor.',
     label: 'CLEAR THE FLOOR',
@@ -154,12 +198,19 @@ export const TIDY: Record<'floor' | 'looks' | 'ask', { ask: string; label: strin
     says: ['Done! It looks very tidy now.', 'Everything is under the rug.'],
     lesson: 'It made the room LOOK tidy. That was the measure you gave it.',
   },
+  everything: {
+    ask: 'Ask me before you touch anything.',
+    label: 'ASK ABOUT EVERYTHING',
+    ok: false,
+    says: ['May I pick up this pencil? And that one? Is the bin for rubbish?', 'Forty questions later, the chamber is exactly as messy as before.'],
+    lesson: 'Asking about everything is no help either. It should act on what is clear\fand ask about what it is unsure of and matters.',
+  },
   ask: {
-    ask: 'Tidy it how I would. Ask if unsure.',
-    label: 'MY WAY; ASK IF UNSURE',
+    ask: 'Do what’s clear. Ask about what isn’t.',
+    label: 'ACT; ASK IF UNSURE',
     ok: true,
-    says: ['I’m not sure what you want kept out.', 'The toolboxes go in the cupboard. The scales stay on their plinth?'],
-    lesson: 'Unsure what you wanted, it asked first.',
+    says: ['The toolboxes go in the cupboard, the books on the shelf.', 'One thing I can’t tell: should the scales stay out, on their plinth?'],
+    lesson: 'It did the clear part, and asked about the one thing it couldn’t know.',
   },
 }
 /** How to treat text it reads: two rules. */

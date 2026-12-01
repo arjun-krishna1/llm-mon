@@ -825,14 +825,16 @@ export class ArenaLayer {
     // (ui/pause_key_<lab>) when it turns; the shortest label that fits under it.
     const labs = k.labs && k.labs.length >= n ? k.labs : null
     const x = 2
-    const y = 43
+    // CONTENT-S6C (critique BUG-7): the thirteen-lab row is a compact 12 px strip at y 40, clear of your LLMMON's sprite
+    const y = labs ? 40 : 43
+    const hgt = labs ? 12 : 20
     const slot = labs ? 10 : Math.floor((108 - 6) / n)
     const w = labs ? n * slot + 6 : 108
     const g = s.add.graphics().setDepth(D)
     g.fillStyle(INK, 0.86)
-    g.fillRect(x, y, w, 20)
+    g.fillRect(x, y, w, hgt)
     g.fillStyle(LINE)
-    g.fillRect(x, y + 19, w, 1)
+    g.fillRect(x, y + hgt - 1, w, 1)
     this.keysObjs.push(g)
     for (let i = 0; i < n; i++) {
       const cx = x + 3 + slot * i + Math.floor(slot / 2)
@@ -840,13 +842,13 @@ export class ArenaLayer {
       const lab = labs?.[i]
       if (lab) {
         g.fillStyle(met ? (LAB_KEY_COLOR[lab] ?? GOLD) : 0x404050, 1)
-        g.fillRect(cx - 4, y + 15, 8, 2)
+        g.fillRect(cx - 4, y + 9, 8, 2)
       }
       const [last, first] = lab ? [lab.slice(0, 1).toUpperCase(), lab.slice(0, 1).toUpperCase()] : KEY_NAMES[i] ?? ['?', '?']
       let label = met ? (measure(s, FONT.mini, last) <= slot - 2 ? last : first) : lab ? '' : '---'
       while (label.length > 1 && measure(s, FONT.mini, label) > slot - 2) label = label.slice(0, -1)
-      const hole = s.add.image(cx, y + 6, 'bfx/keyhole').setDepth(D + 1).setTint(met ? 0x9098b0 : 0x404050)
-      if (lab) hole.setScale(0.75)
+      const hole = s.add.image(cx, lab ? y + 4 : y + 6, 'bfx/keyhole').setDepth(D + 1).setTint(met ? 0x9098b0 : 0x404050)
+      if (lab) hole.setScale(0.5)
       const name = mini(s, cx - Math.ceil(measure(s, FONT.mini, label) / 2), lab ? y + 8 : y + 12, label, met ? 0x9098b0 : 0x585868)
       if (lab) name.setVisible(false)
       this.keysObjs.push(hole, name)
@@ -862,7 +864,7 @@ export class ArenaLayer {
     if (!ks.key) {
       const art = ks.lab && this.scene.textures.exists(`ui/pause_key_${ks.lab}`) ? `ui/pause_key_${ks.lab}` : 'bfx/key'
       ks.key = this.scene.add.image(ks.hole.x, ks.hole.y, art).setDepth(D + 2)
-      if (ks.lab) ks.key.setScale(0.75)
+      if (ks.lab) ks.key.setScale(0.5)
       this.keysObjs.push(ks.key)
     }
     if (!animateIt) return Promise.resolve()

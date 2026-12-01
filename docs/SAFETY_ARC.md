@@ -118,6 +118,13 @@ gauntlet and becomes the last preparation.
 League 1, Scale, gives none of these. That room is the warning: it shows how
 quickly raw capability grows when it feeds on itself.
 
+**As built (Stage 6, INTEG-S6).** The League hands over four tools instead, one per member, each used in one phase of
+the finale: Radford's **Schedule Dial** (Scale), Howard's **Adapter Kit** (Fine-tuning), Li's **Held-out Set**
+(Evaluation) and Russell's **Uncertainty Lens** (Alignment); the **Probe** comes from Seattle. There is no Eval Suite
+item in play: the EVAL light is the eval lamp the player has carried since Act 3 (flag `eval_lamp`), switched in battle.
+The Pause Protocol's keys come from the labs' fictional delegates (the Summit lodge, or their terminals in the World),
+not from a League member.
+
 ## 5. The final fight: the Leaderboard
 
 **Where.** The player beats the Champion and walks into the Hall of Fame to
@@ -138,6 +145,11 @@ rising counter. Nothing here is hostile. It is all being measured.
 order, ending with Backprop: the player walks backwards up the chain of
 "why" from the score to the original instruction, and finds a plain terminal
 with the three words Scorewell Labs typed. That is the door.
+
+*As built (INTEG-S6):* the World is four boards (the Fold, the Readings, the Held-out room, the Schedule room) and the
+"why" rows up to the plain terminal ("maximise the score"); the field skills are not used there (they are Victory
+Road's: all eight, one room each). The critique of Stage 6 (docs/reviews/STAGE6_CRITIQUE.md) asks for the why chain to
+become a climb; see that review for the current state.
 
 **The battle.** Proxy is not beaten by damage. It is a fight in four phases,
 and each phase is one way real systems go wrong.
@@ -222,8 +234,10 @@ Post-game:
   stage real people near policy carry an in-scene fiction card.
 - **Villains stay fictional**, and so does their company (Scorewell Labs; renamed from "Benchmark Corp" because a real venture firm has that name, and kept away from real Menlo Park companies: no lab-head cameo in Menlo Park).
 - **What the satire is aimed at.** Scorewell's flaw is sequencing and haste: "we'll do the safety review after launch", metric-chasing, release-date pressure. The villains never mock safety research, safety people, or using AI to help with safety (the game endorses that later). Scorewell's staff are likeable and sincere.
-- **Age and tone.** Existential risk is named plainly once, at the Summit,
-  by the professor. Elsewhere the stakes are shown at human scale.
+- **Age and tone.** Existential risk was planned to be named plainly once, at the Summit,
+  by the professor. *As built (INTEG-S6):* it is not put in the professor's (a real person's) mouth; the stakes are
+  carried by the fictional cast and the Notebook's SAFETY pages, at human scale, which keeps to the real-people rule
+  above.
 
 ## 8. What changes from the current plan
 

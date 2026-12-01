@@ -355,6 +355,7 @@ export class BattleScene extends Phaser.Scene {
     if (a.exam) {
       // the question's own instrument (loss, table, field, heads, meter) is the ArenaLayer's; ours is the memo warning
       if (a.exam.repeat && a.exam.repeat.run >= a.exam.memo - 1 && !a.attention && !a.field && !a.tokenBudget && !a.loss) this.league.setExam(a.exam, name)
+      else if (a.tuned) this.league.setTuned(a.tuned, name) // (the nanochat question: its adapter)
       else this.league.clear()
     } else if (a.lr) this.league.setLr(a.lr)
     else if (a.tuned) this.league.setTuned(a.tuned, name)
@@ -751,7 +752,7 @@ export class BattleScene extends Phaser.Scene {
     const live = this.plateRules.filter((r) => this.hasRule(r.id) && r.id !== 'exam')
     const ex = this.battle.getView().arena?.exam
     const text = this.finalePhase ? `PHASE ${this.finalePhase} - ${PHASE_TITLES[this.finalePhase - 1] ?? ''}`
-      : ex ? `EXAM Q${ex.q}/${ex.of}: ${ex.name}`.toUpperCase()
+      : ex ? `Q${ex.q}/${ex.of}: ${ex.title}`.toUpperCase() // (short: the question's hint fits beside it)
         : live.map((r) => r.name).join(' + ').toUpperCase()
     this.arena.setPlate(text || null, hint)
   }

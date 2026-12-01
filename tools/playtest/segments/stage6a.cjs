@@ -210,7 +210,7 @@ function phases(ctx) {
     // later phases start with the levels the road has given the typical team by then (progression.test.ts: about
     // 56 at the gate, 58 at the hut, 59-60 at the League doors)
     const lv = LV + Math.round((3 * Math.max(0, ORDER.indexOf(at))) / (ORDER.length - 1))
-    await g.page.evaluate(([flags, starter, evo, lv]) => {
+    await g.page.evaluate(([flags, starter, evo, lv, at]) => {
       const L = window.__llmmon
       L.state.party.length = 0
       // the typical team at the end of Act 3 (progression.test.ts "the end of Act 3": the starter ~56, a bench ~52
@@ -221,20 +221,23 @@ function phases(ctx) {
       const core = window.__llmmonBattleKit && window.__llmmonBattleKit.core
       const set = (m, ids) => { if (core) m.moves = ids.map((id) => ({ id, pp: core.getMove(id).pp })); return m }
       const KEEP = { glm_max: ['analogy', 'attend', 'multi_head', 'blank_infill'], claude_opus: ['reward_model', 'embed', 'attend', 'extended_thinking'], gpt_5_5_xhigh: ['loss_spike', 'brute_force', 'merge', 'reasoning_effort'] }
+      // (the bench closes on the starter along the road: 4 behind at the Summit, 2 by the hut, 1 at the doors)
+      const gap = ['flight', 'town', 'gate', 'trail1', 'cave1', 'cave2'].includes(at) ? 4 : at === 'summit' ? 1 : 2
       set(L.giveMon(evo, lv), KEEP[evo] || [])
-      set(L.giveMon('gru', lv - 4), ['recur', 'forget_gate', 'next_token', 'long_memory'])
-      set(L.giveMon('transformer_base', lv - 4), ['attend', 'forget_gate', 'next_token', 'knowledge_transfer'])
-      set(L.giveMon('transformer_base', lv - 4), ['attend', 'forget_gate', 'next_token', 'knowledge_transfer'])
-      set(L.giveMon('gelu', lv - 4), ['attend', 'smooth_curve', 'rectify', 'brute_force'])
-      L.giveMon('kimi', lv - 5)
+      set(L.giveMon('gru', lv - gap), ['recur', 'forget_gate', 'next_token', 'long_memory'])
+      set(L.giveMon('transformer_base', lv - gap), ['attend', 'forget_gate', 'next_token', 'knowledge_transfer'])
+      set(L.giveMon('transformer_base', lv - gap), ['attend', 'forget_gate', 'next_token', 'knowledge_transfer'])
+      set(L.giveMon('gelu', lv - gap), ['attend', 'smooth_curve', 'rectify', 'brute_force'])
+      L.giveMon('kimi', lv - gap - 1)
       for (const m of L.state.party) m.bond = 200
       L.giveItem('distill_link', 1)
       for (const k of flags) L.setFlag(k, true)
       L.setFlag('starter', starter)
       L.giveItem('notebook', 1); L.giveItem('town_map', 1); L.giveItem('probe', 1); L.giveItem('max_patch', 6); L.giveItem('big_patch', 8); L.giveItem('rate_reset', 3); L.giveItem('great_orb', 10)
       L.state.money = 60000
-      L.state.healPoint = flags.includes('s6a_town') ? { map: 'summit_lodge', spawn: 'counter' } : { map: 'cascade_lodge', spawn: 'stove' }
-    }, [[...DEBUG_FLAGS, ...later], starter, EVOLVED[starter], lv])
+      // (INTEG-S6: from the upper switchbacks on, the Halfway Hut is the rest a player has used, as the sim's STORY has it)
+      L.state.healPoint = flags.includes('s6a_links_ok') || at === 'trail2' ? { map: 'vr_hut', spawn: 'counter' } : flags.includes('s6a_town') ? { map: 'summit_lodge', spawn: 'counter' } : { map: 'cascade_lodge', spawn: 'stove' }
+    }, [[...DEBUG_FLAGS, ...later], starter, EVOLVED[starter], lv, at])
     g.note('P3', `stage6a started by DEBUG setup (${map}/${spawn}), starter Lv${lv}; stage 5c's Act 3 card leads here in the chain`)
     await sleep(300)
     await idle()

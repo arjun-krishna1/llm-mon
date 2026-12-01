@@ -421,6 +421,9 @@ which needs `gym7_badge` and the Probe, then runs S5B's `s5b.ferry` (until it ex
 | `s6c_sc_chases` (number), `s6c_sc_wrong_<k>`, `s6c_sc_dial` | THE SCHEDULER ROWS | copies chased before the revoke; wrong grants tried; the Schedule Dial read |
 | `s6c_sc_revoked` | `sc.scheduler` | SCHEDULE JOBS revoked; SAFETY `safety_compute` |
 | `s6c_sc_stop_<1..4>`, `s6c_sched_done` | `sc.copy` | a copy stopped for good; all four |
+| `s6c_why_<1..5>` | `why.row_<n>` | (critique fix) the why chain's row answered with the real reason, bottom up |
+| `s6c_sc_last` (string) | `sc.copy` | the copy last restarted (the Schedule Dial reads it as a fresh run) |
+| `s6c_p3_done` | `th.approach` | phases 1-3 won; a return to the throne goes straight to the keys (after "Not yet" at Roy's count, or a keys bad ending) |
 | `s6c_why_done` | `why.terminal` | "> maximise the score"; SAFETY `safety_instruction` |
 | `s6c_call_<lab>` | `lb.delegate_<lab>` | the lab's delegate reached from a terminal (or S6A's `s6a_spoke_<lab>` in the lodge): its key is available |
 | `s6c_throne_seen` | `th.approach` | the fight began (cleared by the bad ending) |
@@ -467,13 +470,13 @@ which needs `gym7_badge` and the Probe, then runs S5B's `s5b.ferry` (until it ex
 | `s6b_scale_solved` | `lg.dial` | A plan that warms up, peaks and decays got the loss under the target (leagueMath.ts runSchedule). Radford will battle. |
 | `s6b_ft_asked` | `lg.base_model` | Asked the base model a question (it continued the document). The cards open. |
 | `s6b_ft_cards` | `lg.cards` | The three cards last tuned on (ids). |
-| `s6b_ft_solved` | `lg.cards` | Three different real answers made an assistant (tuneOn). Howard will battle. |
+| `s6b_ft_solved` | `lg.cards` | Three different real answers taught it to answer (tuneOn). Howard will battle. |
 | `s6b_eval_plate_fixed` | `lg.picture` | The ship's plate (it read CAR) corrected. |
-| `s6b_eval_test` | `lg.curator` | The two pictures held out as the TEST ("cat,ship"); cleared if the player lets visitors peek. |
-| `s6b_eval_peeked` | `lg.curator` | The player let visitors look under the cloth once (the test was spent and re-picked). |
-| `s6b_eval_ran`, `s6b_eval_log`, `s6b_eval_fresh` | `lg.easel`, `lg.model_b`, `lg.reserve` | Both models ran on the test (100% each); SCOUT's log read; the fresh card tried. |
-| `s6b_eval_solved` | `lg.curator` | VIEWER certified after the fresh card. Li will battle. |
-| `s6b_align_tidy`, `s6b_align_read`, `s6b_align_note` | `lg.assistant`, `lg.lectern` | "Tidy it how I would, ask if unsure" worked; the lectern read; "orders come from me" kept the injected note from working. |
+| `s6b_eval_test` | `lg.curator` | The two pictures held out as the TEST ("bird,car"); cleared when the run is caught as a leak. |
+| `s6b_eval_peeked` | `lg.easel` | Number: how many times a test pair was caught as a leak (a test picture in the training album; the pair is cleared and re-picked). |
+| `s6b_eval_ran`, `s6b_eval_log` | `lg.easel`, `lg.reserve` | Both models ran on the test pair; the training album (the easel by the door) read. (`s6b_eval_fresh` is retired.) |
+| `s6b_eval_solved` | `lg.easel` | A clean test pair ran: VIEWER certified (its made-up detail noted). Li will battle. |
+| `s6b_align_tidy`, `s6b_align_read`, `s6b_align_note` | `lg.assistant`, `lg.lectern` | "Do what's clear, ask about what isn't" worked; the lectern read; "orders come from me" kept the injected note from working. |
 | `s6b_align_solved` | `lg.assistant` | Both jobs done. Russell will battle. |
 | `s6b_lost_<map>` | `lg.member` | Lost to that member once (white-out; a retry line). |
 | **`s6b_radford_beaten`**, **`s6b_howard_beaten`**, **`s6b_li_beaten`**, **`s6b_russell_beaten`** | `lg.member` | The member is beaten (stays beaten): the tool (key items `tool_schedule`, `tool_adapter`, `tool_heldout`, `tool_uncertainty`) and BUILD page 9-12 (`build_scale`, `build_finetune`, `build_eval`, `build_align`); the door north opens (latched). The lobby's inner doors resume at the first one not set. |

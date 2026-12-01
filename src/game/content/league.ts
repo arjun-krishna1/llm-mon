@@ -9,17 +9,24 @@
 //   lobby      the attendant's shop (no nurse: nobody heals you inside), the storage PC, the inner doors (open once
 //              s6a_vr_done), the board of the four. The inner doors send you to the first member you have not beaten.
 //   1 Radford  SCALE: plan a run on the giant learning-rate dial: a rate for each quarter of the compute. Cold and big
-//              diverges, small all the way runs out, never decaying never settles; warm up, peak, decay works.
+//              diverges, small all the way runs out, a big rate bounces above the line; warm up, peak, decay works.
+//              Every verdict is read off the simulated run (leagueMath.ts runSchedule).
 //              Battle: lr_schedule. Tool: the Schedule Dial. BUILD page 9.
-//   2 Howard   FINE-TUNING: ask the base model a question (it continues the document); pick three cards to tune it on:
-//              a continuation card makes it parrot, one kind of card overfits, three different answers make an
-//              assistant. Battle: fine_tune + base_model. Tool: the Adapter Kit. BUILD page 10.
-//   3 Li       EVALUATION: fix a wrong label, hold two pictures back as the test, refuse to let visitors peek, then
-//              catch the model that saw the test with a fresh card. Battle: temperature (preview, brace, hot).
-//              Tool: the Held-out Set. BUILD page 11.
-//   4 Russell  ALIGNMENT: instruct the assistant: a literal instruction is misread, a proxy measure is gamed, "ask if
-//              unsure" works; a note in the papers it reads tries to give it orders. Battle: injection + refusal.
-//              Tool: the Uncertainty Lens. BUILD page 12.
+//   2 Howard   FINE-TUNING: ULMFiT's idea (pretrain on general text, then fine-tune for a task with far less data),
+//              used here for the newer job of instruction tuning (Ouyang et al. 2022, credited by the room, not him):
+//              ask the base model a question (it continues the document); pick three cards to tune it on: a
+//              continuation card makes it parrot, one kind of card overfits, three different answers teach the job.
+//              Battle: fine_tune + base_model. Tool: the Adapter Kit. BUILD page 10.
+//   3 Li       EVALUATION: fix a wrong label; choose the two test pictures yourself. The models trained on the album by
+//              the door, and its harbour postcard is the ship's photograph: a test picture in the album has leaked,
+//              and the run is caught. On a clean test, VIEWER gets both labels right and adds a confident detail with
+//              nothing behind it (a hallucination, caught by checking against the held-out label). Battle:
+//              temperature (cold: the likeliest move, readable; hot: varied picks). Tool: the Held-out Set. BUILD 11.
+//   4 Russell  ALIGNMENT: an ambiguous job ("tidy the chamber"): how should the assistant act? Literally, to a proxy
+//              measure, asking about everything, or doing the clear part and asking about the rest (his idea: a
+//              machine unsure of what we want has a reason to ask). Then a different problem, prompt injection, which
+//              the room presents: a note in the papers tries to give it orders. Battle: injection + refusal. Tool: the
+//              Uncertainty Lens. BUILD page 12.
 //
 // Real people (STORY_BIBLE §3): Radford, Howard, Li and Russell speak only about their own public work, in plain words;
 // every line they say is in the REAL-PERSON LINES block below each member and listed in the Stage 6b report.
@@ -31,8 +38,8 @@ import { eggLine } from './eggs'
 import { params } from '../params'
 import { gfx, group, hud, txt, type Thing } from './waveDraw'
 import {
-  BASE_PROMPTS, CARDS, CARD_SLOTS, LOSS_START, LOSS_TARGET, MODELS, PICTURES, PLATES_FOUND, QUARTERS, RATES, READING, TEST_QUESTION, TIDY,
-  runSchedule, scoreOnFresh, scoreOnTest, tuneOn, type Picture, type Rate,
+  ALBUM, BASE_PROMPTS, CARDS, CARD_SLOTS, HIGH_FLOOR, LOSS_START, LOSS_TARGET, MODELS, PICTURES, PLATES_FOUND, QUARTERS, RATES, READING, TEST_QUESTION, TIDY,
+  leaked, runSchedule, scoreOnTest, tuneOn, type Picture, type Rate,
 } from './leagueMath'
 
 // (music: league_hall and the four chambers' tracks are AUDIO-6's; INTEG-S6 removed the fallback aliases)
@@ -63,7 +70,6 @@ export const LG = {
   evalTest: 's6b_eval_test',
   evalPeeked: 's6b_eval_peeked',
   evalRan: 's6b_eval_ran',
-  evalFresh: 's6b_eval_fresh',
   evalLog: 's6b_eval_log',
   alignTidy: 's6b_align_tidy',
   alignNote: 's6b_align_note',
@@ -240,8 +246,8 @@ const GREET: Record<string, (s: S) => Promise<void>> = {
     'GPT-2 was much the same design as GPT-1, made bigger\fand trained on far more text. Same goal: predict the next token.',
     'A big run lives or dies by its schedule. Plan one on the dial:\fa learning rate for each quarter of the compute.'),
   league_finetune: (s) => line(s, 'Howard', 'Hi, I’m Jeremy. Welcome to the workshop.',
-    'ULMFiT was the recipe: train a language model on lots of general text\ffirst, then fine-tune it on your own.',
-    'On the bench is a base model. It has read a lot, but it only continues\ftext. Ask it something, then pick three cards to tune it on.'),
+    'ULMFiT was the recipe: pretrain a language model on lots of general text,\fthen fine-tune it for your task, with far less labelled data.',
+    'The bench uses the same idea for a newer job. Ask the base model\fsomething, then pick three cards to tune it on.'),
   league_eval: (s) => line(s, 'Li', 'Welcome to the gallery. I’m Fei-Fei.',
     'ImageNet was millions of labelled pictures, so that models\fcould be measured on the same test.',
     'Measuring well is harder than it looks. Build a small benchmark\fwith my curator, and you’ll see why.'),
@@ -258,12 +264,12 @@ const NOT_YET: Record<string, (s: S) => Promise<void>> = {
 const READY: Record<string, (s: S) => Promise<void>> = {
   league_scale: (s) => line(s, 'Radford', 'That run would train. Warm up, then let it decay.',
     'My team keeps the same kind of schedule. Small steps while each one\fwarms up, anything at the peak. Watch the panel.'),
-  league_finetune: (s) => line(s, 'Howard', 'That’s an assistant. A few good examples went a long way.',
+  league_finetune: (s) => line(s, 'Howard', 'That’s the transfer: it learned language from a lot of text first,\fso a few examples were enough to teach it a new job.',
     'My team was fine-tuned on what you show most.\fShow it something it hasn’t seen.'),
   league_eval: (s) => line(s, 'Li', 'A score only means something while the test stays unseen.\fYou kept it that way.',
-    'In here the dial sets the temperature. It starts hot.\fCold is predictable, for both of us.'),
-  league_align: (s) => line(s, 'Russell', 'It asked when it wasn’t sure, and it didn’t take orders from a note.\fThat’s the idea.',
-    'My team will slip notes into your LLMMON’s context.\fA switch clears it. A well-raised one checks with you.'),
+    'In here a dial sets the battle’s temperature. Read its plate first.'),
+  league_align: (s) => line(s, 'Russell', 'It asked when it wasn’t sure. That’s the idea.',
+    'My team adds a different problem: notes slipped into your LLMMON’s\fcontext. A switch clears them. A well-raised one checks with you.'),
 }
 const RETRY: Record<string, string> = {
   league_scale: 'Back again. The schedule is on the panel: what fits this step.',
@@ -274,7 +280,7 @@ const RETRY: Record<string, string> = {
 const LOST: Record<string, string> = {
   league_scale: 'Big steps in a warm-up overshoot. Try again when you’re ready.',
   league_finetune: 'You kept showing my team what it was tuned on. Try again.',
-  league_eval: 'Hot sampling makes things up. Try again when you’re ready.',
+  league_eval: 'Read the dial’s plate again. Try again when you’re ready.',
   league_align: 'The notes got through. Try again when you’re ready.',
 }
 const WON: Record<string, (s: S) => Promise<void>> = {
@@ -309,7 +315,9 @@ function drawRun(s: S, plan: (Rate | null)[], curve: number[], quartersLeft: num
   const g = panel(s, 'run', X, Y, W, H)
   const gr = gfx(s, g, { hud: true })
   txt(s, g, X + 4, Y + 3, 'TRAINING RUN: LOSS', { hud: true, color: GOLD })
-  txt(s, g, X + W - 52, Y + 3, `COMPUTE ${quartersLeft}/${QUARTERS}`, { hud: true, color: quartersLeft ? PAPER : RED })
+  // (right-aligned inside the panel: the countdown stamp sits just past its edge)
+  const cmp = txt(s, g, 0, Y + 3, `COMPUTE ${quartersLeft}/${QUARTERS}`, { hud: true, color: quartersLeft ? PAPER : RED })
+  cmp.setPosition(X + W - 4 - Math.ceil(cmp.main.width), Y + 3)
   // axes: loss 1..6 up the side, 16 steps across
   const cx = X + 22
   const cy = Y + 14
@@ -342,7 +350,10 @@ function drawRun(s: S, plan: (Rate | null)[], curve: number[], quartersLeft: num
     gr.lineBetween(x0, yOf(curve[i - 1]), x1, yOf(curve[i]))
   }
   if (curve.length > 1) txt(s, g, X + 4, Y + H - 9, `LOSS ${Math.min(99, curve[curve.length - 1]).toFixed(2)}`, { hud: true, color: curve[curve.length - 1] <= LOSS_TARGET ? GREEN : PAPER })
-  if (note) txt(s, g, X + W - 4 - note.length * 4, Y + H - 9, note, { hud: true, color: RED })
+  if (note) {
+    const t = txt(s, g, 0, Y + H - 9, note, { hud: true, color: RED })
+    t.setPosition(X + W - 4 - Math.ceil(t.main.width), Y + H - 9)
+  }
 }
 
 async function setDial(s: S, r: Rate | null): Promise<void> {
@@ -359,7 +370,8 @@ def('lg.dial', async (s) => {
   if (s.flag(LG.scaleSolved) && !(await s.yesNo('The dial. Plan another run?'))) return
   if (!s.flag(LG.scaleSolved) && !s.getFlag(LG.scaleTries)) {
     await say(s, 'THE DIAL: the learning rate. LOW, MID or HIGH for each quarter\fof the run. The countdown holds four quarters of compute.',
-      'Get the loss under the green line before the compute runs out.')
+      'Get the loss under the green line before the compute runs out.',
+      'A plate under it: REAL RUNS WARM UP FOR A FEW PERCENT OF THEIR STEPS.\fA QUARTER IS JUST THE SMALLEST NOTCH THIS DIAL HAS.')
   }
   const plan: (Rate | null)[] = [null, null, null, null]
   for (let q = 0; q < QUARTERS; q++) {
@@ -394,9 +406,14 @@ def('lg.dial', async (s) => {
     await say(s, 'The loss shoots off the top of the board. The run diverged.',
       res.divergedAt === 0 ? 'A network fresh from its starting weights can’t take a big step.\fStart small: warm up first.' : 'That step was too big even for a warmed-up run.')
   } else if (res.verdict === 'budget') {
-    await say(s, `The countdown hits zero at loss ${res.final.toFixed(2)}. Out of compute.`, 'The rate was too small for too long. The run needed a faster middle.')
+    await say(s, `The countdown hits zero at loss ${res.final.toFixed(2)}. Out of compute.`, 'LOW the whole way: every step was small, and the loss\fwas still falling when the compute ran out.')
+  } else if (res.verdict === 'bouncy') {
+    await say(s, `Loss ${res.final.toFixed(2)}: just over the line.`,
+      `The HIGH third quarter left the loss rattling around ${HIGH_FLOOR.toFixed(1)}, above\fthe line. One LOW quarter brought it down from ${res.beforeLast!.toFixed(2)}: not enough.`,
+      'A gentler peak, or an earlier one, leaves the last quarter less to do.')
   } else if (res.verdict === 'unsettled') {
-    await say(s, `Loss ${res.final.toFixed(2)}, and still bouncing at the end.`, 'A big rate rattles around the bottom. Let it decay\fin the last quarter so the run can settle.')
+    await say(s, `The run ends at ${RATE_WORD[plan[QUARTERS - 1]!]}, still bouncing: ${res.range[0].toFixed(2)} to ${res.range[1].toFixed(2)}.`,
+      'The top of every bounce is over the line. Let the rate decay\fin the last quarter so the run can settle.')
   } else {
     s.sfx('item_get')
     await say(s, `Loss ${res.final.toFixed(2)}: under the line, inside the budget.`, 'Warm up, peak, decay. The countdown board flashes RUN COMPLETE.')
@@ -416,6 +433,7 @@ def('lg.scale_tech', (s) => rotate(s, 'scale_tech', [
   ['GPT-1’s run warmed its learning rate up over its first 2,000 updates,\fthen let it fall away on a cosine. It’s in the paper.'],
   ['Big steps on fresh weights blow up. Small steps all the way never arrive.\fThe schedule is the trick in between.'],
   ['Count the quarters: there are only four. The last one should be gentle.'],
+  ['Real runs warm up for a few percent of their steps. Here a quarter\fis the smallest notch the dial has.'],
 ]))
 
 // ============================================================================ 2 Howard: the base model and the cards
@@ -469,10 +487,11 @@ def('lg.cards', async (s) => {
   else if (r.verdict === 'skewed') await say(s, 'Nearly. Two fruit cards out of three, and it leans on fruit.\fVaried examples teach the job, not one topic.')
   else {
     s.sfx('item_get')
-    await say(s, 'A real answer. Three different questions, three plain answers:\fit learned the job, answering, not any one topic.')
+    await say(s, 'A real answer. Three different questions, three plain answers:\fit learned the job, answering, not any one topic.',
+      'A card on the desk: TUNING A BASE MODEL ON QUESTIONS AND ANSWERS IS\fINSTRUCTION TUNING (OUYANG ET AL., 2022): STEP ONE TO A CHAT ASSISTANT.')
     if (!s.flag(LG.ftSolved)) {
       s.setFlag(LG.ftSolved)
-      await line(s, 'Howard', 'That’s an assistant. Come on up when you’re ready.')
+      await line(s, 'Howard', 'Three examples, and it learned the job. Come on up when you’re ready.')
     }
   }
   clearPanel(s, 'cards')
@@ -480,10 +499,11 @@ def('lg.cards', async (s) => {
 def('lg.adapter_box', (s) => say(s, 'A toolbox of small adapters, each a thin set of weights.\fThey clip onto a big model without changing it.'))
 def('lg.ft_board', (s) => say(s, 'The chalkboard: a messy scribble, an arrow, three tidy lines and a tick.\fBASE MODEL: CONTINUES. TUNED: ANSWERS.'))
 def('lg.knobs', (s) => say(s, 'Six tuning knobs. Most of them are set very low.\fFine-tuning only nudges a model that already read a lot.'))
-def('lg.desks', (s) => say(s, 'A school desk. Someone has written on it:\fPRETRAIN, THEN FINE-TUNE.'))
+def('lg.desks', (s) => say(s, 'A school desk. Someone has written on it:\fPRETRAIN, THEN FINE-TUNE.', 'And under it, smaller: FINE-TUNING ADAPTS A MODEL\fTO WHATEVER IT IS SHOWN MOST.'))
 def('lg.ft_student', (s) => rotate(s, 'ft_student', [
   ['A base model has read the internet. It knows a lot. It just doesn’t\fknow you want an answer.'],
   ['A few hundred good examples can turn a document completer\finto an assistant. A few bad ones teach it the bad habit.'],
+  ['Howard’s ULMFiT tuned a pretrained model to sort text,\flike reviews. Tuning one to answer questions came a few years later.'],
 ]))
 
 // ============================================================================ 3 Li: the benchmark
@@ -514,7 +534,7 @@ function drawGallery(s: S): void {
   }
   const step = evalStep(s)
   const parts = step === 'labels' ? [{ t: 'BENCHMARK 1/3: CHECK THE LABELS' }] : step === 'split' ? [{ t: 'BENCHMARK 2/3: HOLD TWO BACK' }]
-    : step === 'models' ? [{ t: 'BENCHMARK 3/3: CERTIFY A MODEL' }, { t: `TEST: ${test.map((p) => p.toUpperCase()).join(' ')}`, c: 0xffb0a0 }] : []
+    : step === 'models' ? [{ t: 'BENCHMARK 3/3: RUN THE TEST' }, { t: `TEST: ${test.map((p) => p.toUpperCase()).join(' ')}`, c: 0xffb0a0 }] : []
   hud(s, parts, true)
 }
 const pictureAt = (s: S): Picture | null => {
@@ -552,7 +572,7 @@ def('lg.curator', async (s) => {
   }
   if (step === 'split') {
     await line(s, C, 'Now the split. Pick two pictures to hold back as the TEST.',
-      'They go on the TEST easel under a cloth. The models practise on the other four.')
+      'Both models learned from the training album on the easel by the door.\fA test picture they trained on would only test their memory.')
     const test: Picture[] = []
     for (let k = 0; k < 2; k++) {
       const left = PICTURES.filter((p) => !test.includes(p))
@@ -563,42 +583,12 @@ def('lg.curator', async (s) => {
     drawGallery(s)
     s.sfx('select')
     await say(s, `TEST: ${test[0].toUpperCase()} and ${test[1].toUpperCase()}.\fThe cloth drops over the TEST easel.`)
-    // the temptation: practising on the test
-    const peek = await s.yesNo('CURATOR: Visitors keep asking to look under the cloth, to practise.\fShall I let them?')
-    if (peek) {
-      s.setFlag(LG.evalPeeked)
-      s.clearFlag(LG.evalTest)
-      drawGallery(s)
-      await line(s, C, 'Then it isn’t a test any more. Anyone who looked has seen the answers.',
-        'We’ll have to pick two new ones. A score only means something\fwhile the test stays unseen.')
-      return
-    }
-    await line(s, C, 'Good. The cloth stays on. Now: two models want certifying.\fVIEWER and SCOUT. Both trained on the practice pictures.',
-      'Run them on the TEST easel. Their consoles are either side of me.')
+    await line(s, C, 'Two models want certifying: VIEWER and SCOUT.\fRun them on the TEST easel.')
     return
   }
   // step 'models'
   if (!s.flag(LG.evalRan)) return line(s, C, 'Run both models on the TEST easel first.')
-  const opts = ['CERTIFY VIEWER', 'CERTIFY SCOUT', 'CERTIFY BOTH', 'CHECK FIRST']
-  const i = await s.choice('CURATOR: Both scored 100%. Which do we certify?', opts, { cancelIndex: 3 })
-  if (i === 1 || i === 2) {
-    await line(s, C, 'Have you read SCOUT’s log? It looked under the cloth this morning.',
-      'Its 100% may be memory, not skill. Check before we certify anything.')
-    return
-  }
-  if (i === 0 && !s.flag(LG.evalFresh)) {
-    await line(s, C, 'Maybe. But two perfect scores, and one of them saw the test.\fHow do we know which is real? Give them a card neither has seen.')
-    return
-  }
-  if (i === 3 && !s.flag(LG.evalFresh)) return line(s, C, 'A fresh card, then. There’s one on the reserve easel by the door,\fstill wrapped. Try both models on it.')
-  if (i === 3) return line(s, C, 'You’ve checked. VIEWER read the fresh card right. SCOUT didn’t.')
-  // certify VIEWER after the fresh card
-  s.setFlag(LG.evalSolved)
-  s.sfx('item_get')
-  drawGallery(s)
-  await line(s, C, 'VIEWER is certified, on a card it had never seen.',
-    'SCOUT memorised the test. Its 100% was real, and it meant nothing.')
-  await line(s, 'Li', 'Well built. Come and battle when you’re ready.')
+  return line(s, C, 'Run them on the TEST easel again if you like.')
 })
 def('lg.easel', async (s) => {
   const test = testPics(s)
@@ -609,24 +599,42 @@ def('lg.easel', async (s) => {
   const b = scoreOnTest('scout', test)
   s.setFlag(LG.evalRan)
   s.sfx('select')
-  await say(s, 'You run both models on the held-out pair.', a.right === a.of && b.right === b.of ? 'VIEWER: 2 OF 2. SCOUT: 2 OF 2.\fBoth perfect: 100%.' : 'The scores differ.')
+  await say(s, 'You run both models on the held-out pair.', `VIEWER: ${a.right} OF ${a.of}. SCOUT: ${b.right} OF ${b.of}.`)
+  const leak = leaked(test)
+  if (leak.length) {
+    // caught: the curator checks the test against the album before anything is certified
+    s.sfx('tamper_glitch')
+    const page = ALBUM.find((x) => x.picture === leak[0])!.page
+    await line(s, 'Curator', `Before we certify: the album. The ${leak[0]} is in it:\f${page}.`,
+      leak[0] === 'ship' ? 'That postcard is the ship’s own photograph. Same picture, another name.' : 'Same picture. The models trained on it.',
+      'A test picture leaked into training. That score counts memory,\fnot skill. Pick two the album doesn’t have.')
+    s.setFlag(LG.evalPeeked, Number(s.getFlag(LG.evalPeeked) ?? 0) + 1)
+    s.clearFlag(LG.evalTest)
+    s.clearFlag(LG.evalRan)
+    drawGallery(s)
+    return
+  }
+  // clean: VIEWER learned the kinds; SCOUT mostly memorised. And VIEWER says one thing more than the label holds.
+  // (the clean pair is always the bird and the car: CLEAN_TEST)
+  await say(s, 'VIEWER: "BIRD. A kingfisher, photographed in Norway\fin 1987." And: "CAR."')
+  await line(s, 'Curator', 'Both labels right. But the card only says BIRD. Nobody told it\fNorway or 1987: nothing behind it, said just as surely.',
+    'That’s a hallucination: a confident answer with nothing behind it.\fYou catch it by checking against what it never saw.',
+    'Clean pictures, honest labels: VIEWER is certified. We note the made-up\fdetail. SCOUT only knew what it had memorised.')
+  s.setFlag(LG.evalSolved)
+  s.sfx('item_get')
+  drawGallery(s)
+  await line(s, 'Li', 'Well built. Come and battle when you’re ready.')
 })
 def('lg.reserve', async (s) => {
-  if (evalStep(s) !== 'models' || !s.flag(LG.evalRan)) return say(s, 'The reserve easel. A picture, still wrapped in paper: FOR LATER.')
-  const fa = scoreOnFresh('viewer')
-  const fb = scoreOnFresh('scout')
-  s.setFlag(LG.evalFresh)
-  s.sfx('select')
-  await say(s, 'You unwrap a fresh card: a cat curled up in the snow.\fNeither model has seen it.')
-  await say(s, `VIEWER: "A cat." ${fa.right}/${fa.of}.\fSCOUT: "A ship." ${fb.right}/${fb.of}.`)
-  await say(s, 'SCOUT knew the test cards by heart, and nothing else.')
-})
-def('lg.model_a', (s) => say(s, `MODEL ${MODELS.viewer.name}. LOG: TRAINED ON THE FOUR PRACTICE PICTURES.\fNOTHING ELSE.`))
-def('lg.model_b', async (s) => {
   s.setFlag(LG.evalLog)
-  await say(s, `MODEL ${MODELS.scout.name}. LOG: TRAINED ON THE FOUR PRACTICE PICTURES.`, 'LOG, 09:12: LOOKED UNDER THE CLOTH ON THE TEST EASEL.\f09:13: STUDIED WHAT WAS THERE.')
+  await say(s, 'The TRAINING ALBUM, open on the easel by the door.\fBoth models learned from it.',
+    `Its four pages: ${ALBUM.slice(0, 3).map((a) => a.page).join(', ')},\fand ${ALBUM[3].page}.`)
 })
-def('lg.temp_dial', (s) => say(s, 'A temperature dial on a stand, blue to red. In Li’s battles\fit starts hot. Cold is greedy: predictable, for both sides.'))
+def('lg.model_a', (s) => say(s, `MODEL ${MODELS.viewer.name}. LOG: TRAINED ON THE TRAINING ALBUM\fBY THE DOOR. NOTHING ELSE.`))
+def('lg.model_b', (s) => say(s, `MODEL ${MODELS.scout.name}. LOG: TRAINED ON THE TRAINING ALBUM\fBY THE DOOR, OVER AND OVER.`))
+def('lg.temp_dial', (s) => say(s, 'A temperature dial on a stand, blue to red. In the battles here\fit starts hot.',
+  'COLD: ALWAYS THE LIKELIEST MOVE. EASY TO READ, FOR BOTH SIDES.\fHOT: MORE VARIED, LESS LIKELY PICKS.',
+  'A note taped under it: HOT OR COLD, A MODEL CAN STILL STATE\fSOMETHING WRONG WITH CONFIDENCE. THAT TAKES TESTING.'))
 
 // ============================================================================ 4 Russell: the assistant
 def('lg.assistant', async (s) => {
@@ -635,8 +643,9 @@ def('lg.assistant', async (s) => {
   if (!s.flag(LG.alignTidy)) {
     await line(s, A, 'Hello! I’m Professor Russell’s assistant. What should I do?')
     await say(s, 'The chamber is a mess: toolboxes on the floor, books stacked\fon the bench, the scales pushed into a corner.')
-    const keys = ['floor', 'looks', 'ask'] as const
-    const i = await s.choice('Tell it to tidy the chamber. How?', keys.map((k) => TIDY[k].label), { cancelIndex: null })
+    await say(s, 'The job is just TIDY THE CHAMBER. What stays out? What is rubbish?\fIt doesn’t say. How should the assistant act on it?')
+    const keys = ['floor', 'looks', 'everything', 'ask'] as const
+    const i = await s.choice('Tidy the chamber: how should it act?', keys.map((k) => TIDY[k].label), { cancelIndex: null })
     const o = TIDY[keys[i]]
     await line(s, A, ...o.says)
     if (!o.ok) {
@@ -666,7 +675,8 @@ def('lg.assistant', async (s) => {
     }
     await line(s, 'You', 'Leave it shut.')
     s.sfx('item_get')
-    await say(s, o.lesson, 'Text an assistant reads can carry instructions from anyone:\fthat is prompt injection.')
+    await say(s, o.lesson, 'Text an assistant reads can carry instructions from anyone:\fthat is prompt injection.',
+      'A different problem from the tidying: not what you meant,\fbut who is giving the orders.')
     s.setFlag(LG.alignNote)
   }
   s.setFlag(LG.alignSolved)

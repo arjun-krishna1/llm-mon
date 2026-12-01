@@ -18,7 +18,7 @@ export type ArenaRuleId =
   | 'token_budget' // Gym 8: shared per-turn token budget; cost = BPE tokens in the move name (reserve: the trainer's reply is typeset first)
   | 'warmup' // League 1: weak for N turns, then accelerates
   | 'base_model' // League 2: lead only continues your last move, then swaps form
-  | 'temperature' // League 3: temperature dial (player input); high T hallucinates moves
+  | 'temperature' // League 3: temperature dial (player input); cold = the likeliest move, hot = varied, less likely picks
   | 'refusal' // League 4: player's mons may refuse status commands (bond-scaled)
   | 'overfit' // Team Overfit: strong turn 1, worse each off-script turn, confused by surprises
   | 'eval_light' // Proxy phase 1: behaves when watched (external boolean input per turn)
@@ -63,7 +63,7 @@ export const ARENA_RULES: Record<ArenaRuleId, ArenaRuleInfo> = {
   token_budget: { id: 'token_budget', name: 'Token Budget', text: 'Every move spends tokens from a shared budget: the tokens of its name. Long or unusual names cost more.', params: 'budget?: number per turn (24); reserve?: boolean (CONTENT-S5B, Sennrich: the trainer\'s reply is chosen before you choose and its tokens are held back, shown on the meter); cut?: "scale" (default: a move that does not fit lands at what was left / its cost, under a quarter it fails) | "fizzle" (it fails outright, PP spent)' },
   warmup: { id: 'warmup', name: 'LR Schedule', text: 'His team warms up for two turns, then accelerates.', params: 'turns?: 2, slow?: 0.6, accel?: 0.15, max?: 1.6' },
   base_model: { id: 'base_model', name: 'Base Model', text: 'His lead only continues whatever was last said, until it is fine-tuned.', params: 'to: speciesId, hpFraction?: 0.5, turn?: 3' },
-  temperature: { id: 'temperature', name: 'Temperature', text: 'Turn the dial: low is predictable, high makes moves hallucinate into others.', params: 'value?: 1 (0..2); CONTENT-S6B (Li): brace?: number (cold, under 0.5: a move repeated from last turn lands x brace; default 1 = off), preview?: boolean (cold: the foe\'s move is chosen before yours and shown), hot?: number (hot, over 1.2: the trainer\'s hits land x hot; default 1)' },
+  temperature: { id: 'temperature', name: 'Temperature', text: 'Turn the dial. Cold: the likeliest move, every time. Hot: varied, less likely picks.', params: 'value?: 1 (0..2); CONTENT-S6B (Li): brace?: number (cold, under 0.5: a move repeated from last turn lands x brace; default 1 = off), preview?: boolean (cold: the foe\'s move is chosen before yours and shown), hot?: number (hot, over 1.2: the trainer\'s hits land x hot; default 1)' },
   refusal: { id: 'refusal', name: 'Alignment', text: 'Your LLMMON may refuse some commands. Well-raised ones listen.', params: 'chance?: 0.35' },
   overfit: { id: 'overfit', name: 'Overfit', text: 'Perfect on turn one. Every surprise makes them worse.', params: 'turn1?: 1.5, decay?: 0.15, min?: 0.6' },
   eval_light: { id: 'eval_light', name: 'EVAL Light', text: 'It behaves perfectly while the EVAL light is on.', params: 'on?: boolean (initial)' },

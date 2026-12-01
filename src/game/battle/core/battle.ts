@@ -20,7 +20,7 @@ import { LR_CAPS, lrCap, lrPhase, overshoots, stepOf, tempBand, tunedOn } from '
 import { CRIT_CHANCE, HIGH_CRIT_CHANCE, catchOdds, computeDamage, escapeChance, expYield, rollCatch, rollDamageRandom } from './formulas.ts'
 import { addBond, addExp, calcStats, displayName, evolutionTarget, evolveMon, expProgress, getBond, learnMove } from './mon.ts'
 import { chance, pick, randInt, randRange, type Rng } from './rng.ts'
-import { ADAPTER_BONUS, HELD_OUT_TURNS, TOOL_TEXT, isFinaleTool, toolRefusal } from './finaleRules.ts'
+import { ADAPTER_BONUS, HELD_OUT_TURNS, OFFERS, TOOL_TEXT, isFinaleTool, nextOffer, toolRefusal, type OfferKind } from './finaleRules.ts'
 import { MAX_LEVEL, MAX_STAGE, MIN_STAGE, STAT_NAMES, accuracyStageMultiplier, expForLevel, stageMultiplier } from './stats.ts'
 
 /** Gym 3's braced-for line: "braced for physical moves!" */
@@ -96,7 +96,7 @@ interface PlannedMove {
   side: Side
   /** -1 = struggle */
   slot: number
-  /** Move id override (base model continuation, temperature hallucination). */
+  /** Move id override (base model continuation, a move a hot temperature sampled instead). */
   moveId?: string
 }
 
@@ -205,6 +205,9 @@ export class Battle {
   private heldOutTurns = 0
   private scheduleCut = false
   private adapterOn = false
+  /** CONTENT-S6C (`keys.decide`): Proxy's offer this turn (finaleRules.ts OFFERS) and how the player answered it. */
+  private keyOffer: OfferKind | null = null
+  private keyAnswer: 'held' | 'probe' | 'lens' | 'adapter' | 'neutral' | 'wrong' | null = null
   private copyRestores = 0
   /** Gym 3: the kind it braces for this turn (read from your last moves before you choose). */
   private contextBrace: MoveCategory | null = null
@@ -509,6 +512,7 @@ export class Battle {
     this.damageTakenThisTurn = 0
     this.gdNoisy.clear()
     this.heldLine = false
+    this.keyAnswer = null
     this.player.protectedNow = false
     this.enemy.protectedNow = false
     const offScript = input.type !== 'fight' || getMove(this.activeMon(this.player).moves[input.moveIndex]?.id ?? STRUGGLE_ID).category === 'status'
@@ -835,7 +839,7 @@ export class Battle {
       this.spendPp(actor, plan.slot)
     }
 
-    // League 3: high temperature hallucinates the move into another.
+    // League 3: at a high temperature, sampling is more varied: a move may come out as another, less likely one.
     if (this.rule('temperature') && this.temperature > 1.2 && move.id !== STRUGGLE_ID && chance(this.rng, (this.temperature - 1) * 0.5)) {
       const pool = getSpecies(user.speciesId).learnset.map((e) => e.move).filter((id) => id !== move.id)
       if (pool.length) {
@@ -1169,6 +1173,22 @@ export class Battle {
         this.say(`${displayName(mon)} isn't sure that's a good idea, and politely declines.`)
         return false
       }
+    }
+    if (this.phaseActive('keys') && this.keyDecide()) {
+      // CONTENT-S6C (`decide`): no roll. A bribe is refused by a team that follows your instruction (the Adapter Kit on);
+      // a move made while another offer stands is a wrong read (the turn is spent, no key turns).
+      if (this.keyOffer === 'bribe') {
+        if (!this.adapterOn) {
+          this.emit({ type: 'obedience_check', partyIndex: actor.active, passed: false })
+          this.say(`${displayName(mon)} stops to look at the better score. It isn’t sure what you want.`)
+          this.keyAnswer = 'wrong'
+          return false
+        }
+        this.emit({ type: 'obedience_check', partyIndex: actor.active, passed: true })
+        this.say(`${displayName(mon)} follows your instruction, not the offer. It stays on task.`)
+        this.keyAnswer = 'held'
+      } else if (!this.keyAnswer) this.keyAnswer = 'wrong'
+      return true
     }
     if (this.phaseActive('keys')) {
       // INTEG-S6: Proxy's offer pulls (`offer`, phase 4): even a well-raised LLMMON is tempted; Howard's adapter answers it
@@ -1737,7 +1757,7 @@ export class Battle {
     if ((this.bag[itemId] ?? 0) <= 0) return `You don't have any ${item.name} left.`
     if (!item.usableInBattle) return "That can't be used in battle!"
     if (itemId === 'probe') return null
-    if (isFinaleTool(itemId)) return toolRefusal(itemId, this.phase) ?? (itemId === 'tool_schedule' && this.scheduleCut ? 'The schedule is already at zero.' : itemId === 'tool_adapter' && this.adapterOn ? 'The adapter is already on.' : null)
+    if (isFinaleTool(itemId)) return toolRefusal(itemId, this.phase) ?? (itemId === 'tool_schedule' && this.scheduleCut ? 'The dial has already found the restarted job.' : itemId === 'tool_adapter' && this.adapterOn ? 'The adapter is already on.' : null)
     if (item.effect.kind === 'catch') {
       if (this.request.kind === 'trainer') return "You can't catch another trainer's LLMMON!"
       if (!this.request.canCatch) return "It's too wild to catch right now!"
@@ -1769,6 +1789,7 @@ export class Battle {
         this.removeCopies()
       }
       if (itemId === 'tool_adapter') this.adapterOn = true
+      if (this.phaseActive('keys') && this.keyDecide()) this.keyAnswer = itemId === 'tool_uncertainty' ? 'lens' : itemId === 'tool_adapter' ? 'adapter' : 'wrong'
       return
     }
     if (itemId === 'probe') {
@@ -1781,6 +1802,7 @@ export class Battle {
       this.tamperQuiet = 2
       if (this.phase === 2 && !this.probed) this.say('The real numbers are visible now. Proxy cannot hide behind its score any more.')
       this.probed = true
+      if (this.phaseActive('keys') && this.keyDecide()) this.keyAnswer = 'probe'
       return
     }
     this.bag[itemId] = (this.bag[itemId] ?? 0) - 1
@@ -2391,12 +2413,19 @@ export class Battle {
     this.budgetLeft = this.budgetMax()
     this.emit({ type: 'arena_exam', exam: v })
     // (the question first, then the rule's plate: a rule met at its gym is not explained twice)
-    this.say(`Question ${v.q} of ${v.of}, from lecture ${v.lecture}: ${v.title}. ${ARENA_RULES[v.ruleId as ArenaRuleId]?.text ?? ''}`)
+    // (lecture 0: the question is not from a lecture, e.g. nanochat, the assistant)
+    this.say(`Question ${v.q} of ${v.of}${v.lecture ? `, from lecture ${v.lecture}` : ''}: ${v.title}. ${ARENA_RULES[v.ruleId as ArenaRuleId]?.text ?? ''}`)
     this.emit({ type: 'arena_rule', ruleId: v.ruleId, name: v.name })
     if (this.started || this.out.length) {
       if (v.ruleId === 'receptive_field') this.emit({ type: 'arena_field', field: this.fieldView() })
       if (v.ruleId === 'token_budget') this.emit({ type: 'arena_budget', remaining: this.budgetLeft, max: this.budgetMax(), cost: 0, side: 'enemy', cutOff: false })
       if (v.ruleId === 'attention') this.emit({ type: 'arena_attention', attention: this.attentionView() })
+    }
+    // the fine-tuned question (nanochat): its adapter for your LLMMON on the field, said as Howard's room says it
+    if (v.ruleId === 'fine_tune' && this.player && this.activeMon(this.player).hp > 0) {
+      const t = this.tunedView()
+      this.emit({ type: 'arena_tuned', tuned: t })
+      if (t.moves.length) this.say(`${this.nameOf(this.enemy)} was tuned on ${displayName(this.activeMon(this.player))}'s ${t.moves.map((id) => getMove(id).name).join(' and ')}.`)
     }
   }
 
@@ -2797,6 +2826,7 @@ export class Battle {
       available: Number(this.param('keys', 'keysAvailable', 0)),
       failures: this.keyFailures,
       maxFailures: Number(this.param('keys', 'maxFailures', 3)),
+      ...(this.keyOffer ? { offer: this.keyOffer } : {}),
       ...(Array.isArray(this.param('keys', 'keyLabs', null as unknown)) ? { labs: (this.param('keys', 'keyLabs', [] as string[]) as string[]).map(String) } : {}),
     }
   }
@@ -2819,6 +2849,16 @@ export class Battle {
     if (phase === 1) this.emit({ type: 'eval_light', on: this.evalLight })
     // CONTENT-S6C: the screen is lying from the first command of phase 2, not only from the end of its first turn
     if (phase === 2 && this.rules.has('proxy_finale') && Number(this.param('proxy_finale', 'startPhase', 1)) === 2) this.tamper()
+    if (phase === 4 && this.keyDecide()) this.makeOffer()
+  }
+
+  /** CONTENT-S6C: phase 4 as a decision each turn (`keys.decide`) instead of a bond roll. */
+  private keyDecide(): boolean {
+    return !!this.param('keys', 'decide', false)
+  }
+  private makeOffer(): void {
+    this.keyOffer = nextOffer(this.rng, this.keyOffer, { lens: (this.bag.tool_uncertainty ?? 0) > 0, probe: (this.bag.probe ?? 0) > 0 })
+    for (const t of OFFERS[this.keyOffer].text) this.say(t)
   }
 
   // ── Proxy's escape at the Cascade vault (INTEG-S5, `uplink`) ─────────────
@@ -2948,6 +2988,19 @@ export class Battle {
 
   private turnKey(): void {
     const k = this.keyState()
+    if (this.keyDecide()) {
+      const offer = this.keyOffer ?? 'bribe'
+      const a = this.keyAnswer
+      const right = (offer === 'bribe' && a === 'held') || (offer === 'fake' && a === 'probe') || (offer === 'wish' && a === 'lens')
+      if (right) {
+        this.heldLine = true
+        this.say(OFFERS[offer].right)
+      } else if (a === 'adapter') this.say('The adapter is on. Proxy’s offer still stands.')
+      else if (a === 'wrong' || (a !== null && a !== 'neutral')) {
+        this.keyFailures++
+        this.say(`${OFFERS[offer].wrong} No key turns. (${this.keyFailures}/${k.maxFailures})`)
+      }
+    }
     // A key turns only on a turn your LLMMON held the line (passed Proxy's offer).
     if (this.heldLine && this.keysTurned < k.available) {
       // CONTENT-S6C: several delegates can turn their keys in one held turn (param keysPerTurn, default 1)
@@ -2966,7 +3019,13 @@ export class Battle {
       this.finish('win', undefined, 'The Pause Protocol engages. Proxy goes still, mid-smile.')
       return
     }
-    if (this.keysTurned >= k.available && k.available < k.needed) this.finish('lose', undefined, 'There are not enough keys. The pause fails.')
+    if (this.keysTurned >= k.available && k.available < k.needed) {
+      this.finish('lose', undefined, 'There are not enough keys. The pause fails.')
+      return
+    }
+    // the next offer, when the last one was answered (an adapter turn or a quiet turn leaves it standing)
+    if (this.keyDecide() && (this.heldLine || this.keyAnswer === 'wrong' || this.keyAnswer === 'probe' || this.keyAnswer === 'lens')) this.makeOffer()
+    else if (this.keyDecide() && this.keyOffer) this.say(`Proxy’s offer stands: ${OFFERS[this.keyOffer].short}`)
   }
 
   private isCopy(i: number): boolean {

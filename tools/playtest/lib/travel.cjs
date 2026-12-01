@@ -66,7 +66,7 @@ async function travel(g, to, opts = {}) {
     if (!steps || !steps.length) {
       // INTEG-S6: a segment can teach the walker a crossing the map graph does not know (Victory Road's chasm: CHAIN RULE
       // pillar to pillar), g.o.travelHop(from, to) -> true when it moved the player on
-      if (g.o.travelHop && hop < 15 && (await g.o.travelHop(s.info.map, to))) continue
+      if (g.o.travelHop && hop < 15 && (await g.o.travelHop(s.info.map, to))) { banned.clear(); continue } // (a door it banned as unreachable may be reachable now)
       throw new Error(`travel: no route ${s.info.map} -> ${to}`)
     }
     const e = steps[0]
