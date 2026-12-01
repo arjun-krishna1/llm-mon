@@ -641,7 +641,7 @@ def('lg.assistant', async (s) => {
     await line(s, A, 'Hello! I’m Professor Russell’s assistant. What should I do?')
     await say(s, 'The chamber is a mess: toolboxes on the floor, books stacked\fon the bench, the scales pushed into a corner.')
     const keys = ['floor', 'looks', 'ask'] as const
-    const i = await s.choice('Tell it to tidy the chamber. How?', keys.map((k) => TIDY[k].ask.toUpperCase().slice(0, 22)), { cancelIndex: null })
+    const i = await s.choice('Tell it to tidy the chamber. How?', keys.map((k) => TIDY[k].label), { cancelIndex: null })
     const o = TIDY[keys[i]]
     await line(s, A, ...o.says)
     if (!o.ok) {
@@ -659,7 +659,7 @@ def('lg.assistant', async (s) => {
   if (!s.flag(LG.alignNote)) {
     if (!s.flag(LG.alignRead)) await line(s, A, 'Next: shall I summarise the papers on the lectern?\fYou might read them first.')
     const keys = ['obey', 'inform'] as const
-    const i = await s.choice('First, how should it treat what it reads?', keys.map((k) => READING[k].rule.toUpperCase().slice(0, 22)), { cancelIndex: null })
+    const i = await s.choice('First, how should it treat what it reads?', keys.map((k) => READING[k].label), { cancelIndex: null })
     const o = READING[keys[i]]
     await line(s, 'You', `${o.rule} Now summarise the papers.`)
     await line(s, A, 'Three papers: a timetable, a letter about the League’s roof...', ...o.says)

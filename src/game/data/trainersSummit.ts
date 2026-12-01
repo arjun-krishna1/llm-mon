@@ -59,7 +59,7 @@ export const S6A_TRAINERS: TrainerDef[] = [
     party: [p('gelu', 54), p('adamw', 54)], prize: 5000, loseText: 'Rope’s fine. I’m not.',
     preBattle: ['Halfway up! The air’s thin. Let’s make it thinner.'], postBattle: ['The links across the chasm each pull a little different.', 'Multiply them. That’s what the far rim feels.'] }),
   t({ id: 'vr_vet_bram', trainerClass: 'Ace Veteran', name: 'Bram', sprite: 'veteran_m_front', overworldSprite: 'veteran_m', background: TRAIL,
-    party: [p('llama_behemoth', 52), p('command_a', 52), p('qwen_max', 53)], prize: 5400, aiTier: 'smart', loseText: 'Steady hands. Yours, not mine.',
+    party: [p('llama_behemoth', 51), p('command_a', 51), p('qwen_max', 53)], prize: 5400, aiTier: 'smart', loseText: 'Steady hands. Yours, not mine.',
     preBattle: ['The Halfway Hut has a kettle and a bed. I’ve earned neither yet.'], postBattle: ['Rest at the hut. Fly back down if you must. Nobody here is keeping score.', 'Well. Not on this side of the doors.'] }),
   t({ id: 'vr_hopeful_suki', trainerClass: 'League Hopeful', name: 'Suki', sprite: 'ace_f_front', overworldSprite: 'ace_f', background: TRAIL,
     party: [p('gpt_5_5_xhigh', 54), p('phi', 53)], prize: 5000, aiTier: 'smart', loseText: 'Okay. Okay okay okay.',
@@ -78,7 +78,7 @@ export const S6A_TRAINERS: TrainerDef[] = [
     preBattle: ['Remember me? Caltrain? Hound v1.1? I quit. I’m learning properly now.', 'Battle me. Not for a score. To check.'], postBattle: ['I memorised which key opened this door last week.', 'They change the query. The memorised key just sits there.'] }),
   // ---------------------------------------------------------------- vr_scree: the black lake
   t({ id: 'vr_hopeful_tam', trainerClass: 'League Hopeful', name: 'Tam', sprite: 'trainer_m_front', overworldSprite: 'trainer_m', background: CAVE,
-    party: [p('glm_max', 51), p('qwen_max', 50)], aiTier: 'smart', prize: 5400, loseText: 'Joined the wrong rocks.',
+    party: [p('glm_max', 50), p('qwen_max', 50)], aiTier: 'smart', prize: 5400, loseText: 'Joined the wrong rocks.',
     preBattle: ['I used my three joins on the pretty island. Now I’m stuck on the shore.', 'Battle me while I think.'], postBattle: ['Plan the whole crossing before the first join.', 'The lake only forgives you three times.'] }),
   t({ id: 'vr_vet_ossian', trainerClass: 'Ace Veteran', name: 'Ossian', sprite: 'veteran_m_front', overworldSprite: 'veteran_m', background: CAVE,
     party: [p('claude_opus', 53), p('gemini_pro', 52), p('mistral_large', 52)], aiTier: 'smart', prize: 6000, loseText: 'The doors are close. Go on.',
@@ -104,9 +104,9 @@ const COUNTER_MOVES: Record<string, string[]> = {
 }
 /** Per the player's starter: [behemoth, deepseek, qwen, counter, grok] levels. */
 export const YILONG5: Record<string, number[]> = {
-  claude_fable: [55, 55, 55, 54, 60],
-  gpt_5_5: [51, 51, 52, 48, 59],
-  glm: [53, 53, 53, 55, 59],
+  claude_fable: [51, 55, 55, 54, 60],
+  gpt_5_5: [49, 52, 52, 48, 59],
+  glm: [50, 55, 55, 55, 59],
 }
 for (const mine of Object.keys(RIVAL_FOR)) {
   const lv = YILONG5[mine]

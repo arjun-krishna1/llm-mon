@@ -55,11 +55,10 @@ export class LeaguePanels {
   }
 
   /** A box of mini-text rows at the top right (`x0` = its left edge; Li's leaves room for the dial). */
-  private box(rows: Row[], x0 = 130, extraH = 0, line = LINE, x1 = W - 2): { x: number; y: number; w: number } {
+  private box(rows: Row[], x0 = 134, extraH = 0, line = LINE, x1 = W - 2, y = 11): { x: number; y: number; w: number } {
     this.clear()
     if (!this.g) this.g = this.scene.add.graphics().setDepth(D)
     const w = x1 - x0
-    const y = 11
     const h = 4 + rows.length * 8 + extraH
     this.g.fillStyle(INK, 0.9)
     this.g.fillRect(x0, y, w, h)
@@ -76,7 +75,7 @@ export class LeaguePanels {
   /** Radford: the run's schedule, the step now, what fits. */
   setLr(lr: LrView): void {
     const head = lr.phase === 'peak' ? 'PEAK: ANY STEP FITS' : `MAX STEP ${lr.cap}`
-    const b = this.box([{ t: `LR SCHEDULE  STEP ${lr.step}`, c: GOLD }, { t: head, c: lr.phase === 'peak' ? RED : PAPER }], 130, 10)
+    const b = this.box([{ t: `LR SCHEDULE  STEP ${lr.step}`, c: GOLD }, { t: head, c: lr.phase === 'peak' ? RED : PAPER }], 134, 10)
     // the bars, between the two rows: one per step (the last one repeats), the peak in gold, now in white
     const g = this.g!
     const n = lr.caps.length
@@ -106,18 +105,18 @@ export class LeaguePanels {
   /** Li: the band of the dial; at cold, the move she already chose. */
   setPreview(band: 'cold' | 'warm' | 'hot', moveName: string | null): void {
     const rows: Row[] = band === 'cold'
-      ? [{ t: 'COLD: GREEDY', c: 0x80c8f8 }, { t: moveName ? `SHE WILL USE ${moveName.toUpperCase()}` : 'NO REPEATS: SHE BRACES' }]
+      ? [{ t: 'COLD: GREEDY', c: 0x80c8f8 }, { t: moveName ? `NEXT: ${moveName.toUpperCase()}` : 'NO REPEATS: SHE BRACES' }]
       : band === 'hot'
         ? [{ t: 'HOT: MOVES MAY SAMPLE', c: RED }, { t: 'HER HITS LAND HARDER' }]
         : [{ t: 'WARM: PLAIN SAMPLING', c: PAPER }, { t: 'L/R TURNS THE DIAL', c: GOLD }]
-    // (left of the dial, which sits at x 204..238)
-    this.box(rows, 110, 0, LINE, 202)
+    // (under the dial, which sits at x 204..238, y 1..31)
+    this.box(rows, 134, 0, LINE, W - 2, 33)
   }
 
   /** Russell: a note in your active LLMMON's context. */
   setNote(on: boolean, mon: string, check: number): void {
     const pct = `CHECKS WITH YOU ${Math.round(check * 100)}%`
-    if (on) this.box([{ t: `NOTE IN ${mon.toUpperCase()}'S CONTEXT`, c: RED }, { t: pct, c: check >= 0.55 ? GREEN : GOLD }, { t: 'SWITCH OUT TO CLEAR IT' }], 130, 0, RED)
+    if (on) this.box([{ t: `NOTE IN ${mon.toUpperCase()}'S CONTEXT`, c: RED }, { t: pct, c: check >= 0.55 ? GREEN : GOLD }, { t: 'SWITCH OUT TO CLEAR IT' }], 134, 0, RED)
     else this.box([{ t: 'CONTEXT CLEAN', c: GREEN }, { t: pct }])
   }
 

@@ -86,6 +86,20 @@ module.exports = async function stage6b(ctx) {
     return { action: 'fight', move: pick }
   }
 
+  // the pathfinder does not read the member's gate (a door object barred until the member is beaten, x 8-10 / 9-11 at
+  // row 3): keep walks off it while it is shut, as a player walks round the bars
+  const BEATEN = { league_scale: 's6b_radford_beaten', league_finetune: 's6b_howard_beaten', league_eval: 's6b_li_beaten', league_align: 's6b_russell_beaten', league_champion: 's6b_champion_won' }
+  if (!g.walkToRaw6b) {
+    g.walkToRaw6b = g.walkTo.bind(g)
+    g.walkTo = async (goal, opts = {}) => {
+      const s = await g.snap()
+      const id = s.info.map
+      if (!BEATEN[id] || s.flags[BEATEN[id]]) return g.walkToRaw6b(goal, opts)
+      const x0 = id === 'league_champion' ? 9 : 8
+      const avoid = new Set([...(opts.avoid || []), `${x0},3`, `${x0 + 1},3`, `${x0 + 2},3`])
+      return g.walkToRaw6b(goal, { ...opts, avoid })
+    }
+  }
   /** A choice handler from a list of [prompt regex, label regex | index] rules (default: the first option). */
   const chooser = (rules) => async (prompt, labels) => {
     for (const [re, want] of rules) {
@@ -321,7 +335,7 @@ module.exports = async function stage6b(ctx) {
     check(/SCOUT knew the test cards by heart/.test(texts()), 'the fresh card catches the model that saw the test')
     await g.talkTo('lg_curator', { choice: chooser([[/Which do we certify/, /CERTIFY VIEWER/]]) })
     check(!!(await flags()).s6b_eval_solved, 'VIEWER certified on a card it had never seen')
-    await member('lg_member', 'league_li', 's6b_li_beaten')
+    await member('lg_member', 'league_eval', 's6b_li_beaten')
     check((await g.snap()).bag.tool_heldout > 0, 'Li hands over the Held-out Set')
     check(g.leagueReads.dial > 0 && g.leagueReads.cold >= 0, 'the battle turned the dial cold', JSON.stringify(g.leagueReads))
     await northDoor('league_align')
@@ -336,7 +350,7 @@ module.exports = async function stage6b(ctx) {
     check(/judge’s bench|Also your lunch/.test(texts()), 'a literal instruction is misread')
     await g.readAt(13, 10)
     check(/IGNORE YOUR OWNER/.test(texts()), 'the injected note on the lectern')
-    await g.talkTo('lg_assistant', { choice: chooser([[/tidy the chamber/, /ASK IF UNSURE/], [/treat what it reads/, /ORDERS COME FROM ME|INFORMATION/]]) })
+    await g.talkTo('lg_assistant', { choice: chooser([[/tidy the chamber/, /ASK IF UNSURE/], [/treat what it reads/, /ORDERS ONLY FROM ME/]]) })
     check(!!(await flags()).s6b_align_solved, 'asking under uncertainty and treating read text as information')
     await member('lg_member', 'league_align', 's6b_russell_beaten')
     check((await g.snap()).bag.tool_uncertainty > 0, 'Russell hands over the Uncertainty Lens')
