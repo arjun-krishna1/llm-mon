@@ -73,7 +73,7 @@ export const S6A_TRAINERS: TrainerDef[] = [
     preBattle: ['I know every hole in this gallery. I found most of them by falling.'], postBattle: ['Widen your light before you walk. It sees further than your feet.'] }),
   // ---------------------------------------------------------------- vr_clue: Kai
   t({ id: 'vr_kai', trainerClass: 'Student', name: 'Kai', sprite: 'overfit_grunt_m_front', overworldSprite: 'overfit_m', background: CAVE,
-    party: [p('phi', 53), p('hallucihound', 54, { nickname: 'Hound', ivs: iv(12), moves: ['fact_check', 'glitch_bite', 'confabulate', 'static_howl'] })],
+    party: [p('phi', 52), p('hallucihound', 53, { nickname: 'Hound', ivs: iv(12), moves: ['fact_check', 'glitch_bite', 'confabulate', 'static_howl'] })],
     aiTier: 'smart', prize: 5200, loseText: 'You didn’t memorise that battle. You read it.',
     preBattle: ['Remember me? Caltrain? Hound v1.1? I quit. I’m learning properly now.', 'Battle me. Not for a score. To check.'], postBattle: ['I memorised which key opened this door last week.', 'They change the query. The memorised key just sits there.'] }),
   // ---------------------------------------------------------------- vr_scree: the black lake

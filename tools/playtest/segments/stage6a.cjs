@@ -108,7 +108,7 @@ function phases(ctx) {
     let first = true
     // a sensible player patches up from the bag before each fight on the road (the lodge and the hut are an ATTEND away)
     if (/^vr_/.test((await g.info()).map)) {
-      const n = await require('./menu.cjs').useMedicine(g, { sleep, FAST, min: 0.6, keep: 1 }).catch((e) => { g.note('P3', `useMedicine: ${e.message.slice(0, 60)}`); return 0 })
+      const n = await require('./menu.cjs').useMedicine(g, { sleep, FAST, min: 0.8, keep: 0 }).catch((e) => { g.note('P3', `useMedicine: ${e.message.slice(0, 60)}`); return 0 })
       if (n) g.note('INFO', `patched up before ${label}: ${n} medicine`)
       await idle()
     }
@@ -165,20 +165,23 @@ function phases(ctx) {
     await g.page.waitForFunction(() => { const i = window.__llmmon.info(); return i.scenes.includes('Overworld') }, null, { timeout: 25000 })
     await g.waitIdle({}, 60000).catch(() => {})
     const starter = g.o.starter || 'glm'
+    // later phases start with the levels the road has given the typical team by then (progression.test.ts: about
+    // 56 at the gate, 58 at the hut, 59-60 at the League doors)
+    const lv = LV + Math.round((3 * Math.max(0, ORDER.indexOf(at))) / (ORDER.length - 1))
     await g.page.evaluate(([flags, starter, evo, lv]) => {
       const L = window.__llmmon
       L.state.party.length = 0
       // the typical team at the end of Act 3 (progression.test.ts "the end of Act 3": the starter ~56, a bench ~52
       // kept up by the Distill Link)
-      L.giveMon(evo, lv); L.giveMon('kimi', lv - 4); L.giveMon('transformer_base', lv - 4); L.giveMon('gelu', lv - 4); L.giveMon('layernorm', lv - 4); L.giveMon('quantizer', lv - 5)
+      L.giveMon(evo, lv); L.giveMon('kimi', lv - 4); L.giveMon('transformer_base', lv - 4); L.giveMon('gelu', lv - 4); L.giveMon('layernorm', lv - 4); L.giveMon('quantizer', lv - 4)
       L.giveItem('distill_link', 1)
       for (const k of flags) L.setFlag(k, true)
       L.setFlag('starter', starter)
       L.giveItem('notebook', 1); L.giveItem('town_map', 1); L.giveItem('probe', 1); L.giveItem('max_patch', 6); L.giveItem('big_patch', 8); L.giveItem('rate_reset', 3); L.giveItem('great_orb', 10)
       L.state.money = 60000
       L.state.healPoint = flags.includes('s6a_town') ? { map: 'summit_lodge', spawn: 'counter' } : { map: 'cascade_lodge', spawn: 'stove' }
-    }, [[...DEBUG_FLAGS, ...later], starter, EVOLVED[starter], LV])
-    g.note('P3', `stage6a started by DEBUG setup (${map}/${spawn}), starter Lv${LV}; stage 5c's Act 3 card leads here in the chain`)
+    }, [[...DEBUG_FLAGS, ...later], starter, EVOLVED[starter], lv])
+    g.note('P3', `stage6a started by DEBUG setup (${map}/${spawn}), starter Lv${lv}; stage 5c's Act 3 card leads here in the chain`)
     await sleep(300)
     await idle()
   }
@@ -417,6 +420,8 @@ function phases(ctx) {
   })
   async function cave3() {
     await seg('s6a_cave3', async () => {
+      await rest('vc3_nurse')
+      check((await g.page.evaluate(() => window.__llmmon.state.healPoint.map)) === 'vr_cave_3', 'the rope medic’s stove: a rest (and the heal point) at the sorting hall’s door')
       await fight('vc3_rhea', 'vr_climber_rhea', 'Climber Rhea')
       await fight('vc3_sabine', 'vr_vet_sabine', 'Ace Veteran Sabine')
       await read(20, 9)

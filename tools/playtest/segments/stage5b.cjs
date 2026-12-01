@@ -133,6 +133,18 @@ module.exports = async function stage5b(ctx) {
       if (cost(m) > left) sc *= tb.cut === 'fizzle' ? 0 : left / cost(m) < 0.25 ? 0 : left / cost(m)
       if (sc > best) { best = sc; pick = i }
     })
+    // INTEG-S5 (as gauntlet.ts since the BPE budget): nothing on the active LLMMON fits what is left: bring in one
+    // that has a move that does (a player reads the costs in the menu)
+    if (best <= 0 && tb.cut === 'fizzle' && !(b.disabled || []).includes('switch') && g.moveNames) {
+      const party = s.party || []
+      const fit = party.map((m, i) => ({ m, i })).filter(({ m, i }) => i !== b.me.partyIndex && m.hp > 0 &&
+        (m.moves || []).some((id, k) => (m.pp || [])[k] > 0 && (m.pow || [])[k] > 0 && moveCost(g.moveNames[id] || id) <= left))
+      if (fit.length) {
+        const to = fit.reduce((a, c) => (c.m.lv > a.m.lv ? c : a))
+        g.budgetSwitches = (g.budgetSwitches || 0) + 1
+        return { action: 'party', index: to.i }
+      }
+    }
     if (best <= 0 && tb.cut === 'fizzle' && b.me.hp < b.me.maxHp * 0.75) {
       const bag = s.bag || {}
       const med = [['patch', 'Patch'], ['big_patch', 'Big Patch'], ['max_patch', 'Max Patch']].find(([id]) => (bag[id] || 0) > 0)
@@ -505,12 +517,12 @@ module.exports = async function stage5b(ctx) {
         return
       }
       if (top.cls === 'ForgetMoveScreen') {
-        // forget the weakest known move when the lesson hits harder (the sim's learn policy), else keep all four
+        // INTEG-S5: the lesson is taken over the weakest known move (the sim's typical player takes it for the meter since
+        // the budget counts BPE tokens: a GPT that kept four long names had nothing that fitted and lost Sennrich 3 times)
         const me = (await g.snap()).party.find((m) => m.id === FINAL) || {}
         const known = top.powers ? top.powers.slice(0, 4) : (me.pow || [])
-        const lessonPow = top.powers ? top.powers[4] : (physical ? 65 : 70)
         const low = Math.min(...known)
-        const slot = lessonPow > low ? known.indexOf(low) : 4
+        const slot = known.indexOf(low)
         if (typeof top.index === 'number') {
           if (top.index !== slot) { await g.press(slot > top.index ? 'down' : 'up'); await sleep(80); return }
         } else if (!g.forgetMoved) { g.forgetMoved = true; for (let k = 0; k < slot; k++) { await g.press('down'); await sleep(80) } }
@@ -609,6 +621,8 @@ module.exports = async function stage5b(ctx) {
     await musicIs('gym_token', 'in the leader’s room')
     g.budgetReads = 0
     g.sawReserve = 0
+    // move id -> name for the bench's token costs (read-only: the battle kit's move table)
+    g.moveNames = await g.page.evaluate(() => { const k = window.__llmmonBattleKit; const o = {}; for (const m of window.__llmmon.state.party) for (const x of m.moves) { try { o[x.id] = k.core.getMove(x.id).name } catch { /* none */ } } return o }).catch(() => null)
     g.handlers = { onText: shootOn(g, [[/typeset .* first/, 's5b_meter'], [/tokens ran out mid-move/, 's5b_cutoff']]) }
     for (let k = 0; k < 3 && !(await flags()).badge_merge; k++) {
       if (k === 1) g.note('WARN', 'Sennrich lost on the first attempt (leader-class: 70-90% first try)')
@@ -621,7 +635,7 @@ module.exports = async function stage5b(ctx) {
     check(!!f.badge_merge && !!f.gym8_badge, 'Sennrich beaten: the Merge Badge (gym8_badge)')
     check(!!f.nb_build_tokens, 'BUILD page 8: Tokens')
     check((g.sawReserve || 0) > 0, 'the meter: his reply typeset first, what is left for you, read before choosing', g.lastMeter || '')
-    g.note('INFO', `Sennrich: ${g.budgetReads || 0} turns the player read the meter (a fitting move over its best), ${g.budgetPatches || 0} patches on cut turns`)
+    g.note('INFO', `Sennrich: ${g.budgetReads || 0} turns the player read the meter (a fitting move over its best), ${g.budgetPatches || 0} patches on cut turns, ${g.budgetSwitches || 0} switches to an LLMMON whose move fits`)
   })
 
   // ======================================================== MERGE at Bear Creek

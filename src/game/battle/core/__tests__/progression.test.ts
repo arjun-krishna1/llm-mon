@@ -526,11 +526,11 @@ STORY.push(
 // ── Stage 6a (CONTENT-S6A): the Summit and Victory Road. Tess's plane to the foot of the hill, the cable car, the Summit
 // town (the lodge's innkeeper heals; the Token Mart's end-game shelf with the act's prize money; the town's hidden items).
 // Victory Road in order: the lower switchbacks (Ines, a wild in the heather, Teo, Dax), the gradient gallery (Corwin),
-// the echo forks (Lin, Mae), the sorting hall (Rhea, Sabine; a wild in the fungus), the river (Kit, Arvid; a wild on the
+// the echo forks (Lin, Mae), the rope medic's stove (rest), the sorting hall (Rhea, Sabine; a wild in the fungus), the river (Kit, Arvid; a wild on the
 // water), the Halfway Hut (rest), the upper switchbacks (Juno, Bram, Suki; the hut is on the same shelf), the blind
 // gallery (Emil, Greta; one fall to the lower gallery and a wild in its fungus), Kai at the query door, the black lake
-// (Tam, Ossian), the League attendant at the doors (rest), rival 5. The free heals are the lodge, the hut and the
-// attendant; between them the typical player patches up from the bag and, when the team is spent, does what the road
+// (Tam, Ossian), the League attendant at the doors (rest), rival 5. The free heals are the lodge, the rope medic, the
+// hut and the attendant; between them the typical player patches up from the bag and, when the team is spent, does what the road
 // expects (the gate's ATTEND plaque): flies back to the lodge or the hut and walks the solved rooms back up. So the
 // heal point counts as near all the way (healpoint near), and each fight has to stand on its own.
 STORY.push(
@@ -548,6 +548,7 @@ STORY.push(
   { kind: 'trainer', id: 'vr_astro_lin' },
   { kind: 'trainer', id: 'vr_hopeful_mae' },
   { kind: 'items', bag: { big_patch: 2 } }, // the gallery's and the forks' hidden Big Patches
+  { kind: 'heal' }, // the rope medic's stove at the sorting hall's door
   { kind: 'trainer', id: 'vr_climber_rhea' },
   { kind: 'trainer', id: 'vr_vet_sabine' },
   { kind: 'wild', table: 'vr_cave', n: 1 },

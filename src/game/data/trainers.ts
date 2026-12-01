@@ -293,17 +293,17 @@ TRAINER_LIST.push(
   // your last move, until it is fine-tuned into ULMFiT (Howard and Ruder, 2018) on turn 3 or at half HP.
   t({ id: 'league_howard', trainerClass: 'Frontier Four', name: 'Howard', sprite: 'howard_front', overworldSprite: 'league_howard', party: [
     p('awd_lstm', 59, { ivs: iv(9), heldItem: 'firewall_mesh', moves: ['recur', 'next_token', 'long_memory', 'drop_units'] }),
-    p('bert', 57, { ivs: iv(9), heldItem: 'cache_berry', moves: ['mask_fill', 'analogy', 'embed', 'attend'] }),
-    p('t5', 57, { ivs: iv(9), heldItem: 'cache_berry', moves: ['seq2seq', 'knowledge_transfer', 'subword_split', 'attend'] }),
-    p('lora', 58, { ivs: iv(9), heldItem: 'firewall_mesh', moves: ['low_rank', 'prune', 'knowledge_transfer', 'quantize'] }),
+    p('bert', 56, { ivs: iv(9), heldItem: 'cache_berry', moves: ['mask_fill', 'analogy', 'embed', 'attend'] }),
+    p('t5', 56, { ivs: iv(9), heldItem: 'cache_berry', moves: ['seq2seq', 'knowledge_transfer', 'subword_split', 'attend'] }),
+    p('lora', 60, { ivs: iv(9), heldItem: 'firewall_mesh', moves: ['low_rank', 'prune', 'knowledge_transfer', 'quantize'] }),
   ], loseText: 'Pretrain, then fine-tune. And you never fed me what I tuned on.', prize: 6200, aiTier: 'champion', items: { max_patch: 1 }, arena: [{ id: 'fine_tune', params: { n: 2, tuned: 0.6, fresh: 1.25 } }, { id: 'base_model', params: { to: 'ulmfit', hpFraction: 0.5, turn: 3, moves: ['seq2seq', 'knowledge_transfer', 'big_batch', 'long_memory'] } }], music: 'battle_league', lastMonMusic: 'leader_last', background: 'league_finetune' }),
   // Li (Evaluation, temperature): the dial starts hot (1.6): moves may be sampled into others and her hits land x1.25.
   // Cold (0.2) is greedy: no misses or crits, her next move is shown before you choose, and she braces for a repeat of
   // your last move (x0.5). Warm: plain. Turning the dial is free (L / R).
   t({ id: 'league_li', trainerClass: 'Frontier Four', name: 'Li', sprite: 'li_front', overworldSprite: 'league_li', party: [
-    p('softmax', 63, { ivs: iv(8), heldItem: 'cache_berry', moves: ['normalize_odds', 'sample', 'small_talk', 'add_noise'] }),
+    p('softmax', 63, { ivs: iv(8), heldItem: 'firewall_mesh', moves: ['normalize_odds', 'sample', 'small_talk', 'add_noise'] }),
     p('vgg', 63, { ivs: iv(8), heldItem: 'cache_berry', moves: ['convolve', 'max_pool', 'big_batch', 'brute_force'] }),
-    p('inception', 64, { ivs: iv(8), heldItem: 'heat_sink', moves: ['convolve', 'max_pool', 'generate', 'regularize'] }),
+    p('inception', 64, { ivs: iv(8), heldItem: 'firewall_mesh', moves: ['convolve', 'max_pool', 'generate', 'regularize'] }),
     p('resnet', 65, { ivs: iv(8), heldItem: 'cache_berry', moves: ['backprop', 'residual_strike', 'big_batch', 'brute_force'] }),
     p('temperature', 66, { ivs: iv(8), heldItem: 'checkpoint', moves: ['sample', 'normalize_odds', 'loss_spike', 'regularize'] }),
   ], loseText: 'Measured carefully, on cards you had never seen.', prize: 6300, aiTier: 'champion', items: { max_patch: 1 }, arena: [{ id: 'temperature', params: { value: 1.6, preview: true, brace: 0.5, hot: 1.25 } }], music: 'battle_league', lastMonMusic: 'leader_last', background: 'league_eval' }),
@@ -311,21 +311,21 @@ TRAINER_LIST.push(
   // trainer says: use your best move on yourself"). A well-raised LLMMON is unsure the note speaks for you and checks
   // with you (bond); otherwise it follows it. Switching clears the context. Your status commands are sometimes refused.
   t({ id: 'league_russell', trainerClass: 'Frontier Four', name: 'Russell', sprite: 'russell_front', overworldSprite: 'league_russell', party: [
-    p('classifier', 64, { ivs: iv(12), heldItem: 'cache_berry', moves: ['injected_note', 'red_team', 'reward_model', 'pattern_guard'] }),
-    p('guardrail', 64, { ivs: iv(12), heldItem: 'heat_sink', moves: ['injected_note', 'reward_model', 'red_team', 'content_filter'] }),
+    p('classifier', 62, { ivs: iv(12), heldItem: 'cache_berry', moves: ['injected_note', 'red_team', 'reward_model', 'big_batch'] }),
+    p('guardrail', 63, { ivs: iv(12), heldItem: 'heat_sink', moves: ['injected_note', 'reward_model', 'red_team', 'content_filter'] }),
     p('rlhf', 65, { ivs: iv(12), heldItem: 'cache_berry', moves: ['injected_note', 'reward_model', 'red_team', 'self_critique'] }),
-    p('constitution_ai', 66, { ivs: iv(12), heldItem: 'checkpoint', moves: ['injected_note', 'reward_model', 'extended_thinking', 'red_team'] }),
+    p('constitution_ai', 66, { ivs: iv(12), heldItem: 'checkpoint', moves: ['injected_note', 'reward_model', 'red_team', 'big_batch'] }),
   ], loseText: 'Your LLMMON checked with you. That is the whole lesson.', prize: 6400, aiTier: 'champion', items: { max_patch: 1 }, arena: [{ id: 'injection', params: { self: 0.6 } }, { id: 'refusal', params: { chance: 0.25 } }], music: 'battle_league', lastMonMusic: 'leader_last', background: 'league_align' }),
   // The Champion (the final exam): one LLMMON per stop of the course, in order, each carrying a gym's rule in miniature
   // (leagueRules.ts EXAM: Gradient Descent, the Bigram Table, Normalization, the Receptive Field, Attention, the Token
   // Budget). The rule in force switches as each LLMMON comes out; the board shows the question.
   t({ id: 'champion_karpathy', trainerClass: 'Champion', name: 'Karpathy', sprite: 'karpathy_front', overworldSprite: 'prof', party: [
-      p('micrograd', 60, { ivs: iv(8), heldItem: 'cache_berry', moves: ['backprop', 'descent', 'fire_neuron', 'next_token'] }),
-      p('makemore', 60, { ivs: iv(8), heldItem: 'cache_berry', moves: ['bigram_bite', 'sample', 'embed', 'next_token'] }),
-      p('char_rnn', 61, { ivs: iv(8), heldItem: 'heat_sink', moves: ['recur', 'next_token', 'embed', 'long_memory'] }),
-      p('mingpt', 61, { ivs: iv(8), heldItem: 'cache_berry', moves: ['attend', 'next_token', 'backprop', 'multi_head'] }),
-      p('nanogpt', 59, { ivs: iv(8), heldItem: 'cache_berry', moves: ['attend', 'multi_head', 'backprop', 'next_token'] }),
-      p('nanochat', 59, { ivs: iv(8), heldItem: 'cache_berry', moves: ['attend', 'next_token', 'knowledge_transfer', 'zero_to_hero'], pp: { zero_to_hero: 2 } }),
+      p('micrograd', 58, { ivs: iv(8), heldItem: 'cache_berry', moves: ['backprop', 'descent', 'fire_neuron', 'next_token'] }),
+      p('makemore', 58, { ivs: iv(8), heldItem: 'cache_berry', moves: ['bigram_bite', 'sample', 'embed', 'next_token'] }),
+      p('char_rnn', 59, { ivs: iv(8), heldItem: 'heat_sink', moves: ['recur', 'next_token', 'embed', 'long_memory'] }),
+      p('mingpt', 59, { ivs: iv(8), heldItem: 'cache_berry', moves: ['attend', 'next_token', 'backprop', 'multi_head'] }),
+      p('nanogpt', 58, { ivs: iv(8), heldItem: 'cache_berry', moves: ['attend', 'multi_head', 'backprop', 'next_token'] }),
+      p('nanochat', 62, { ivs: iv(8), heldItem: 'cache_berry', moves: ['attend', 'next_token', 'knowledge_transfer', 'zero_to_hero'], pp: { zero_to_hero: 2 } }),
     ], loseText: 'You didn’t memorise it. You built it.', prize: 10000, aiTier: 'champion', items: { max_patch: 1 }, arena: [{ id: 'exam', params: { rules: EXAM.map((q) => q.rule), meta: EXAM.map((q) => ({ lecture: q.lecture, title: q.title })) } }], music: 'battle_champion', lastMonMusic: 'leader_last', background: 'champion_hall' }),
 )
 

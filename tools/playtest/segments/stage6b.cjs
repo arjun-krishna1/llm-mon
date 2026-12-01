@@ -42,6 +42,8 @@ module.exports = async function stage6b(ctx) {
   // the dial turned cold and no move twice running; Russell, an LLMMON with a note in its context switches out; the
   // Champion, each question's rule and never the same answer a third turn running.
   g.o.smart = true
+  // the League's fights are replayed starter-led in progression.test.ts (a big fight is no place to switch-train)
+  g.o.evenLead = false
   const baseAction = g.defaultAction.bind(g)
   g.leagueReads = { lr: 0, tuned: 0, cold: 0, note: 0, memo: 0, dial: 0 }
   g.defaultAction = function (s) {
@@ -96,7 +98,37 @@ module.exports = async function stage6b(ctx) {
     const y = labels.findIndex((l) => /^YES$/i.test(l))
     return y >= 0 ? y : 0
   }
+  /**
+   * The typical player of progression.test.ts (healpoint near inside the League): before a member's battle, unless the
+   * team is fresh, walk out through the lobby to the attendant who
+   * rests teams outside the doors (S6A's vr_summit), restock Max Patches at the lobby shop when under three, walk back in.
+   */
+  async function restIfHurt(map) {
+    let s = await g.snap()
+    const hp = s.party.reduce((a, m) => a + Math.max(0, m.hp), 0) / s.party.reduce((a, m) => a + (m.max || 1), 0)
+    const top = s.party.reduce((a, m) => (m.lv > a.lv ? m : a))
+    // (the gate replays each member's fight at a rested team, progression.ts's probe with healpoint near: a careful player
+    // walks out to rest before a member unless the team is fresh)
+    const ppFrac = s.party.reduce((a, m) => a + (m.pp || []).reduce((x, y) => x + y, 0), 0) / Math.max(1, s.party.reduce((a, m) => a + (m.moves || []).length * 10, 0))
+    const hurt = s.party.some((m) => m.hp <= 0) || hp < 0.9 || (top.max && top.hp < top.max * 0.9) || ppFrac < 0.6 || (g.ppLow ? g.ppLow(s) : false)
+    const low = (s.bag.max_patch || 0) < 3
+    if (!hurt && !low) return
+    g.note('P3', `${map}: out through the lobby (${hurt ? 'to rest' : ''}${hurt && low ? ', ' : ''}${low ? 'to restock' : ''}), back in: progress kept`)
+    await g.takeWarp((w) => w.props.toMap === 'league_lobby', { run: true })
+    if (hurt && g.map('vr_summit')) {
+      await g.takeWarp((w) => w.props.toMap === 'vr_summit', { run: true })
+      await g.talkTo('vs6_attendant_f', { choice: chooser([]) }).catch((e) => g.note('P2', `rest: ${e.message.slice(0, 80)}`))
+      await g.takeWarp((w) => w.props.toMap === 'league_lobby', { run: true })
+      g.restsOutside = (g.restsOutside || 0) + 1
+    }
+    s = await g.snap()
+    if ((s.bag.max_patch || 0) < 3) await require('./menu.cjs').buy(g, 'lg_clerk', 'Max Patch', 3 - (s.bag.max_patch || 0)).catch(() => {})
+    g.note('P3', `${map}: bag before the fight: ${(await g.snap()).bag.max_patch || 0} Max Patches`)
+    await walkInFromLobby()
+    check((await g.info()).map === map, `${map}: back in at the same member after resting outside`, (await g.info()).map)
+  }
   async function member(npc, map, beaten, h = {}) {
+    await restIfHurt(map)
     for (let k = 0; k < 3 && !(await flags())[beaten]; k++) {
       if (k === 1 && (await flags())[`s6b_lost_${map}`]) g.note('WARN', `${map}: the member's fight lost on a first attempt (in spec, 70-90% first try)`)
       await backTo(map)
@@ -326,6 +358,7 @@ module.exports = async function stage6b(ctx) {
       if (k === 1) g.note('WARN', 'the Champion lost on a first attempt (in spec, 70-90% first try)')
       const s = await g.snap()
       if (s.info.map !== 'league_champion') await backTo('league_champion')
+      await restIfHurt('league_champion')
       await g.talkTo('lg_karpathy', { choice: chooser([[/final exam/, /YES/]]), onBattleText: battleShots, onText: async (t) => { if (/built it/.test(t)) await g.shot('s6b_thesis', 'the thesis') } }).catch((e) => g.note('P2', `karpathy: ${e.message.slice(0, 80)}`))
       await idle()
     }

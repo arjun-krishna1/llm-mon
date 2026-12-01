@@ -340,6 +340,14 @@ def('vc3.check', async (s) => {
     await say(s, 'Both plates sink with a deep click. FOX, OWL, YAK on one;\fAXE, MAP, PEG on the other.', 'Like next to like. The gate in the north wall grinds open.')
   } else if (sorted) s.puzzle.setVar('vc3_sorted', true)
 })
+def('vc3.medic', async (s) => {
+  const M = 'Rope Medic Ruth'
+  await line(s, M, 'Halfway to halfway! I keep a stove and a first-aid kit\fdown here for climbers. Rest a minute?')
+  if (!(await s.yesNo('Rest by the medic’s stove?'))) return line(s, M, 'Suit yourself. The stove stays lit.')
+  await s.healParty()
+  s.setHealPoint('vr_cave_3', 'south')
+  await line(s, M, 'There. If the road knocks you flat further up,\fyou’ll come round here, by the stove.')
+})
 def('vc3.plaque_w', (s) => say(s, 'WEST PLATE. Carved above it: a fox, an owl, a yak.\fThings that live up here.'))
 def('vc3.plaque_e', (s) => say(s, 'EAST PLATE. Carved above it: a peg, a map, an axe.\fThings you carry up here.', 'Scratched under it: “EMBED sends a block to the NEAREST of its kind.”', '“Choose which goes first.”'))
 def('vc3.reset_sign', (s) => say(s, 'A red stone pad. Step on it and every block slides\fback where it started.'))
@@ -657,6 +665,7 @@ def('vs6.attendant', async (s) => {
   await line(s, A, 'Welcome to the Frontier League. Every challenger enters\fat their best. May I see to your team?')
   if (!(await s.yesNo('Let the attendant restore your team?'))) return line(s, A, 'Whenever you’re ready.')
   await s.healParty()
+  s.setHealPoint('vr_summit', 'plaza')
   await line(s, A, s.flag(VR.done) ? 'Your team is ready. The doors are open.' : 'Your team is ready. The challenger ahead of you\fis waiting on the steps, I believe.')
   if (await s.yesNo('Look at the League’s supply shelf?')) await s.shop(['max_patch', 'big_patch', 'rate_reset', 'great_orb', 'checkpoint'], 'The League’s own stock. Same prices as the town.')
 })

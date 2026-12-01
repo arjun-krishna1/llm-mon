@@ -892,8 +892,8 @@ lower, starter + one catch, no items, random moves. 60 runs per starter:
 | Gym 6 van den Oord (Lv37-42; team: starter 42, LSTM, ReLU, Kimi, GRU at 33; the real gate is progression.test.ts, below) | 95 / 95 / 88 | ≤28 |
 | Gym 7 Vaswani (Lv45-48) | 90 / 93 / 92 | ≤7 |
 | Gym 8 Sennrich (CONTENT-S5B: 38/39/40/45, token_budget reserve + fizzle; the real gate is progression.test.ts LEADERS) | see below | ≤50 |
-| Radford / Howard / Li / Russell | 90-100 | ≤47 |
-| Champion Karpathy (Lv59-62; IVs 11) | 97 / 87 / 83 (was 95 / 62 / 63) | ≤7 |
+| Radford / Howard / Li / Russell | smoke test (CONTENT-S6B: the real gate is progression.test.ts LEADERS, below) | ≤12 |
+| Champion Karpathy (CONTENT-S6B: the real gate is progression.test.ts LEADERS) | smoke test | ≤3 |
 | Overfit Admin (Lv18-20) | 100 | ≤17 |
 | Proxy finale (team bond 230 / fresh catches bond 30) | 95 / 95 / 88 | 0 |
 
@@ -934,6 +934,11 @@ that end a dungeon when the lead says so). Route and gym trainers keep the typic
 | Rival 4 Yilong (INTEG-S5, the ferry; per starter, Grok 48-50, no arena rule) | 73 / 75 / 83 | 80 / 75 / 83 | 17 / 8 / 32 | 80 / 58 / 88 |
 | Sennrich (INTEG-S5, 48/48/49/53, token_budget 16 in BPE tokens, reserve + fizzle) | 82 / 73 / 73 | 3 / 12 / 2 | 0 / 0 / 3 | 0 / 0 / 0 |
 | Vaswani (INTEG-S5, 42/43/43/43/48, attention + copy_best_move; focus capped at x1.1 for an LLMMON with one damaging move) | 77 / 75 / 80 | 3 / 7 / 0 | 25 / 20 / 22 | 0 / 2 / 2 |
+| Radford (CONTENT-S6B, GPT-1 58, DCGAN 58, Whisper 59, CLIP 59, GPT-2 61; lr_schedule overshoot x0.35, recoil 0.17, peak x1.3) | 90 / 78 / 85 | 10 / 3 / 2 | 2 / 0 / 0 | 0 / 0 / 0 |
+| Howard (CONTENT-S6B, AWD-LSTM 59 -> ULMFiT, BERT 56, T5 56, LoRA 60; fine_tune n 2, x0.6 / x1.25; base_model) | 78 / 85 / 80 | 33 / 8 / 18 | 2 / 0 / 2 | 2 / 0 / 0 |
+| Li (CONTENT-S6B, Softmax 63, VGG 63, Inception 64, ResNet 65, Temperature 66; temperature 1.6, preview, brace 0.5, hot x1.25) | 75 / 87 / 88 | 8 / 0 / 0 | 0 / 0 / 0 | 5 / 12 / 17 |
+| Russell (CONTENT-S6B, Classifier 62, Guardrail 63, RLHF 65, Constitution 66, IVs 12; injection self x0.6, refusal 0.25) | 88 / 75 / 78 | 0 / 0 / 2 | 0 / 0 / 0 | 0 / 0 / 0 |
+| Champion Karpathy (CONTENT-S6B, micrograd 58, makemore 58, char-rnn 59, minGPT 59, nanoGPT 58, nanochat 62 with Zero to Hero x2; exam) | 77 / 78 / 80 | 8 / 3 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
 
 No per-starter exceptions (INTEG-S4 removed the FIX-S4A / FIX-S4B ones: Claude at Hinton and Yilong, GLM and
 Claude at van den Oord, and van den Oord's missing spam gate). A second seed (5003, 120 runs) gives the same picture:

@@ -630,7 +630,7 @@ glimpsed on the Summit skyline and met only after the Champion.
 | 6 Wave | Waterloo | van den Oord | 40–44 | Dilate |
 | 7 Attention | Seattle | Vaswani | 46–49 | Attend |
 | 8 Merge | Redmond | Sennrich | 51–54 | Merge |
-| League | The Summit | Radford, Howard, Li, Russell, Karpathy | 55–62 | — |
+| League | The Summit | Radford, Howard, Li, Russell, Karpathy | 59–62 (aces 61, 60, 66, 66; Champion 62) | — |
 
 Arrivals (INTEG-S5, the no-grind curve in `progression.test.ts`, one set of bands): Seattle 42–45, the Attention Gym
 45–48, Vaswani 46–49, the ferry 47–51, rival 4 48–51, Redmond 50–53, Sennrich 51–54, the Cascade pass 51–54, the data

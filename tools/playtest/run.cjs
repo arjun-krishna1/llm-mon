@@ -78,7 +78,7 @@ async function main() {
     const noted = checks.filter((c) => c.seg === name && !c.ok && /first try|no white-out/.test(c.what)).length
     // INTEG-S4 (lead's rule): an Act 2+ leader-class fight is won 70-90% first try by design (BATTLE_API "Leader
     // balance"); a first-attempt loss there that the run then wins is a warning, not a failed check
-    const LEADER_SEGS = ['s4a_rival', 'gym5_leader', 'gym6_leader', 'gym7_leader', 's5b_top', 'gym8_leader', 's6b_radford', 's6b_howard', 's6b_li', 's6b_russell', 's6b_champion']
+    const LEADER_SEGS = ['s4a_rival', 'gym5_leader', 'gym6_leader', 'gym7_leader', 's5b_top', 'gym8_leader', 's6b_radford', 's6b_howard', 's6b_li', 's6b_russell', 's6b_champion', 's6c_bad', 's6c_true'] // CONTENT-S6C: the Proxy finale's phases (65-80% whole-fight first try; each lost phase is retried by finaleBattle.ts, no white-out)
     // (INTEG-S5: Admins Latency and Margin, 75-90% by design, are handled in segments/stage5c.cjs fight())
     wos.forEach((w, i) => {
       w.counted = true
