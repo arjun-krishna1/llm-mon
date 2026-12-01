@@ -526,16 +526,16 @@ TRAINER_LIST.push(
 // last stage, Llama Maverick and DeepSeek Pro. A leader-class fight (BATTLE_API "Leader balance"): leader AI, held items,
 // a Max Patch, every moveset fixed; levels per starter so a sensible player wins 70-90% first try at the real no-grind
 // arrival (progression.test.ts LEADERS) and a careless one loses most. INTEG-S5: re-set for the Distill Link party
-// (starter Lv49-50, bench Lv44-46): Grok Heavy at the arrival level (48-51), his lead Llama Maverick
-// 45-48 (critique L-1: a lead 13 levels under the starter was a walkover); against GPT the counter (GLM Max, super
+// (starter Lv49-50, bench Lv44-46): Grok Heavy at the arrival level (48-50), his lead Llama Maverick
+// 45-47 (critique L-1: a lead 13 levels under the starter was a walkover); against GPT the counter (GLM Max, super
 // effective) stays lower.
 const YILONG4: Record<string, { counter: [number, string[]]; lv: [number, number, number] }> = {
   // you chose Claude: he carries GPT 5.5 xhigh (OpenAI beats Anthropic)
   claude_fable: { counter: [43, ['reasoning_effort', 'brute_force', 'big_batch', 'focus_token']], lv: [45, 44, 49] },
   // you chose GPT: he carries GLM Max (Zhipu beats OpenAI)
-  gpt_5_5: { counter: [39, ['blank_infill', 'graph_reason', 'analogy', 'thinking_mode']], lv: [45, 43, 48] },
+  gpt_5_5: { counter: [38, ['blank_infill', 'graph_reason', 'analogy', 'thinking_mode']], lv: [45, 43, 48] },
   // you chose GLM: he carries Claude Opus (Anthropic beats Zhipu)
-  glm: { counter: [48, ['extended_thinking', 'artifact', 'embed', 'constitution']], lv: [48, 47, 51] },
+  glm: { counter: [48, ['extended_thinking', 'artifact', 'embed', 'constitution']], lv: [47, 47, 50] },
 }
 function yilong4(playerStarter: string): TrainerDef {
   const evo: Record<string, string> = { gpt_5_5: 'gpt_5_5_xhigh', glm: 'glm_max', claude_fable: 'claude_opus' }
@@ -643,7 +643,7 @@ TRAINER_LIST.push(
     party: [p('quantizer', 50, { ivs: iv(10) }), p('lora', 50, { ivs: iv(10) }), p('distiller', 50, { ivs: iv(10) }), p('hallucihound', 54, { ivs: iv(11), nickname: 'Hound v5.5', moves: ['goodhart', 'overfit_slam', 'confabulate', 'fake_citation'] })],
     loseText: 'Fine. Change the policy. It’s only copies.', prize: 5200, aiTier: 'leader', items: { big_patch: 1 }, arena: OVERFIT }),
   t({ id: 'cd_tech_c', trainerClass: 'Scorewell Tech', name: 'Imani', sprite: 'commuter_f_front', overworldSprite: 'scholar', party: [p('distiller', 47), p('lora', 47)], loseText: 'Okay. You can be on the list.', prize: 2880, aiTier: 'smart', background: DC }),
-  t({ id: 'cd_grunt_d', trainerClass: 'Team Overfit', name: 'Nova', sprite: 'overfit_grunt_f_front', overworldSprite: 'overfit_f', party: [p('entropy', 53), p('hallucihound', 53, { nickname: 'Hound v5.6', moves: ['overfit_slam', 'glitch_bite', 'confabulate', 'fake_citation'] })], loseText: 'Holding... nothing. Held.', prize: 2880, aiTier: 'smart', arena: OVERFIT, music: 'battle_overfit', background: DC }),
+  t({ id: 'cd_grunt_d', trainerClass: 'Team Overfit', name: 'Nova', sprite: 'overfit_grunt_f_front', overworldSprite: 'overfit_f', party: [p('entropy', 52), p('hallucihound', 52, { nickname: 'Hound v5.6', moves: ['overfit_slam', 'glitch_bite', 'confabulate', 'fake_citation'] })], loseText: 'Holding... nothing. Held.', prize: 2880, aiTier: 'smart', arena: OVERFIT, music: 'battle_overfit', background: DC }),
   t({ id: 'cd_tech_d', trainerClass: 'Scorewell Tech', name: 'Basil', sprite: 'scholar_front', overworldSprite: 'scholar', party: [p('quantizer', 51), p('distiller', 50)], loseText: 'Ninety-five and a half. So close.', prize: 2920, aiTier: 'smart', background: DC }),
   t({ id: 'cd_admin_b', trainerClass: 'Overfit Admin', name: 'Margin', sprite: 'admin_margin_front', overworldSprite: 'admin_margin', music: 'battle_admin', lastMonMusic: 'leader_last', background: DC,
     party: [p('entropy', 52, { ivs: iv(8) }), p('distiller', 51, { ivs: iv(8) }), p('softmax', 52, { ivs: iv(8) }), p('hallucihound', 56, { ivs: iv(9), nickname: 'Hound v6.0', moves: ['goodhart', 'overfit_slam', 'confabulate', 'fake_citation'] })],

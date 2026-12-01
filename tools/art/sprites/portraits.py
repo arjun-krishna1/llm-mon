@@ -390,7 +390,9 @@ def portrait(key):
     pin = os.path.join(PINNED, key + '.png')
     if os.path.exists(pin):
         im = Image.open(pin).convert('RGBA')
-        if PEOPLE[key].get('pin_fix'):   # listed fix applied on top; the pinned file is untouched
+        if PEOPLE[key].get('pin_fix') and not os.path.exists(os.path.join(HERE, 'archive', key + '.png')):
+            # listed fix applied on top; the pinned file is untouched. SPR-B: once a sprite has
+            # been archived and rebuilt by trainers2.py its pin already holds the final pixels.
             paint_face(im, PEOPLE[key]['pin_fix'])
         return im
     return make(key)

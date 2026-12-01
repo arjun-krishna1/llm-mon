@@ -16,7 +16,7 @@ const LEGENDARY = new Set(['wild ontario_snowfields', 'wild cascade_alexnet'])
 /**
  * INTEG-S5: the Act 3 dungeon admins (Latency at the network core, Margin at the vault) end the act's dungeon: harder
  * than a route trainer, easier than a leader. The typical player's own first try (even lead, no replay) lands in
- * 75-90%; the gate allows 60 runs' noise (about +-7 points). Seed 101: Latency 85 / 78 / 77, Margin 88 / 78 / 83 for
+ * 75-90%; the gate allows 60 runs' noise (about +-7 points). Seed 101: Latency 85 / 77 / 80, Margin 93 / 75 / 85 for
  * Claude / GPT / GLM, with the lodge and Tess in the hall the only free heals.
  */
 const ADMINS = new Set(['cd_admin_a', 'cd_admin_b'])

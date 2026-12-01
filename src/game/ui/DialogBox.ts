@@ -34,6 +34,9 @@ export interface SayOptions {
   silent?: boolean
 }
 
+/** Height of the speaker name plate (font_dialog line + 1px lines). */
+const PLATE_H = 16
+
 type Phase = 'idle' | 'typing' | 'waiting' | 'scrolling' | 'held'
 
 export class DialogBox implements Widget {
@@ -114,11 +117,13 @@ export class DialogBox implements Widget {
       return
     }
     const tw = measure(this.scene, FONT.dialog, name)
+    // Slim tab (sprite overhaul 2): a 1px-line plate sitting on the box's top edge instead of
+    // a second full dialog frame. Text keeps its size and 'drop' shadow for legibility.
     if (!this.plate) {
-      this.plate = new Window(this.scene, this.x, this.y - 22, tw + 18, 24, 'ui/frame_dialog').setDepth(this.depth)
-      this.plateText = new PxText(this.scene, this.x + 9, this.y - 16, name).setDepth(this.depth + 1).setScrollFactor(0)
+      this.plate = new Window(this.scene, this.x + 4, this.y - PLATE_H + 1, tw + 10, PLATE_H, 'ui/frame_plate', 4).setDepth(this.depth)
+      this.plateText = new PxText(this.scene, this.x + 9, this.y - PLATE_H + 3, name, { shadow: 'drop' }).setDepth(this.depth + 1).setScrollFactor(0)
     }
-    this.plate.setSize(tw + 18, 24)
+    this.plate.setSize(tw + 10, PLATE_H)
     this.plateText!.setText(name)
   }
 

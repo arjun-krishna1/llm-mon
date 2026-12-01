@@ -40,7 +40,11 @@ export const CHAR_IDS = ['player', 'mom', 'prof', 'aide', 'boy', 'girl', 'man', 
   'admin_margin',
   // ART-S5: Act 3 cast and the cameo backlog (docs/ART_CATALOG_RAIN.md §4)
   'tess', 'sensei_cmp', 'kaiming', 'cameo_dario', 'cameo_sam', 'cameo_demis', 'cameo_arthur', 'cameo_satya',
-  'cameo_jensen', 'cameo_mark']
+  'cameo_jensen', 'cameo_mark',
+  // sprite overhaul (Dec 2026): townspeople bodies so no two NPCs on one screen share a silhouette
+  'mover', 'grandma', 'angler', 'elder_b', 'woman_b', 'woman_c', 'woman_d', 'woman_e', 'man_b', 'man_c',
+  'man_d', 'man_e', 'jogger', 'girl_b', 'girl_c', 'boy_b', 'boy_c', 'techie_b', 'techie_f', 'intern',
+  'stealth', 'jacket', 'coach']
 
 /** Gym badge ids (systems/badges.ts): ui/badge_<id> 16×16, ui/badge_<id>_big 32×32. */
 export const BADGE_IDS = ['gradient', 'likelihood', 'embedding', 'normal', 'chain', 'wave', 'attention', 'merge']
@@ -219,6 +223,13 @@ export function imageManifest(): ImageAsset[] {
     { key: 'ui/frame_dialog', w: 24, h: 24, fallback: frameFallback(P.paper, P.frame) },
     { key: 'ui/frame_menu', w: 24, h: 24, fallback: frameFallback(P.paper, P.frame) },
     { key: 'ui/frame_battle', w: 24, h: 24, fallback: frameFallback(P.paper, [0x283048, 0x6c54bc, 0x9078dc, 0xbca8f0]) },
+    // sprite overhaul 2: slim speaker name plate (4px-corner 9-slice) and the party-row cursor
+    { key: 'ui/frame_plate', w: 12, h: 12, fallback: frameFallback(P.paper, P.frame) },
+    {
+      key: 'ui/cursor_party', w: 6, h: 7,
+      fallback: pixels(['##....', '#o#...', '#oo#..', '#ooo#.', '#oo#..', '#o#...', '##....'],
+        { '#': hex(P.accent[0]), o: hex(P.accent[1]) }),
+    },
     { key: 'ui/hud_enemy', w: 104, h: 32 },
     { key: 'ui/hud_player', w: 104, h: 40 },
     {
@@ -268,6 +279,8 @@ export function imageManifest(): ImageAsset[] {
     list.push({ key: `mons/${id}_front`, w: 64, h: 64, skip })
     list.push({ key: `mons/${id}_back`, w: 64, h: 64, skip })
     list.push({ key: `mons/${id}_icon`, w: 32, h: 16, frames: 'auto2', skip })
+    // 22x22 head portrait for the party menu (tools/art/sprites/faces.py)
+    list.push({ key: `mons/${id}_face`, w: 22, h: 22, skip })
   }
   return list
 }

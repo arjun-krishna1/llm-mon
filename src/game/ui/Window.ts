@@ -6,8 +6,9 @@ export type FrameKey = 'ui/frame_dialog' | 'ui/frame_menu' | 'ui/frame_battle' |
 
 export class Window {
   readonly obj: Phaser.GameObjects.NineSlice
-  constructor(scene: Phaser.Scene, x: number, y: number, w: number, h: number, frame: FrameKey = 'ui/frame_menu') {
-    this.obj = scene.add.nineslice(Math.round(x), Math.round(y), frame, undefined, w, h, 8, 8, 8, 8)
+  /** `slice` = corner size of the frame texture (8 for the 24x24 frames, 4 for ui/frame_plate). */
+  constructor(scene: Phaser.Scene, x: number, y: number, w: number, h: number, frame: FrameKey = 'ui/frame_menu', slice = 8) {
+    this.obj = scene.add.nineslice(Math.round(x), Math.round(y), frame, undefined, w, h, slice, slice, slice, slice)
     this.obj.setOrigin(0, 0)
     this.obj.setScrollFactor(0)
   }

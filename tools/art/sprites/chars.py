@@ -1462,11 +1462,14 @@ def define():
 
 
 def build():
-    """People come from people.py (naturalistic GBA-style construction);
-    the legacy chibi Char classes above are kept only for reference/compare."""
-    import people
-    out = people.build()
-    hs = hound_sheet()
+    """People come from folk_cast.py (construction standard v2, sprite overhaul
+    Dec 2026; people.py is the v1 reference); the legacy chibi Char classes
+    above are kept only for reference/compare."""
+    import folk_cast
+    import folk
+    out = folk_cast.build()
+    hs = folk.coloured_outline(hound_sheet())
+    folk.limit_colours(hs, 15)
     save(hs, SPRITES, 'chars', 'hallucihound.png')
     out['hallucihound'] = hs
     return out

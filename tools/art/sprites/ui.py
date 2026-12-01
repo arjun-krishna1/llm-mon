@@ -40,10 +40,26 @@ def ring_frame(w, h, rings, fill, radius=3, inner_shadow=None):
     return im
 
 
-def frame_dialog(w=24, h=24):
-    # navy outer line, light-blue bevel, mid-blue band, navy inner line, paper
+def frame_dialog_heavy(w=24, h=24):
+    # (before sprite overhaul 2) navy outer line, light-blue bevel, mid-blue band, navy inner line, paper
     return ring_frame(w, h, [FRAME[0], FRAME[3], FRAME[1], FRAME[0]], PAPER[2],
                       radius=3, inner_shadow=PAPER[1])
+
+
+def frame_dialog(w=24, h=24):
+    """Sprite overhaul 2: the 4-ring frame was too heavy for a 240x160 screen (both
+    critiques). One navy line and one mid-blue line, then paper with a 1px inner
+    shadow: a 2px border. Same 24x24 / 8px-corner 9-slice, so text positions and the
+    2-line capacity are unchanged."""
+    return ring_frame(w, h, [FRAME[0], FRAME[2]], PAPER[2], radius=2, inner_shadow=PAPER[1])
+
+
+def frame_plate(w=12, h=12):
+    """Speaker name plate (4px-corner 9-slice): a single navy line on paper, a light
+    bevel inside the top edge. Replaces a full second dialog frame above the box."""
+    im = ring_frame(w, h, [FRAME[0]], PAPER[2], radius=2)
+    hline(im, 2, w - 3, 1, P.WHITE[3])
+    return im
 
 
 def frame_menu(w=24, h=24):
@@ -190,6 +206,26 @@ def cursor():
     return im
 
 
+def party_cursor():
+    """6x7 selection cursor for the party rows (sprite overhaul 2): a small solid
+    arrow so the selected row does not rely on its orange border alone."""
+    rows = ['o.....',
+            'oxo...',
+            'oxxo..',
+            'oxxxo.',
+            'oxxo..',
+            'oxo...',
+            'o.....']
+    im = new(6, 7)
+    for y, r in enumerate(rows):
+        for x, c in enumerate(r):
+            if c == 'o':
+                put(im, x, y, FRAME[0])
+            elif c == 'x':
+                put(im, x, y, ACC[2] if y < 3 else ACC[1])
+    return im
+
+
 def arrow_down():
     rows = ['........',
             'ooooooo.',
@@ -288,6 +324,8 @@ def orb_slots():
 
 def build():
     save(frame_dialog(), UI, 'frame_dialog.png')
+    save(frame_plate(), UI, 'frame_plate.png')
+    save(party_cursor(), UI, 'cursor_party.png')
     save(frame_menu(), UI, 'frame_menu.png')
     save(frame_battle(), UI, 'frame_battle.png')
     save(hud_enemy(), UI, 'hud_enemy.png')

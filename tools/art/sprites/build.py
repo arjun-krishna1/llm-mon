@@ -26,6 +26,7 @@ import portraits  # noqa: E402
 import battle_bgs  # noqa: E402
 import badges_final  # noqa: E402
 import preview  # noqa: E402
+import mons_c1  # noqa: E402  (sprite overhaul 2, roster 0-53)
 
 
 def main():
@@ -38,9 +39,16 @@ def main():
     print('mons2:', len(m2))
     print('polish: filled pinholes in', len(polish.build()), 'creature sprites')
     print('icons: head-and-shoulders icons for', len(icons.build()), 'creatures')
+    print('mons_c1: overhaul-2 creatures (roster 0-53):', len(mons_c1.build()))
+    import mons_c2   # SPR-C2: overhaul-2 creatures, roster 54-end
+    print('mons_c2: overhaul-2 creatures (roster 54-end):', len(mons_c2.build()))
+    import faces     # SPR-C2: menu portraits + 16px icons cut from the final fronts (keep after every front step)
+    print('faces: party portraits + menu icons for', len(faces.build()), 'creatures')
     battle.build()
     print('battle: ok')
     print('portraits (pinned):', len(portraits.build()))
+    import trainers2   # SPR-B: battle trainers rebuilt to one construction standard (after the pins)
+    print('trainers2 (SPR-B):', len(trainers2.build()))
     print('battle backgrounds:', sorted(battle_bgs.build()))
     print('badges (final):', len(badges_final.build()))
     fx.build()

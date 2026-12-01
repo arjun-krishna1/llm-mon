@@ -774,7 +774,7 @@ the Yilong ids.
 | `sea_*`, `probe_spar` | Seattle: Cyclist Noemi, Developer Kofi, Angler Bruce, Barista Luz, Hiker Orrin, Grad Student Pilar, Sailor Morgan; Research Engineer Tamsin (Lantern Lab) | Lv37-42: LayerNorm, Qwen, Attention Head, Phi, Positional Encoding, GELU, Command A, Llama Maverick, BERT, Mistral Large, T5, Adam | basic | | 1640-1800 |
 | `gym8_leader` | Leader Sennrich | Byte 48 (Cache Berry), WordPiece 48 (Cache Berry), SentencePiece 49 (Heat Sink), BPE 53 (Checkpoint); IVs 9, every moveset fixed, his replies mostly long (Byte and WordPiece carry Next Token, not Le Chat / Merge / Byte Bite; BPE Subword Split, not Byte Bite) so a mid-length signature only fits when the meter allows; one Big Patch (INTEG-S5: ace at the real arrival, Lv52-53, bench 47-48) | leader | token_budget { budget 16, reserve, cut fizzle } | 5300 |
 | `gym8_a`..`gym8_f` | Apprentice Pip / Typesetter Vera / Compositor Iggy / Proofreader Quinn / Linotype Operator Hedda / Pressmaster Bart | tokenizers (Byte, WordPiece, SentencePiece, BPE) with Phi / Qwen, Lv41-44 | smart | token_budget { budget 18, reserve } | 2200-2600 |
-| `rival_yilong4_<yours>` | Rival Yilong (the ferry's top deck) | Llama Maverick, DeepSeek Pro, the counter-starter (final stage, Cache Berry), Grok Heavy (Lab Pin); per your starter (Maverick / DeepSeek / counter / Grok): Claude 42/42/43/50, GPT 40/40/41/49, GLM 47/47/48/51 (INTEG-S5: Grok at the arrival, Lv49-50); one Max Patch | leader | | 4200 |
+| `rival_yilong4_<yours>` | Rival Yilong (the ferry's top deck) | Llama Maverick, DeepSeek Pro, the counter-starter (final stage, Cache Berry), Grok Heavy (Lab Pin); per your starter (Maverick / DeepSeek / counter / Grok): Claude 45/44/43/49, GPT 45/43/38/48, GLM 47/47/48/50 (INTEG-S5: Grok at the arrival, Lv49-50; his lead no longer 13 levels under your starter; against GPT the counter GLM Max is super effective, so it stays low); one Max Patch | leader | | 4200 |
 | `fy_*` / `lk_*` / `rd_*` | the ferry (Gwen, Tobias, Mateo, Harold, Otto, Keiko), the lake crossing (Signe, Femi, Nadia, Duncan, Lorna, Clem, Ezra, Zoe), Redmond (Lena, Rufus, Abel) | Seattle and Redmond components and models, Lv38-44 | basic (Ezra smart) | | 1760-2100 |
 | `league_radford` | Frontier Four Radford | DCGAN 55, GPT-1 55, Whisper 56, CLIP 56, GPT-2 57 | champion | warmup | 6000 |
 | `league_howard` | Frontier Four Howard | minGPT 56, AWD-LSTM 56, LoRA 56, ULMFiT 58 | champion | base_model | 6000 |
@@ -898,9 +898,9 @@ that end a dungeon when the lead says so). Route and gym trainers keep the typic
 | Rival 3 Yilong (per starter, no arena rule) | 73 / 78 / 80 | 75 / 75 / 87 | 40 / 7 / 43 | 98 / 88 / 75 |
 | Hinton (31/32/33/36, cross_entropy) | 70 / 87 / 88 | 7 / 0 / 0 | 17 / 13 / 18 | 0 / 0 / 0 |
 | van den Oord (37/38/40/42, receptive_field x1.1 / x3.5 / x5) | 80 / 83 / 70 | 18 / 18 / 20 | 0 / 0 / 0 | 7 / 5 / 3 |
-| Rival 4 Yilong (INTEG-S5, the ferry; per starter, Grok 48-51, no arena rule) | 73 / 70 / 80 | 80 / 80 / 77 | 17 / 10 / 30 | 80 / 57 / 90 |
-| Sennrich (INTEG-S5, 48/48/49/53, token_budget 19 in BPE tokens, reserve + fizzle) | 82 / 77 / 78 | 3 / 10 / 7 | 0 / 0 / 2 | 0 / 0 / 0 |
-| Vaswani (INTEG-S5, 42/43/43/43/48, attention + copy_best_move) | 77 / 75 / 80 | 3 / 7 / 0 | 25 / 20 / 22 | 0 / 2 / 2 |
+| Rival 4 Yilong (INTEG-S5, the ferry; per starter, Grok 48-50, no arena rule) | 73 / 75 / 83 | 80 / 75 / 83 | 17 / 8 / 32 | 80 / 58 / 88 |
+| Sennrich (INTEG-S5, 48/48/49/53, token_budget 16 in BPE tokens, reserve + fizzle) | 82 / 73 / 73 | 3 / 12 / 2 | 0 / 0 / 3 | 0 / 0 / 0 |
+| Vaswani (INTEG-S5, 42/43/43/43/48, attention + copy_best_move; focus capped at x1.1 for an LLMMON with one damaging move) | 77 / 75 / 80 | 3 / 7 / 0 | 25 / 20 / 22 | 0 / 2 / 2 |
 
 No per-starter exceptions (INTEG-S4 removed the FIX-S4A / FIX-S4B ones: Claude at Hinton and Yilong, GLM and
 Claude at van den Oord, and van den Oord's missing spam gate). A second seed (5003, 120 runs) gives the same picture:
