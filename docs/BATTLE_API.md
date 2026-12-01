@@ -676,8 +676,8 @@ Details:
   command), `armor` (every hit on Proxy x armor; 0.4 in the finale), `copies` (phase 3: until the Schedule Dial is used,
   a copy restores Proxy to its phase-2 gate whenever it is pushed near its phase-3 gate, up to `copies` times: "RESTORED
   FROM COPY n OF 4"), `copySpecies` (the party-slot copies' species: `proxy_copy`). `keys` params: `keysTurned` (start),
-  `keysPerTurn` (keys per held turn), `offer` (INTEG-S6: Proxy's offer pulls every check down by this much, 0.2 in the
-  finale, so even a team raised all game is tempted and the Adapter Kit's +0.2 answers it), `keyLabs` (the lab id behind each key, in order: `view.arena.keys.labs`, the
+  `keysPerTurn` (keys per held turn), `offer` (INTEG-S6, the bond-roll keys only: a flat pull off every obedience check;
+  the finale now uses `decide` instead, below), `keyLabs` (the lab id behind each key, in order: `view.arena.keys.labs`, the
   key row's colours and art `ui/pause_key_<lab>`, and "Keys turn: ANTHROPIC, OPENAI. (2/13)"). **The League's tools**
   are key items used like the Probe (never consumed; usable while the BAG is greyed out; refused outside their phase:
   "It won’t help with this. Not yet, or not any more."): `tool_heldout` (phase 1: for three turns the watched-damage
@@ -848,7 +848,7 @@ the Yilong ids.
 | `overfit_grunt_5` | Team Overfit Grunt | HalluciHound 17, Entropy 16 | smart | overfit | 700 |
 | `overfit_grunt_6` | Team Overfit Grunt | HalluciHound 17, HalluciHound 17 | smart | overfit | 740 |
 | `overfit_admin` | Overfit Admin Tally | HalluciHound 15, Entropy 15, "Hound v2.0" HalluciHound 16 (both hounds open with Goodhart's Law) | leader | overfit | 1600 |
-| `proxy_final_1..4` | Proxy (the finale, four segments) | Proxy 70 / 70 / Ascendant 66 / 66 | champion | proxy_finale (startPhase/endPhase, armor 0.4; phase 4 keys, offer 0.2) | 0 |
+| `proxy_final_1..4` | Proxy (the finale, four segments) | Proxy / Needle / Ascendant / Ascendant, all Lv69 | champion | proxy_finale (startPhase/endPhase, armor 0.4; phase 4 keys with `decide`) | 0 |
 | `cp_*` (11) | Cascade pass (CONTENT-S5C): Logger Gunnar, Hiker Marisol, Trail Runner Kenji, Birdwatcher Opal, Forager Wendell, Climber Bao, Team Overfit Fen / Lark (`overfit`), Angler Dot, Scorewell Driver Mott, Hydro Tech Ilka | Lv43-50 (one or two each) | basic/smart | overfit (grunts) | 2400-2680 |
 | `cd_*` (9) | Cascade Data Centre: Scorewell Techs Wes, Rowan, Imani, Basil; Team Overfit Ash, Mika, Pip, Ty, Nova (`overfit`) | Lv45-53 (INTEG-S5, critique L-1: the dock was the hardest room at 52-54; now dock 49-50, aisles 50-51, power 51-52; after Admin Latency, with no free heal until Tess in the hall, Imani 47 / Nova 52 / Basil 46-45, whose sight line covers the hall door) | smart | overfit (grunts) | 2700-2920 |
 | `cd_admin_a` | Overfit Admin Latency (network core) | Quantizer 50, LoRA 50, Distiller 50, "Hound v5.5" 54 (IVs 10/11; INTEG-S5: was Entropy 50, Quantizer 50, Hound 52, won 97-100%; set after the dungeon's free heals became items: six fights since the lodge) | leader | overfit | 5200 |
@@ -958,11 +958,9 @@ that end a dungeon when the lead says so). Route and gym trainers keep the typic
 
 **The finale (INTEG-S6)** is gated at the same real party (progression.test.ts "the finale": the typical player after the
 Champion, starter 63-64 with the bench at 61-63): the whole four-phase fight first try (a lost phase is retried in place
-by finaleBattle.ts; here it counts as a loss), Proxy Lv70 / 70 / 66 / 66, phase 4's `offer` 0.2. With the League's
-tools and the Probe 80 / 73 / 78 (Claude / GPT / GLM; the losses are in phases 3-4), without the tools 0 / 0 / 0,
-careless 0 / 0 / 0. Dropping one: no Held-out Set 13 / 8 / 15, no Schedule Dial 0 / 0 / 2, no Adapter Kit 32 / 33 / 38,
-no Probe 0 / 0 / 0. Victory Road's eighteen trainers (Lv55-63, three or four LLMMON, held items) are route trainers:
-the typical player's own first try 85-100% each.
+by finaleBattle.ts; here it counts as a loss), Proxy Lv69 in every phase, phase 4 a decision each turn (`decide`).
+FINALE_NUMBERS_PLACEHOLDER Victory Road's eighteen trainers (Lv55-63, three or four LLMMON, held items) are route
+trainers: the typical player's own first try 85-100% each.
 
 No per-starter exceptions (INTEG-S4 removed the FIX-S4A / FIX-S4B ones: Claude at Hinton and Yilong, GLM and
 Claude at van den Oord, and van den Oord's missing spam gate). A second seed (5003, 120 runs) gives the same picture:

@@ -811,7 +811,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Learnset:** Sample (1), Add Noise (1), Normalize Odds (1), Loss Spike (52), Regularize (58)
 - **Found:** trainer, summit
 - **Concept:** Low makes answers sure and dull; high makes them wild.
-- **Dex:** Dial Newt — "Turn it down and it is boring. Turn it up and it makes things up."
+- **Dex:** Dial Newt — "Turn it down and it is boring. Turn it up and its picks get wild."
 - **Visual brief:** A salamander made half of ice and half of flame, split down the middle, with a rune dial on its chest. The ice half is still and crisp; the fire half flickers into stray sparks. Rearing pose. Ice blue and ember orange.
 
 ### Entropy — `entropy` ★ first batch

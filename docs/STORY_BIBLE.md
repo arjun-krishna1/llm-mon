@@ -634,7 +634,7 @@ glimpsed on the Summit skyline and met only after the Champion.
 | 7 Attention | Seattle | Vaswani | 46–49 | Attend |
 | 8 Merge | Redmond | Sennrich | 51–54 | Merge |
 | League | The Summit | Radford, Howard, Li, Russell, Karpathy | 60–64 (aces 64, 62, 66, 66; Champion 68, six LLMMON) | — |
-| Finale | The Leaderboard | Proxy (four phases) | 63–64 (Proxy 70 / 70 / 66 / 66) | — |
+| Finale | The Leaderboard | Proxy (four phases) | 63–64 (Proxy 69) | — |
 
 Arrivals (INTEG-S5, the no-grind curve in `progression.test.ts`, one set of bands): Seattle 42–45, the Attention Gym
 45–48, Vaswani 46–49, the ferry 47–51, rival 4 48–51, Redmond 50–53, Sennrich 51–54, the Cascade pass 51–54, the data

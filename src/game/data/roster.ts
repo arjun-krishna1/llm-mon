@@ -595,7 +595,7 @@ export const ROSTER: RosterEntry[] = [
     baseStats: S(70, 60, 64, 100, 70, 96), catchRate: 60, expYield: 170, growth: 'medium_fast',
     concept: 'Low makes answers sure and dull; high makes them wild.',
     brief: 'A salamander made half of ice and half of flame, split down the middle, with a rune dial on its chest. The ice half is still and crisp; the fire half flickers into stray sparks. Rearing pose. Ice blue and ember orange.',
-    dex: { category: 'Dial Newt', lines: ['Turn it down and it is boring.', 'Turn it up and it makes things up.'], stats: paper('—', 'sampling') },
+    dex: { category: 'Dial Newt', lines: ['Turn it down and it is boring.', 'Turn it up and its picks get wild.'], stats: paper('—', 'sampling') },
   },
   {
     id: 'entropy', name: 'Entropy', family: 'component', type: 'classic', role: 'sampling', stage: 1,

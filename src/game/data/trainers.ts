@@ -706,17 +706,16 @@ TRAINER_LIST.push(
 
 // CONTENT-S6C: the finale on the Leaderboard (finaleBattle.ts), played as four segments of `proxy_finale`
 // (startPhase / endPhase), one battle per phase with a scene between them; each segment starts at its gate (the engine
-// sets Proxy's HP) and is retried in place when lost (scriptWhiteOut). Proxy Lv70 as the model student and the needle
-// (STORY_BIBLE §9); risen (Proxy Ascendant, the strongest form) Lv66 in phases 3-4, where in phase 4 it mostly talks
-// (INTEG-S6: tuned at the typical player's real party after the Champion, starter ~63 with the bench ~60-61, not a debug
-// team: progression.test.ts "the finale"); hits on it x0.4 (armor: a fight of phases, not one big hit). Phase 4's keys are
-// set by the script from the delegates the player reached (keysAvailable, keyLabs); keysNeeded 13, two per held turn, two
-// refusals of the offer at most; its offer pulls every LLMMON (`offer` 0.2 off the bond's obedience) and Howard's Adapter
-// Kit answers it (+0.2).
+// sets Proxy's HP) and is retried in place when lost (scriptWhiteOut). Hits on it x0.4 (armor: a fight of phases, not
+// one big hit). Phase 4 (CONTENT-S6C fix) is a decision each turn (`keys.decide`): Proxy's offer (bribe / fake / wish) is
+// answered by the Adapter Kit then any move / the Probe / the Uncertainty Lens; three wrong reads lose; keysNeeded 13, two
+// per held turn, keys set by the script from the delegates the player reached (keysAvailable, keyLabs).
 const LBW = 'leaderboard_world'
 // CONTENT-S6C (critique BUG-8): one level for the same creature across all four phases (it was 70 / 70 / 66 / 66).
-// INTEG tunes this number.
-const PROXY_LV = 66
+// INTEG-S6: Lv69, a level above the Champion's ace, tuned at the typical player's real party after the Champion (starter
+// ~63-64, bench ~61-63; progression.test.ts "the finale"): the whole fight first try with the tools 75-80%, the losses in
+// phase 3 (the copies and the greyed menus); at 72 it fell to 47-70%, at 66 it was 90-100%.
+const PROXY_LV = 69
 const PROXY_FINAL = (n: number, species: string, moves: string[], params: Record<string, unknown>, introText: string): TrainerDef =>
   t({ id: `proxy_final_${n}`, trainerClass: '', name: 'Proxy', sprite: 'proxy', overworldSprite: 'proxy', party: [p(species, PROXY_LV, { ivs: iv(15), moves })], loseText: '', prize: 0,
     aiTier: 'champion', arena: [{ id: 'proxy_finale', params: { startPhase: n, endPhase: n, gates: [0.7, 0.4, 0.15], armor: 0.4, ...params } }], introText, music: `battle_proxy_${n}`, background: n >= 2 ? `${LBW}_glitch` : LBW })

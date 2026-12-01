@@ -44,6 +44,9 @@ module.exports = async function stage6b(ctx) {
   g.o.smart = true
   // the League's fights are replayed starter-led in progression.test.ts (a big fight is no place to switch-train)
   g.o.evenLead = false
+  // ... but read the battle like the sim's sensible player does (gauntlet.ts: Max Patch under 30%, not twice running;
+  // switch out of a bad matchup): lib/game.cjs's `careful` branch, starter-led
+  g.o.careful = true
   const baseAction = g.defaultAction.bind(g)
   g.leagueReads = { lr: 0, tuned: 0, cold: 0, note: 0, memo: 0, dial: 0 }
   g.defaultAction = function (s) {
@@ -138,6 +141,14 @@ module.exports = async function stage6b(ctx) {
       g.restsOutside = (g.restsOutside || 0) + 1
     }
     s = await g.snap()
+    // (a white-out halves the money; the run starts the League on debug money, so a retry would find an empty purse no
+    // player who climbed here has: top the purse up to one restock, and say so)
+    if (g.whitedOut6b && (s.money || 0) < stock * 2500) {
+      await g.page.evaluate((m) => { window.__llmmon.state.money = m }, stock * 2500)
+      g.note('P3', `${map}: purse topped up to ${stock * 2500} after a white-out (harness: the act's savings)`)
+      g.whitedOut6b = false
+      s = await g.snap()
+    }
     g.note('P3', `${map}: money ${s.money}, Max Patches ${s.bag.max_patch || 0}`)
     const want = Math.min(stock - (s.bag.max_patch || 0), Math.floor((s.money || 0) / 2500))
     if (want > 0) await require('./menu.cjs').buy(g, 'lg_clerk', 'Max Patch', want).catch(() => {})
@@ -149,6 +160,7 @@ module.exports = async function stage6b(ctx) {
     await restIfHurt(map)
     for (let k = 0; k < 5 && !(await flags())[beaten]; k++) {
       if (k === 1 && (await flags())[`s6b_lost_${map}`]) g.note('WARN', `${map}: the member's fight lost on a first attempt (in spec, 70-90% first try)`)
+      if (k > 0) g.whitedOut6b = true
       await backTo(map)
       if (k > 0) await restIfHurt(map)
       await g.talkTo(npc, { walk: { run: true }, onBattleText: battleShots, ...h }).catch((e) => g.note('P2', `talkTo ${npc}: ${e.message.slice(0, 90)}`))
@@ -383,6 +395,7 @@ module.exports = async function stage6b(ctx) {
     check(/THE FINAL EXAM/.test(texts()) && /Q6 NANOCHAT/.test(texts()), 'the blackboard: six questions, one per creature')
     for (let k = 0; k < 5 && !(await flags()).s6b_champion_won; k++) {
       if (k === 1) g.note('WARN', 'the Champion lost on a first attempt (in spec, 70-90% first try)')
+      if (k > 0) g.whitedOut6b = true
       const s = await g.snap()
       if (s.info.map !== 'league_champion') await backTo('league_champion')
       await restIfHurt('league_champion')
@@ -399,13 +412,14 @@ module.exports = async function stage6b(ctx) {
   await seg('s6b_hall', async () => {
     await idle()
     check(/the League keeps its records/.test(texts()), 'he walks you in and leaves you to the machine')
-    g.handlers = { choice: chooser([]) }
+    g.handlers = { choice: chooser([]), onText: async (t) => { if (/^RECORDED/.test(t)) await g.shot('s6b_hof_record', 'the Hall of Fame record') } }
     await g.walkTo((x, y) => (x === 7 || x === 8) && y === 7).catch(() => {})
     await g.drive((s) => !!s.flags.champion_beaten && !s.info.busy && !s.battle, g.handlers, 600000).catch((e) => g.note('P2', `hall: ${e.message.slice(0, 80)}`))
     g.handlers = {}
     const f = await flags()
     check(!!f.s6b_hof_done && String(f.s6b_hof_team || '').split(',').length >= 1, 'the record machine recorded the team', String(f.s6b_hof_team))
     check(!!f.champion_beaten, 'champion_beaten set (the hand-off to S6C)')
+    check(/One by one, your team steps into the light/.test(texts()), 'the Hall of Fame ceremony: the team steps up one by one')
     await g.shot('s6b_after_hall', 'after the record machine')
     // every real person's line in this run, for the report
     const real = (g.texts || []).filter((x) => /^(Radford|Howard|Li|Russell|Prof\. Karpathy)/.test(x.t))
