@@ -249,6 +249,12 @@ export function applyItemOutsideBattle(itemId: string, mon: MonInstance): ItemUs
       mon.status = 'none'
       return { ok: true, message: STATUSES[cured].cureText.replace('{name}', name), curedStatus: cured }
     }
+    case 'pp': {
+      // INTEG-S5 (Rate Reset): a long dungeon without free heals runs a team out of PP before HP
+      if (mon.hp <= 0 || mon.moves.every((m) => m.pp >= getMove(m.id).pp)) return noEffect
+      for (const m of mon.moves) m.pp = getMove(m.id).pp
+      return { ok: true, message: `${name}'s moves were restored. Rate limit reset!` }
+    }
     case 'evolution': {
       const to = evolutionTarget(mon, { item: itemId })
       if (!to) return noEffect

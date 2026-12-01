@@ -120,6 +120,9 @@ function patchUp(party: MonInstance[], bag: Record<string, number>, far = false)
     for (const id of far ? ['patch', 'big_patch', 'max_patch'] : ['patch', 'big_patch']) {
       while ((bag[id] ?? 0) > 1 && m.hp > 0 && m.hp < maxHp(m) * 0.5 && applyItemOutsideBattle(id, m).ok) bag[id]--
     }
+    // a Rate Reset (Act 3) when its moves are nearly out of PP
+    const pp = m.moves.reduce((a, x) => a + x.pp, 0) / Math.max(1, m.moves.reduce((a, x) => a + getMove(x.id).pp, 0))
+    if (far && (bag.rate_reset ?? 0) > 0 && m.hp > 0 && pp < 0.3 && applyItemOutsideBattle('rate_reset', m).ok) bag.rate_reset--
   }
 }
 

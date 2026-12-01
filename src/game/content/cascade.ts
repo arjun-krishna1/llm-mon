@@ -267,7 +267,7 @@ def('lodge.stove', async (s) => {
 def('lodge.keeper', async (s) => {
   const K = 'Lodge Keeper Marta'
   await line(s, K, 'Welcome to Pass Lodge! Cocoa’s free, socks are free,\fthe good patches cost money.')
-  await s.shop(['great_orb', 'big_patch', 'max_patch', 'debugger', 'firewall'], 'The rescue shelf. Hikers always need it.')
+  await s.shop(['great_orb', 'big_patch', 'max_patch', 'rate_reset', 'debugger', 'firewall'], 'The rescue shelf. Hikers always need it.')
 })
 def('lodge.table', (s) => say(s, 'A table covered in maps, mugs and a jigsaw of Sitka Dam.', 'One piece is missing. It’s always the sky.'))
 def('lodge.clock', (s) => say(s, 'A cuckoo clock. It says twenty past eleven.', 'The cuckoo has been taped shut. A note: “for the night shift”.'))
@@ -592,6 +592,8 @@ def('cdc.tess_power', async (s) => {
     s.setFlag('s5c_tess_kit')
     await line(s, TESS, 'The field kit’s for later. Take these for now.')
     await s.giveItem('big_patch', 2)
+    await line(s, TESS, 'And a Rate Reset. Long night. Your team’s moves run dry before\ftheir HP does.')
+    await s.giveItem('rate_reset', 1)
   }
   await rot(s, 'tess_power', [
     ['This building doesn’t switch off. That’s its job.', 'So we don’t switch the building off. We switch off our job.'],

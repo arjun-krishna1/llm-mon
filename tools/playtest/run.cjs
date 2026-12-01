@@ -82,7 +82,9 @@ async function main() {
     // (INTEG-S5: Admins Latency and Margin, 75-90% by design, are handled in segments/stage5c.cjs fight())
     wos.forEach((w, i) => {
       w.counted = true
-      if (LEADER_SEGS.includes(name)) g.note('WARN', `leader-class fight lost on an attempt (in spec, 70-90% first try): ${w.kind} ${w.foe} at ${w.map} ${w.x},${w.y}`)
+      // INTEG-S5: the vault fight (Proxy, arena `uplink`) is losable by design and retried in place by its script
+      if (/Proxy/.test(w.foe) && w.kind === 'scripted') g.note('WARN', `the vault fight lost on an attempt (retried by the script): ${w.foe}`)
+      else if (LEADER_SEGS.includes(name)) g.note('WARN', `leader-class fight lost on an attempt (in spec, 70-90% first try): ${w.kind} ${w.foe} at ${w.map} ${w.x},${w.y}`)
       else if (i >= noted) check(false, `no white-out: ${w.kind} ${w.foe} beaten on the first try`, `${w.map} ${w.x},${w.y}`)
     })
     await g.end()

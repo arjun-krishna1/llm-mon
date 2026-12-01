@@ -920,6 +920,19 @@ class Game {
     // a careful player walks there rather than spend Patches or carry the rot into the next sight line
     if (outdoor && (low(s) || this.ppLow(s) || s.party.some((m) => m.hp <= 0 || (m.hp > 0 && m.status))) && (await this.healAtPoint(2))) return
     s = await this.snap()
+    // INTEG-S5: far from a Centre (the data centre), a Rate Reset when the strongest LLMMON's best move runs dry
+    if (this.ppLow(s) && (s.bag.rate_reset || 0) > 0) {
+      const ti = s.party.indexOf(s.party.reduce((a, m) => (m.lv > a.lv ? m : a)))
+      this.resting = true
+      const ok = await require('../segments/menu.cjs').useItemOn(this, { sleep, FAST: this.fast, label: 'Rate Reset', i: ti }).catch(async (e) => {
+        this.note('P3', `careful: Rate Reset: ${e.message.slice(0, 80)}`)
+        for (let k = 0; k < 8 && (await this.snap()).ui.top; k++) { await this.press('B'); await sleep(200) }
+        return false
+      })
+      this.resting = false
+      if (ok) this.note('INFO', `careful: a Rate Reset on ${s.party[ti].id} on ${s.info.map}`)
+      s = await this.snap()
+    }
     if (low(s) && meds(s) > 1) {
       this.resting = true
       const menu = require('../segments/menu.cjs')

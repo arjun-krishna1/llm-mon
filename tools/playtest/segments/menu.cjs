@@ -212,7 +212,43 @@ async function useMedicine(g, { sleep, FAST, min = 0.7, max = 8, keep = 0 }) {
   return used
 }
 
-module.exports = { fullMenu, notebookAndMap, save, openStart, waitTop, isStart, useMedicine }
+/** INTEG-S5: use the bag item labelled `label` on party slot `i` (e.g. a Rate Reset on the LLMMON out of PP). */
+async function useItemOn(g, { sleep, FAST, label, i }) {
+  const slow = (ms) => sleep(FAST ? 60 : ms)
+  let s = await openStart(g)
+  await g.pick(s.ui.top.labels.indexOf('BAG'), 'UI')
+  s = await waitTop(g, (t) => t.cls === 'ListMenu' && t.labels.includes('CLOSE BAG'))
+  const li = s.ui.top.labels.indexOf(label)
+  if (li < 0) { await g.pick(s.ui.top.labels.indexOf('CLOSE BAG'), 'UI'); s = await waitTop(g, isStart); await g.pick(s.ui.top.labels.indexOf('EXIT'), 'UI'); await g.waitIdle(); return false }
+  await g.pick(li, 'UI')
+  s = await waitTop(g, (t) => t.cls === 'ListMenu' && t.labels.includes('USE'))
+  await g.pick(s.ui.top.labels.indexOf('USE'), 'UI')
+  s = await waitTop(g, (t) => t.cls === 'PartyScreen')
+  await slow(300)
+  for (let k = 0; k < 12; k++) {
+    const t = (await g.snap()).ui.top
+    if (!t || typeof t.index !== 'number' || t.index === i) break
+    await g.press(i > t.index ? 'down' : 'up')
+    await slow(120)
+  }
+  await g.press('A')
+  s = await waitTop(g, (t) => t.cls !== 'PartyScreen')
+  for (let k = 0; k < 40; k++) {
+    await slow(200)
+    s = await g.snap()
+    const t = s.ui.top
+    if (t && t.cls === 'ListMenu' && t.labels.includes('CLOSE BAG')) break
+    await g.press(t && t.cls === 'ListMenu' && t.labels.includes('USE') ? 'B' : 'A')
+  }
+  s = await waitTop(g, (t) => t.cls === 'ListMenu' && t.labels.includes('CLOSE BAG'))
+  await g.pick(s.ui.top.labels.indexOf('CLOSE BAG'), 'UI')
+  s = await waitTop(g, isStart)
+  await g.pick(s.ui.top.labels.indexOf('EXIT'), 'UI')
+  await g.waitIdle()
+  return true
+}
+
+module.exports = { fullMenu, notebookAndMap, save, openStart, waitTop, isStart, useMedicine, useItemOn }
 
 /** Buy `n` of `item` (its shop label, e.g. 'Big Patch') from the clerk `clerkId`, one at a time (INTEG-S3). */
 async function buy(g, clerkId, item, n = 1) {

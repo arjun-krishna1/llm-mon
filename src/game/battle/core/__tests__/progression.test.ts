@@ -483,14 +483,14 @@ STORY.push(
   { kind: 'heal' }, // Pass Lodge's stove, beside Mott's van
   { kind: 'healpoint', near: true }, // the lodge is by the data centre's gate
   { kind: 'trainer', id: 'cp_driver' },
-  { kind: 'items', bag: { max_patch: 2, big_patch: 2 } }, // the lodge's shelf, the pass's hidden Max Patches
+  { kind: 'items', bag: { max_patch: 2, big_patch: 2, rate_reset: 2 } }, // the lodge's shelf (two Rate Resets), the pass's hidden Max Patches
   { kind: 'arrive', at: 'Cascade Data Centre', band: [53, 56] },
   { kind: 'healpoint', near: false }, // inside, the lodge is several rooms back
   { kind: 'trainer', id: 'cd_tech_a' },
   { kind: 'trainer', id: 'cd_grunt_a' },
   { kind: 'trainer', id: 'cd_grunt_b' },
   { kind: 'trainer', id: 'cd_tech_b' },
-  { kind: 'items', bag: { big_patch: 2, max_patch: 1 } }, // Tess's Big Patches in the power room; the electrician's cabinet
+  { kind: 'items', bag: { big_patch: 2, max_patch: 1, rate_reset: 1 } }, // Tess's Big Patches and Rate Reset in the power room; the electrician's cabinet
   { kind: 'trainer', id: 'cd_grunt_e' },
   { kind: 'trainer', id: 'cd_grunt_c' },
   { kind: 'arrive', at: 'Admin Latency', band: [53, 57] },
