@@ -196,6 +196,7 @@ export function imageManifest(): ImageAsset[] {
     { key: 'battle/ninja_student_front', w: 64, h: 64 },
     { key: 'battle/hiker_front', w: 64, h: 64 },
     { key: 'battle/commuter_f_front', w: 64, h: 64 },
+    { key: 'battle/commuter_m_front', w: 64, h: 64 },
     { key: 'battle/bg_league', w: 240, h: 112 },
     { key: 'battle/platform_enemy_league', w: 128, h: 32 },
     { key: 'battle/platform_player_league', w: 128, h: 32 },

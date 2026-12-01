@@ -625,3 +625,16 @@ def _margin_low_bun(im):
 
 _post('hiker_front', _hiker_hat)
 _post('admin_margin_front', _margin_low_bun)
+
+
+@edit('commuter_m_front')
+def commuter_m():
+    """Commuter Sanjay (map body `commuter`): black hair, medium-brown skin, tan trench coat; checking his
+    watch with a travel mug (a different pose from commuter_f's phone-and-coffee walk)."""
+    im = r4('commuter_m_front', 60)
+    for box in ((26, 6, 42, 22), (14, 22, 26, 36), (38, 22, 50, 32)):      # face, mug hand, watch hand
+        im = remap_ramp(im, lambda r, g, b: is_skin2(r, g, b) & (r > 150), SKIN_MED_BROWN, box=box)
+    im = remap_ramp(im, lambda r, g, b: (r * 3 + g * 4 + b * 2) / 9 < 120, BLACK_HAIR, box=(20, 2, 46, 12))
+    face2(im, 33, 14, 12, 20, 4, eyes='focus', brows='furrow', mouth='calm', skin=SKIN_MED_BROWN[2],
+          shade=SKIN_MED_BROWN[1])
+    return cap(im)

@@ -750,3 +750,7 @@ shipped C1 files):**
 - Rims: word2vec 17%, byte 22%, alphago 26% near-black (dark-bodied species take their rim from the lightest neighbouring tone).
 - Measured (critic scripts): C2 front interior speckle median 1.2, back 0.0; no C2 front over 35% near-black rim or over 10 speckle.
 - Superseded first round-3 raws for agi / mingpt / nanogpt / nanochat deleted.
+- **New `commuter_m_front`** (Commuter Sanjay, `path_commuter`, map body `commuter`): black hair, medium-brown
+  skin (Vaswani ramp), tan trench coat, navy trousers, messenger bag; checks his wristwatch with a steel travel
+  mug (commuter_f walks reading her phone). Loaded in `src/game/assets.ts` like commuter_f_front; only Sanjay's
+  `sprite` changed in trainers.ts (the other commuter_f_front users are women or ungendered).

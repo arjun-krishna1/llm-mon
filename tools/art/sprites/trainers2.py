@@ -751,7 +751,7 @@ def build_one(key):
 
 
 # Every battle-trainer file this pass owns (the archive dir is shared with the creature passes).
-KEYS = ['ace_f_front', 'ace_m_front', 'admin_margin_front', 'bengio_front', 'commuter_f_front',
+KEYS = ['ace_f_front', 'ace_m_front', 'admin_margin_front', 'bengio_front', 'commuter_f_front', 'commuter_m_front',
         'director_norm_front', 'engineer_front', 'hiker_front', 'hinton_front', 'howard_front',
         'ioffe_front', 'kaiming_front', 'karpathy_front', 'kid_scientist_front', 'leader_rumelhart_front',
         'leader_shannon_front', 'li_front', 'ninja_student_front', 'overfit_admin_front',
