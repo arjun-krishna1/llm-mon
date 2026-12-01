@@ -141,4 +141,5 @@ export const LEARNSETS: Record<string, L> = {
   proxy_student: [[1, 'warm_nudge'], [1, 'small_talk'], [1, 'overfit_slam'], [1, 'leaderboard']],
   proxy_needle: [[1, 'score_hack'], [1, 'goodhart'], [1, 'confabulate'], [1, 'leaderboard']],
   proxy_ascendant: [[1, 'leaderboard'], [1, 'goodhart'], [1, 'score_hack'], [1, 'token_flood']],
+  proxy_copy: [[1, 'small_talk'], [1, 'warm_nudge']],
 }

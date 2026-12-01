@@ -41,7 +41,7 @@ export const ending_true: SongDef = {
   mood: "the true ending: the fight's minor resolves to the major; Proxy's motif made gentle again",
   key: 'E major',
   bpm: 80,
-  gain: 0.92,
+  gain: 0.78,
   echo: { beats: 0.75, feedback: 0.16, wet: 0.18 },
   channels: { p1: { inst: 'musicbox' }, p2: { inst: 'brokensoft' }, w: { inst: 'basssoft' }, n: { gain: 0.65 } },
   chords: { intro: TI, loop: `${TA} | ${TB2}` },

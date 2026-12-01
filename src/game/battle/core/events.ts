@@ -129,7 +129,8 @@ export interface ArenaView {
   phase?: number
   /** Phase 2: the Probe has been used this phase (until then Proxy cannot drop past its gate). */
   probed?: boolean
-  keys?: { turned: number; needed: number; available: number; failures: number; maxFailures: number }
+  /** CONTENT-S6C: `labs` = the lab id behind each key, in key order (param keyLabs; the UI labels and colours them). */
+  keys?: { turned: number; needed: number; available: number; failures: number; maxFailures: number; labs?: string[] }
   /** Gym 1: the active enemy's LOSS meter (gradient descent). */
   loss?: { value: number; max: number }
   /** Gym 3: the context window (your last moves by kind) and what it braces for. */
@@ -147,7 +148,26 @@ export interface ArenaView {
   /** INTEG-S5, the Cascade vault (`uplink`): 1 watched, 2 backups, 3 the console; backups used; the upload's progress. */
   uplink?: { stage: number; backups: number; pct: number }
   disabled?: InputKind[]
+  /** League 1 (Radford, lr_schedule, CONTENT-S6B): the run's step for his active LLMMON and the largest power it allows. */
+  lr?: LrView
+  /** League 2 (Howard, fine_tune): the moves his adapters were tuned on for your active LLMMON. */
+  tuned?: TunedView
+  /** League 3 (Li, temperature at the cold band): the move she has already chosen (greedy decoding is predictable). */
+  preview?: { moveId: string | null; band: 'cold' | 'warm' | 'hot' }
+  /** League 4 (Russell, injection): an instruction sits in your active LLMMON's context. */
+  note?: { on: boolean; mon: string }
+  /** The Champion (exam): the question on the board (one gym rule in miniature per LLMMON of his). */
+  exam?: ExamView
 }
+
+/** League 1 (lr_schedule): `step` = this turn of his LLMMON's run (1 = its first turn out); `cap` = the largest move
+ * power that does not overshoot this turn (>= 500: any); `caps` = the schedule from step 1; `phase` warmup/peak/decay. */
+export interface LrView { step: number; cap: number; caps: number[]; phase: 'warmup' | 'peak' | 'decay' }
+/** League 2 (fine_tune): `moves` = the move ids his team is tuned on for your active LLMMON; your hits with them land
+ * x`tuned`, your other attacks x`fresh`. */
+export interface TunedView { moves: string[]; tuned: number; fresh: number }
+/** The Champion's exam: question `q` of `of`, from lecture `lecture` ("MICROGRAD"), carrying gym rule `ruleId`. */
+export interface ExamView { q: number; of: number; lecture: number; title: string; ruleId: string; name: string }
 
 /** What the battle is waiting for. */
 export type BattlePrompt =
@@ -302,3 +322,14 @@ export type BattleEvent =
   | { type: 'key_turn'; turned: number; needed: number; available: number }
   /** Obedience check (refusal rule, obey moves, the keys phase). */
   | { type: 'obedience_check'; partyIndex: number; passed: boolean }
+  // ── CONTENT-S6B: the League ──────────────────────────────────────────────
+  /** Radford's schedule moved on (battle start, a new LLMMON of his, the end of a turn). */
+  | { type: 'arena_lr'; lr: LrView }
+  /** Howard's adapters (battle start, a new LLMMON of yours on the field). */
+  | { type: 'arena_tuned'; tuned: TunedView }
+  /** Li at the cold band: the move she already picked (null: none planned, the dial is warm or hot). */
+  | { type: 'arena_preview'; moveId: string | null; band: 'cold' | 'warm' | 'hot' }
+  /** Russell: an injected note entered (`on`) or left your LLMMON's context. */
+  | { type: 'arena_note'; on: boolean; partyIndex: number }
+  /** The Champion sent out his next LLMMON: the next question and its rule (an `arena_rule` follows). */
+  | { type: 'arena_exam'; exam: ExamView }

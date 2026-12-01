@@ -41,7 +41,7 @@ export const battle_league: SongDef = {
   mood: 'bold and fast, a contest between people who respect each other',
   key: 'B minor',
   bpm: 170,
-  gain: 0.9,
+  gain: 0.79,
   echo: { beats: 0.5, feedback: 0.16, wet: 0.17 },
   channels: { p1: { inst: 'lead' }, p2: { inst: 'broken' }, w: { inst: 'bass' } },
   chords: { intro: I, loop: `${A} | ${B} | ${C} | ${A}` },

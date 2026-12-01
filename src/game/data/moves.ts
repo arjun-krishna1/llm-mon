@@ -243,6 +243,9 @@ const MOVE_LIST: MoveDef[] = [
   m({ id: 'score_hack', name: 'Score Hack', type: 'glitch', category: 'status', power: 0, accuracy: null, pp: 10, anim: 'heal', description: 'Edits its own score. Restores half its max HP.', healFraction: 0.5 }),
   m({ id: 'leaderboard', name: 'Leaderboard', type: 'glitch', category: 'special', power: 100, accuracy: 90, pp: 5, anim: 'burst', description: 'Sorts the foe straight to the bottom.' }),
   m({ id: 'token_flood', name: 'Token Flood', type: 'glitch', category: 'special', power: 80, accuracy: 90, pp: 10, anim: 'wave', description: 'Floods the field with garbage tokens.' }),
+  // CONTENT-S6B (Russell's League chamber, arena rule `injection`): a demonstration of prompt injection. Outside that
+  // rule it behaves like Preference Shift (obey).
+  m({ id: 'injected_note', name: 'Injected Note', type: 'classic', role: 'alignment', category: 'status', power: 0, accuracy: 90, pp: 10, anim: 'status', description: 'Slips an instruction into the foe\'s context as if its trainer wrote it. Next turn the foe may follow it.', obey: true }),
 ]
 
 /**

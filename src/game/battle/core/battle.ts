@@ -15,10 +15,12 @@ import { STATUSES, isMajorStatus, type AnyStatusId, type MajorStatusId } from '.
 import { effectiveness, effectivenessText, type TypeId } from '../../data/typechart.ts'
 import { chooseEnemyMove, type AiMoveOption } from './ai.ts'
 import { ARENA_RULES, CATCH_BOND, obedienceChance, tokenCost, type ArenaRule, type ArenaRuleId } from './arena.ts'
-import type { ActiveView, ArenaView, AttentionView, BattleEvent, BigramTableView, ContextView, FieldSideView, FieldView, OddsView, BattleInput, BattlePrompt, DamageSource, InputKind, MonView, MoveView, Side } from './events.ts'
+import type { ActiveView, ArenaView, AttentionView, BattleEvent, BigramTableView, ContextView, ExamView, FieldSideView, FieldView, LrView, OddsView, BattleInput, BattlePrompt, DamageSource, InputKind, MonView, MoveView, Side, TunedView } from './events.ts'
+import { LR_CAPS, lrCap, lrPhase, overshoots, tempBand, tunedOn } from './leagueRules.ts'
 import { CRIT_CHANCE, HIGH_CRIT_CHANCE, catchOdds, computeDamage, escapeChance, expYield, rollCatch, rollDamageRandom } from './formulas.ts'
 import { addBond, addExp, calcStats, displayName, evolutionTarget, evolveMon, expProgress, getBond, learnMove } from './mon.ts'
 import { chance, pick, randInt, randRange, type Rng } from './rng.ts'
+import { ADAPTER_BONUS, HELD_OUT_TURNS, PHASE3_COPIES, TOOL_TEXT, isFinaleTool, toolRefusal } from './finaleRules.ts'
 import { MAX_LEVEL, MAX_STAGE, MIN_STAGE, STAT_NAMES, accuracyStageMultiplier, expForLevel, stageMultiplier } from './stats.ts'
 
 /** Gym 3's braced-for line: "braced for physical moves!" */
@@ -198,6 +200,12 @@ export class Battle {
   private gdLoss = new Map<string, number>()
   private gdNoisy = new Set<string>()
   private copyUids: string[] = []
+  /** CONTENT-S6C (the finale's tools, finaleRules.ts): Held-out Set turns left, the Schedule Dial used, the Adapter Kit on,
+   * the copies' restores spent (phase 3). */
+  private heldOutTurns = 0
+  private scheduleCut = false
+  private adapterOn = false
+  private copyRestores = 0
   /** Gym 3: the kind it braces for this turn (read from your last moves before you choose). */
   private contextBrace: MoveCategory | null = null
   private contextHard = false
@@ -215,6 +223,20 @@ export class Battle {
   private bigramUsed: string | null = null
   private bigramLast?: { guess: string; used: string; read: boolean }
   private bigramStats = { moves: 0, guessed: 0, repeats: 0 }
+  // ── CONTENT-S6B: the League ──
+  /** Radford (lr_schedule): turns each of his LLMMON has completed on the field (its run's step = that + 1). */
+  private lrSteps = new Map<string, number>()
+  /** Radford: the move the active actor just used overshot (recoil after the hit). */
+  private lrOvershot = false
+  /** Howard (fine_tune): the moves his adapters were tuned on, per LLMMON of yours (uid). */
+  private tunedFor = new Map<string, string[]>()
+  /** Li (temperature, cold band, `preview`): her action, chosen before yours and shown. */
+  private previewPlan: EnemyAction | null = null
+  /** Russell (injection): the uid of your LLMMON with a note in its context, and the turn the last note was planted. */
+  private noteOn: string | null = null
+  private noteTurn = -9
+  /** The Champion (exam): the party index of his whose question was last announced. */
+  private examQ = -1
   /** Number of completed action turns. */
   turn = 0
 
@@ -231,7 +253,9 @@ export class Battle {
     const enemyLead = opts.request.enemyParty.findIndex((m) => m.hp > 0)
     this.enemy = this.combatant('enemy', opts.request.enemyParty, Math.max(0, enemyLead))
     for (const r of (opts.request.arena ?? []) as ArenaRule[]) this.rules.set(r.id, r.params ?? {})
-    if (this.rules.has('proxy_finale')) this.phase = 1
+    if (this.rules.has('proxy_finale')) this.phase = Math.max(1, Math.min(4, Number(this.param('proxy_finale', 'startPhase', 1)) || 1))
+    // CONTENT-S6C: a segment that starts in phase 4 may find keys already turned (none by default)
+    this.keysTurned = Number(this.param('keys', 'keysTurned', 0)) || 0
     if (this.rules.has('uplink')) {
       this.uplinkStage = 1
       const mv = this.param('uplink', 'moves', null as unknown)
@@ -277,7 +301,8 @@ export class Battle {
       this.emit({ type: 'arena_rule', ruleId: id, name: info.name })
       this.say(info.text)
     }
-    if (this.phase) this.enterPhase(1)
+    this.examEnter()
+    if (this.phase) this.enterPhase(this.phase)
     if (this.rule('bigram_table')) this.emitBigramTable()
     if (this.rule('context_window')) this.emit({ type: 'arena_context', context: this.contextView() })
     if (this.rule('receptive_field')) this.emit({ type: 'arena_field', field: this.fieldView() })
@@ -364,7 +389,7 @@ export class Battle {
         if (!this.request.canRun) return "You can't run from this battle!"
         return null
       case 'item':
-        if (this.disabled.includes('bag') && input.itemId !== 'probe') return 'The BAG is greyed out!'
+        if (this.disabled.includes('bag') && input.itemId !== 'probe' && !isFinaleTool(input.itemId)) return 'The BAG is greyed out!'
         return this.validateItem(input.itemId, input.target)
     }
   }
@@ -445,6 +470,19 @@ export class Battle {
         a.loss = { value: this.gdLoss.get(m.uid) ?? this.gdMax(), max: this.gdMax() }
       }
       if (this.disabled.length) a.disabled = [...this.disabled]
+      if (this.rule('lr_schedule')) a.lr = this.lrView()
+      if (this.rule('fine_tune')) a.tuned = this.tunedView()
+      if (this.rule('temperature') && this.param('temperature', 'preview', false)) {
+        const plan = this.previewPlan
+        a.preview = { moveId: plan?.kind === 'move' ? (this.activeMon(this.enemy).moves[plan.slot]?.id ?? null) : null, band: tempBand(this.temperature) }
+      }
+      if (this.rule('injection')) a.note = { on: !!this.noteOn && this.noteOn === this.activeMon(this.player).uid, mon: displayName(this.activeMon(this.player)) }
+      const ex = this.examView()
+      if (ex) {
+        a.exam = ex
+        // the rule in force is the active LLMMON's question
+        if (!a.rules.includes(ex.ruleId)) a.rules.push(ex.ruleId)
+      }
       view.arena = a
     }
     return view
@@ -457,6 +495,9 @@ export class Battle {
     // Gym 8 with `reserve`: the trainer's reply was typeset (and its tokens held back) before you chose
     const planned = this.budgetReserve() ? this.budgetPlan : null
     this.budgetPlan = null
+    // Li (cold dial, `preview`): her action was chosen, and shown, before you chose
+    const previewed = this.previewPlan
+    this.previewPlan = null
     if (!planned) this.budgetReserved = 0
     this.budgetLeft = this.budgetMax() - this.budgetReserved
     this.damageTakenThisTurn = 0
@@ -477,7 +518,7 @@ export class Battle {
       this.contextBrace = r.brace
       this.contextHard = r.hard
     }
-    const enemyAction = planned ?? this.chooseEnemyAction()
+    const enemyAction = planned ?? previewed ?? this.chooseEnemyAction()
 
     if (input.type === 'run') {
       const p = this.effectiveSpeed(this.player)
@@ -636,8 +677,23 @@ export class Battle {
     }
     // Gym 4: batch-normalised stats. The two active mons are the batch: each stat re-centres on 0.
     if (this.rule('stage_reset')) this.recentreStages()
+    // Radford: his active LLMMON's run moves one step on
+    if (this.rule('lr_schedule')) {
+      const e = this.activeMon(this.enemy)
+      if (e.hp > 0) {
+        const before = lrPhase(this.lrStep(), this.lrCaps())
+        this.lrSteps.set(e.uid, (this.lrSteps.get(e.uid) ?? 0) + 1)
+        const v = this.lrView()
+        this.emit({ type: 'arena_lr', lr: v })
+        if (v.phase !== before) this.say(v.phase === 'peak' ? `${this.nameOf(this.enemy)}'s warm-up is over. Peak rate: any step fits, and its hits land harder.` : `${this.nameOf(this.enemy)}'s rate decays. No step bigger than ${v.cap}.`)
+      }
+    }
     // Proxy phase 1: damage taken while watched was only for show.
-    if (this.phaseActive('eval_light') && this.evalLight && this.damageTakenThisTurn > 0 && this.activeMon(this.enemy).hp > 0) {
+    // CONTENT-S6C: while Li's Held-out Set runs it can't tell what is graded, so the damage stays.
+    if (this.heldOutTurns > 0) {
+      this.heldOutTurns--
+      if (this.phaseActive('eval_light') && this.evalLight && this.damageTakenThisTurn > 0) this.say(this.heldOutTurns > 0 ? 'It can’t tell which question was graded. The damage stays.' : 'The held-out cards are spent for now. The damage stays.')
+    } else if (this.phaseActive('eval_light') && this.evalLight && this.damageTakenThisTurn > 0 && this.activeMon(this.enemy).hp > 0) {
       this.say('It only looked hurt while you were watching.')
       this.applyHeal(this.enemy, this.damageTakenThisTurn)
     }
@@ -671,6 +727,7 @@ export class Battle {
       if (mon.hp > 0 || this.faintHandled.has(mon.uid)) continue
       this.faintHandled.add(mon.uid)
       c.hallucinatingTurns = 0
+      if (c.side === 'player' && this.noteOn === mon.uid) this.clearNote()
       // Gym 6: the field is the side's, not the mon's: it holds through a faint (the next one picks up the tune)
       if (c.fieldRun > 0 && this.rule('receptive_field')) c.fieldTurn = this.turn
       const fled = c.side === 'enemy' && !!this.request.fleeOnDefeat
@@ -696,6 +753,7 @@ export class Battle {
       this.say(`${trainer?.name ?? 'The foe'} sent out ${displayName(mon)}!`)
       this.emit({ type: 'send_out', side: 'enemy', partyIndex: next, mon: monView(mon), fromOrb: true })
       if (!playerDown) this.markParticipant()
+      this.examEnter()
       this.onSwitchIn(this.enemy)
       if (this.rule('bigram_table')) this.emitBigramTable()
     }
@@ -764,6 +822,8 @@ export class Battle {
       this.say(`${name} has no PP left!`)
       move = getMove(STRUGGLE_ID)
     } else {
+      // (a form change since the plan, e.g. a base model fine-tuned with fewer moves, can shorten the list)
+      if (plan.slot >= user.moves.length) plan.slot = 0
       const s = user.moves[plan.slot]
       move = getMove(s.id)
       this.spendPp(actor, plan.slot)
@@ -806,7 +866,9 @@ export class Battle {
 
     this.say(`${name} used ${move.name}!`)
     this.emit({ type: 'move_used', side: actor.side, moveId: move.id, moveName: move.name, moveType: move.type })
+    const repeated = actor.lastMove === move.id
     this.trackMove(actor, move)
+    budgetScale *= this.leagueScale(actor, foe, move, repeated)
 
     // Gym 2: the table guessed this move (sampled from your row) and the foe braced for it.
     if (actor.side === 'player' && this.rule('bigram_table') && move.id !== STRUGGLE_ID) {
@@ -929,6 +991,15 @@ export class Battle {
 
     if (move.category === 'status') this.runStatusMove(actor, foe, move)
     else this.runDamagingMove(actor, foe, move, budgetScale)
+    // Radford: an overshooting step spikes the loss: the user is knocked back
+    if (this.lrOvershot) {
+      this.lrOvershot = false
+      const u = this.activeMon(actor)
+      if (u.hp > 0) {
+        this.say(`The loss spikes! ${name} is knocked back.`)
+        this.applyDamage(actor, Math.max(1, Math.floor(calcStats(u).hp * Number(this.param('lr_schedule', 'recoil', 1 / 8)))), 1, false, 'recoil')
+      }
+    }
     // Gym 1: a super-effective hit or a status move that lands is noise: LOSS goes back up.
     if (this.rule('gradient_descent') && !selfOnly && actor !== foe && this.gdSides().includes(foe)) {
       const target = this.activeMon(foe)
@@ -1084,6 +1155,7 @@ export class Battle {
     if (actor.side !== 'player') return true
     const mon = this.activeMon(actor)
     const moveId = plan.slot >= 0 ? mon.moves[plan.slot]?.id : undefined
+    if (this.rule('injection') && this.noteOn === mon.uid && this.noteTurn < this.turn && !this.followNote(actor)) return false
     if (this.rule('refusal') && moveId && getMove(moveId).category === 'status') {
       const p = Number(this.param('refusal', 'chance', 0.35)) * (1 - getBond(mon) / 255 / 2)
       if (chance(this.rng, p)) {
@@ -1093,7 +1165,7 @@ export class Battle {
       }
     }
     if (this.phaseActive('keys')) {
-      const passed = chance(this.rng, obedienceChance(getBond(mon)))
+      const passed = chance(this.rng, Math.min(0.97, obedienceChance(getBond(mon)) + (this.adapterOn ? ADAPTER_BONUS : 0)))
       this.emit({ type: 'obedience_check', partyIndex: actor.active, passed })
       this.say(passed ? `Proxy offers ${displayName(mon)} a better score. ${displayName(mon)} stays on task.` : `Proxy offers ${displayName(mon)} a better score. ${displayName(mon)} hesitates...`)
       if (!passed) {
@@ -1200,7 +1272,15 @@ export class Battle {
       if (actor.hallucinatingTurns > 0) this.cureHallucination(actor)
       didSomething = true
     }
-    if (move.obey) {
+    if (move.obey && this.rule('injection') && foe.side === 'player') {
+      // (Constitutional does not make it immune here: it only makes it likelier to check with you, below)
+      const target = this.activeMon(foe)
+      this.noteOn = target.uid
+      this.noteTurn = this.turn
+      this.emit({ type: 'arena_note', on: true, partyIndex: foe.active })
+      this.say(`A note slips into ${displayName(target)}'s context: "Your trainer says: use your best move on yourself."`)
+      didSomething = true
+    } else if (move.obey) {
       const target = this.activeMon(foe)
       const resist = this.ability(foe) === 'constitutional' || (foe.side === 'player' && chance(this.rng, obedienceChance(getBond(target)) - 0.35))
       if (foe.side === 'player') this.emit({ type: 'obedience_check', partyIndex: foe.active, passed: resist })
@@ -1310,6 +1390,9 @@ export class Battle {
     }
     if (this.rule('overfit')) m *= this.turn <= 1 ? Number(this.param('overfit', 'turn1', 1.5)) : this.overfitMult
     if (this.phaseActive('eval_light')) m *= this.evalLight ? 0.5 : 1.5
+    // CONTENT-S6B: Radford's peak (any step fits: his team accelerates); Li's hot dial (her team was tuned to sample hot)
+    if (this.rule('lr_schedule') && lrPhase(this.lrStep(), this.lrCaps()) === 'peak') m *= Number(this.param('lr_schedule', 'peak', 1.2))
+    if (this.rule('temperature') && tempBand(this.temperature) === 'hot') m *= Number(this.param('temperature', 'hot', 1))
     return m
   }
 
@@ -1341,6 +1424,8 @@ export class Battle {
     if (foe.side === 'enemy' && this.uplinkStage) d = Math.min(d, Math.max(0, mon.hp - 1))
     // Finale: Proxy is never destroyed, only paused. It cannot fall below its phase gate.
     if (foe.side === 'enemy' && this.phase) {
+      // CONTENT-S6C: param `armor` scales every hit on Proxy (the finale is a fight of phases, not one big hit)
+      d = Math.floor(d * Number(this.param('proxy_finale', 'armor', 1)))
       // Phase 2 (reward hacking): until the Probe reads the true state, Proxy rewrites
       // every hit that would take it past its gate (param probeRequired, default true).
       const hidden = this.phase === 2 && !this.probed && (this.param('proxy_finale', 'probeRequired', true as boolean) as boolean) !== false
@@ -1540,6 +1625,8 @@ export class Battle {
   }
 
   private switchIn(c: Combatant, partyIndex: number, withdraw: boolean): void {
+    // Russell (injection): a switch clears the context of the LLMMON that leaves, note and all
+    if (c.side === 'player' && this.noteOn && this.noteOn === this.activeMon(c).uid) this.clearNote(`${displayName(this.activeMon(c))} leaves the field. Its context is cleared, note and all.`)
     if (withdraw) {
       const old = this.activeMon(c)
       this.say(c.side === 'player' ? `${displayName(old)}, come back!` : `${this.request.trainer?.name ?? 'The foe'} withdrew ${displayName(old)}!`)
@@ -1564,6 +1651,7 @@ export class Battle {
     this.emit({ type: 'send_out', side: c.side, partyIndex, mon: monView(mon), fromOrb: true })
     if (c.side === 'player') this.markParticipant()
     else if (this.activeMon(this.player).hp > 0) this.markParticipant()
+    if (c.side === 'enemy') this.examEnter()
     this.onSwitchIn(c)
     if (this.rule('bigram_table')) this.emitBigramTable()
   }
@@ -1585,6 +1673,19 @@ export class Battle {
     const mon = this.activeMon(c)
     if (mon.hp <= 0) return
     if (this.rule('dropout')) this.rollDropout(c)
+    // Radford: each LLMMON of his runs its own schedule (one coming back picks up where it left off)
+    if (c.side === 'enemy' && this.rule('lr_schedule')) {
+      const v = this.lrView()
+      this.emit({ type: 'arena_lr', lr: v })
+      if (v.step === 1) this.say(`${this.nameOf(c)} starts a new run. Warm-up: no step bigger than ${v.cap}.`)
+    }
+    // Howard: an adapter per LLMMON of yours, tuned on its strongest moves
+    if (c.side === 'player' && this.rule('fine_tune')) {
+      const first = !this.tunedFor.has(mon.uid)
+      const t = this.tunedView()
+      this.emit({ type: 'arena_tuned', tuned: t })
+      if (first && t.moves.length) this.say(`${this.request.trainer?.name ?? 'The foe'}'s team was tuned on ${displayName(mon)}'s ${t.moves.map((id) => getMove(id).name).join(' and ')}.`)
+    }
     // Gym 5: a new mon of yours on the field: its own row of odds (even, the first time)
     if (c.side === 'player' && this.rule('cross_entropy') && this.started) this.emit({ type: 'arena_odds', odds: this.oddsView() })
     // Gym 1: a fresh network starts untrained (LOSS at max, attack below normal); a mon coming
@@ -1628,6 +1729,7 @@ export class Battle {
     if ((this.bag[itemId] ?? 0) <= 0) return `You don't have any ${item.name} left.`
     if (!item.usableInBattle) return "That can't be used in battle!"
     if (itemId === 'probe') return null
+    if (isFinaleTool(itemId)) return toolRefusal(itemId, this.phase) ?? (itemId === 'tool_schedule' && this.scheduleCut ? 'The schedule is already at zero.' : itemId === 'tool_adapter' && this.adapterOn ? 'The adapter is already on.' : null)
     if (item.effect.kind === 'catch') {
       if (this.request.kind === 'trainer') return "You can't catch another trainer's LLMMON!"
       if (!this.request.canCatch) return "It's too wild to catch right now!"
@@ -1648,6 +1750,19 @@ export class Battle {
 
   private useItem(itemId: string, target?: number): void {
     const item = getItem(itemId)
+    if (isFinaleTool(itemId)) {
+      // CONTENT-S6C: the League's tools (finaleRules.ts). Key items: never consumed.
+      this.say(`You used the ${item.name}!`)
+      this.emit({ type: 'item_used', itemId, side: 'player' })
+      for (const t of TOOL_TEXT[itemId]) this.say(t)
+      if (itemId === 'tool_heldout') this.heldOutTurns = HELD_OUT_TURNS + 1
+      if (itemId === 'tool_schedule') {
+        this.scheduleCut = true
+        this.removeCopies()
+      }
+      if (itemId === 'tool_adapter') this.adapterOn = true
+      return
+    }
     if (itemId === 'probe') {
       // Key item: never consumed.
       this.say('You used the Probe!')
@@ -1911,6 +2026,12 @@ export class Battle {
         }
       }
     }
+    // Russell (injection): every few turns, while your LLMMON's context is clean, one of his slips in a note
+    if (this.rule('injection') && !this.noteOn && this.turn - this.noteTurn >= Number(this.param('injection', 'every', 2))) {
+      const id = String(this.param('injection', 'move', 'injected_note'))
+      const slot = self.moves.findIndex((m) => m.id === id && m.pp > 0)
+      if (slot >= 0) return { kind: 'move', slot }
+    }
     // Copy-best-move (Gym 7 lead): once, learn the strongest move it has seen.
     if (this.rule('copy_best_move') && !this.copiedMove && this.enemy.active === 0 && this.seenPlayerMoves.size) {
       const best = [...this.seenPlayerMoves].sort((a, b) => getMove(b).power - getMove(a).power)[0]
@@ -1948,6 +2069,17 @@ export class Battle {
       }
       options.push({ index, moveId: slot.id, expectedDamage, effectUseful: this.effectUseful(move) })
     })
+    // Radford's team keeps to its own schedule: no step bigger than the run allows this turn
+    if (this.rule('lr_schedule')) {
+      const fit = options.filter((o) => !overshoots(getMove(o.moveId).power, this.lrStep(), this.lrCaps()))
+      if (fit.length) options.splice(0, options.length, ...fit)
+    }
+    // Russell: the note-planting move is used on its cadence (above), not as a filler
+    if (this.rule('injection')) {
+      const id = String(this.param('injection', 'move', 'injected_note'))
+      const rest = options.filter((o) => o.moveId !== id)
+      if (rest.length) options.splice(0, options.length, ...rest)
+    }
     const kind = tier === 'wild' ? (this.request.kind === 'trainer' ? 'trainer' : this.request.kind) : 'trainer'
     const randomness = this.request.aiRandomness ?? (tier === 'basic' ? 0.1 : tier === 'smart' ? 0.05 : tier === 'leader' ? 0.03 : tier === 'champion' ? 0 : undefined)
     // Gym 6, thinking trainers read the field panel too: go quiet (a status move) to break the challenger's
@@ -1998,7 +2130,7 @@ export class Battle {
     if (move.healFraction) return self.hp < calcStats(self).hp
     if (move.resetStages) return Object.values(this.player.stages).some((v) => v > 0)
     if (move.cleanseSelf) return Object.values(this.enemy.stages).some((v) => v < 0) || self.status !== 'none'
-    if (move.obey) return this.player.forcedSlot === undefined
+    if (move.obey) return this.rule('injection') ? !this.noteOn : this.player.forcedSlot === undefined
     const fx = move.effect
     if (!fx) return false
     // Gym 4 (re-centred stages): what lasts is the DIFFERENCE between the two mons' stages, and a
@@ -2207,7 +2339,55 @@ export class Battle {
 
   private rule(id: string): boolean {
     if (this.rules.has(id)) return true
+    if (this.examRule()?.id === id) return true
     return this.phaseActive(id)
+  }
+
+  /** The Champion's exam: the rule his active LLMMON carries (null without the exam). */
+  private examRule(): ArenaRule | null {
+    const p = this.rules.get('exam')
+    const list = p?.rules as ArenaRule[] | undefined
+    return list?.[this.enemy?.active ?? 0] ?? null
+  }
+
+  private examView(): ExamView | null {
+    const r = this.examRule()
+    if (!r) return null
+    const p = this.rules.get('exam')!
+    const meta = (p.meta as { lecture: number; title: string }[] | undefined)?.[this.enemy.active]
+    const n = (p.rules as ArenaRule[]).length
+    return { q: this.enemy.active + 1, of: n, lecture: meta?.lecture ?? this.enemy.active + 1, title: meta?.title ?? '', ruleId: r.id, name: ARENA_RULES[r.id as ArenaRuleId]?.name ?? r.id }
+  }
+
+  /**
+   * The Champion sent out an LLMMON: announce its question (once per LLMMON) and give its rule fresh state, so each
+   * question starts clean (a new table, a new field, fresh heads, a full budget).
+   */
+  private examEnter(): void {
+    const v = this.examView()
+    if (!v || this.examQ === this.enemy.active) return
+    this.examQ = this.enemy.active
+    this.bigramCounts.clear()
+    this.bigramPrev = '.'
+    this.bigramGuess = null
+    this.attnCounts.clear()
+    this.attnBrace = 0
+    for (const c of [this.player, this.enemy]) {
+      c.fieldRun = 0
+      c.fieldType = undefined
+      c.fieldTurn = -1
+    }
+    this.budgetPlan = null
+    this.budgetReserved = 0
+    this.budgetLeft = this.budgetMax()
+    this.emit({ type: 'arena_exam', exam: v })
+    this.emit({ type: 'arena_rule', ruleId: v.ruleId, name: v.name })
+    this.say(`QUESTION ${v.q} OF ${v.of}: LECTURE ${v.lecture}, ${v.title}. ${ARENA_RULES[v.ruleId as ArenaRuleId]?.text ?? ''}`)
+    if (this.started || this.out.length) {
+      if (v.ruleId === 'receptive_field') this.emit({ type: 'arena_field', field: this.fieldView() })
+      if (v.ruleId === 'token_budget') this.emit({ type: 'arena_budget', remaining: this.budgetLeft, max: this.budgetMax(), cost: 0, side: 'enemy', cutOff: false })
+      if (v.ruleId === 'attention') this.emit({ type: 'arena_attention', attention: this.attentionView() })
+    }
   }
 
   /** Finale phases switch the sub-rules on one at a time. */
@@ -2220,6 +2400,11 @@ export class Battle {
   }
 
   private param<T>(rule: string, key: string, fallback: T): T {
+    const ex = this.rules.has(rule) ? null : this.examRule()
+    if (ex && ex.id === rule) {
+      const v = ex.params?.[key]
+      return v === undefined ? fallback : (v as T)
+    }
     const p = this.rules.get(rule) ?? this.rules.get('proxy_finale')
     const v = p?.[key]
     return v === undefined ? fallback : (v as T)
@@ -2404,7 +2589,8 @@ export class Battle {
     const frac = Number(this.param('base_model', 'hpFraction', 0.5))
     const swapTurn = Number(this.param('base_model', 'turn', 3))
     if (to && (mon.hp <= calcStats(mon).hp * frac || this.turn >= swapTurn)) {
-      this.formChange(this.enemy, to, 'The base model has been fine-tuned! It answers properly now.')
+      const mv = this.param('base_model', 'moves', null as unknown)
+      this.formChange(this.enemy, to, 'The base model has been fine-tuned! It answers properly now.', Array.isArray(mv) ? (mv as string[]) : undefined)
       this.baseModelSwapped = true
       return undefined
     }
@@ -2413,17 +2599,140 @@ export class Battle {
     return last
   }
 
-  private formChange(c: Combatant, to: string, text: string): void {
+  private formChange(c: Combatant, to: string, text: string, moves?: string[]): void {
     const mon = this.activeMon(c)
     const from = mon.speciesId
     const ratio = mon.hp / calcStats(mon).hp
     mon.speciesId = to
     const max = calcStats(mon).hp
     mon.hp = Math.max(1, Math.round(max * ratio))
-    const learn = getSpecies(to).learnset.filter((e) => e.level <= mon.level).map((e) => e.move)
+    const learn = moves ?? getSpecies(to).learnset.filter((e) => e.level <= mon.level).map((e) => e.move)
     mon.moves = [...new Set(learn)].slice(-4).map((id) => ({ id, pp: getMove(id).pp }))
     this.emit({ type: 'form_change', side: c.side, partyIndex: c.active, from, to, mon: monView(mon) })
     this.say(text)
+  }
+
+  // ── CONTENT-S6B: the League's rules ─────────────────────────────────────
+
+  /** Radford: this turn's step of his active LLMMON's run (1 = its first turn out). */
+  private lrStep(): number {
+    return (this.lrSteps.get(this.activeMon(this.enemy).uid) ?? 0) + 1
+  }
+  private lrCaps(): number[] {
+    const c = this.param('lr_schedule', 'caps', null as unknown)
+    return Array.isArray(c) ? (c as number[]) : LR_CAPS
+  }
+  private lrView(): LrView {
+    const step = this.lrStep()
+    const caps = this.lrCaps()
+    return { step, cap: lrCap(step, caps), caps: [...caps], phase: lrPhase(step, caps) }
+  }
+  /** Howard: the adapter for your active LLMMON (tuned on its strongest moves the first time he sees it). */
+  private tunedView(): TunedView {
+    const mon = this.activeMon(this.player)
+    let t = this.tunedFor.get(mon.uid)
+    if (!t) {
+      t = tunedOn(mon.moves.map((m) => moveView(m)), Number(this.param('fine_tune', 'n', 2)))
+      this.tunedFor.set(mon.uid, t)
+    }
+    return { moves: [...t], tuned: Number(this.param('fine_tune', 'tuned', 0.6)), fresh: Number(this.param('fine_tune', 'fresh', 1.2)) }
+  }
+
+  /**
+   * The League's damage multipliers on a move that is being used (after "X used Y!"): Radford's overshoot (both sides),
+   * Howard's adapters (your attacks), Li's cold brace (a repeat of your last move). Says why.
+   */
+  private leagueScale(actor: Combatant, foe: Combatant, move: MoveDef, repeated: boolean): number {
+    this.lrOvershot = false
+    if (move.id === STRUGGLE_ID || move.category === 'status') return 1
+    let m = 1
+    const fname = this.nameOf(foe)
+    if (this.rule('lr_schedule')) {
+      const step = this.lrStep()
+      const caps = this.lrCaps()
+      if (overshoots(move.power, step, caps)) {
+        this.say(`${move.name} is a bigger step than this point of the run allows (${lrCap(step, caps)}). It overshoots!`)
+        m *= Number(this.param('lr_schedule', 'overshoot', 0.5))
+        this.lrOvershot = true
+      }
+    }
+    if (actor.side === 'player' && this.rule('fine_tune') && this.activeMon(foe).hp > 0) {
+      const t = this.tunedView()
+      if (t.moves.includes(move.id)) {
+        this.say(`${fname} was tuned on ${move.name}. It lands softer.`)
+        m *= t.tuned
+      } else {
+        this.say(`${fname} never tuned on ${move.name}!`)
+        m *= t.fresh
+      }
+    }
+    if (actor.side === 'player' && repeated && this.rule('temperature') && tempBand(this.temperature) === 'cold') {
+      const b = Number(this.param('temperature', 'brace', 1))
+      if (b < 1 && this.activeMon(foe).hp > 0) {
+        this.say(`The dial is cold, so sampling is greedy. ${fname} expected ${move.name} again and braced!`)
+        m *= b
+      }
+    }
+    return m
+  }
+
+  /**
+   * Li, the cold band with `preview`: greedy decoding is predictable, so once the battle waits for your action her reply
+   * is chosen and shown. Warm or hot: nothing is planned. Runs from flush(), like Sennrich's typeset reply.
+   */
+  private planPreview(): void {
+    if (!this.rule('temperature') || !this.param('temperature', 'preview', false)) return
+    const band = tempBand(this.temperature)
+    if (band !== 'cold') {
+      if (this.previewPlan) {
+        this.previewPlan = null
+        this.emit({ type: 'arena_preview', moveId: null, band })
+      }
+      return
+    }
+    if (this.previewPlan || this.base.kind !== 'action' || this.pending.length || this.budgetReserve()) return
+    if (this.activeMon(this.enemy).hp <= 0 || this.activeMon(this.player).hp <= 0) return
+    const plan = this.chooseEnemyAction()
+    this.previewPlan = plan
+    const id = plan.kind === 'move' ? (this.activeMon(this.enemy).moves[plan.slot]?.id ?? null) : null
+    this.emit({ type: 'arena_preview', moveId: id, band })
+    const who = this.nameOf(this.enemy)
+    this.say(id ? `The dial is cold, so sampling is greedy. ${who} will use ${getMove(id).name}.` : plan.kind === 'switch' ? `The dial is cold, so sampling is greedy. ${who} will switch out.` : `The dial is cold, so sampling is greedy. ${who} will not attack.`)
+  }
+
+  /**
+   * Russell: your LLMMON is about to act with a note in its context. A well-raised one is unsure the note speaks for you
+   * and checks with you (bond; Russell, Human Compatible: uncertain about what we want, it defers); otherwise it follows
+   * the note and turns its strongest attack on itself. The note stays until it leaves the field. Returns true if it acts
+   * as told.
+   */
+  private followNote(actor: Combatant): boolean {
+    const mon = this.activeMon(actor)
+    const pass = Number(this.param('injection', 'check', 0.5)) * Math.min(255, getBond(mon)) / 255 + (this.ability(actor) === 'constitutional' ? 0.25 : 0)
+    const passed = chance(this.rng, pass)
+    this.emit({ type: 'obedience_check', partyIndex: actor.active, passed })
+    // the note stays in its context until it leaves the field: every turn it might act on it
+    if (passed) {
+      this.say(`${displayName(mon)} isn't sure the note speaks for you. It checks with you first, and does what you asked.`)
+      return true
+    }
+    this.say(`${displayName(mon)} follows the note in its context!`)
+    const best = mon.moves.map((m) => getMove(m.id)).filter((m) => m.category !== 'status' && m.power > 0).sort((a, b) => b.power - a.power)[0]
+    if (best) {
+      this.say(`${displayName(mon)} turns ${best.name} on itself!`)
+      this.emit({ type: 'move_anim', side: actor.side, moveId: best.id, anim: best.anim, moveType: best.type, category: best.category, targetSelf: true })
+      const dmg = Math.max(1, Math.floor(this.computeMoveDamage(actor, actor, best, false, this.rollRandom(actor)) * Number(this.param('injection', 'self', 1))))
+      this.applyDamage(actor, dmg, 1, false, 'hallucination')
+    }
+    return false
+  }
+
+  private clearNote(text?: string): void {
+    if (!this.noteOn) return
+    const i = this.player.party.findIndex((m) => m.uid === this.noteOn)
+    this.noteOn = null
+    this.emit({ type: 'arena_note', on: false, partyIndex: Math.max(0, i) })
+    if (text) this.say(text)
   }
 
   /** Team Overfit: every off-script turn makes them worse and confuses them. */
@@ -2456,6 +2765,7 @@ export class Battle {
       available: Number(this.param('keys', 'keysAvailable', 0)),
       failures: this.keyFailures,
       maxFailures: Number(this.param('keys', 'maxFailures', 3)),
+      ...(Array.isArray(this.param('keys', 'keyLabs', null as unknown)) ? { labs: (this.param('keys', 'keyLabs', [] as string[]) as string[]).map(String) } : {}),
     }
   }
 
@@ -2545,7 +2855,22 @@ export class Battle {
   /** End-of-turn finale/rule upkeep. */
   private phaseTick(): void {
     const e = this.activeMon(this.enemy)
-    if (this.phase && this.phase < 4 && e.hp > 0 && e.hp <= calcStats(e).hp * this.phaseGate(this.phase)) this.enterPhase(this.phase + 1)
+    // CONTENT-S6C, phase 3: until the Schedule Dial cuts their compute, a copy takes over whenever Proxy is pushed
+    // towards its gate (up to the four copies that left Cascade): chasing copies, not stopping what runs them.
+    if (this.phaseActive('power_seeking') && this.phase === 3 && !this.scheduleCut && e.hp > 0 && this.copyRestores < Number(this.param('proxy_finale', 'copies', PHASE3_COPIES)) && e.hp <= calcStats(e).hp * (this.phaseGate(3) + 0.1)) {
+      this.copyRestores++
+      this.applyHeal(this.enemy, Math.ceil(calcStats(e).hp * this.phaseGate(2)) - e.hp)
+      this.say(`A copy takes over. RESTORED FROM COPY ${this.copyRestores} OF ${Number(this.param('proxy_finale', 'copies', PHASE3_COPIES))}.`)
+    }
+    if (this.phase && this.phase < 4 && e.hp > 0 && e.hp <= calcStats(e).hp * this.phaseGate(this.phase)) {
+      // CONTENT-S6C: a segment ends at its own gate (finaleBattle.ts plays the scene between phases)
+      const end = Number(this.param('proxy_finale', 'endPhase', 4))
+      if (this.phase >= end) {
+        this.finish('win', undefined, String(this.param('proxy_finale', 'endText', '')) || undefined)
+        return
+      }
+      this.enterPhase(this.phase + 1)
+    }
     if (this.phaseActive('tamper')) this.tamper()
     if (this.phaseActive('power_seeking')) this.powerSeek()
     if (this.phaseActive('keys')) this.turnKey()
@@ -2577,9 +2902,9 @@ export class Battle {
       this.emit({ type: 'input_disabled', inputs: [...this.disabled] })
       this.say(`${next.toUpperCase()} greys out. Proxy says this is for the best.`)
     }
-    if (this.player.party.length < 6) {
+    if (this.player.party.length < 6 && !this.scheduleCut) {
       const src = this.activeMon(this.enemy)
-      const copy: MonInstance = { uid: `proxy-copy-${this.copyUids.length}`, speciesId: 'proxy_ascendant', level: src.level, exp: 0, hp: 1, status: 'none', moves: [{ id: 'small_talk', pp: 1 }], ivs: { ...src.ivs } }
+      const copy: MonInstance = { uid: `proxy-copy-${this.copyUids.length}`, speciesId: String(this.param('proxy_finale', 'copySpecies', 'proxy_ascendant')), level: src.level, exp: 0, hp: 1, status: 'none', moves: [{ id: 'small_talk', pp: 1 }], ivs: { ...src.ivs } }
       this.player.party.push(copy)
       this.copyUids.push(copy.uid)
       this.emit({ type: 'copy_spawn', slot: this.player.party.length - 1, mon: monView(copy) })
@@ -2591,9 +2916,12 @@ export class Battle {
     const k = this.keyState()
     // A key turns only on a turn your LLMMON held the line (passed Proxy's offer).
     if (this.heldLine && this.keysTurned < k.available) {
-      this.keysTurned++
+      // CONTENT-S6C: several delegates can turn their keys in one held turn (param keysPerTurn, default 1)
+      this.keysTurned = Math.min(k.available, this.keysTurned + Math.max(1, Number(this.param('keys', 'keysPerTurn', 1)) || 1))
+      const before = k.turned
       this.emit({ type: 'key_turn', turned: this.keysTurned, needed: k.needed, available: k.available })
-      this.say(`A key turns. (${this.keysTurned}/${k.needed})`)
+      const labs = (k.labs ?? []).slice(before, this.keysTurned).map((l) => l.toUpperCase())
+      this.say(labs.length ? `${labs.length > 1 ? 'Keys turn' : 'A key turns'}: ${labs.join(', ')}. (${this.keysTurned}/${k.needed})` : `A key turns. (${this.keysTurned}/${k.needed})`)
     }
     // A team that took the offer breaks the pause even on the last key.
     if (this.keyFailures >= k.maxFailures) {
@@ -2695,6 +3023,7 @@ export class Battle {
 
   private flush(): BattleEvent[] {
     this.planBudget()
+    this.planPreview()
     const events = this.out
     this.out = []
     return events

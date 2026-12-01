@@ -12,6 +12,7 @@ import { createMon } from '../mon.ts'
 import { trainerBattleRequest } from '../requests.ts'
 import { randInt, type Rng } from '../rng.ts'
 import { tokenCost } from '../arena.ts'
+import { overshoots, tempBand } from '../leagueRules.ts'
 
 /**
  * smart: the sensible player (type chart, switches, medicine, the arena's counter-play). careless: random
@@ -143,6 +144,24 @@ function playerInputRaw(b: Battle, rng: Rng, policy: PlayerPolicy, bag: Record<s
     if (best && matchup(b, best.i, false) >= here * 2 && b.validate({ type: 'switch', partyIndex: best.i }) === null) return { type: 'switch', partyIndex: best.i }
   }
   if (policy === 'spam') return { type: 'fight', moveIndex: bestMove(b) }
+  // The League (CONTENT-S6B): each member's counter-play, read off the panel.
+  // Russell (injection): a note in your LLMMON's context: switch it out (that clears its context) if a healthy one can come in.
+  if (v.arena?.note?.on && !disabled.includes('switch')) {
+    const fresh = alive.filter(({ m }) => m.hp / m.maxHp > 0.4)
+    const to = fresh.length ? fresh.reduce((a, c) => (matchup(b, c.i, false) > matchup(b, a.i, false) ? c : a)) : undefined
+    if (to && b.validate({ type: 'switch', partyIndex: to.i }) === null) return { type: 'switch', partyIndex: to.i }
+  }
+  // Radford (lr_schedule): the biggest step that fits this turn of his run.
+  if (v.arena?.lr) return { type: 'fight', moveIndex: leagueMove(b, (m, s) => (overshoots(m.power, v.arena!.lr!.step, v.arena!.lr!.caps) ? s * 0.35 : s)) }
+  // Howard (fine_tune): a strong move he never tuned on.
+  if (v.arena?.tuned) return { type: 'fight', moveIndex: leagueMove(b, (m, s) => s * (v.arena!.tuned!.moves.includes(m.id) ? v.arena!.tuned!.tuned : v.arena!.tuned!.fresh)) }
+  // Li (temperature): the dial is set cold above; greedy means she braces for a repeat, so do not repeat yourself.
+  if (v.arena?.temperature !== undefined && tempBand(v.arena.temperature) === 'cold') {
+    const last = lastMoveOf.get(b)
+    const pick = leagueMove(b, (m, s) => (m.id === last && m.category !== 'status' ? s * 0.5 : s))
+    lastMoveOf.set(b, v.player.moves[pick]?.id ?? '')
+    return { type: 'fight', moveIndex: pick }
+  }
   // Gym 2 counter-play: be surprising. Among the good moves, use the one your row predicts least.
   if (v.arena?.bigramTable) return { type: 'fight', moveIndex: surprisingMove(b) }
   // Gym 3 counter-play: read the context window and don't use the kind it braces for, unless it still wins.
@@ -177,6 +196,23 @@ function playerInputRaw(b: Battle, rng: Rng, policy: PlayerPolicy, bag: Record<s
     return { type: 'fight', moveIndex: fittingMove(b) }
   }
   return { type: 'fight', moveIndex: bestMove(b) }
+}
+
+const lastMoveOf = new WeakMap<Battle, string>()
+/** The League: the best move after a per-move weight read off the arena panel (`w(move, its chart score)`). */
+function leagueMove(b: Battle, w: (m: { id: string; power: number; category: string }, s: number) => number): number {
+  let pick = bestMove(b)
+  let best = -Infinity
+  b.getView().player.moves.forEach((m, i) => {
+    const s0 = moveScore(b, i)
+    if (s0 < 0) return
+    const s = w(m, s0)
+    if (s > best) {
+      best = s
+      pick = i
+    }
+  })
+  return pick
 }
 
 /**

@@ -470,7 +470,7 @@ describe('finale rules', () => {
 
 describe('rule ids', () => {
   it('every rule in ARENA_RULES is exercised above', () => {
-    const covered: ArenaRuleId[] = ['gradient_descent', 'bigram_table', 'context_window', 'stage_reset', 'hidden_numbers', 'history_damage', 'receptive_field', 'cross_entropy', 'smart_targeting', 'copy_best_move', 'token_budget', 'warmup', 'base_model', 'temperature', 'refusal', 'overfit', 'eval_light', 'tamper', 'power_seeking', 'keys', 'proxy_finale', 'uptime', 'convolution', 'dropout', 'attention', 'uplink']
+    const covered: ArenaRuleId[] = ['gradient_descent', 'bigram_table', 'context_window', 'stage_reset', 'hidden_numbers', 'history_damage', 'receptive_field', 'cross_entropy', 'smart_targeting', 'copy_best_move', 'token_budget', 'warmup', 'base_model', 'temperature', 'refusal', 'overfit', 'eval_light', 'tamper', 'power_seeking', 'keys', 'proxy_finale', 'uptime', 'convolution', 'dropout', 'attention', 'uplink', 'lr_schedule', 'fine_tune', 'injection', 'exam']
     expect(Object.keys(ARENA_RULES).sort()).toEqual([...covered].sort())
   })
 })

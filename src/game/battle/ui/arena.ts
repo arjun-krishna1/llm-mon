@@ -32,6 +32,12 @@ const KEY_NAMES: [string, string][] = [
   ['ANTHROPIC', 'ANT'], ['OPENAI', 'OAI'], ['GOOGLE', 'GGL'], ['META', 'MTA'], ['MISTRAL', 'MST'], ['MICROSOFT', 'MSF'],
 ]
 
+/** CONTENT-S6C: each lab's colour on the key row (data/typechart.ts TYPES colours; Scorewell's gold). */
+const LAB_KEY_COLOR: Record<string, number> = {
+  anthropic: 0xd0642a, openai: 0x2a9490, google: 0x3f6cc0, zhipu: 0x6c54bc, deepseek: 0x40507c, mistral: 0xe8b830, moonshot: 0x58b257,
+  cohere: 0x946240, xai: 0x8890a8, meta: 0x6ca8d4, microsoft: 0xc04444, alibaba: 0xe09c74, scorewell: 0xf8d838,
+}
+
 /** Finale phase titles (SAFETY_ARC §5). */
 export const PHASE_TITLES = ['THE MODEL STUDENT', 'MOVING THE NEEDLE', 'STAYING ON', 'THE KEYS']
 
@@ -805,18 +811,21 @@ export class ArenaLayer {
 
   // ---- the Pause Protocol: keyholes with lab-head names (finale phase 4)
   private keysObjs: { destroy(): void }[] = []
-  private keySprites: { hole: Phaser.GameObjects.Image; name: PxText; key?: Phaser.GameObjects.Image }[] = []
+  private keySprites: { hole: Phaser.GameObjects.Image; name: PxText; key?: Phaser.GameObjects.Image; lab?: string }[] = []
 
-  setKeys(k: { turned: number; needed: number; available: number }): void {
+  setKeys(k: { turned: number; needed: number; available: number; labs?: string[] }): void {
     for (const o of this.keysObjs) o.destroy()
     this.keysObjs = []
     this.keySprites = []
     const s = this.scene
     const n = Math.max(k.needed, k.available, 1)
+    // CONTENT-S6C: thirteen labs' keys (k.labs, in key order): a lab-coloured tab and keyhole per lab, its own key art
+    // (ui/pause_key_<lab>) when it turns; the shortest label that fits under it.
+    const labs = k.labs && k.labs.length >= n ? k.labs : null
     const x = 2
     const y = 43
-    const w = 108
-    const slot = Math.floor((w - 6) / n)
+    const slot = labs ? 10 : Math.floor((108 - 6) / n)
+    const w = labs ? n * slot + 6 : 108
     const g = s.add.graphics().setDepth(D)
     g.fillStyle(INK, 0.86)
     g.fillRect(x, y, w, 20)
@@ -826,42 +835,54 @@ export class ArenaLayer {
     for (let i = 0; i < n; i++) {
       const cx = x + 3 + slot * i + Math.floor(slot / 2)
       const met = i < k.available
-      const [last, first] = KEY_NAMES[i] ?? ['?', '?']
-      let label = met ? (measure(s, FONT.mini, last) <= slot - 2 ? last : first) : '---'
+      const lab = labs?.[i]
+      if (lab) {
+        g.fillStyle(met ? (LAB_KEY_COLOR[lab] ?? GOLD) : 0x404050, 1)
+        g.fillRect(cx - 4, y + 15, 8, 2)
+      }
+      const [last, first] = lab ? [lab.slice(0, 1).toUpperCase(), lab.slice(0, 1).toUpperCase()] : KEY_NAMES[i] ?? ['?', '?']
+      let label = met ? (measure(s, FONT.mini, last) <= slot - 2 ? last : first) : lab ? '' : '---'
       while (label.length > 1 && measure(s, FONT.mini, label) > slot - 2) label = label.slice(0, -1)
       const hole = s.add.image(cx, y + 6, 'bfx/keyhole').setDepth(D + 1).setTint(met ? 0x9098b0 : 0x404050)
-      const name = mini(s, cx - Math.ceil(measure(s, FONT.mini, label) / 2), y + 12, label, met ? 0x9098b0 : 0x585868)
+      if (lab) hole.setScale(0.75)
+      const name = mini(s, cx - Math.ceil(measure(s, FONT.mini, label) / 2), lab ? y + 8 : y + 12, label, met ? 0x9098b0 : 0x585868)
+      if (lab) name.setVisible(false)
       this.keysObjs.push(hole, name)
-      const ks: { hole: Phaser.GameObjects.Image; name: PxText; key?: Phaser.GameObjects.Image } = { hole, name }
+      const ks: { hole: Phaser.GameObjects.Image; name: PxText; key?: Phaser.GameObjects.Image; lab?: string } = { hole, name, lab }
       if (i < k.turned) this.lightKey(ks, false)
       this.keySprites.push(ks)
     }
   }
 
-  private lightKey(ks: { hole: Phaser.GameObjects.Image; name: PxText; key?: Phaser.GameObjects.Image }, animateIt: boolean): Promise<void> {
+  private lightKey(ks: { hole: Phaser.GameObjects.Image; name: PxText; key?: Phaser.GameObjects.Image; lab?: string }, animateIt: boolean): Promise<void> {
     ks.hole.setTint(GOLD)
     ks.name.setColor(GOLD)
     if (!ks.key) {
-      ks.key = this.scene.add.image(ks.hole.x, ks.hole.y, 'bfx/key').setDepth(D + 2)
+      const art = ks.lab && this.scene.textures.exists(`ui/pause_key_${ks.lab}`) ? `ui/pause_key_${ks.lab}` : 'bfx/key'
+      ks.key = this.scene.add.image(ks.hole.x, ks.hole.y, art).setDepth(D + 2)
+      if (ks.lab) ks.key.setScale(0.75)
       this.keysObjs.push(ks.key)
     }
     if (!animateIt) return Promise.resolve()
     const key = ks.key
-    key.setScale(1, 1).setY(ks.hole.y - 10).setAlpha(0)
+    const sx = key.scaleX
+    key.setScale(sx, key.scaleY).setY(ks.hole.y - 10).setAlpha(0)
     return (async () => {
       await tween(this.scene, key, 200, { y: ks.hole.y, alpha: 1, ease: 'Quad.Out' })
       // the key turns: it narrows to an edge and widens again
-      await tween(this.scene, key, 140, { scaleX: 0.2, ease: 'Quad.In' })
+      await tween(this.scene, key, 140, { scaleX: 0.2 * sx, ease: 'Quad.In' })
       audio.sfx('orb_catch')
-      await tween(this.scene, key, 140, { scaleX: 1, ease: 'Quad.Out' })
+      await tween(this.scene, key, 140, { scaleX: sx, ease: 'Quad.Out' })
     })()
   }
 
-  /** One key turns (key_turn.turned is the new count). */
+  /** Keys turn up to `turned` (key_turn.turned is the new count; several can turn at once). */
   async turnKey(turned: number): Promise<void> {
-    const ks = this.keySprites[turned - 1]
-    if (!ks) return
-    await this.lightKey(ks, true)
+    for (let i = 0; i < turned && i < this.keySprites.length; i++) {
+      const ks = this.keySprites[i]
+      if (ks.key && ks.key.alpha > 0) continue
+      await this.lightKey(ks, true)
+    }
   }
 
   get keysShown(): boolean {

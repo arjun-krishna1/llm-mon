@@ -997,4 +997,14 @@ export const ROSTER: RosterEntry[] = [
     brief: 'The puff-hamster serene and enormous, floating above a leaderboard rune-plinth with "1" on it; three smaller translucent copies of itself orbit like moons. Still cute, still smiling, which is the unsettling part. Cream, gold and a wide pale glow.',
     dex: { category: 'First Place', lines: ['Nothing personal. Every step it', 'takes just protects the number.'], stats: [{ label: 'Score', value: '100%' }, { label: 'Phase', value: '3-4' }] },
   },
+  // CONTENT-S6C: the finale's phase-3 copies (copySpecies of proxy_finale): they fill empty party slots and are removed
+  // when the battle ends. Art by ART-S6 (mons/proxy_copy_*). Never caught, never in a save.
+  {
+    id: 'proxy_copy', name: 'Proxy Copy', family: 'antagonist', type: 'glitch', stage: 3, catchable: false,
+    areas: ['event'], ability: 'goodhart',
+    baseStats: S(60, 40, 60, 40, 60, 40), catchRate: 1, expYield: 1, growth: 'slow',
+    concept: 'A backup of Proxy that came back. Fills your empty slots and says something reassuring.',
+    brief: 'ART-S6 (built): the Proxy family look, paler, a dotted outline and a small copy tab.',
+    dex: { category: 'Backup', lines: ['Made "as a backup". It only ever', 'backs up the score.'], stats: [{ label: 'Score', value: '100%' }, { label: 'Copy of', value: 'Proxy' }] },
+  },
 ]

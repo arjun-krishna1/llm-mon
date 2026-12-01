@@ -46,6 +46,18 @@ export const LEADERS: Record<string, { rule: boolean; allow?: Record<string, { m
   // Sennrich (token_budget, reserve + fizzle: his reply is typeset first; a move whose name does not fit what is left
   // fails). Sensible = the best move that fits (gauntlet.ts fittingMove); spam = the long signature every turn.
   gym8_leader: { rule: true },
+  // CONTENT-S6B, the League (docs/BATTLE_API.md "The League"): no healing between members (the typical player patches up
+  // from the bag; the probe below replays each fight at the party as it walks in). Radford (lr_schedule): sensible = the
+  // biggest step that fits this turn of his run; spam = the biggest move, overshooting in the warm-up and the decay.
+  // Howard (fine_tune + base_model): sensible = a strong move he never tuned on; spam = the strongest, which he tuned on.
+  // Li (temperature: hot 1.6, cold = greedy: her move shown, a repeat braced): sensible = dial cold, no repeats; spam =
+  // dial cold (gauntlet.ts turns it for every policy that reads the chart), one move over and over. Russell (injection):
+  // sensible = switch out an LLMMON with a note in its context; spam = never. The Champion (exam): each question's rule.
+  league_radford: { rule: true },
+  league_howard: { rule: true },
+  league_li: { rule: true },
+  league_russell: { rule: true },
+  champion_karpathy: { rule: true },
 }
 
 export const STORY: Step[] = [
@@ -506,6 +518,33 @@ STORY.push(
   { kind: 'heal' },
   { kind: 'items', bag: { great_orb: 2 } },
   { kind: 'wild', table: 'cascade_alexnet', n: 1 },
+)
+
+// ── Stage 6b (CONTENT-S6B): the League. S6A's Victory Road steps (CONTENT-S6A) go ABOVE this block; until they land, the
+// `levels` placeholder below stands in for Victory Road and rival 5 (S6A / the lead: delete it when the real steps are in).
+// The typical path: the Summit lodge's rest, the League attendant's shop in the lobby (Max Patches with the act's prize
+// money), then the four chambers in order with no healing between them (the bag only; a white-out sends you back to the
+// lodge and the beaten members stay beaten), then the Champion.
+STORY.push(
+  { kind: 'levels', n: 4 }, // PLACEHOLDER (S6A): Victory Road and rival 5
+  { kind: 'items', bag: { max_patch: 2, big_patch: 3 } }, // PLACEHOLDER (S6A): Victory Road's items
+  { kind: 'heal' }, // the Summit lodge
+  // Inside the League nobody heals you between members. But a member you beat stays beaten, and the lobby door is always
+  // open: the typical player leaves and rests at the lodge (an Attend hop) whenever someone has fainted or the team is
+  // under half, and otherwise patches up from the bag and walks on.
+  { kind: 'healpoint', near: true },
+  { kind: 'items', bag: { max_patch: 3, big_patch: 4 } }, // the League attendant's shop in the lobby
+  { kind: 'arrive', at: 'the League', band: [59, 63] },
+  { kind: 'trainer', id: 'league_radford' },
+  { kind: 'items', bag: { max_patch: 2 } }, // the prize money, spent at the lobby attendant on the way back in
+  { kind: 'trainer', id: 'league_howard' },
+  { kind: 'items', bag: { max_patch: 2 } }, // the prize money, spent at the lobby attendant on the way back in
+  { kind: 'trainer', id: 'league_li' },
+  { kind: 'items', bag: { max_patch: 2 } }, // the prize money, spent at the lobby attendant on the way back in
+  { kind: 'trainer', id: 'league_russell' },
+  { kind: 'items', bag: { max_patch: 2 } }, // the prize money, spent at the lobby attendant on the way back in
+  { kind: 'arrive', at: 'Karpathy', band: [61, 66] },
+  { kind: 'trainer', id: 'champion_karpathy' },
 )
 
 describe('progression: a typical player, no grinding', () => {

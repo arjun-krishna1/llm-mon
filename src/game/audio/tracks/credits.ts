@@ -84,7 +84,7 @@ export const credits: SongDef = {
   mood: 'the whole journey as a medley, in the title key',
   key: 'D major',
   bpm: 120,
-  gain: 0.9,
+  gain: 0.86,
   echo: { beats: 0.75, feedback: 0.16, wet: 0.18 },
   channels: { p1: { inst: 'brass' }, p2: { inst: 'broken' }, w: { inst: 'bass' }, n: { gain: 0.8 } },
   chords: { intro: I, loop: CREDITS_CHART },

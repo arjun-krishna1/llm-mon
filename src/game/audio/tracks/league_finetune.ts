@@ -36,7 +36,7 @@ export const league_finetune: SongDef = {
   key: 'C major',
   bpm: 104,
   sig: [3, 4],
-  gain: 0.9,
+  gain: 0.84,
   echo: { beats: 0.5, feedback: 0.15, wet: 0.17 },
   channels: { p1: { inst: 'flute' }, p2: { inst: 'arp' }, w: { inst: 'basssoft' }, n: { gain: 0.7 } },
   chords: { intro: I, loop: `${A} | ${B} | ${A} | ${A}` },

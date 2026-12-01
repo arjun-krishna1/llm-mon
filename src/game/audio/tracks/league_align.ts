@@ -36,7 +36,7 @@ export const league_align: SongDef = {
   mood: 'calm: two voices agree, disagree, and come back together',
   key: 'Eb major',
   bpm: 72,
-  gain: 0.95,
+  gain: 0.69,
   echo: { beats: 0.75, feedback: 0.15, wet: 0.17 },
   channels: { p1: { inst: 'flute' }, p2: { inst: 'harm50', gain: 1.35, pan: 0.3 }, w: { inst: 'basssoft' }, n: { gain: 0.6 } },
   chords: { intro: I, loop: `${A} | ${B}` },

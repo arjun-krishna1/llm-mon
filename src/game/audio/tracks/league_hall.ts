@@ -33,7 +33,7 @@ export const league_hall: SongDef = {
   mood: 'stately, ceremonial, a little awed',
   key: 'Ab major',
   bpm: 76,
-  gain: 0.92,
+  gain: 0.84,
   echo: { beats: 0.75, feedback: 0.16, wet: 0.18 },
   channels: { p1: { inst: 'brass' }, p2: { inst: 'harm50' }, w: { inst: 'basslong' }, n: { gain: 0.7 } },
   chords: { intro: I, loop: `${A} | ${B}` },

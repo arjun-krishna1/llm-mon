@@ -53,6 +53,8 @@ def all_maps():
     out += cascade.build_all()
     import redmond     # Stage 5b (CONTENT-S5B): the ferry, the lake crossing, Redmond, the Token Works (Gym 8)
     out += redmond.build_all()
+    import leaderboard  # Stage 6c (CONTENT-S6C): the Leaderboard World, the throne, the epilogue institute
+    out += leaderboard.build_all()
     return out
 
 

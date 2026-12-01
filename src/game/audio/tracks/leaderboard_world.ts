@@ -39,7 +39,7 @@ export const leaderboard_world: SongDef = {
   mood: "Proxy's music box quantised onto a grid: unsettling by its regularity, never by clashes",
   key: 'C minor',
   bpm: 100,
-  gain: 0.95,
+  gain: 1.2,
   echo: { beats: 0.5, feedback: 0.14, wet: 0.15 },
   channels: { p1: { inst: 'musicbox' }, p2: { inst: 'tine' }, w: { inst: 'bassstac' }, n: { gain: 0.7 } },
   chords: { intro: I, loop: `${A} | ${B} | ${A}` },

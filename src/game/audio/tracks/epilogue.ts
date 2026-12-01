@@ -36,7 +36,7 @@ export const epilogue: SongDef = {
   mood: 'the world after: warm, unhurried, hopeful, not quite finished',
   key: 'Bb major',
   bpm: 88,
-  gain: 0.92,
+  gain: 0.79,
   echo: { beats: 0.75, feedback: 0.16, wet: 0.18 },
   channels: { p1: { inst: 'flute' }, p2: { inst: 'brokensoft' }, w: { inst: 'basssoft' }, n: { gain: 0.65 } },
   chords: { intro: I, loop: `${A} | ${B} | ${A}` },

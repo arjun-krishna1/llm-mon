@@ -40,7 +40,7 @@ export const summit_town: SongDef = {
   mood: 'thin air, hopeful, the end of the road in sight: the title motif broadened',
   key: 'F# major',
   bpm: 92,
-  gain: 0.9,
+  gain: 0.76,
   echo: { beats: 0.75, feedback: 0.17, wet: 0.2 },
   channels: { p1: { inst: 'flute' }, p2: { inst: 'tine' }, w: { inst: 'basssoft' }, n: { gain: 0.7 } },
   chords: { intro: I, loop: `${A} | ${B} | ${A}` },

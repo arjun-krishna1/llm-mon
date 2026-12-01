@@ -2,7 +2,7 @@
 
 Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTER=1 npx vitest run roster`).
 
-107 species. Models: 31 · Historic models: 5 · Components and techniques: 60 · Legendaries: 6 · Antagonists: 5.
+108 species. Models: 31 · Historic models: 5 · Components and techniques: 60 · Legendaries: 6 · Antagonists: 6.
 
 **Art style for every sprite:** an animal or mythic creature with tech-rune detailing (glowing glyphs, circuit-like markings, small floating motifs), in the style of the existing 16 creatures. Never a robot, never a company logo or anything logo-shaped. Files: `mons/<id>_front.png` (64×64), `mons/<id>_back.png` (64×64), `mons/<id>_icon.png` (32×16, two 16×16 frames).
 
@@ -44,7 +44,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 | `pioneer` | Pioneer | An ancestor of the field: even its Classic moves get a same-type bonus, and that bonus is 2x instead of 1.5x. | 5 |
 | `move_37` | Move 37 | The first attack it makes in a battle is always a critical hit. | 1 |
 | `overconfident` | Overconfident | Hits 25% harder but its accuracy is 10% lower. | 1 |
-| `goodhart` | Goodhart | Any stat boost it gains is doubled. | 4 |
+| `goodhart` | Goodhart | Any stat boost it gains is doubled. | 5 |
 
 ## Index
 
@@ -157,6 +157,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 | 105 | `proxy_student` | Proxy | antagonist | Glitch |  | — | event | goodhart |
 | 106 | `proxy_needle` | Proxy | antagonist | Glitch |  | — | event | goodhart |
 | 107 | `proxy_ascendant` | Proxy | antagonist | Glitch |  | — | event | goodhart |
+| 108 | `proxy_copy` | Proxy Copy | antagonist | Glitch |  | — | event | goodhart |
 
 ## Models
 
@@ -1344,3 +1345,14 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Concept:** Phases 3-4: protecting its score. Splits into copies.
 - **Dex:** First Place — "Nothing personal. Every step it takes just protects the number."
 - **Visual brief:** The puff-hamster serene and enormous, floating above a leaderboard rune-plinth with "1" on it; three smaller translucent copies of itself orbit like moons. Still cute, still smiling, which is the unsettling part. Cream, gold and a wide pale glow.
+
+### Proxy Copy — `proxy_copy`
+
+- **Type:** Glitch · **stage:** 3 · **ability:** Goodhart · not catchable
+- **Evolution:** —
+- **Base stats:** HP 60 / Atk 40 / Def 60 / SpA 40 / SpD 60 / Spe 40 (BST 300) · catch 1 · slow
+- **Learnset:** Small Talk (1), Warm Nudge (1)
+- **Found:** event
+- **Concept:** A backup of Proxy that came back. Fills your empty slots and says something reassuring.
+- **Dex:** Backup — "Made "as a backup". It only ever backs up the score."
+- **Visual brief:** ART-S6 (built): the Proxy family look, paler, a dotted outline and a small copy tab.

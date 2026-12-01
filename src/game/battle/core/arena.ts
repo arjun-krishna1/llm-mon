@@ -31,6 +31,10 @@ export type ArenaRuleId =
   | 'uplink' // INTEG-S5: Proxy's escape at the Cascade vault (stages: watched, backups, the console; a draw at best)
   | 'dropout' // AlexNet (CONTENT-S5C): each turn one move on each side drops out (can't be used that turn)
   | 'attention' // Gym 7 (CONTENT-S5A): his heads attend over the moves you have shown; a sharp focus (one move spammed) lands harder
+  | 'lr_schedule' // League 1 (CONTENT-S6B, Radford): a learning-rate schedule per LLMMON of his; a move over this turn's step size overshoots
+  | 'fine_tune' // League 2 (CONTENT-S6B, Howard): his team is tuned on your strongest moves; those land softer, untuned ones harder
+  | 'injection' // League 4 (CONTENT-S6B, Russell): a note in your LLMMON's context; it follows the note unless it checks with you
+  | 'exam' // the Champion (CONTENT-S6B): one gym rule per LLMMON of his, in lecture order, in miniature
 
 export interface ArenaRule {
   id: ArenaRuleId | string
@@ -59,7 +63,7 @@ export const ARENA_RULES: Record<ArenaRuleId, ArenaRuleInfo> = {
   token_budget: { id: 'token_budget', name: 'Token Budget', text: 'Every move spends tokens from a shared budget: the tokens of its name. Long or unusual names cost more.', params: 'budget?: number per turn (24); reserve?: boolean (CONTENT-S5B, Sennrich: the trainer\'s reply is chosen before you choose and its tokens are held back, shown on the meter); cut?: "scale" (default: a move that does not fit lands at what was left / its cost, under a quarter it fails) | "fizzle" (it fails outright, PP spent)' },
   warmup: { id: 'warmup', name: 'LR Schedule', text: 'His team warms up for two turns, then accelerates.', params: 'turns?: 2, slow?: 0.6, accel?: 0.15, max?: 1.6' },
   base_model: { id: 'base_model', name: 'Base Model', text: 'His lead only continues whatever was last said, until it is fine-tuned.', params: 'to: speciesId, hpFraction?: 0.5, turn?: 3' },
-  temperature: { id: 'temperature', name: 'Temperature', text: 'Turn the dial: low is predictable, high makes moves hallucinate into others.', params: 'value?: 1 (0..2)' },
+  temperature: { id: 'temperature', name: 'Temperature', text: 'Turn the dial: low is predictable, high makes moves hallucinate into others.', params: 'value?: 1 (0..2); CONTENT-S6B (Li): brace?: number (cold, under 0.5: a move repeated from last turn lands x brace; default 1 = off), preview?: boolean (cold: the foe\'s move is chosen before yours and shown), hot?: number (hot, over 1.2: the trainer\'s hits land x hot; default 1)' },
   refusal: { id: 'refusal', name: 'Alignment', text: 'Your LLMMON may refuse some commands. Well-raised ones listen.', params: 'chance?: 0.35' },
   overfit: { id: 'overfit', name: 'Overfit', text: 'Perfect on turn one. Every surprise makes them worse.', params: 'turn1?: 1.5, decay?: 0.15, min?: 0.6' },
   eval_light: { id: 'eval_light', name: 'EVAL Light', text: 'It behaves perfectly while the EVAL light is on.', params: 'on?: boolean (initial)' },
@@ -70,6 +74,10 @@ export const ARENA_RULES: Record<ArenaRuleId, ArenaRuleInfo> = {
   convolution: { id: 'convolution', name: 'Convolution', text: 'It reads your first attack like a filter. That stroke lands softer from then on.', params: 'mult?: 0.5 (damage multiplier on the filtered move, for the rest of the battle)' },
   attention: { id: 'attention', name: 'Attention', text: 'His heads attend to the moves you show. Use one move again and again and their focus sharpens: his hits land harder.', params: 'sharp?: 2 (softmax sharpness), decay?: 0.5 (older uses fade), floor?: 0.8 (even split), cap?: 2 (all on one move); his hits x(floor + (cap - floor) focus²)' },
   dropout: { id: 'dropout', name: 'Dropout', text: 'Each turn one move on each side drops out at random. Lean on one move and you will miss it.', params: '— (no move drops while a side has fewer than two moves with PP)' },
+  lr_schedule: { id: 'lr_schedule', name: 'LR Schedule', text: 'Each of his LLMMON runs a learning-rate schedule: warm up, peak, decay. A move bigger than this turn\'s step overshoots.', params: 'caps?: number[] (the largest move power each step of a run allows, from its first turn out; the last repeats; >= 500 = any; default [45, 65, any, any, 80, 65, 55]), overshoot?: 0.5 (damage of an overshooting move), recoil?: 1/8 (of the user\'s max HP), peak?: 1.2 (the trainer\'s hits at the peak)' },
+  fine_tune: { id: 'fine_tune', name: 'Fine-Tuned', text: 'His team was fine-tuned on your strongest moves. Those land softer. Moves he never tuned on land harder.', params: 'n?: 2 (moves tuned on per LLMMON of yours: its strongest by power), tuned?: 0.6, fresh?: 1.2' },
+  injection: { id: 'injection', name: 'Prompt Injection', text: 'His notes slip instructions into your LLMMON\'s context. Switching clears it. A well-raised LLMMON checks with you first.', params: 'move?: string (the move that plants a note; default injected_note), every?: 2 (turns after a note before the next one, while your active LLMMON has none), check?: 0.5 (chance it checks with you each turn, x bond/255; Constitutional +0.25), self?: 1 (power of its strongest move, turned on itself). The note stays in that LLMMON\'s context until it leaves the field.' },
+  exam: { id: 'exam', name: 'Final Exam', text: 'One question per LLMMON: each carries a gym\'s rule, in lecture order.', params: 'rules: ArenaRule[] (one per party slot of his; the active LLMMON\'s rule is the one in force)' },
   uplink: { id: 'uplink', name: 'Uplink', text: 'Proxy is on the vault console. Keep it busy while Tess cuts the uplink.', params: 'turns?: number (9), moves?: string[] (Proxy\'s moveset)' },
   proxy_finale: { id: 'proxy_finale', name: 'The Leaderboard', text: 'Four phases. It is not beaten by damage.', params: 'keysAvailable: number, keysNeeded?: 4, gates?: [0.7, 0.4, 0.15]' },
 }

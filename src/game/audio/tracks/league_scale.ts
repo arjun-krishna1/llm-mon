@@ -38,7 +38,7 @@ export const league_scale: SongDef = {
   mood: 'a warm-up schedule: the same tune, faster note values and more layers every pass',
   key: 'B major',
   bpm: 120,
-  gain: 0.9,
+  gain: 0.81,
   echo: { beats: 0.75, feedback: 0.16, wet: 0.18 },
   channels: { p1: { inst: 'flute' }, p2: { inst: 'harm50' }, w: { inst: 'basssoft' }, n: { gain: 0.8 } },
   chords: { intro: I, loop: CH },

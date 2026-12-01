@@ -424,7 +424,7 @@ export class BattleScene extends Phaser.Scene {
 
   /** A greyed command was picked: refuse with the core's line (the Probe stays reachable from BAG). */
   private async disabledCommand(c: number): Promise<BattleInput | null> {
-    if (c === 1 && (state.bag.probe ?? 0) > 0) return this.bagFlow(true)
+    if (c === 1 && ((state.bag.probe ?? 0) > 0 || Object.keys(state.bag).some((id) => id.startsWith('tool_') && (state.bag[id] ?? 0) > 0))) return this.bagFlow(true)
     const kind = CMD_KIND[c]
     const probe: BattleInput = kind === 'run' ? { type: 'run' } : kind === 'switch' ? { type: 'switch', partyIndex: 0 } : kind === 'bag' ? { type: 'item', itemId: 'patch' } : { type: 'fight', moveIndex: 0 }
     const why = this.battle.validate(probe) ?? `${COMMAND_LABELS[c]} is greyed out!`
@@ -525,7 +525,7 @@ export class BattleScene extends Phaser.Scene {
     this.phase = 'bag'
     await this.fade(1)
     for (;;) {
-      const filter = probeOnly ? (id: string) => id === 'probe' : (id: string) => safeItem(id)?.usableInBattle === true
+      const filter = probeOnly ? (id: string) => id === 'probe' || id.startsWith('tool_') : (id: string) => safeItem(id)?.usableInBattle === true
       const bag = new BagScreen(this, this.stack, { mode: 'choose', filter })
       const p = bag.run()
       await this.fade(0)
@@ -735,7 +735,7 @@ export class BattleScene extends Phaser.Scene {
     if (id === 'receptive_field' && a?.field) this.arena.setField(a.field)
     if (id === 'cross_entropy' && a?.odds) this.arena.setOdds(a.odds, (mid) => safeMove(mid)?.name ?? mid)
     if (id === 'attention' && a?.attention) this.arena.setAttention(a.attention, (mid) => safeMove(mid)?.name ?? mid)
-    if (id === 'keys' && a?.keys) this.arena.setKeys({ turned: a.keys.turned, needed: a.keys.needed, available: a.keys.available })
+    if (id === 'keys' && a?.keys) this.arena.setKeys({ turned: a.keys.turned, needed: a.keys.needed, available: a.keys.available, labs: a.keys.labs })
     if (id === 'bigram_table' && a?.bigramTable) {
       this.arena.setTable(a.bigramTable, (mid) => safeMove(mid)?.name ?? mid)
       // the table is on the wall: open it for the first command
@@ -1099,7 +1099,7 @@ export class BattleScene extends Phaser.Scene {
       case 'key_turn':
         if (!this.arena.keysShown) {
           const k = this.battle.getView().arena?.keys
-          this.arena.setKeys({ turned: Math.max(0, e.turned - 1), needed: e.needed, available: e.available ?? k?.available ?? e.needed })
+          this.arena.setKeys({ turned: Math.max(0, e.turned - 1), needed: e.needed, available: e.available ?? k?.available ?? e.needed, labs: k?.labs })
         }
         await this.arena.turnKey(e.turned)
         return
@@ -1135,7 +1135,7 @@ export class BattleScene extends Phaser.Scene {
     if (phase === 2) this.probed = false
     if (phase === 4) {
       const k = this.battle.getView().arena?.keys
-      this.arena.setKeys({ turned: 0, needed: k?.needed ?? 4, available: k?.available ?? 0 })
+      this.arena.setKeys({ turned: k?.turned ?? 0, needed: k?.needed ?? 4, available: k?.available ?? 0, labs: k?.labs })
     }
   }
 
