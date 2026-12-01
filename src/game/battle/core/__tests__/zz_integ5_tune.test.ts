@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { it } from 'vitest'
 import { STARTER_IDS, TRAINERS } from '../../../data/index.ts'
 import { playProgression, replayFight, median } from './progression.ts'
+import { calcStats } from '../mon.ts'
 import { STORY } from './progression.test.ts'
 import type { PlayerPolicy } from './gauntlet.ts'
 
@@ -45,7 +46,7 @@ it('tune', () => {
       if (!IDS.includes(id)) return
       seen[id] = (seen[id] ?? 0) + 1
       wins[id] ??= {}
-      ;(parties[id] ??= []).push(at.party.map((m) => m.level).sort((a, b) => b - a).join('/'))
+      ;(parties[id] ??= []).push(at.party.map((m) => `${m.level}:${Math.round(100 * m.hp / Math.max(1, calcStats(m).hp))}`).join('/') + ' ' + JSON.stringify(at.bag))
       POL.forEach((p, k) => { wins[id][p] = (wins[id][p] ?? 0) + (replayFight(id, starter, at, p, 1000 + at.run * 31 + k) ? 1 : 0) })
     })
     for (const id of IDS) {

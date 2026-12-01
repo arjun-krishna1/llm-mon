@@ -111,10 +111,13 @@ function learnTypical(m: MonInstance, moveId: string, always = false): void {
   if (mv.power > low || always) m.moves[powers.indexOf(low)] = { id: moveId, pp: mv.pp }
 }
 
-/** Patch whoever is below half HP (a player tidying up between fights), keeping one Patch per fight. */
-function patchUp(party: MonInstance[], bag: Record<string, number>): void {
+/**
+ * Patch whoever is below half HP (a player tidying up between fights), keeping one Patch per fight. INTEG-S5: far from
+ * a heal point (`healpoint near: false`: a route or a dungeon) the player also spends Max Patches.
+ */
+function patchUp(party: MonInstance[], bag: Record<string, number>, far = false): void {
   for (const m of party) {
-    for (const id of ['patch', 'big_patch']) {
+    for (const id of far ? ['patch', 'big_patch', 'max_patch'] : ['patch', 'big_patch']) {
       while ((bag[id] ?? 0) > 1 && m.hp > 0 && m.hp < maxHp(m) * 0.5 && applyItemOutsideBattle(id, m).ok) bag[id]--
     }
   }
@@ -169,7 +172,7 @@ function playOnce(starter: string, steps: Step[], seed: number, report: Progress
     report.fights.set(label, st)
     st.runs++
     for (let attempt = 0; attempt < 6; attempt++) {
-      patchUp(party, bag)
+      patchUp(party, bag, !near)
       if (!party.some((m) => m.hp > 0)) healParty(party)
       const hp = party.reduce((a, m) => a + m.hp, 0) / party.reduce((a, m) => a + maxHp(m), 0)
       const strongest = party.reduce((a, m) => (m.level > a.level ? m : a))
@@ -203,7 +206,7 @@ function playOnce(starter: string, steps: Step[], seed: number, report: Progress
         const copy = party.map((m) => structuredClone(m))
         const bagCopy = { ...bag }
         if (near) healParty(copy)
-        else patchUp(copy, bagCopy)
+        else patchUp(copy, bagCopy, true)
         probe(s.id, { party: copy, bag: bagCopy, badges: [...badges], run })
       }
       fightOnce(s.id, () => new Battle({ request: trainerBattleRequest(id, rng), party, bag, rng, context: { badges, expShare: (bag.distill_link ?? 0) > 0 } }))

@@ -802,8 +802,8 @@ the Yilong ids.
 | `proxy_finale` |  Proxy | Proxy 62 | champion | proxy_finale | 0 |
 | `cp_*` (11) | Cascade pass (CONTENT-S5C): Logger Gunnar, Hiker Marisol, Trail Runner Kenji, Birdwatcher Opal, Forager Wendell, Climber Bao, Team Overfit Fen / Lark (`overfit`), Angler Dot, Scorewell Driver Mott, Hydro Tech Ilka | Lv43-50 (one or two each) | basic/smart | overfit (grunts) | 2400-2680 |
 | `cd_*` (9) | Cascade Data Centre: Scorewell Techs Wes, Rowan, Imani, Basil; Team Overfit Ash, Mika, Pip, Ty, Nova (`overfit`) | Lv48-53, rising room by room (INTEG-S5, critique L-1: the dock was the hardest room at 52-54) | smart | overfit (grunts) | 2700-2920 |
-| `cd_admin_a` | Overfit Admin Latency (network core) | Quantizer 53, LoRA 53, Distiller 53, "Hound v5.5" 57 (IVs 10/11; INTEG-S5: was Entropy 50, Quantizer 50, Hound 52, won 97-100%) | leader | overfit | 5200 |
-| `cd_admin_b` | Overfit Admin Margin (the vault) | Entropy 52, Distiller 51, Softmax 52, "Hound v6.0" 57 (IVs 10/11; INTEG-S5: was 48/47/48/50) | leader | overfit | 5600 |
+| `cd_admin_a` | Overfit Admin Latency (network core) | Quantizer 50, LoRA 50, Distiller 50, "Hound v5.5" 54 (IVs 10/11; INTEG-S5: was Entropy 50, Quantizer 50, Hound 52, won 97-100%; set after the dungeon's free heals became items: six fights since the lodge) | leader | overfit | 5200 |
+| `cd_admin_b` | Overfit Admin Margin (the vault) | Entropy 52, Distiller 51, Softmax 52, "Hound v6.0" 56 (IVs 8/9; INTEG-S5: was 48/47/48/50) | leader | overfit | 5600 |
 
 Gyms 3-8, the Frontier Four (`league_radford`, `league_howard`, `league_li`, `league_russell`) and
 `champion_karpathy` are also defined (later stages; balance-tested in `gyms.test.ts`).
@@ -876,7 +876,9 @@ that end a dungeon when the lead says so). Route and gym trainers keep the typic
 
 1. **Levels.** The leader's ace is at, or one level above, the typical player's arrival level (the
    `arrive <leader>` checkpoint of `progression.test.ts`, the no-grind party). Hinton: arrival Lv35-36, ace 36;
-   van den Oord: arrival Lv42-43, ace 42.
+   van den Oord: arrival Lv42-43, ace 42; (INTEG-S5) Vaswani: arrival Lv47-49 with the bench at 42-43 (the Distill Link), ace 48;
+   rival 4: arrival 49-50, Grok Heavy 48-51; Sennrich: arrival 52-53, ace 53. Admins Latency / Margin (75-90% typical first
+   try, `ADMINS` in progression.test.ts) and AlexNet (Lv56, legendary band) close the dungeon.
 2. **A proper team.** Four LLMMON (more later), every moveset fixed in the trainer data (no learnset step that
    swings the fight), held items (`TrainerPartyEntry.heldItem`), a healing item in `items`, `aiTier: 'leader'`.
 3. **The gate** (`progression.test.ts`, "Act 2+ leaders": the fight is replayed from a probe at the real
@@ -891,14 +893,14 @@ that end a dungeon when the lead says so). Route and gym trainers keep the typic
    sharpen the rule (Hinton's `cross_entropy` went from floor 0.7 to x(1 + 5 (1/n - p)) in [0.25, 2]) before
    adding levels.
 
-| fight (INTEG-S4, seed 101, 60 runs per starter) | sensible (Claude / GPT / GLM) | ignores the rule | careless | mash (best move, no items) |
+| fight (INTEG-S4 / INTEG-S5, seed 101, 60 runs per starter) | sensible (Claude / GPT / GLM) | ignores the rule | careless | mash (best move, no items) |
 | --- | --- | --- | --- | --- |
 | Rival 3 Yilong (per starter, no arena rule) | 73 / 78 / 80 | 75 / 75 / 87 | 40 / 7 / 43 | 98 / 88 / 75 |
 | Hinton (31/32/33/36, cross_entropy) | 70 / 87 / 88 | 7 / 0 / 0 | 17 / 13 / 18 | 0 / 0 / 0 |
 | van den Oord (37/38/40/42, receptive_field x1.1 / x3.5 / x5) | 80 / 83 / 70 | 18 / 18 / 20 | 0 / 0 / 0 | 7 / 5 / 3 |
-| Rival 4 Yilong (CONTENT-S5B, the ferry; per starter, no arena rule) | 70 / 75 / 73 | 75 / 78 / 83 | 13 / 13 / 12 | 62 / 70 / 43 |
-| Sennrich (CONTENT-S5B, 38/39/40/45, token_budget 16 reserve + fizzle) | see the S5B report | | | |
-| Vaswani (37/38/38/42, attention + copy_best_move; CONTENT-S5A, seed 101, 60 runs) | 75 / 83 / 87 | 12 / 7 / 0 | 22 / 28 / 18 | 8 / 5 / 2 |
+| Rival 4 Yilong (INTEG-S5, the ferry; per starter, Grok 48-51, no arena rule) | 73 / 70 / 80 | 80 / 80 / 77 | 17 / 10 / 30 | 80 / 57 / 90 |
+| Sennrich (INTEG-S5, 48/48/49/53, token_budget 19 in BPE tokens, reserve + fizzle) | 82 / 77 / 78 | 3 / 10 / 7 | 0 / 0 / 2 | 0 / 0 / 0 |
+| Vaswani (INTEG-S5, 42/43/43/43/48, attention + copy_best_move) | 77 / 75 / 80 | 3 / 7 / 0 | 25 / 20 / 22 | 0 / 2 / 2 |
 
 No per-starter exceptions (INTEG-S4 removed the FIX-S4A / FIX-S4B ones: Claude at Hinton and Yilong, GLM and
 Claude at van den Oord, and van den Oord's missing spam gate). A second seed (5003, 120 runs) gives the same picture:

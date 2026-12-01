@@ -16,8 +16,8 @@ const LEGENDARY = new Set(['wild ontario_snowfields', 'wild cascade_alexnet'])
 /**
  * INTEG-S5: the Act 3 dungeon admins (Latency at the network core, Margin at the vault) end the act's dungeon: harder
  * than a route trainer, easier than a leader. The typical player's own first try (even lead, no replay) lands in
- * 75-90%; the gate allows 60 runs' noise (about +-7 points; at 120 runs, seed 5003, they read Latency 96 / 79 / 83,
- * Margin 91 / 78 / 83 for Claude / GPT / GLM).
+ * 75-90%; the gate allows 60 runs' noise (about +-7 points). Seed 101: Latency 85 / 78 / 77, Margin 88 / 78 / 83 for
+ * Claude / GPT / GLM, with the lodge and Tess in the hall the only free heals.
  */
 const ADMINS = new Set(['cd_admin_a', 'cd_admin_b'])
 /**
@@ -459,41 +459,46 @@ export const STORY: Step[] = [
 // Admin Latency at the storage controller, Imani and Nova on the ops floor, Basil in the hall, Admin Margin at the
 // vault. AlexNet (optional, legendary band) last.
 STORY.push(
+  // INTEG-S5 (critique S-6): the pass and the data centre keep two free heals, the lodge's stove and Tess in the hall;
+  // the rest became items (the ranger's rescue box, the trail crew's patch kit, Haldis's Max Patch, Tess's Big Patches in
+  // the power room, the electrician's cabinet)
   { kind: 'heal' },
-  { kind: 'healpoint', near: true }, // rest spots all the way up: the ranger's heater, the trail crew's thermos, Haldis's tea, the lodge
+  { kind: 'healpoint', near: true }, // no rest spot on the way up, but Redmond's Centre is just back down the road (the pass is one map)
   { kind: 'arrive', at: 'Cascade Pass', band: [51, 54] },
+  { kind: 'items', bag: { big_patch: 2 } }, // the ranger's rescue box
   { kind: 'trainer', id: 'cp_logger' },
   { kind: 'trainer', id: 'cp_hiker' },
   { kind: 'wild', table: 'cascade_road', n: 1 },
-  { kind: 'items', bag: { max_patch: 1, big_patch: 1 } }, // the lot and the road's hidden items
+  { kind: 'items', bag: { max_patch: 1, big_patch: 2 } }, // the lot and the road's hidden items; the trail crew's kit
   { kind: 'trainer', id: 'cp_runner' },
   { kind: 'trainer', id: 'cp_birder' },
   { kind: 'trainer', id: 'cp_forager' },
   { kind: 'wild', table: 'cascade_forest', n: 1 },
   { kind: 'trainer', id: 'cp_climber' },
-  { kind: 'heal' }, // Operator Haldis's tea in the powerhouse
+  { kind: 'items', bag: { max_patch: 1 } }, // Operator Haldis in the powerhouse
   { kind: 'trainer', id: 'cp_hydro' },
   { kind: 'trainer', id: 'cp_grunt_a' },
   { kind: 'trainer', id: 'cp_grunt_b' },
   { kind: 'trainer', id: 'cp_angler' },
   { kind: 'heal' }, // Pass Lodge's stove, beside Mott's van
+  { kind: 'healpoint', near: true }, // the lodge is by the data centre's gate
   { kind: 'trainer', id: 'cp_driver' },
   { kind: 'items', bag: { max_patch: 2, big_patch: 2 } }, // the lodge's shelf, the pass's hidden Max Patches
-  { kind: 'healpoint', near: true }, // the lodge, then Tess's field kit in the power room
   { kind: 'arrive', at: 'Cascade Data Centre', band: [53, 56] },
+  { kind: 'healpoint', near: false }, // inside, the lodge is several rooms back
   { kind: 'trainer', id: 'cd_tech_a' },
   { kind: 'trainer', id: 'cd_grunt_a' },
   { kind: 'trainer', id: 'cd_grunt_b' },
   { kind: 'trainer', id: 'cd_tech_b' },
+  { kind: 'items', bag: { big_patch: 2, max_patch: 1 } }, // Tess's Big Patches in the power room; the electrician's cabinet
   { kind: 'trainer', id: 'cd_grunt_e' },
-  { kind: 'heal' }, // Tess in the power room
   { kind: 'trainer', id: 'cd_grunt_c' },
-  { kind: 'heal' },
   { kind: 'arrive', at: 'Admin Latency', band: [53, 57] },
   { kind: 'trainer', id: 'cd_admin_a' },
   { kind: 'trainer', id: 'cd_tech_c' },
   { kind: 'trainer', id: 'cd_grunt_d' },
-  { kind: 'heal' },
+  { kind: 'heal' }, // Tess in the hall
+  { kind: 'healpoint', near: true },
   { kind: 'trainer', id: 'cd_tech_d' },
   { kind: 'heal' },
   { kind: 'arrive', at: 'Admin Margin (vault)', band: [54, 58] },

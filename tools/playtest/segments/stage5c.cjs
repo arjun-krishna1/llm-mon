@@ -107,7 +107,10 @@ function phases(ctx) {
       await idle()
     }
     const wo0 = (g.whiteouts || []).length
+    const here = (await g.info()).map
     for (let k = 0; k < 4 && !(await flags())[flag]; k++) {
+      // (after a white-out the heal point can be maps away: go back to the fight's map first)
+      if ((await g.info()).map !== here) await require('../lib/travel.cjs').travel(g, here, { puzzle: true }).catch((e) => g.note('P2', `travel back to ${here}: ${e.message.slice(0, 80)}`))
       await talk(npc)
       if (!(await flags())[flag]) first = false
     }
@@ -320,8 +323,25 @@ function phases(ctx) {
     })
   }
 
+  /** The data centre has no heal before Tess in the hall (the critique cut the rest): a sensible player whose team is
+   *  worn, or whose strongest move is nearly out of PP, walks back down to Pass Lodge's stove and returns. */
+  async function restIfWorn() {
+    const s = await g.snap()
+    const hp = s.party.reduce((a, m) => a + Math.max(0, m.hp), 0) / s.party.reduce((a, m) => a + m.max, 0)
+    if (hp >= 0.75 && !s.party.some((m) => m.hp <= 0) && !g.ppLow(s)) return
+    const back = s.info.map
+    const T = require('../lib/travel.cjs')
+    g.note('INFO', `worn (${Math.round(hp * 100)}%${g.ppLow(s) ? ', PP low' : ''}): back to Pass Lodge from ${back}`)
+    await T.travel(g, 'cascade_lodge', { puzzle: true }).catch((e) => g.note('P2', `rest: ${e.message.slice(0, 80)}`))
+    await idle()
+    if ((await g.info()).map === 'cascade_lodge') await read(2, 2)
+    await T.travel(g, back, { puzzle: true }).catch((e) => g.note('P2', `rest back: ${e.message.slice(0, 80)}`))
+    await idle()
+  }
+
   async function ops() {
     await seg('s5c_ops', async () => {
+      await restIfWorn()
       await go(13, 12)
       check(!!(await flags()).s5c_norm_here && /Monitor two/.test(texts()), 'Norm arrives: the Menlo dashboard says Menlo')
       await g.shot('ops_norm', 'The operations floor')

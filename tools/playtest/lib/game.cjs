@@ -772,7 +772,7 @@ class Game {
       // opts.puzzle (FIX-CHAIN's trips back): the live puzzle solids (slid crates, closed doors) block too
       const extra = opts.puzzle ? [...(opts.extraBlock || []), ...(await this.puzzleSolids())] : opts.extraBlock
       const path = findPath(map, { x: s.info.x, y: s.info.y }, goalFn, {
-        blocked: this.blockersFn(s, map, extra), grassCost: opts.grassCost ?? 4, avoid: opts.avoid,
+        blocked: this.blockersFn(s, map, extra), grassCost: opts.grassCost ?? 4, avoid: opts.avoid, open: await this.puzzleOpen(),
       })
       if (!path) {
         // maybe an NPC blocks the only way: wait a bit
@@ -824,6 +824,14 @@ class Game {
     return result
   }
 
+  /** INTEG-S5: cells a live puzzle bridged (MERGE over water, filled gaps: Puzzle.ts S.over). Read-only. */
+  puzzleOpen() {
+    return this.page.evaluate(() => {
+      const sc = window.__llmmon.game.scene.getScene('Overworld')
+      const over = sc && sc.puzzle && sc.puzzle.S && sc.puzzle.S.over
+      return over ? Object.keys(over) : []
+    }).then((a) => new Set(a)).catch(() => new Set())
+  }
   /** Cells held by solid puzzle objects right now (blocks where they slid to, closed doors). Read-only. */
   puzzleSolids() {
     return this.page.evaluate(() => {

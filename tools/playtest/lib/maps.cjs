@@ -104,6 +104,9 @@ function loadMap(id) {
 function findPath(map, from, goal, opts = {}) {
   const key = (x, y) => `${x},${y}`
   const dyn = opts.blocked || (() => false)
+  // INTEG-S5: cells a live puzzle made walkable (a MERGE bridge over water: Puzzle.ts S.over)
+  const bridged = opts.open || new Set()
+  const solid = (x, y) => map.isSolid(x, y) && !bridged.has(`${x},${y}`)
   const avoid = opts.avoid || new Set()
   const grassCost = opts.grassCost ?? 0
   const dist = new Map([[key(from.x, from.y), 0]])
@@ -131,12 +134,12 @@ function findPath(map, from, goal, opts = {}) {
       if (t.ledge) {
         if (t.ledge !== dir) continue
         tx = nx + dx; ty = ny + dy; hop = true
-        if (!map.inBounds(tx, ty) || map.isSolid(tx, ty) || dyn(tx, ty)) continue
+        if (!map.inBounds(tx, ty) || solid(tx, ty) || dyn(tx, ty)) continue
       } else {
         const warp = map.objectAt('warp', nx, ny)
         if (warp) {
           if (!goal(nx, ny)) continue // never walk through warps by accident
-        } else if (!map.inBounds(nx, ny) || map.isSolid(nx, ny) || dyn(nx, ny)) continue
+        } else if (!map.inBounds(nx, ny) || solid(nx, ny) || dyn(nx, ny)) continue
       }
       if (avoid.has(key(tx, ty)) && !goal(tx, ty)) continue
       const step = 1 + (map.tileAt(tx, ty).grass ? grassCost : 0)
