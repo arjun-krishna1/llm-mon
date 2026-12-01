@@ -1,60 +1,73 @@
 
 ## SPR-A: overworld characters (chars/*) and map set pieces (fx vehicles)
 
-**Round 2 (after the lead critique).** Generator: `tools/art/sprites/folk.py` (renderer, standard in its docstring), `folk_hair.py` (34 hair/hat styles, all redrawn for the narrower skull), `folk_cast.py` (99 outputs: the cast, details, `build()`, `clean_vehicles()`); `chars.build()` calls it. Frame size, layout, frame counts and the feet line (shoe y20, ground y21) are unchanged, so no loader or map changed.
-- Head: skull narrowed to 10 px (x3..12) with 1-px ears at x2/x13, so short hair no longer reads as a round helmet. Every style breaks the outline somewhere: spikes, tufts, a parting notch, sideburns, a tail, a brim. 1x2 dark eyes sit on rows 5..6 of the head under a fringe broken into locks, giving a face 5-6 rows tall; the side view shows one eye, a nose bump, the ear left uncovered and the fringe overhanging the brow.
-- Body: adults have a 1-row neck, a shoulder line drawn across the arm tops, a 4-row chest, a 2-px dark gap between the legs, and shoes that point down (front), sit as heels (back) and point forward (side). Hands are skin-coloured at the sides. Small parts are base + shadow only; the highlight is reserved for hair and coats. Kids: same head, 4-row chest, 2-row legs.
-- Side view: the near arm is a separate 2-px shape with a dark line behind it, so it reads against a same-colour shirt. Back view: a collar band, a nape with locks, and hood/backpack/ponytail detail where the character has one.
-- Walk: arms swing 2 px (the forward hand 1 lower, the back hand 1 higher), the lifted knee and foot rise 2 px on front/back frames, the head still dips 1 px, side legs scissor 2 px. `player_run`: 3 px, with pumping arms and a lean. Checked in game (`a_ingame_07_walk_strip.png`): no sliding or popping. The engine uses the stand frame as both idle and passing pose (Actor.column), so there is no separate idle frame.
-- Colour: base + hue-shifted shadow/highlight + a coloured outline per material; near-black only under the shoes and in the pupils; at most 15 colours per sheet (CIELAB merge that never drops the hair, skin, top or eye colour).
-- Fixed from my round-1 weakest list: the hound has a face (close glowing eyes under a brow, cream muzzle, nose, mouth); the sensei's hakama has a centre split and pleats; the wavy hair has no blotchy back highlights; Tess's tablet is a light case with a lit screen; the shoulder bag is one straight strap plus a hip bag; kids have a 4-row chest.
-- Map set pieces (`fx/truck`, `train`, `plane`, `ferry`, `freighter_closed/open`, `gull`): capped at 15 colours with the dominant body colours protected; the gull's near-black outline is recoloured. Originals are in `tools/art/sprites/archive/fx/`; `clean_vehicles()` re-reads them, so if their generators (fx.py, tools/art/tiles_exterior) are re-run, re-archive the new output first. `fx/satchel` is left alone: its soft shadow is semi-transparent by design.
+**Round 3 (after critic 1: A 0 / B 25 / C 59 / D 8).** Generator: `tools/art/sprites/folk.py` (renderer), `folk_hair.py` (40 hair/hat styles, redrawn for the new skull), `folk_cast.py` (cast, props, `build()`, `check_silhouettes()`, `clean_vehicles()`), `mascot.py` / `mascot_poses.py` (Proxy), `chars.py` (`hound_face`, `hound_clean`). Frame size, layout, frame counts and the feet line (shoe y20, ground y21) are unchanged, so no loader, map or engine change was needed. tsc, eslint on assets.ts, and a vite build all pass.
 
-**Named characters: what each keeps** (old sheet = `tools/art/sprites/archive/chars/`, portrait = `battle/<id>_front.png` as of this round)
-| character | overworld now | source |
+Measured with the critic's own scripts (`scratchpad/sprites/critic1/measure.py`) after this round:
+- **Front silhouettes: 83 distinct of 91 sheets** (round 2: 36). The 8 non-unique sheets are `player_run` (player's own run sheet) and six named/generic pairs that do not share a map screen: man_d/labhead_b/elder_b, cameo_sam/techie_f, coach/Rumelhart, man/Ioffe, mover/Howard, cameo_demis/jacket. No two named characters share a silhouette. `folk_cast.check_silhouettes()` prints the groups on every build and fails the build if two named characters collide.
+- **topTouch = 0 on every sheet.** sideTouch = 0 on every person; the only side touches left are Proxy's tail/cloth props and the hound's body (both deliberate, both 16 px wide creatures).
+- **Edge ink** (share of outer outline pixels with luma < 40): at most 0.15 on every person (round 2: 0.09 to 1.00). Proxy is 0.39-0.40 (its eyes and the ground line); the hound is 0.85 because its fur is near-black by design.
+- At most 15 colours and no semi-transparent pixels on every sheet.
+
+**What changed**
+1. **Body variants.** Heights: adult, tall-lean (longer legs, 1 px arms), small adult, stooped elder (lower head, cane), and kids 3 px shorter than adults. Builds: lean, regular, broad (square shoulders to the frame margin), stout (wide stance, belly). Costumes: short coat, long coat to the ankle (the hem kicks out on step frames), robe, fitted women's tops, skirt, A-line dress, long skirt, hakama. Each named character has its own combination.
+2. **Heads inside the frame.** Skull 10x9 with 1-px ears. The crown starts at row 2 (outline on row 1), hair stays in x2..13, and a final pass keeps columns 0/1/14/15 and row 0 empty, so nothing clips (rival's visor and player's hair included).
+3. **Faces.** 1x2 dark eyes on rows 4-5 of the head under a fringe broken into locks, with a lit brow pixel above each eye. Tan, medium and deep skin also get a pale eye-white pixel beside each pupil, so the face reads at 1x on clerk, labhead_e, cameo_demis, man, man_e, woman_c and Vaswani. The deep skin ramp is lifted and a warm medium-brown ramp was added for Vaswani.
+4. **One outline rule.** The outer outline is the darkest tone of the material it borders; when that would be ink (luma < 44), the material's shadow is lifted instead. The palette cap may never merge an outline tone into ink. Ink only under the shoes.
+5. **Back and side views.** Backs show a nape with locks, ear tips and a collar band, and long hair hangs past the shoulders (Li, ace_f, woman). Howard's back now shows hair. Sides keep the nose, ear and eye inside the frame, with the near arm outlined against the body.
+6. **Props on the standing frame.** Busker's guitar (neck past the shoulder), scholar's and Russell's book, mover's box, guard's badge and epaulettes, coach's whistle, canes for elder and grandma, Shannon's juggling ball, angler's rod over the shoulder, aide's clipboard, commuter's briefcase, barista's cup, Sennrich's mallet, Turing's paper tape, Tess's tablet, hiker's frame pack showing at the shoulders, van den Oord's headphones over the hair, ace_f's hairband.
+7. **Women.** Fitted tops; skirts, A-line dresses and long skirts; long, bob, clipped, bun, top-bun, ponytail and high-ponytail hair; small/lean builds.
+8. **HalluciHound.** Fur lifted to the battle sprite's violet slate. Floating specks and lone flecks removed; exactly three 2x1 glitch dashes per frame. Close glowing eyes and a muzzle on the front frames.
+9. **Proxy and Proxy poses** redrawn through `mascot.py` / `mascot_poses.py` to match `mons/proxy_mascot_front.png`: cream fur with a peach shade and a scalloped fluffy edge, orange-gold ears and bolt tail, bigger 2x3 blue eyes with a shine, orange patches, a warm brown outline. Frame layout and count are unchanged. The v1 code is kept in `tools/art/sprites/archive/`.
+10. **trainer_m** is now dark hair, a grey beanie and a teal windbreaker with dark trousers, as agreed with SPR-B; the red-cap/red-shirt look is gone.
+
+**Named characters: map sheet vs current battle sprite**
+| character | overworld now | note |
 |---|---|---|
-| player | near-black spiky hair with spikes up and out, orange hoodie, teal headphones, jeans, red shoes | old sheet + portrait |
-| rival | orange hair swept back into spikes, white visor band (brim forward in the side view), teal jacket, dark trousers, white shoes | old sheet (orange spikes, white band) + portrait (visor) |
-| yilong | dark-brown floppy hair, charcoal jacket over a grey tee, grey trousers, white sneakers | old sheet (grey/charcoal); the portrait's jacket is dark too |
-| prof (Karpathy) | dark brown swept hair, glasses, long white lab coat, green shirt, denim | old sheet + portrait |
-| mom | warm brown shoulder-length hair, green top, white apron, yellow skirt | old sheet |
-| aide | blond neat hair, white coat, blue tie | old sheet |
-| norm | grey neat hair, light-blue shirt, navy tie, lanyard, grey trousers | old sheet + portrait |
-| tess | brown bob, glasses, teal coat, lanyard, tablet | old sheet + portrait |
-| sensei_cmp | bald, white beard, white gi, navy hakama | old sheet + portrait |
-| kaiming | black short hair, glasses, navy shirt, khaki trousers | old sheet + portrait |
-| rumelhart | ash grey-blond wavy hair, mustard cardigan, white shirt, brown trousers | old sheet + portrait |
-| shannon | grey wavy hair, green waistcoat, red bow tie, white shirt, grey trousers | old sheet + portrait |
-| bengio | grey curls, glasses, olive jacket, burgundy scarf | old sheet + portrait |
-| ioffe | black short hair, sky-blue shirt, grey vest, khaki trousers | old sheet + portrait |
-| hinton | white swept hair, long navy coat, grey scarf | old sheet + portrait |
-| van den Oord | blond floppy hair, teal hoodie, headphones, jeans, orange shoes | old sheet + portrait |
-| vaswani | black hair and beard, long forest-green coat, mustard scarf | old sheet + portrait |
-| sennrich | brown hair and beard, red shirt, brown apron | old sheet + portrait |
-| radford | brown spiky hair, long slate coat | old sheet + portrait |
-| howard | sandy balding hair, glasses, orange zip jacket, navy trousers | old sheet (glasses kept) + portrait |
-| li | long black hair, long crimson coat | old sheet + portrait |
-| russell | white neat hair, navy suit, sky-blue tie | old sheet + portrait |
-| turing | dark-brown neat hair, brown coat, scarf | old sheet + portrait |
-| overfit grunts | white track suits with gold stripes; m: brown spiky hair with a gold headband; f: red high ponytail | old sheet + portrait (the f portrait's red ponytail) |
-| overfit_admin | blond swept hair, long white coat with gold trim over black | old sheet + portrait |
-| admin_margin | brown bob, dark-maroon coat with gold trim | portrait (the old sheet reused a white coat) |
+| player | near-black spikes with a navy highlight, orange hoodie, teal headphones, jeans, red shoes | |
+| rival (map) | orange swept spikes, white visor, teal jacket; lean | battle `rival_front` is unused/old (SPR-B) |
+| yilong | dark-brown mop with a cowlick and side part, charcoal bomber, light tee stripe, grey trousers | |
+| prof / Karpathy | dark-brown tufted hair, clear-rim glasses, long white coat over a green shirt, jeans; tall | |
+| Rumelhart | thin ash hair over a visible part, mustard cardigan; tall | |
+| Shannon | grey wavy hair, green waistcoat, red bow tie, juggling ball; small, lean | |
+| Bengio | grey curls, glasses, olive jacket, burgundy scarf | battle: SPR-B adds glasses |
+| Ioffe | black hair, sky-blue shirt, grey vest, khaki trousers | battle: SPR-B makes the hair black |
+| Hinton | white swept hair, ankle-length navy coat, grey scarf; tall, lean | |
+| van den Oord | orange-blond curls at the sides, teal headphones over the hair, teal hoodie, orange shoes | |
+| Vaswani | black hair and beard trimmed to the jaw, warm medium-brown skin, long forest coat, mustard scarf; tall | battle: SPR-B matches skin and hair |
+| Sennrich | brown floppy hair and beard, red shirt, brown apron, mallet; broad | |
+| Radford | brown spiky hair, ankle-length navy coat; lean | |
+| Howard | thinning sandy combover, clear glasses, orange zip jacket, navy trousers; stout | battle: SPR-B changes hair and glasses |
+| Li | long straight black hair past the shoulders, ankle-length crimson coat; lean, fitted | battle: SPR-B makes the hair black |
+| Russell | white neat hair, navy suit, sky tie, book under the arm | |
+| Turing | dark-brown short hair, brown coat, scarf, paper tape; lean | |
+| Norm | grey neat hair, glasses, light-blue shirt, tie, lanyard; stout | |
+| Tally (overfit_admin) | blond slicked back with volume, long white coat with gold trim and epaulettes; broad | |
+| Margin | brown bob, long maroon coat with gold trim; small | battle coat to be recoloured maroon (SPR-B) |
+| grunt m | light skin, white headband, brown spikes, white/gold track suit; broad | matches battle |
+| grunt f | red high ponytail, white top, gold trim | |
+| engineer | light-warm skin, yellow hard hat with ridge, navy shirt, orange hi-vis; broad | matches battle |
+| ace_f | long blond hair with a navy hairband, white top, navy skirt | |
+| trainer_m | dark hair, grey beanie, teal windbreaker | agreed with SPR-B |
+| tess, sensei, nurse, grandma, elders, hiker, angler | kept as the critic asked; only re-fitted to the new head and margin | |
 
 **Ten weakest remaining (honest).**
-1. Adult hair can only rise 1 px above the head (frame top), so adult spikes are outline-coloured tips; kids have more room.
-2. proxy / proxy_poses: the v1 drawing; only the outline and palette are cleaned.
-3. hallucihound: the side and back views still carry floating glitch pixels (by design, but they read as speckle).
-4. rival: from the front the visor is a band plus a brim shadow; the shape of the cap only reads from the side.
-5. Several cameo/lab-head bodies share a silhouette with another named character (kaiming/ioffe, prof/labhead_c/overfit_admin, aide/russell). They never share a screen, but they are not unique in solid black.
-6. The coat side view: the long coat hem does not swing with the stride.
-7. Back views of short-haired adults are still mostly a hair mass with a collar.
-8. The beard (sensei, hiker, vaswani) is a block in side view.
-9. The stealth hood front is dark and reads mostly as a hood with sunglasses.
-10. The vehicles were only cleaned (palette, outline), not redrawn; the plane/ferry lost a little shading in the 15-colour cap.
+1. The hound is still a near-black dog with a 16-px-wide body that touches the side columns; its edge ink is 0.85.
+2. Proxy's tail and cleaning-cloth poses reach the frame edge; the fluff tufts are only 1 px deep.
+3. Six generic/named silhouette pairs remain (listed above). None of them shares a screen today, but they are not unique in solid black.
+4. Glasses on a 16-px face read as a light band rather than two lenses (prof, Norm, Howard, Bengio).
+5. Kids are a 2-row chest; they read as kids, but the arm swing has little room.
+6. The long coat does not swing in the side view beyond a 1-px hem kick.
+7. Beards in side view are a block.
+8. The stealth hood is still mostly a dark mass with sunglasses.
+9. Vehicles were only cleaned (palette, outline), not redrawn.
+10. The professor's tall build and Hinton's tall-lean build differ by 1 px of arm width; hair and coat colour carry most of the difference.
 
-**Review files** (`docs/reviews/sprites2/`): `a_chars_01..16.png` (before | after at 4x, every sheet labelled), `a_vehicles_3x.png`, in-game `a_ingame_01_soma`, `02_menlo`, `03_gym1`, `04_toronto_snow`, `05_seattle_rain`, `06_interior_center`, `07_walk_strip`, `08_crowd_4x`.
+**Review files** (`docs/reviews/sprites2/`): `a_chars_01..16.png` (before | after at 4x, every sheet labelled), `a_vehicles_3x.png`, in-game `a_ingame_01_soma`, `02_menlo`, `03_gym1`, `04_toronto_snow`, `05_seattle_rain`, `06_interior_center`, `07_walk_strip`, `08_crowd_4x` (Hayes Valley), `09_seattle_crowd_4x`.
 
-**Needs another session (maps, not edited here).** Reassign these NPC placements in `tools/maps/*.py` so that no two people on one screen share a body. Entries marked "has its own sprite" name an NPC that already has a dedicated sheet but uses a generic one. (The crowd close-up shows the problem: two `man` bodies next to each other, one of them `hv_mover`.)
+**Needs another session**
+- **Battle (SPR-B):** Ioffe and Li hair black; Howard thinning sandy hair with clear glasses; Vaswani medium-brown skin with black hair; Margin maroon coat; Bengio glasses (and remove the ear blob); `trainer_m_front` dark hair, grey beanie, teal windbreaker; `rival_front` to match the orange-hair, white-visor map rival, or drop it from the preload.
+- **Maps:** reassign these NPC placements in `tools/maps/*.py` so that no two people on one screen share a body. Hayes Valley still shows `man` three times. Entries marked "has its own sprite" name an NPC that already has a dedicated sheet but uses a generic one.
 ```
 _kit:
   clerk "" (55,32) kit.tamper -> intern
@@ -104,7 +117,6 @@ mountain_view:
   commuter_f "mv_commuter" (13,22) mv.commuter -> commuter  (has its own sprite)
   techie "mv_coder" (31,34) mv.coder -> techie_b
   scholar "mv_kaiming" (30,21) mv.kaiming_out -> kaiming  (has its own sprite)
-mv_goclub:
 overworld:
   man "hv_mover" (19,97) hayes.mover -> mover  (has its own sprite)
   elder "rt_elder" (28,50) route.angler -> angler  (has its own sprite)
