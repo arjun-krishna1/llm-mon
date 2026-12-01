@@ -827,7 +827,7 @@ the Yilong ids.
 | `league_howard` | Frontier Four Howard | AWD-LSTM 61 (-> ULMFiT), BERT 58, T5 59, LoRA 62 | champion | fine_tune, base_model | 6200 |
 | `league_li` | Frontier Four Li | Softmax 63, VGG 63, Inception 64, ResNet 65, Temperature 66 | champion | temperature | 6300 |
 | `league_russell` | Frontier Four Russell | Classifier 62, Guardrail 63, RLHF 65, Constitution 66 | champion | injection, refusal | 6400 |
-| `champion_karpathy` | Champion Karpathy | micrograd 61, makemore 61, WaveNet 62, nanoGPT 62, BPE 63, nanochat 68 | champion | exam (six rules, each on the LLMMON named for it) | 10000 |
+| `champion_karpathy` | Champion Karpathy | micrograd 62, makemore 62, WaveNet 63, nanoGPT 63, BPE 64, nanochat 68 | champion | exam (six rules, one per LLMMON) | 10000 |
 | `vr_*` (data/trainersSummit.ts) | Victory Road: Climbers, Astronomers, League Hopefuls, Ace Veterans, Kai | three or four LLMMON Lv55-63, held items (the veterans IVs 6-10); Odile (optional) six at 61-63, IVs 12 | basic / smart | | 4400-6000 (Odile 9000) |
 | `rival_yilong5_<yours>` | Rival Yilong (the League doors) | Llama Behemoth, DeepSeek Pro, Qwen Max, the counter-starter, Grok Heavy 61 (per starter: Claude 55/58/58/57, GPT 52/55/55/52, GLM 55/57/57/57) | leader | | 9600 |
 | `caltrain_1` | Commuter Priya | N-gram 12, Softmax 12 | basic |  | 360 |
@@ -954,12 +954,14 @@ that end a dungeon when the lead says so). Route and gym trainers keep the typic
 | Howard (INTEG-S6, AWD-LSTM 61 -> ULMFiT, BERT 58, T5 59, LoRA 62; IVs Def 15 / SpD 2; fine_tune n 2, x0.6 / x1.25; base_model) | 80 / 88 / 77 | 17 / 2 / 8 | 0 / 2 / 3 | 2 / 0 / 0 |
 | Li (INTEG-S6, Softmax 63, VGG 63, Inception 64, ResNet 65, Temperature 66, IVs 12; temperature 1.6, preview, brace 0.5, hot x1.25) | 75 / 90 / 87 | 7 / 0 / 0 | 0 / 2 / 2 | 2 / 5 / 12 |
 | Russell (INTEG-S6, Classifier 62, Guardrail 63, RLHF 65, Constitution 66, IVs 15; injection self x0.6, refusal 0.25) | 88 / 78 / 80 | 3 / 0 / 2 | 0 / 0 / 0 | 0 / 0 / 0 |
-| Champion Karpathy (INTEG-S6, micrograd 61, makemore 61, char-rnn 62, minGPT 62, nanoGPT 63, nanochat 68, IVs 2; exam) | 82 / 83 / 82 | 7 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| Champion Karpathy (INTEG-S6 + the S6B fix, micrograd 62, makemore 62, WaveNet 63, nanoGPT 63, BPE 64, nanochat 68, IVs 2; exam: gradient descent, bigram table, receptive field, attention, token budget, fine-tune) | 85 / 77 / 85 | 15 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
 
 **The finale (INTEG-S6)** is gated at the same real party (progression.test.ts "the finale": the typical player after the
 Champion, starter 63-64 with the bench at 61-63): the whole four-phase fight first try (a lost phase is retried in place
 by finaleBattle.ts; here it counts as a loss), Proxy Lv69 in every phase, phase 4 a decision each turn (`decide`).
-FINALE_NUMBERS_PLACEHOLDER Victory Road's eighteen trainers (Lv55-63, three or four LLMMON, held items) are route
+With the League's tools and the Probe 78 / 82 / 75 (Claude / GPT / GLM; the losses are in phase 3, a few in phase 4),
+without the tools 0 / 0 / 0, careless 0 / 0 / 0. Dropping one: no Held-out Set 20 / 12 / 18, no Schedule Dial 0 / 0 / 2, no
+Adapter Kit 17 / 33 / 27, no Probe 0 / 0 / 0 (Proxy Lv66 gave 90-100% with the tools; Lv72 47-70%). Victory Road's eighteen trainers (Lv55-63, three or four LLMMON, held items) are route
 trainers: the typical player's own first try 85-100% each.
 
 No per-starter exceptions (INTEG-S4 removed the FIX-S4A / FIX-S4B ones: Claude at Hinton and Yilong, GLM and

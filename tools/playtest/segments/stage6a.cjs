@@ -160,7 +160,10 @@ function phases(ctx) {
    * fights starter-led). The PARTY screen's SWITCH, like lib leadWeakest. */
   async function leadStrongest() {
     let s = await g.snap()
-    const best = s.party.map((m, i) => ({ m, i })).filter((x) => x.m.hp > 0).reduce((a, x) => (x.m.lv > a.m.lv ? x : a))
+    // INTEG-S6: the starter's line leads (the gate replays rival 5 starter-led); on a level tie the bench's GELU used to win
+    const fin = EVOLVED[g.o.starter || 'glm']
+    const alive = s.party.map((m, i) => ({ m, i })).filter((x) => x.m.hp > 0)
+    const best = alive.find((x) => x.m.id === fin) || alive.reduce((a, x) => (x.m.lv > a.m.lv ? x : a))
     if (!best || best.i === 0) return
     const menu = require('./menu.cjs')
     try {

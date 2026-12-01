@@ -633,7 +633,7 @@ glimpsed on the Summit skyline and met only after the Champion.
 | 6 Wave | Waterloo | van den Oord | 40–44 | Dilate |
 | 7 Attention | Seattle | Vaswani | 46–49 | Attend |
 | 8 Merge | Redmond | Sennrich | 51–54 | Merge |
-| League | The Summit | Radford, Howard, Li, Russell, Karpathy | 60–64 (aces 64, 62, 66, 66; Champion 68, six LLMMON) | — |
+| League | The Summit | Radford, Howard, Li, Russell, Karpathy | 60–64 (aces 64, 62, 66, 66; Champion 62–64 and 68, six LLMMON) | — |
 | Finale | The Leaderboard | Proxy (four phases) | 63–64 (Proxy 69) | — |
 
 Arrivals (INTEG-S5, the no-grind curve in `progression.test.ts`, one set of bands): Seattle 42–45, the Attention Gym

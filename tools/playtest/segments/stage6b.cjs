@@ -23,6 +23,9 @@
 const REAL = /^(Radford|Howard|Li|Russell|Prof\. Karpathy)$/
 
 module.exports = async function stage6b(ctx) {
+  // INTEG-S6: Victory Road's walker options (stage6a.cjs) end at the League doors
+  ctx.g.o.backprop = false
+  ctx.g.o.travelHop = null
   const { g, seg, check, musicIs, FAST, sleep } = ctx
   const flags = async () => (await g.snap()).flags
   const texts = () => (g.texts || []).map((x) => x.t).join(' ‖ ')
