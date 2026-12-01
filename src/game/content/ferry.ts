@@ -17,6 +17,7 @@ import { def, line, say, type S } from './util'
 import { eggLine } from './eggs'
 import { registerMusicAlias } from '../systems/music'
 import { params } from '../params'
+import { gfx, group } from './waveDraw'
 
 registerMusicAlias('ferry', ['seattle', 'bay_crossing', 'caltrain'])
 
@@ -54,6 +55,25 @@ def('s5b.ferry', async (s) => {
 
 // ============================================================================ the car deck
 def('fy.car_early', () => {})
+// the wheelhouse windows (A-7): the window stamps show a sunny sky, so the glass is painted over with the storm
+// outside: low grey cloud, a dark chop on the lake, rain on the panes (tools/maps/redmond.py ferry_bridge: windows at x 2, 5, 8)
+def('fy.bridge_early', (s) => {
+  const g = group(s, 'storm')
+  const gr = gfx(s, g)
+  for (const wx of [2, 5, 8]) {
+    const x = wx * 16 + 7
+    const y = 8
+    gr.fillStyle(0x5c6878, 1)
+    gr.fillRect(x, y, 18, 8)
+    gr.fillStyle(0x2c3c4c, 1)
+    gr.fillRect(x, y + 8, 18, 7)
+    gr.fillStyle(0x8898a8, 1)
+    for (const [dx, dy] of [[2, 1], [9, 3], [14, 0], [5, 9], [12, 11], [16, 6]]) gr.fillRect(x + dx, y + dy, 1, 3)
+    gr.fillStyle(0xdcd8c8, 1)
+    gr.fillRect(x + 8, y, 2, 15)
+    gr.fillRect(x, y + 7, 18, 2)
+  }
+})
 def('fy.car_enter', async (s) => {
   if (!s.flag(FY.aboard)) return
   s.clearFlag(FY.aboard)

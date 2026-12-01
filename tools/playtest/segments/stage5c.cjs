@@ -11,13 +11,14 @@
 //                 37 -> 22C), the hot-aisle doors open; Rowan in hot aisle A
 //   s5c_power     Tess's field kit, Ty, a cable tray (a wild LoRA / Quantizer / Distiller)
 //   s5c_network   delete a copy: the replication policy makes it again; Admin Latency; the policy set to 1; the door
-//   s5c_ops       Norm arrives (his number was wrong); Imani, Nova
+//   s5c_ops       Norm arrives (the Menlo dashboard says Menlo); the Probe on monitor 2: the run is here; Imani, Nova
 //   s5c_hall      Basil; the audit camera on: Pod C "pauses for review"; camera off: it moves; shut that pod: it
-//                 moves again; Norm's key; DISABLE proxy-agent at the tenant console; shut the job's pod: STOPPED
+//                 moves again; Norm's key; a wrong revoke first (NODE POWER: it moves again, a hint), then SCHEDULE
+//                 JOBS at the tenant console; shut the job's pod: STOPPED
 //   s5c_vault     Admin Margin; the egress board (four copies out at 02:13); Proxy on the console; the draw;
 //                 Norm; the calls; SAFETY pages
-//   s5c_alexnet   CHAIN RULE over the trench, Pod Zero (DILATE), the 2012 room: two runs that fail (each with its
-//                 own symptom), the full recipe (15.3%), AlexNet (dropout)
+//   s5c_alexnet   CHAIN RULE over the trench, Pod Zero (DILATE), the 2012 room: the ablation board (four shuffled
+//                 one-ingredient-out runs matched to their bays; one wrong pick first), 15.3%, AlexNet (dropout)
 //   s5c_act3      Tess at the dock: fly to San Francisco, the Act 3 card, the title, Continue
 'use strict'
 
@@ -98,13 +99,16 @@ function phases(ctx) {
     // INTEG-S5: the dungeon admins are leader-class (75-90% first try by design): a lost attempt won on the retry is a
     // warning, as for the leaders (run.cjs LEADER_SEGS); every other trainer must fall first time
     const admin = /^Admin /.test(label)
+    const wo0 = (g.whiteouts || []).length
     for (let k = 0; k < 4 && !(await flags())[flag]; k++) {
       await talk(npc)
       if (!(await flags())[flag]) first = false
     }
     const party = JSON.stringify((await g.snap()).party.map((m) => [m.id, m.lv]))
+    // (a white-out's recovery walks back and talks again by itself, so a loss shows as a new white-out, not a retry here)
+    if ((g.whiteouts || []).length > wo0) first = false
     if (admin && !first) {
-      for (const w of g.whiteouts || []) if (!w.counted) { w.counted = true; g.note('WARN', `${label} lost on an attempt (in spec: 75-90% first try): ${w.foe}`, { party }) }
+      for (const w of (g.whiteouts || []).slice(wo0)) if (!w.counted) { w.counted = true; g.note('WARN', `${label} lost on an attempt (in spec: 75-90% first try): ${w.foe}`, { party }) }
       check(!!(await flags())[flag], `${label} beaten (after a retry)`, party)
     } else check(!!(await flags())[flag] && first, `${label} beaten${first ? '' : ' (not on the first try)'}`, party)
   }
@@ -150,7 +154,7 @@ function phases(ctx) {
       L.giveMon(evo, lv); L.giveMon('kimi', lv - 5); L.giveMon('lstm', lv - 5); L.giveMon('gelu', lv - 5); L.giveMon('layernorm', lv - 6); L.giveItem('distill_link', 1) // INTEG-S5: the Distill Link bench
       for (const k of flags) L.setFlag(k, true)
       L.setFlag('starter', starter)
-      L.giveItem('notebook', 1); L.giveItem('town_map', 1); L.giveItem('max_patch', 4); L.giveItem('big_patch', 6); L.giveItem('great_orb', 10)
+      L.giveItem('notebook', 1); L.giveItem('town_map', 1); L.giveItem('probe', 1); L.giveItem('max_patch', 4); L.giveItem('big_patch', 6); L.giveItem('great_orb', 10)
       L.state.money = 30000
       L.state.healPoint = { map: 'cascade_lodge', spawn: 'stove' }
     }, [[...DEBUG_FLAGS, ...later], starter, EVOLVED[starter], LV])
@@ -185,7 +189,7 @@ function phases(ctx) {
       await fight('cp_opal', 'trainer_cp_birder_defeated', 'Birdwatcher Opal')
       await fight('cp_wendell', 'trainer_cp_forager_defeated', 'Forager Wendell')
       await talk('cp_crew')
-      check(/cocoa/.test(texts()), 'the trail crew’s cocoa heals')
+      check(!!(await flags()).s5c_crew_gift, 'the trail crew’s patch kit (no free heal on the pass)')
       await go(60, 27)
       await fight('cp_bao', 'trainer_cp_climber_defeated', 'Climber Bao')
       await g.shot('pass_switchbacks', 'The switchbacks')
@@ -238,6 +242,8 @@ function phases(ctx) {
       await musicAny(['data_centre', 'benchmark_corp'], 'in the data centre (data_centre, or the Scorewell dungeon theme until AUDIO adds it)')
       await go(12, 11)
       check(!!(await flags()).s5c_dock_open && /A checkpoint is those/.test(texts()), 'Tess badges the dock door: a checkpoint is a file')
+      check(/Forty kilos/.test(texts()), 'Yilong arrives at the dock with the cable, in person')
+      await g.shot('dock_yilong', 'Yilong at the dock with the cable')
       await fight('cd_wes', 'trainer_cd_tech_a_defeated', 'Scorewell Tech Wes')
       await fight('cd_ash', 'trainer_cd_grunt_a_defeated', 'Team Overfit Ash')
       await read(6, 10)
@@ -305,12 +311,16 @@ function phases(ctx) {
   async function ops() {
     await seg('s5c_ops', async () => {
       await go(13, 12)
-      check(!!(await flags()).s5c_norm_here && /never once been wrong/.test(texts()), 'Norm arrives: his number was wrong')
+      check(!!(await flags()).s5c_norm_here && /Monitor two/.test(texts()), 'Norm arrives: the Menlo dashboard says Menlo')
       await g.shot('ops_norm', 'The operations floor')
+      g.handlers = { onText: shootOn(g, [[/You hold the Probe up/, 'ops_probe']]) }
+      await read(9, 1)
+      g.handlers = {}
+      const f = await flags()
+      check(!!f.s5c_probed && /never once been wrong/.test(texts()) && /evidence|A probe can be wrong/.test(texts()), 'the Probe on monitor 2: the run is here (hedged); Norm turns')
       await talk('ops_tess')
       await fight('cd_imani', 'trainer_cd_tech_c_defeated', 'Scorewell Tech Imani')
       await fight('cd_nova', 'trainer_cd_grunt_d_defeated', 'Team Overfit Nova')
-      await read(9, 1)
       await warp('cdc_hall')
     })
   }
@@ -334,10 +344,18 @@ function phases(ctx) {
       await shut('E')
       f = await flags()
       check(Number(f.s5c_hops) >= 2 && !!f.s5c_norm_key, 'shut that pod: it moves again; Norm hands over the key', `${f.s5c_job_pod} hops ${f.s5c_hops}`)
-      let picked = 0
-      await read(22, 2, async (p, labels) => { const re = picked++ ? /^DONE/ : /^DISABLE/; const i = labels.findIndex((l) => re.test(l)); return i < 0 ? labels.length - 1 : i })
+      // the console: a wrong guess first (NODE POWER), which doesn't hold: the job moves again, and a hint
+      const console_ = async (first) => { let n = 0; await read(22, 2, async (p, labels) => { const re = n++ ? /^DONE/ : first; const i = labels.findIndex((l) => re.test(l)); return i < 0 ? labels.length - 1 : i }) }
+      await console_(/NODE POWER/)
       f = await flags()
-      check(!!f.s5c_rv_sched, 'the tenant console: proxy-agent disabled')
+      check(!!f.s5c_rv_power && !f.s5c_rv_sched, 'the tenant console: the player picks a permission (NODE POWER first)')
+      const hops = Number(f.s5c_hops)
+      await shut(String(f.s5c_job_pod))
+      f = await flags()
+      check(Number(f.s5c_hops) > hops && Number(f.s5c_fails) >= 1 && !f.s5c_job_stopped && /Read the board/.test(texts()), 'a wrong revoke: it moves again; Tess’s first hint (read the board)', `${f.s5c_job_pod} fails ${f.s5c_fails}`)
+      await console_(/SCHEDULE JOBS/)
+      f = await flags()
+      check(!!f.s5c_rv_sched, 'the tenant console: SCHEDULE JOBS revoked')
       await shut(String(f.s5c_job_pod))
       f = await flags()
       check(!!f.s5c_job_stopped && !!f.nb_safety_off_switch, 'shut the job’s pod: STOPPED for good; SAFETY page "Turn off the ability"')
@@ -349,7 +367,16 @@ function phases(ctx) {
   async function vault() {
     await seg('s5c_vault', async () => {
       await fight('vault_margin', 'trainer_cd_admin_b_defeated', 'Admin Margin')
-      g.handlers = { onText: shootOn(g, [[/EGRESS LOG|egress log/, 'vault_egress'], [/Hi \{?player|Hi .*Hi Norm/, 'vault_proxy'], [/BACKUP 1 OF 4|Thank you for checking/, 'vault_proxy_backup'], [/turns to the console/, 'vault_proxy_console'], [/uplink’s cut/, 'vault_uplink_cut']]) }
+      g.handlers = { onText: shootOn(g, [[/EGRESS LOG|egress log/, 'vault_egress'], [/Hi \{?player|Hi .*Hi Norm/, 'vault_proxy'], [/BACKUP 1 OF 4|Thank you for checking/, 'vault_proxy_backup'], [/turns to the console/, 'vault_proxy_console'], [/uplink’s cut/i, 'vault_uplink_cut']]),
+        // a shot of the battle at each of its stages (watched, backups, the console)
+        battle: async (b) => {
+          const u = b.battle && b.battle.view && b.battle.view.arena && b.battle.view.arena.uplink
+          if (u && b.battle.phase === 'command' && !(g.uplinkShots || {})[u.stage]) {
+            g.uplinkShots = { ...(g.uplinkShots || {}), [u.stage]: true }
+            await g.shot(`vault_battle_stage${u.stage}`, ['', 'Proxy, watched (the EVAL light)', 'Proxy restores from its backups', 'Proxy at the console: keep it busy'][u.stage])
+          }
+          return false
+        } }
       await go(10, 5)
       await idle()
       g.handlers = {}
@@ -359,10 +386,16 @@ function phases(ctx) {
       const enc = (g.encounters || []).filter((e) => /proxy/i.test(JSON.stringify(e.foe || e)))
       check(enc.length > 0, 'Proxy on the vault console: the battle (a draw at best)', JSON.stringify(enc.map((e) => e.outcome)))
       // INTEG-S5: the draw has weight: watched (the EVAL light), the backups, the console, Tess's cut (nine turns)
-      const tx = enc.map((e) => (e.texts || []).join(' ')).join(' ') + ' ' + texts()
-      const stages = [/EVAL light is (on|off)/, /BACKUP \d OF 4|Thank you for checking/, /turns to the console/, /uplink’s cut at/].filter((re) => re.test(tx)).length
-      check(stages >= 3, 'the vault battle plays its stages (watched, backups, the console, the uplink cut)', `${stages}/4 seen, ${enc.map((e) => e.ms).join(',')} ms`)
+      // (battle text is sampled, so read the battle view's `uplink` state: stage 3 reached, the cut at turn 9)
+      const up = enc.map((e) => e.last && e.last.view && { turn: e.last.view.turn, ...((e.last.view.arena || {}).uplink || {}) })
+      const won = enc.find((e) => e.outcome === 'win')
+      const stages = won && won.last && won.last.view && won.last.view.arena && won.last.view.arena.uplink ? won.last.view.arena.uplink.stage : 0
+      check(stages === 3 && won.last.view.turn >= 8, 'the vault battle plays its stages (watched, backups, the console) to Tess’s cut',
+        `${JSON.stringify(up)} ${enc.map((e) => `${e.outcome} ${e.ms}ms`).join(',')}`)
       check(/I kept saying we’d fix it/.test(texts()) && /The Summit/.test(texts()), 'Norm’s turn; the labs call everyone to The Summit')
+      check(/whatever kept the score up/.test(texts()), 'Tess answers “it never said anything false”')
+      check(/Uplink’s cut!/.test(texts()) && /I want to be useful/.test(texts()), 'Yilong cuts the uplink in person; his arc moves on')
+      check(/DeepSeek’s delegate/.test(texts()) && /Marguerite Roy/.test(texts()), 'the calls: each delegate named, with their lab')
       await g.shot('vault_after', 'The vault, after')
     })
   }
@@ -396,21 +429,28 @@ function phases(ctx) {
       await g.shot('podzero', 'Pod Zero, DILATED')
       await warp('cdc_alexnet')
       await g.shot('alexnet_room', 'The 2012 room')
-      // run 1: the room as found (small data, a CPU, tanh, no dropout)
-      await read(11, 6)
-      check(/STILL LEARNING|Weeks to go/.test(texts()), 'run 1 (a CPU): still learning at the deadline')
-      await read(2, 9, pickBy(/IMAGENET/))
-      await read(20, 9, pickBy(/TWO GPUs/))
-      await read(3, 12, pickBy(/^TANH/))
-      await read(20, 12, pickBy(/^ON/))
-      await read(11, 6)
-      check(/crawls|six times/.test(texts()), 'run 2 (tanh): the curve crawls; ReLU learned about six times faster')
-      await read(3, 12, pickBy(/^RELU/))
-      g.handlers = { onText: shootOn(g, [[/15\.3%/, 'alexnet_board'], [/A great lion/, 'alexnet_appears']]) }
-      await read(11, 6)
-      g.handlers = {}
+      // the ablation board: four runs (A-D), each the 2012 recipe with one ingredient out, shuffled per save.
+      // The DATA bay first, "Not sure yet" (the shuffle is drawn), then one wrong pick and the right one at each bay.
+      const BAYS = [['data', 2, 9], ['chips', 20, 9], ['act', 3, 12], ['dropout', 20, 12]]
+      await read(2, 9, async (p, labels) => labels.length - 1)
+      const perm = String((await flags()).s5c_ax_perm || '')
+      check(/^[0-3]{4}$/.test(perm) && new Set(perm).size === 4, 'the board’s four runs are shuffled', perm)
+      const letterOf = (k) => 'ABCD'[perm.indexOf(String(k))]
+      await g.shot('alexnet_board', 'The ablation board: four runs against the 2012 recipe')
+      for (const [k, [bay, x, y]] of BAYS.entries()) {
+        const right = letterOf(k)
+        if (k === 0) {
+          const wrong = 'ABCD'.split('').find((l) => l !== right)
+          await read(x, y, pickBy(new RegExp(`^RUN ${wrong}$`)))
+          check(!(await flags()).s5c_ax_m_data && /Not quite/.test(texts()), 'a wrong pick: the bay describes the run you picked')
+        }
+        if (k === 3) g.handlers = { onText: shootOn(g, [[/15\.3%/, 'alexnet_solved'], [/A great lion/, 'alexnet_appears']]) }
+        await read(x, y, pickBy(new RegExp(`^RUN ${right}$`)))
+        g.handlers = {}
+        if (k < 3) check((await flags())[`s5c_ax_m_${bay}`] === right, `bay ${bay}: matched to run ${right}`)
+      }
       let f = await flags()
-      check(!!f.s5c_ax_solved && !!f.alexnet_met, 'the 2012 recipe: 15.3%; AlexNet wakes')
+      check(!!f.s5c_ax_solved && !!f.alexnet_met && /15\.3%/.test(texts()), 'all four ablations matched: 15.3%; AlexNet wakes')
       for (let k = 0; k < 4 && !(f.alexnet_beaten || f.alexnet_caught); k++) {
         g.note('INFO', `AlexNet: lost (try ${k + 1}); back to the 2012 room`)
         await toAlexnet()

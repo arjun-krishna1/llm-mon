@@ -367,7 +367,8 @@ def ferry_top():
 
 
 def ferry_bridge():
-    m = room('ferry_bridge', 12, 8, 'terminal', 'terminal', FERRY_MUSIC, 'WHEELHOUSE', seed=511)
+    m = room('ferry_bridge', 12, 8, 'cabin', 'terminal', FERRY_MUSIC, 'WHEELHOUSE', seed=511)
+    m.props['onEnterEarly'] = 'fy.bridge_early'    # paints the storm on the window glass (A-7)
     S = m.stamp
     S('window_teal', 2, 0)
     S('window_teal', 5, 0)
@@ -419,6 +420,10 @@ def lake_crossing():
     water -= land | deck
     blob(m, water, 'harbour')
     blob(m, deck, 'pier_deck', material=deck | land)
+    # the floating bridge itself is concrete pontoon slabs (A-4), not planks; the docks and gangways stay timber
+    for x in range(LANE_X[0], LANE_X[1] + 1):
+        for y in BRIDGE_Y:
+            m.tile('ground', x, y, 'concrete_b' if x % 5 == 0 else 'concrete_a', tileset=R)
     ground(m, pave, 'pave')
     ground(m, land - pave, 'moss')
     # borders: firs on the north rows and the east edge (except the trail), the south bank

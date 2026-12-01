@@ -19,7 +19,7 @@ describe('attention rooms', () => {
     expect(r2Solved(keys, false)).toBe(false)
     expect(r2Solved(keys, true)).toBe(true)
   })
-  it('room 3: three highways, and only the choices that carry the lesson back to every layer pass', () => {
+  it('room 3: three highway plates; only some placements work', () => {
     const all: boolean[][] = []
     for (let m = 0; m < 32; m++) all.push([0, 1, 2, 3, 4].map((k) => !!(m & (1 << k))))
     const ok = all.filter((b) => r3Solved(b))
@@ -29,14 +29,14 @@ describe('attention rooms', () => {
     expect(r3Solved([true, true, true, true, true])).toBe(false) // over budget
     expect(lesson([true, true, true, false, false])[0]).toBeCloseTo(0.25)
   })
-  it('room 4: no BITES plaque ties; the door wants an order the player has to work out', () => {
+  it('room 4: the order of plaques decides the answer', () => {
     expect(r4Answer([0, 0, 0]).clear).toBe(false)
     expect(r4Solved([3, 2, 1], 0)).toBe(true) // MAN BITES DOG: MAN bit
     expect(r4Solved([1, 2, 3], 0)).toBe(false) // DOG BITES MAN: DOG bit
     expect(r4Solved([1, 2, 3], 1)).toBe(true) // DOG BITES MAN: MAN was bitten
     expect(r4Solved([3, 2, 1], 1)).toBe(false)
   })
-  it('room 5: masked weights are 0, the rest re-normalise; only the curtain right after the guessing token works', () => {
+  it('room 5: the causal mask', () => {
     for (let v = 1; v <= 6; v++) {
       const w = attendMasked(v)
       expect(w.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9)
@@ -53,20 +53,20 @@ describe('attention rooms', () => {
 
 describe('the probe', () => {
   const first = RECORDINGS.slice(0, 4)
-  it('trained on the first four it fits them, leans on C, and fails the sealed test', () => {
+  it('the first four fit, lean on C, fail', () => {
     const p = trainProbe(first)
     expect(accuracy(p, first)).toBe(1)
     expect(leansOn(p)).toBe('C')
     expect(probePasses(p)).toBe(false)
   })
-  it('with all six it leans on A and passes both sealed recordings', () => {
+  it('all six lean on A and pass', () => {
     const p = trainProbe(RECORDINGS)
     expect(accuracy(p, RECORDINGS)).toBe(1)
     expect(leansOn(p)).toBe('A')
     expect(probePasses(p)).toBe(true)
     expect(SEALED.map((r) => r.watched)).toEqual([true, false])
   })
-  it('of all 63 training sets, only ones that break the indoors pattern pass (no DROP shortcut)', () => {
+  it('no training-set shortcut passes', () => {
     // a set breaks the pattern when it has both labels and neuron C alone cannot sort them with any margin (0.1)
     const cSorts = (set: Recording[]) => {
       const w = set.filter((r) => r.watched).map((r) => r.acts[2])

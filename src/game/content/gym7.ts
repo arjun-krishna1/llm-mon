@@ -10,12 +10,15 @@
 //                    on CAT: 87%, and the door opens.
 //   2 MANY HEADS     One head asked two things at once ("who, and where?") blurs CAT and MAT. The lever splits
 //                    it into two heads, each asking one thing; both answers reach the door together.
-//   3 THE RESIDUAL HIGHWAY  A stream walks through five layers. A layer that is not bypassed rewrites the
-//                    stream and the old letters fade; a bypass (the highway) keeps them and the layer adds its
-//                    letter. Gates open while every letter is at least half bright; the door wants ATTEND.
-//   4 WHERE IN THE SENTENCE  DOG BITES MAN: attention alone cannot tell DOG from MAN (a bag of tokens).
-//                    Position plaques let BITES ask for "the token just before me". Then the board flips to
-//                    MAN BITES DOG: same tokens, new plaques, new answer.
+//   3 THE RESIDUAL HIGHWAY  Five layers each add a letter; RUN sends the door's lesson (the gradient) back west.
+//                    A plain layer halves it; a highway (x + layer(x)) hands it back whole. Three plates for five
+//                    layers: the player has to find where the lesson still has far to go (layer 1 can stay plain).
+//   4 WHERE IN THE SENTENCE  DOG BITES MAN: without positions DOG and MAN tie (a bag of tokens). The door names
+//                    the answer it wants ("who bit? MAN", then "who was bitten? MAN"); the player works out the
+//                    order of position plaques that makes BITES's head give it.
+//   5 NO PEEKING     The causal mask: the second THE guesses the next word. With no curtain it copies MAT (the
+//                    answer) and the door refuses; the curtain after it zeroes MAT's weight and the rest
+//                    re-normalise to 100%. (An encoder lets every token see every other; GPT, a decoder, looks back.)
 // The eight trainers are "the eight heads" (A to H, fictional). The leader's arena rule `attention`: his heads
 // attend over the moves you show; repeat one and their focus sharpens (BATTLE_API §10).
 //
@@ -471,10 +474,10 @@ async function askR4(s: S): Promise<void> {
 }
 
 // ============================================================================ room 5: no peeking (the causal mask)
-def('gym7.early_r5', (s) => { drawTokens(s, 5, undefined, curtain(s)) })
+def('gym7.early_r5', (s) => { drawTokens(s, 5, undefined, curtain(s) < 6 ? curtain(s) : 0) })
 const curtain = (s: S): number => Number(s.getFlag(G7.curtain) ?? 6)
 def('gym7.enter_r5', async (s) => {
-  drawTokens(s, 5, undefined, curtain(s))
+  drawTokens(s, 5, undefined, curtain(s) < 6 ? curtain(s) : 0)
   if (s.flag('gym7_r5_intro')) return
   s.setFlag('gym7_r5_intro')
   await say(s, 'ROOM 5: NO PEEKING. THE CAT SAT ON THE MAT.',
@@ -482,13 +485,16 @@ def('gym7.enter_r5', async (s) => {
     'The curtain lever decides how many tokens it may look at.')
 })
 def('gym7.curtain', async (s) => {
-  const opts = R5.tokens.map((t, k) => `AFTER ${t}${k === 4 ? ' (2ND)' : k === 0 ? ' (1ST)' : ''}`)
-  const i = await s.choice('Drop the curtain after which token?', [...opts.slice(0, 5), 'NO CURTAIN', 'LEAVE'])
-  if (i < 0 || i === 6) return
-  s.setFlag(G7.curtain, i === 5 ? 6 : i + 1)
+  // curtain positions: after token k (k = 1..4: CAT, SAT, ON, the second THE), or none
+  const after = [1, 2, 3, 4]
+  const opts = [...after.map((k) => `AFTER ${R5.tokens[k]}${k === 4 ? ' (2ND)' : ''}`), 'NO CURTAIN', 'LEAVE']
+  const i = await s.choice('Drop the curtain after which token?', opts)
+  if (i < 0 || i === opts.length - 1) return
+  const visible = i < after.length ? after[i] + 1 : 6
+  s.setFlag(G7.curtain, visible)
   s.sfx('pc_on')
-  drawTokens(s, 5, undefined, curtain(s))
-  await say(s, i === 5 ? 'The curtain rolls up. The statue can see every token.' : `The curtain drops after ${R5.tokens[i]}. Tokens behind it are hidden.`)
+  drawTokens(s, 5, undefined, visible < 6 ? visible : 0)
+  await say(s, visible === 6 ? 'The curtain rolls up. The statue can see every token.' : `The curtain drops after ${R5.tokens[visible - 1]}. Tokens behind it are hidden.`)
 })
 async function askR5(s: S): Promise<void> {
   const v = curtain(s)
@@ -520,8 +526,8 @@ async function askR5(s: S): Promise<void> {
 
 def('gym7.board_r1', (s) => say(s, 'A chalkboard: QUERY vs KEY = MATCH.\nMATCHES, THEN SOFTMAX, GIVE WEIGHTS.', 'Underneath: “weights always add up to 1. always.”'))
 def('gym7.board_r2', (s) => say(s, 'A chalkboard: ONE HEAD, ONE QUESTION.', 'Underneath: “want two things? use two heads.”'))
-def('gym7.board_r3', (s) => say(s, 'A chalkboard: x + layer(x).', 'Underneath: “the + hands the gradient back whole.\na superhighway for the lesson.”'))
-def('gym7.board_r5', (s) => say(s, 'A chalkboard: a triangle of ticks, each row one token longer.', 'Underneath: “each token sees itself and the ones before.\nthe rest: weight 0.”'))
+def('gym7.board_r3', (s) => say(s, 'A chalkboard: x + layer(x).', '“the + hands the gradient back whole.”', '“a superhighway for the lesson.”'))
+def('gym7.board_r5', (s) => say(s, 'A chalkboard: a triangle of ticks, each row one token longer.', '“each token sees itself and the ones before.”', '“the rest: weight 0.”'))
 
 // ============================================================================ the eight heads
 const HEADS8: Record<string, { id: string; name: string; pre: string[]; post: string[]; after: string[] }> = {

@@ -25,7 +25,7 @@ import { eggLine } from './eggs'
 import { registerMusicAlias } from '../systems/music'
 import { DEPTH } from '../config'
 import {
-  R1, R2, R3, STRAWBERRY_EMOJI, countOf, fits, label, loadMerges, merge, nameBytes, pairCounts, platesLeft, roomLine, saveMerges, tokenCount,
+  R1, R2, R3, STRAWBERRY_EMOJI, countOf, decode, fits, label, loadMerges, merge, nameBytes, pairCounts, platesLeft, roomLine, saveMerges, tokenCount,
   topCount, utf8, hex, type Line, type PressRoom, type Tok,
 } from './tokenMath'
 import { gfx, group, hud, txt, type Thing } from './waveDraw'
@@ -131,19 +131,21 @@ function drawRoom(s: S, st: RoomState, flash?: Set<string>): void {
     const rows: typeof us[] = [[]]
     let w = 0
     for (const u of us) {
-      if (w + u.w > 15 && rows[rows.length - 1].length) {
+      // A-1 / BUG-3: a row may use the sort's full 16 px pitch, so two hex bytes or two kana share a row and a
+      // three-byte token (84 E3 81) shows all of its bytes on two rows
+      if (w + u.w > 16 && rows[rows.length - 1].length) {
         rows.push([])
         w = 0
       }
       rows[rows.length - 1].push(u)
       w += u.w
     }
-    const shown = rows.slice(0, 2)
+    const shown = rows.length > 2 ? [rows[0], [...rows[1], { k: 'txt' as const, v: '+', w: 4 }]] : rows
     const rh = shown.map((r) => (r.some((u) => u.k === 'kana') ? 8 : 6))
     let yy = y + 1 + Math.floor((14 - rh.reduce((a, b) => a + b, 0)) / 2)
     shown.forEach((r, j) => {
       const rw = r.reduce((a, u) => a + u.w, 0)
-      let xx = x + 1 + Math.floor((14 - rw) / 2)
+      let xx = x + Math.max(0, 1 + Math.floor((14 - rw) / 2))
       for (const u of r) {
         if (u.k === 'kana') drawGlyph(gr, u.v, xx, yy, 0x302018)
         else txt(s, g, xx, yy + (rh[j] === 8 ? 1 : 0), u.v, { color: 0x302018, depth: DEPTH.over + 2, shadow: false })
@@ -153,32 +155,52 @@ function drawRoom(s: S, st: RoomState, flash?: Set<string>): void {
     })
   }
   // the tally board on the back wall (x 2..7, rows 0..1): the pairs, most frequent first
-  const pcs = pairCounts(st.line).slice(0, 4)
-  gr.fillStyle(0x20222e, 0.95)
+  // (A-1: one column, whole labels; the board is 96 px wide, room for 22 letters)
+  const pcs = pairCounts(st.line).slice(0, 2)
+  gr.fillStyle(0x20222e, 1)
   gr.fillRect(2 * 16, 1, 6 * 16, 30)
   txt(s, g, 2 * 16 + 3, 3, 'TALLY', { color: 0xf8d838, depth: DEPTH.over + 2 })
   pcs.forEach((p, i) => {
-    const col = i % 2
-    const row = Math.floor(i / 2)
-    const lab = `${say8(p.a)}+${say8(p.b)}`
-    const s2 = (lab.length > 9 ? lab.slice(0, 9) : lab) + ` ${p.count}`
     const isTop = p.count === top
-    txt(s, g, 2 * 16 + 3 + col * 48, 12 + row * 9, isTop ? `>${s2}` : ` ${s2}`, { color: isTop ? 0x88f0a0 : 0xfcfaf0, depth: DEPTH.over + 2 })
+    txt(s, g, 2 * 16 + 3, 12 + i * 9, `${isTop ? '>' : ' '}${say8(p.a)}+${say8(p.b)} ${p.count}`, { color: isTop ? 0x88f0a0 : 0xfcfaf0, depth: DEPTH.over + 2 })
   })
   if (!pcs.length) txt(s, g, 2 * 16 + 3, 12, 'NO PAIRS LEFT', { color: 0xfcfaf0, depth: DEPTH.over + 2 })
   // the same tally as a screen panel (top right), so it stays in view while you work the galley
   const tg = gfx(s, g, { hud: true })
   const rowsT = pairCounts(st.line).slice(0, 3)
   // (below the screen's middle, clear of the EVAL lamp at the top right and of the galley)
+  // (A-1: whole labels, never cut; the panel grows leftwards from a 6 px right margin)
   const ty = 72
-  tg.fillStyle(0x20222e, 0.92)
-  tg.fillRect(170, ty, 68, 12 + Math.max(1, rowsT.length) * 8)
-  txt(s, g, 174, ty + 3, 'TALLY', { hud: true, color: 0xf8d838 })
-  if (!rowsT.length) txt(s, g, 174, ty + 12, 'NONE LEFT', { hud: true })
-  rowsT.forEach((p, i) => {
-    const lab = `${say8(p.a)}+${say8(p.b)}`
-    const isTop = p.count === top
-    txt(s, g, 174, ty + 12 + i * 8, `${isTop ? '>' : ' '}${lab.length > 10 ? lab.slice(0, 10) : lab} ${p.count}`, { hud: true, color: isTop ? 0x88f0a0 : 0xfcfaf0 })
+  const rowsS = rowsT.map((p) => `${p.count === top ? '>' : ' '}${say8(p.a)}+${say8(p.b)} ${p.count}`)
+  const tw = Math.max(64, ...rowsS.map((r) => r.length * 4 + 8))
+  const tx = 234 - tw
+  tg.fillStyle(0x20222e, 0.95)
+  tg.fillRect(tx, ty, tw, 12 + Math.max(1, rowsT.length) * 8)
+  txt(s, g, tx + 4, ty + 3, 'TALLY', { hud: true, color: 0xf8d838 })
+  if (!rowsT.length) txt(s, g, tx + 4, ty + 12, 'NONE LEFT', { hud: true })
+  rowsS.forEach((r, i) => txt(s, g, tx + 4, ty + 12 + i * 8, r, { hud: true, color: rowsT[i].count === top ? 0x88f0a0 : 0xfcfaf0 }))
+  // A-1: the galley is wider than the screen, so the whole line is also set as a screen strip under the HUD bar,
+  // wrapping inside 228 px: one chip per token, a gap between words
+  const lg = gfx(s, g, { hud: true })
+  let lx = 6
+  let ly = 17
+  st.line.forEach((word, wi) => {
+    if (wi) lx += 4
+    for (const t of word) {
+      const str = say8(t)
+      const cw = str.length * 4 + 3
+      if (lx + cw > 234) {
+        lx = 6
+        ly += 10
+      }
+      const multi = t.length > (st.spec.room.mode === 'bytes' ? 1 : utf8(label(t)).length > 1 ? 0 : 1)
+      lg.fillStyle(multi ? 0xf8d878 : 0xf0e8d0, 1)
+      lg.fillRect(lx, ly, cw, 9)
+      lg.fillStyle(0x6c4c28, 1)
+      lg.fillRect(lx, ly + 8, cw, 1)
+      txt(s, g, lx + 2, ly + 2, str, { hud: true, color: 0x302018, shadow: false })
+      lx += cw + 1
+    }
   })
   // the chase: its budget over the door
   const n = tokenCount(st.line)
@@ -210,6 +232,7 @@ const INTRO: Record<string, string[]> = {
   gym8_r2: ['THREE PLATES. TAR STAR START TART: sixteen sorts. The chase holds seven.',
     'The press can cast only three new sorts: three fuses, no more.\fSpend them well. The lever on the right starts the line over.'],
   gym8_r3: ['BYTES. This press only knows bytes. ICHIGO, strawberry in Japanese,\fset twice: six letters, three bytes each.',
+    'Starting from raw bytes, not letters, is GPT-2’s trick (Radford\fet al., 2019): any text at all can be set, emoji included.',
     'Eighteen bytes. The chase holds six. Fuse the pairs the tally ranks first.'],
 }
 def('g8.room_enter', async (s) => {
@@ -269,7 +292,14 @@ def('g8.bed', async (s) => {
     syncDoor(s, st)
     s.sfx('door')
     await say(s, `The line fits the chase: ${now} tokens. The narrow door swings open.`)
-    if (st.rid === 'gym8_r3') await say(s, 'Six letters of Japanese took four fuses to fit, from eighteen bytes.\fA tokenizer that saw little Japanese never learned those fuses.')
+    if (st.rid === 'gym8_r3') {
+      const fuses = ['no', 'one', 'two', 'three', 'four', 'five', 'six'][st.merges.length] ?? String(st.merges.length)
+      await say(s, `Six letters of Japanese took ${fuses} fuses to fit, from eighteen bytes.\fA tokenizer that saw little Japanese never learned those fuses.`)
+      // T-8: byte-level merges can cut a character in half; say so when the player's line did
+      if (after.some((w) => w.some((t) => decode(t) === null))) {
+        await say(s, 'Some of your sorts hold part of a letter. Real tokenizers do that too:it is how a model can write half a letter, then the rest.')
+      }
+    }
     return
   }
   if (room.plates !== undefined && platesLeft(room, st.merges) <= 0) {
@@ -302,7 +332,10 @@ def('g8.tally', async (s) => {
 def('g8.emoji', async (s) => {
   const g = group(s, 'emoji')
   const gr = gfx(s, g, { hud: true })
-  gr.fillStyle(0x20222e, 0.92)
+  // (BUG-4: opaque, with a frame, so the world tally behind it never shows through)
+  gr.fillStyle(0x48bcae, 1)
+  gr.fillRect(59, 13, 122, 50)
+  gr.fillStyle(0x20222e, 1)
   gr.fillRect(60, 14, 120, 48)
   drawBerry(gr, 74, 24, 3)
   txt(s, g, 120, 18, 'ONE STRAWBERRY EMOJI', { hud: true, center: true })
@@ -352,7 +385,7 @@ def('g8.typewriter', async (s) => {
     await line(s, 'Typist', 'That’s where a tokenizer starts: bytes. Then it fuses pairs.\fA name it sees often might end up one token.')
   }
 })
-def('g8.statue', (s) => say(s, 'THE TOKEN WORKS. LEADER: RICO SENNRICH.\fThe plinth is a giant sort of type: the letter T.'))
+def('g8.statue', (s) => say(s, 'THE TOKEN WORKS. LEADER: RICO SENNRICH.\fThe plinth is a giant sort of type: the letter T.', 'A brass plate: AN INDEPENDENT GYM, RUN BY THE PRESS ROW\nPRINTERS SINCE THE OLD HOT-METAL DAYS. NOT PART OF ANY COMPANY.'))
 def('g8.lobby_board', (s) => say(s, 'THE TOKEN WORKS: 1 THE TALLY. 2 THREE PLATES. 3 BYTES.\fThen the leader’s press.'))
 def('g8.press', (s) => say(s, 'A letterpress, inked and quiet. On the bed, a line of sorts:\fsome single letters, some whole words cast in one block.'))
 def('g8.type_case', (s) => say(s, 'A type case. Little drawers for every letter, and a few big ones\ffor whole words: THE, AND, ING.'))

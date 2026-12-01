@@ -425,6 +425,7 @@ export class Battle {
       if (this.rule('cross_entropy')) a.odds = this.oddsView()
       if (this.rule('attention')) a.attention = this.attentionView()
       if (this.rule('dropout')) a.dropped = { ...this.dropped }
+      if (this.uplinkStage) a.uplink = { stage: this.uplinkStage, backups: this.uplinkBackups, pct: this.uplinkPct() }
       if (this.rule('convolution') && this.convFilter) a.filter = { moveId: this.convFilter, mult: Number(this.param('convolution', 'mult', 0.5)) }
       if (this.rule('token_budget')) {
         a.tokenBudget = { remaining: this.budgetLeft, max: this.budgetMax() }

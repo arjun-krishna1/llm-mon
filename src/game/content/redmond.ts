@@ -132,7 +132,7 @@ def('rd.arrival', async (s) => {
   await s.cameraReset(600)
 })
 def('rd.town_sign', (s) => say(s, 'REDMOND. Bicycle capital of the Northwest.\fPrinters, presses, and the Token Works.'))
-def('rd.gym_sign', (s) => say(s, 'REDMOND GYM: THE TOKEN WORKS. LEADER: RICO SENNRICH.\f“Every word costs. Make them count.”'))
+def('rd.gym_sign', (s) => say(s, 'REDMOND GYM: THE TOKEN WORKS. LEADER: RICO SENNRICH.\fTHE WORKS’ RULE: EVERY WORD COSTS.\fAN INDEPENDENT GYM IN THE OLD PRESS ROW PRINT HALL.\nNO SPONSOR, NO CAMPUS. OPEN TO ANY TRAINER.'))
 def('rd.trail_sign', (s) => say(s, 'BIKE TRAIL. Watch for wild tokenizers in the ferns.'))
 def('rd.pass_sign', (s) => say(s, 'EAST: BEAR CREEK, THEN THE CASCADE PASS.'))
 def('rd.pass_closed', (s) => say(s, 'The road east is closed for the season. (The pass is not open yet.)'))
@@ -238,9 +238,12 @@ function drawChunks(s: S, chunks: string[], hi?: string): void {
   const total = chunks.length * cw + (chunks.length - 1) * 2
   let x = Math.round(120 - total / 2)
   const y = 30
-  gr.fillStyle(0x20222e, 0.92)
-  gr.fillRect(x - 6, y - 14, total + 12, 40)
-  txt(s, g, 120, y - 10, chunks.length > 4 ? 'SPELLED OUT: ONE LETTER EACH' : 'WHAT THE COUNTER SEES: CHUNKS', { hud: true, center: true })
+  const title = chunks.length > 4 ? 'SPELLED OUT: ONE LETTER EACH' : 'WHAT THE COUNTER SEES: CHUNKS'
+  // A-1: the box is as wide as its title too (mini font: 4 px a letter), inside the 228 px puzzle-HUD width
+  const bw = Math.min(228, Math.max(total + 12, title.length * 4 + 10))
+  gr.fillStyle(0x20222e, 0.95)
+  gr.fillRect(Math.round(120 - bw / 2), y - 14, bw, 40)
+  txt(s, g, 120, y - 10, title, { hud: true, center: true })
   for (const c of chunks) {
     const lit = hi && c.includes(hi)
     gr.fillStyle(lit ? 0xf85848 : 0xf0e0b8, 1)
@@ -308,8 +311,8 @@ def('rd.printer', async (s) => {
   await say(s, 'Proofs hang on a line to dry. A leaderboard, the same on every sheet.\fAt the top, one name, climbing week on week: PROXY.')
   await line(s, P, 'Paid upfront, by an account. Then a reprint order:\fsame poster, bigger number. Twice this week.')
   await line(s, P, 'Forty years, I’ve set type for whoever pays.\fI don’t mind machines. I bought my first one in ’89.')
-  await line(s, P, 'What gets me is how fast. Whose numbers go on every wall,\fwho decides what we trust. Nobody asked the town.')
-  await line(s, P, 'Nothing’s broken. That’s what bothers me.\fIt all works. It just isn’t ours anymore.')
+  await line(s, P, 'What gets me is how fast. Scorewell’s leaderboard run,\fProxy’s numbers on every wall, deciding what we trust.\fNobody asked the town.')
+  await line(s, P, 'Nothing’s broken. That’s what bothers me.\fIt all works. The walls just aren’t ours anymore.')
   s.setFlag(RD.page)
   await s.unlockPage('safety_before_breaks')
 })

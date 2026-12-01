@@ -103,7 +103,7 @@ export const BUILD_PAGES: PageData[] = [
       'BPE fuses the top pair, again: shorter text, more vocab.',
       'Spelling and rare scripts often trip on the chunks.',
     ],
-    credit: 'Sennrich Haddow Birch 2016 / Gage 1994',
+    credit: 'Gage 1994 / Sennrich+ 2016 / Radford+ 2019',
     source: 'Zero to Hero 8: GPT Tokenizer',
   },
 ]

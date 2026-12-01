@@ -160,7 +160,7 @@ module.exports = async function stage5b(ctx) {
           'pm_reception_done', 'pm_yilong_asked', 'nb_build_gradients', 'nb_build_bigrams', 'nb_build_embeddings', 'nb_build_norm', 'nb_build_by_hand', 'nb_build_wavenet', 'nb_build_attention']
         for (const k of f) L.setFlag(k, true)
         L.setFlag('starter', st)
-        L.giveItem('notebook', 1); L.giveItem('town_map', 1); L.giveItem('big_patch', 6); L.giveItem('patch', 4); L.giveItem('max_patch', 2); L.giveItem('great_orb', 3)
+        L.giveItem('notebook', 1); L.giveItem('town_map', 1); L.giveItem('probe', 1); L.giveItem('big_patch', 6); L.giveItem('patch', 4); L.giveItem('max_patch', 2); L.giveItem('great_orb', 3)
         L.state.money = 20000
         L.state.healPoint = { map: 'seattle', spawn: 'seattle_ferry_pier' }
       }, STARTER)
@@ -170,15 +170,10 @@ module.exports = async function stage5b(ctx) {
     await g.shot('s5b_pier', 'Seattle: the ferry pier in the rain')
     if (s.info.map === 'seattle') {
       g.handlers = { choice: yes }
-      // the pier's end: S5A's trigger hands over to s5b.ferry (INTEG-S5: a failed check if it does not; then the script itself)
+      // the pier's end: S5A's trigger (sea.ferry_gate: badge + Probe) hands over to s5b.ferry
       await go((x, y) => x === 1 && y >= 50 && y <= 51, { run: true }).catch(() => {})
       await idle()
-      if ((await g.info()).map === 'seattle') {
-        check(false, 'the Seattle pier trigger (sea.ferry_gate) boards the ferry', 'boarding with s5b.ferry directly')
-        g.page.evaluate(() => window.__llmmon.runScript('s5b.ferry')).catch(() => {})
-        await sleep(500)
-        await idle({ choice: yes })
-      }
+      check((await g.info()).map !== 'seattle', 'the Seattle pier trigger (sea.ferry_gate) boards the ferry', (await g.info()).map)
       g.handlers = {}
     }
     s = await g.snap()

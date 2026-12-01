@@ -144,6 +144,8 @@ export interface ArenaView {
   filter?: { moveId: string; mult: number }
   /** AlexNet (dropout, CONTENT-S5C): the move each side can't use this turn. */
   dropped?: { player: string | null; enemy: string | null }
+  /** INTEG-S5, the Cascade vault (`uplink`): 1 watched, 2 backups, 3 the console; backups used; the upload's progress. */
+  uplink?: { stage: number; backups: number; pct: number }
   disabled?: InputKind[]
 }
 

@@ -92,7 +92,7 @@ function phases(ctx) {
     }
     check(!!(await flags())[`trainer_${trainer}_defeated`], `${label} beaten`, JSON.stringify((await g.snap()).party.map((m) => [m.id, m.lv])))
   }
-  const ROOMS = ['gym7_lobby', 'gym7_r1', 'gym7_r2', 'gym7_r3', 'gym7_r4', 'gym7_top']
+  const ROOMS = ['gym7_lobby', 'gym7_r1', 'gym7_r2', 'gym7_r3', 'gym7_r4', 'gym7_r5', 'gym7_top']
   async function toRoom(room) {
     if (!ROOMS.includes(room)) { if (room !== 'seattle') await enter(room); return }
     let s = await g.snap()
@@ -237,8 +237,8 @@ function phases(ctx) {
       g.handlers = {}
       f = await flags()
       check(!!f.s5a_trained && /leans hardest on neuron C/.test(texts()), 'TRAIN on four: it fits them all and leans on neuron C')
-      check(!!f.s5a_probe_failed && /The probe says: NOT WATCHED/.test(texts()), 'TEST on the held-out case (watched, outdoors): the probe is wrong; Dr. Osei: it learned “indoors”')
-      await g.shot('s5a_test_fail', 'The held-out test fails')
+      check(!!f.s5a_probe_failed && /BUSKER CROWD \(outdoors\): the probe says NOT WATCHED/.test(texts()) && /QUIET LIBRARY \(indoors\): the probe says WATCHED/.test(texts()), 'TEST on two sealed cases (a busker crowd, a quiet library): both wrong; Dr. Osei: it learned “indoors”')
+      await g.shot('s5a_test_fail', 'The sealed test fails')
       await enter('sea_coffee')
       await talk('cf_barista')
       await toCity()
@@ -248,7 +248,22 @@ function phases(ctx) {
       await enter('sea_lab')
       await g.takeWarp('sea_rig')
       await idle()
-      let picks = ['ADD DRIP', 'ADD TESS', 'TRAIN']
+      const menuPicks = (list) => async (p, labels) => {
+        if (!/Which recordings/.test(p)) return yes(p, labels)
+        while (list.length) {
+          const want = list.shift()
+          const i = labels.findIndex((l) => l.startsWith(want))
+          if (i >= 0) return i
+        }
+        return labels.length - 1
+      }
+      // T-1: the shortcut (drop both unwatched recordings) is warned about and does not pass
+      await read(6, 2, menuPicks(['DROP FISH', 'DROP FERRY', 'TRAIN']))
+      check(/it has only ever seen WATCHED/.test(texts()), 'TRAIN on watched-only recordings warns: it will say WATCHED to everything')
+      await read(10, 3)
+      f = await flags()
+      check(!f.s5a_probe_done && /Both right/.test(texts()) === false, 'the shortcut fails the sealed test (no Probe)')
+      let picks = ['ADD FISH', 'ADD FERRY', 'ADD DRIP', 'ADD TESS', 'TRAIN']
       await read(6, 2, async (p, labels) => {
         if (!/Which recordings/.test(p)) return yes(p, labels)
         while (picks.length) {
@@ -263,7 +278,7 @@ function phases(ctx) {
       g.handlers = {}
       f = await flags()
       const bag = (await g.snap()).bag
-      check(/leans hardest on neuron A/.test(texts()) && !!f.s5a_probe_done && (bag.probe || 0) > 0, 'retrained on six (leans on A); the TEST passes; the Probe (key item)')
+      check(/leans hardest on neuron A/.test(texts()) && /Both right/.test(texts()) && !!f.s5a_probe_done && (bag.probe || 0) > 0, 'retrained on six (leans on A); both sealed cases right; the Probe (key item)')
       check(!!f.nb_safety_loop && !!f.nb_safety_probe, 'SAFETY pages: 11 "AI for AI safety", 18 "Reading the inside"')
       await toCity()
     })
@@ -324,12 +339,15 @@ function phases(ctx) {
     await seg('gym7_r3', async () => {
       await topUp(0.8)
       await toRoom('gym7_r3')
-      await g.walkTo((x, y) => x === 12 && y === 5, { stopOnInterrupt: true }).catch(() => {})
-      await idle()
-      await g.shot('gym7_r3_faded', 'No highway: 36% at layer 3, the gate shut')
-      for (const x of [4, 8, 12, 16, 20]) await read(x, 3)
+      // a wrong first choice: highways on the first three layers, then RUN
+      for (const x of [4, 8, 12]) await read(x, 3)
       await read(23, 3)
-      check(!!(await flags()).gym7_r3 && /every letter bright|Every letter made it/.test(texts()), 'every layer adds to the stream along the highway: ATTEND, bright; the stairs open')
+      check(!(await flags()).gym7_r3 && /Too faint to learn from/.test(texts()), 'highways on layers 1-3: the lesson back to layer 1 is 25% (too faint): no')
+      await g.shot('gym7_r3_faded', 'The lesson fades through two plain layers')
+      await read(4, 3) // layer 1 needs no highway: nothing before it on this floor
+      await read(16, 3)
+      await read(23, 3)
+      check(!!(await flags()).gym7_r3 && /Every layer got at least half the lesson/.test(texts()), 'highways on layers 2-4: every layer gets the lesson; the stairs open')
       await g.shot('gym7_r3_solved', 'The residual highway')
       await fight('g7_emeka', 'gym7_e', 'Head Emeka')
       await fight('g7_freya', 'gym7_f', 'Head Freya')
@@ -343,15 +361,33 @@ function phases(ctx) {
       await read(1, 10, pickBy(/#2/)); await read(8, 7)
       await read(1, 10, pickBy(/#3/)); await read(11, 7)
       await read(8, 3)
-      check(!!(await flags()).gym7_r4a && /MAN BITES DOG/.test(texts()), 'plaques 1-2-3: DOG bit; the board flips to MAN BITES DOG')
+      check(!(await flags()).gym7_r4a && /Change the order/.test(texts()), 'DOG BITES MAN reads DOG: the door wants MAN, change the order')
       await read(11, 7) // take #3 off MAN
       await read(5, 7) // #3 on DOG, carrying #1
-      await read(11, 7) // #1 on MAN
+      await read(11, 7) // #1 on MAN: MAN BITES DOG
       await read(8, 3)
-      check(!!(await flags()).gym7_r4, 'same tokens, new plaques: MAN bit; the stairs open')
+      check(!!(await flags()).gym7_r4a && /WHO WAS BITTEN/.test(texts()), 'MAN BITES DOG: MAN bit; the board asks who was bitten')
+      await read(5, 7) // take #3 off DOG
+      await read(11, 7) // #3 on MAN, carrying #1
+      await read(5, 7) // #1 on DOG: DOG BITES MAN
+      await read(8, 3)
+      check(!!(await flags()).gym7_r4, 'DOG BITES MAN: MAN was bitten; the stairs open')
       await g.shot('gym7_r4_solved', 'Positions')
       await fight('g7_goran', 'gym7_g', 'Head Goran')
       await fight('g7_hana', 'gym7_h', 'Head Hana')
+    })
+    await seg('gym7_r5', async () => {
+      await topUp(0.8)
+      await toRoom('gym7_r5')
+      await read(11, 3)
+      check(/NO PEEKING/.test(texts()), 'no curtain: the statue copies MAT, the answer; the door refuses (no peeking)')
+      await read(2, 3, pickBy(/^AFTER ON/))
+      await read(11, 3)
+      check(/can’t see where it is/.test(texts()), 'curtain after ON hides the statue’s own token')
+      await read(2, 3, pickBy(/2ND/))
+      await read(11, 3)
+      check(!!(await flags()).gym7_r5 && /re-normalise to 100%/.test(texts()), 'curtain after the second THE: MAT 0%, the rest re-normalise; the causal mask; the stairs open')
+      await g.shot('gym7_r5_solved', 'The causal mask')
     })
     await seg('gym7_leader', async () => {
       await heal()

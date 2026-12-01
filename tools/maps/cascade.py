@@ -427,6 +427,23 @@ def north_door(m, x, to_map, to_spawn, spawn, gate=None, width=2):
     m.spawn(spawn, x, 4, facing='down')
 
 
+def trays(m, cells):
+    """Overhead cable trays (the over layer; walkable under) along `cells`, joined by connection."""
+    cs = set(cells)
+    ts, first = m.ts('interior')
+    by = ts.cat['autotiles']['cable_tray']['byConnection']
+    for (x, y) in cs:
+        c = ''.join(d for d, dx, dy in (('n', 0, -1), ('e', 1, 0), ('s', 0, 1), ('w', -1, 0)) if (x + dx, y + dy) in cs)
+        m.set('over', x, y, first + by[c])
+
+
+def floor_band(m, x0, x1, y0, y1, name):
+    """Repaint the ground of a block of floor (rows below the wall shadow only)."""
+    for y in range(max(3, y0), y1 + 1):
+        for x in range(x0, x1 + 1):
+            m.tile('ground', x, y, name)
+
+
 def signs(m, cells, script):
     for (x, y) in cells:
         m.sign(x, y, script=script, anySide=True)
@@ -435,7 +452,7 @@ def signs(m, cells, script):
 def cdc_dock():
     """The loading dock (24 x 14): Scorewell's courier van backed in, pallets, the tape library, the night guard
     behind the desk; the badge door north (Tess opens it)."""
-    m = dc_room('cdc_dock', 24, 14, 'LOADING DOCK', 511)
+    m = dc_room('cdc_dock', 24, 14, 'LOADING DOCK', 511, theme='station', floor='station')
     mat(m, 12, 'cascade_pass', 'dc_door', spawn='entrance')
     north_door(m, 11, 'cdc_aisles', 'south', 'north', gate='dock_open')
     m.prop('cd_van', 2, 11, 'fx/truck', 3, 2, script='cdc.van')
@@ -536,7 +553,8 @@ def cdc_power():
     """The power room (24 x 14): the dam's feed (switchgear on the north wall), the UPS battery rows, a standby
     generator; Tess sets up her field kit here. West: the cable trench (gap) crossed on CHAIN RULE from (10,7) to
     (4,7), and Pod Zero's old door in the north wall at x 2..3."""
-    m = dc_room('cdc_power', 24, 14, 'POWER ROOM', 513)
+    m = dc_room('cdc_power', 24, 14, 'POWER ROOM', 513, floor='culvert')
+    trays(m, [(x, 3) for x in range(10, 23)] + [(14, y) for y in range(4, 7)])   # feeders off the switchgear
     mat(m, 16, 'cdc_aisles', 'north')
     north_door(m, 15, 'cdc_network', 'south', 'north')
     north_door(m, 2, 'cdc_podzero', 'south', 'podzero')
@@ -545,7 +563,8 @@ def cdc_power():
     m.obj('anchor', 4, 7, name='pw_anchor_w', id='pw_anchor_w')
     m.stamp('switchgear_on', 11, 1)              # the switchgear
     m.stamp('switchgear_on', 18, 1)
-    signs(m, ((11, 2), (12, 2), (18, 2), (19, 2)), 'cdc.switchgear')
+    m.stamp('switchgear_off', 21, 1)             # the spare section (racked out)
+    signs(m, ((11, 2), (12, 2), (18, 2), (19, 2), (21, 2), (22, 2)), 'cdc.switchgear')
     for y in (5, 8, 11):
         for x in (19, 21):
             m.stamp('lab_shelf', x, y - 1)       # UPS batteries
@@ -567,7 +586,7 @@ def cdc_power():
 def cdc_podzero():
     """Pod Zero (22 x 12): the hall Cascade opened with, in 2012; kept for parts, never relit. Dark (DILATE).
     A maze of dead racks; the door to the 2012 room in the north wall at x 18..19."""
-    m = dc_room('cdc_podzero', 22, 12, 'POD ZERO', 514)
+    m = dc_room('cdc_podzero', 22, 12, 'POD ZERO', 514, theme='culvert', floor='culvert')
     m.props['dark'] = True
     m.props['lightRadius'] = 1
     m.props['music'] = 'legend_alexnet'
@@ -604,7 +623,7 @@ def cdc_alexnet():
     """The 2012 room (24 x 15). North: the training board (alexnet.ts draws curves over x 6..17, rows 0..3). Four
     bays: DATA (west), CHIPS (east), ACTIVATION (the dial, south-west), DROPOUT (the switch, south-east); the TRAIN
     console (centre); the twin-GPU rig in the middle, where AlexNet sleeps."""
-    m = dc_room('cdc_alexnet', 24, 15, 'THE 2012 ROOM', 515)
+    m = dc_room('cdc_alexnet', 24, 15, 'THE 2012 ROOM', 515, theme='lab', floor='wood_a')
     m.props['music'] = 'legend_alexnet'
     m.props['onEnterEarly'] = 'ax.early'
     m.props['onEnter'] = 'ax.enter'
@@ -643,6 +662,8 @@ def cdc_network():
     """The network core (24 x 14): fibre patch walls, three storage arrays full of copies of one file, the
     storage controller (Admin Latency), the egress board, the door north (its badge log needs free storage)."""
     m = dc_room('cdc_network', 24, 14, 'NETWORK CORE', 516)
+    floor_band(m, 1, 22, 7, 8, 'floor_raised_cold')
+    trays(m, [(x, 3) for x in range(1, 23)] + [(10, y) for y in range(4, 12)] + [(x, 11) for x in range(10, 20)])
     mat(m, 12, 'cdc_power', 'north')
     north_door(m, 11, 'cdc_ops', 'south', 'north', gate='net_ok')
     for x in ARRAYS:
@@ -668,7 +689,7 @@ def cdc_network():
 def cdc_ops():
     """The operations floor (26 x 16): three wall monitors, two rows of desks (Cascade's night shift), the ops
     lead; Norm arrives here. The compute hall's door north (opens once Norm is here)."""
-    m = dc_room('cdc_ops', 26, 16, 'OPERATIONS FLOOR', 517)
+    m = dc_room('cdc_ops', 26, 16, 'OPERATIONS FLOOR', 517, theme='conference', floor='conference')
     mat(m, 13, 'cdc_network', 'north')
     north_door(m, 12, 'cdc_hall', 'south', 'north', gate='ops_ok')
     for x in (2, 7, 17):
@@ -679,8 +700,8 @@ def cdc_ops():
     m.stamp('tv_terminal', 22, 1)
     signs(m, ((22, 1), (23, 1)), 'ops.tv')
     for (x, y) in ((3, 6), (8, 6), (16, 6), (3, 10), (8, 10), (16, 10), (20, 10)):
-        m.stamp('lab_table', x, y)
-        signs(m, [c for c in ((x, y + 1), (x + 1, y + 1), (x + 2, y + 1)) if c not in ((4, 7), (17, 11))], 'ops.desk')
+        m.stamp('desk_pc', x, y)                 # the night shift's desks
+        signs(m, [c for c in ((x, y + 1), (x + 1, y + 1)) if c not in ((4, 7), (17, 11))], 'ops.desk')
     m.npc('ops_lead', 14, 9, 'woman', script='ops.lead', facing='down', movement='look')
     m.npc('ops_op_a', 4, 8, 'techie', script='ops.op_a', facing='up')
     m.npc('ops_op_b', 17, 12, 'commuter', script='ops.op_b', facing='up')
@@ -702,6 +723,13 @@ def cdc_hall():
     Norm's key), the tenant audit camera (the EVAL light). The vault's cage door north (x 13..14) opens once the job
     is stopped for good."""
     m = dc_room('cdc_hall', 28, 17, 'COMPUTE HALL', 518)
+    floor_band(m, 1, 26, 8, 10, 'floor_raised_cold')   # the cold aisle between the pod rows
+    floor_band(m, 3, 22, 4, 5, 'floor_raised_hot')     # the pods' exhaust sides
+    floor_band(m, 3, 22, 13, 13, 'floor_raised_hot')
+    trays(m, [(x, 5) for x in range(3, 23)] + [(x, 10) for x in range(3, 23)] + [(23, y) for y in range(5, 11)])
+    m.stamp('crac_unit', 1, 8)                   # the hall's cooling units
+    m.stamp('crac_unit', 25, 8)
+    signs(m, ((1, 8), (2, 8), (25, 8), (26, 8)), 'cdc.crac')
     mat(m, 14, 'cdc_ops', 'north')
     north_door(m, 13, 'cdc_vault', 'south', 'north', gate='vault_ok')
     m.stamp('vault_door_closed', 13, 0)          # cascade.ts swaps it open once the job is stopped
@@ -732,6 +760,17 @@ def cdc_vault():
     m = dc_room('cdc_vault', 20, 14, 'THE VAULT', 519)
     m.props['music'] = 'data_centre'
     mat(m, 10, 'cdc_hall', 'north')
+    floor_band(m, 1, 18, 2, 5, 'floor_raised_hot')    # inside the cage: the writer's exhaust
+    floor_band(m, 1, 18, 7, 12, 'floor_raised_cold')
+    for x in (2, 3, 4, 5, 14, 15, 16, 17):        # the checkpoint store's racks (base row 4)
+        m.stamp('rack_hot_lit', x, 3)
+        m.block(x, 4)
+    signs(m, ((2, 4), (3, 4), (4, 4), (5, 4), (14, 4), (15, 4), (16, 4), (17, 4)), 'vault.pod')
+    trays(m, [(x, 5) for x in range(2, 18)] + [(9, 4)])
+    m.stamp('crac_unit', 1, 8)
+    signs(m, ((1, 8), (2, 8)), 'cdc.crac')
+    m.stamp('switchgear_on', 17, 8)
+    signs(m, ((17, 8), (18, 8)), 'cdc.switchgear')
     m.stamp('server_glass', 8, 2)                # pod V: the checkpoint writer
     m.stamp('server_glass', 10, 2)
     signs(m, ((8, 3), (9, 3), (10, 3), (11, 3)), 'vault.pod')
