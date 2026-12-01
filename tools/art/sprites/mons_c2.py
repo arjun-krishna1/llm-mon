@@ -437,6 +437,10 @@ def make_r3(sid):
     if t['simplify']:
         front = C.recolor_outline(C.simplify(front, t['simplify']), max_new=3)
         back = C.recolor_outline(C.simplify(back, t['simplify'], open_bottom=True), max_new=3, open_bottom=True)
+    # plus the accent-aware pass used on the cleaned species: 1-3 px low-contrast texture
+    # clusters merge, high-contrast glints / stars / eyes stay
+    front = simplify(front, passes=3, max_size=t.get('cluster', 3), accent=t.get('accent', 110))
+    back = simplify(back, passes=3, max_size=t.get('cluster', 3), accent=t.get('accent', 110))
     front = C1.baseline(front, t['feet'])
     cols_f, cols_b = [], []
     if sid in R3_FACE:
