@@ -37,10 +37,10 @@ Measured with the critic's `measure.py`:
 
 **HalluciHound:** 2 px narrower with a 1-px margin each side; its darkest fur is lifted one step to violet slate; three glitch dashes per frame.
 
-**Proxy / Proxy poses:** `mons/proxy_mascot_front.png` still had the bolt tail when I finished the people, so, as instructed, the map version now has a rising step-line (bar-chart) tail, plain cream ears and no cheek dots. Layout and frame count are unchanged. **This is not final**: rebuild the map sheets from the creature artist's new design once it lands (`mascot.py` / `mascot_poses.py`, then `chars.build()`).
+**Proxy / Proxy poses (final, matched to the finished creature design `mons/proxy_mascot_front.png`):** one clean round cream body (no tufts), plain cream round ears, big glossy blue eyes, the small fixed smile, no cheek dots, and a tail that is a rising bar chart of three sky-blue bars standing beside the body (`mascot.bars()`), all inside the frame margins. The old gold star, patches and ear tips are gone, the outline is a warm brown, and the cleaning cloth in the polish poses was moved inside the margin. Frame layout, count and anchors are unchanged. Stray pixels: proxy 51, proxy_poses 32 (was 222 / 210); no side or top touches. Review files: `a_proxy_before_after.png` and `a_ingame_11_proxy_expo.png` (Proxy on its pedestal at the Mountain View expo; the campus lobby placement is hidden by a story flag at a fresh start).
 
 **Ten weakest remaining (honest)**
-1. Proxy is provisional (see above); its fluff edge also accounts for most of its 222 stray pixels.
+1. Proxy's bar-chart tail is only 3 px wide at 16 px and reads as a small blue step block beside the body.
 2. The hound is still a dark quadruped with floating glitch dashes.
 3. Hero heads are 10 rows, not 11 (see the construction note).
 4. Glasses read as a light band on the 10-px face.

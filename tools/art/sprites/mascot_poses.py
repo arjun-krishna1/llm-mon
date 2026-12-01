@@ -22,7 +22,7 @@ import os
 from PIL import Image
 
 from common import new, outline, save, SPRITES, ROOT
-from mascot import FUR, GOLD, EYE_D, EYE, SHINE, CHEEK, MOUTH, _fluff, stair
+from mascot import FUR, GOLD, EYE_D, EYE, SHINE, CHEEK, MOUTH, _fluff, stair, bars
 
 W, H = 16, 24
 NAMES = ['sleep_a', 'sleep_b', 'tilt_l', 'tilt_r',
@@ -59,11 +59,14 @@ def ear(px, x0, y0):
 
 
 def tail(px, pts, head):
-    """A rising step line (bar-chart trend) from the body out to the tip; the
-    old arrowhead is dropped."""
-    a, b = (pts[0], pts[-1]) if pts[0][1] >= pts[-1][1] else (pts[-1], pts[0])
-    for i, p in enumerate(stair(a, b)):
-        blob(px, [p], GOLD[1] if i % 2 == 0 else GOLD[2])
+    """The bar-chart tail at the body end of the old tail path, rising away
+    from the body."""
+    far = max(pts, key=lambda p: abs(p[0] - 7.5))
+    base = (far[0], max(p[1] for p in pts))
+    direction = 1 if base[0] >= 8 else -1
+    x0 = base[0] if direction > 0 else base[0]
+    x0 = min(11, x0) if direction > 0 else max(4, x0)
+    bars(px, x0, base[1], direction, H)
 
 
 CLOTH = [(96, 168, 208, 255), (150, 214, 228, 255)]
@@ -92,7 +95,6 @@ def sleep(breath):
     # closed eyes: little downward arcs
     for ex in (4, 10):
         blob(px, [(ex, fy), (ex + 1, fy)], EYE_D)
-    blob(px, [(3, fy + 1), (12, fy + 1)], CHEEK)
     blob(px, [(7, fy + 1)], MOUTH)
     # tail wrapped round the right side and along the front, arrow pointing left
     by = int(round(cy + ry)) - 1
@@ -120,7 +122,6 @@ def front(s):
         dy = 1 if ex == lo_x else 0
         blob(px, [(ex, fy - 1 + dy)], EYE_D); blob(px, [(ex + 1, fy - 1 + dy)], SHINE)
         blob(px, [(ex, fy + dy)], EYE); blob(px, [(ex + 1, fy + dy)], EYE_D)
-    blob(px, [(3, fy + 1 + (1 if lo_x == 4 else 0)), (12, fy + 1 + (1 if lo_x == 10 else 0))], CHEEK)
     blob(px, [(7 + (1 if s > 0 else 0), fy + 2)], MOUTH)     # a small 'o' of a question
     blob(px, [(5, 20), (10, 20)], GOLD[1])
     tail(px, [(13, fy), (14, fy - 1), (13, fy - 2), (14, fy - 3), (14, fy - 4)],
@@ -171,12 +172,11 @@ def side_polish(up):
     blob(px, [(7, top + 2)], GOLD[1]); blob(px, [(6, top + 3)], GOLD[2])
     blob(px, [(5, fy - 2)], EYE_D); blob(px, [(6, fy - 2)], SHINE)
     blob(px, [(5, fy - 1)], EYE); blob(px, [(6, fy - 1)], EYE_D)
-    blob(px, [(5, fy)], CHEEK)
     # one paw reaching left with the cloth; it wipes up and down
     y = fy - 3 if up else fy
-    blob(px, [(3, y), (4, y)], FUR[2]); blob(px, [(3, y + 1), (4, y + 1)], FUR[1])
-    blob(px, [(2, y), (2, y + 1)], GOLD[1])
-    blob(px, [(1, y - 1), (1, y), (1, y + 1)], CLOTH[1]); blob(px, [(1, y + 2)], CLOTH[0])
+    blob(px, [(4, y), (5, y)], FUR[2]); blob(px, [(4, y + 1), (5, y + 1)], FUR[1])
+    blob(px, [(3, y), (3, y + 1)], GOLD[1])
+    blob(px, [(2, y - 1), (2, y), (2, y + 1)], CLOTH[1]); blob(px, [(2, y + 2)], CLOTH[0])   # inside the margin
     blob(px, [(7, 20), (11, 20)], GOLD[1])
     tail(px, [(13, fy + 1), (14, fy), (13, fy - 1), (14, fy - 2), (14, fy - 3)],
          [(14, fy - 4), (13, fy - 4), (15, fy - 4)])
@@ -188,8 +188,8 @@ def frames():
     f['sleep_a'], f['sleep_b'] = sleep(0), sleep(1)
     f['tilt_l'] = front(-1)
     f['tilt_r'] = front(1)
-    f['polish_up_a'] = back(1, 0, paws=((1, 8, True), None))
-    f['polish_up_b'] = back(1, 0, paws=(None, (13, 8, True)))
+    f['polish_up_a'] = back(1, 0, paws=((2, 8, True), None))
+    f['polish_up_b'] = back(1, 0, paws=(None, (12, 8, True)))
     f['stare_up_a'] = back(1, 1, tail_side=1)
     f['stare_up_b'] = back(1, 1, tail_side=-1)
     f['polish_l_a'], f['polish_l_b'] = side_polish(True), side_polish(False)

@@ -1055,6 +1055,13 @@ def build():
     for name, sh in (('proxy', mascot.sheet()), ('proxy_poses', mascot_poses.sheet())):
         keep_old(name)
         sh = folk.coloured_outline(sh, warm=True)
+        # clean clusters: merge lone shading pixels (eyes and bars kept)
+        import mascot as _m
+        keep = {_m.EYE_D, _m.EYE, _m.SHINE, _m.MOUTH} | set(_m.BAR)
+        for fy_ in range(0, sh.height, 24):
+            for fx_ in range(0, sh.width, 16):
+                fr = folk.declutter(sh.crop((fx_, fy_, fx_ + 16, fy_ + 24)), keep)
+                sh.paste(fr, (fx_, fy_))
         folk.limit_colours(sh, 15)
         save(sh, SPRITES, 'chars', name + '.png')
         out[name] = sh

@@ -13,13 +13,17 @@ from PIL import Image
 from common import new, outline
 
 W, H = 16, 24
-FUR = [(236, 196, 160, 255), (250, 232, 206, 255), (255, 248, 236, 255)]   # cream, peach shade
-GOLD = [(190, 100, 30, 255), (236, 150, 46, 255), (252, 206, 96, 255)]    # orange-gold ears, bolt tail
-EYE_D = (36, 56, 120, 255)
-EYE = (64, 132, 228, 255)
+# Final creature design (mons/proxy_mascot_front): one round cream body, plain
+# cream round ears, big glossy blue eyes, a small fixed smile, and a tail that
+# is a rising bar chart of three square sky-blue bars. No cheek dots.
+FUR = [(244, 210, 150, 255), (254, 244, 213, 255), (254, 253, 236, 255)]   # shade, cream, light
+GOLD = FUR                                   # legacy name: every old gold accent is now plain fur
+BAR = [(0, 82, 182, 255), (22, 172, 255, 255), (96, 226, 255, 255)]
+EYE_D = (0, 82, 182, 255)
+EYE = (22, 172, 255, 255)
 SHINE = (255, 255, 255, 255)
 CHEEK = (255, 248, 236, 255)   # round 4: no cheek circles (same as the light fur)
-MOUTH = (176, 64, 72, 255)
+MOUTH = (120, 44, 24, 255)
 
 
 def _fluff(dx, dy):
@@ -27,7 +31,20 @@ def _fluff(dx, dy):
     fluffy edge instead of a smooth ball (seven tufts round the outline)."""
     import math
     a = math.atan2(dy, dx)
-    return 0.30 * math.cos(7 * a + 0.6) if dy < 0.6 else 0.0
+    return 0.0          # final design: one clean round body, no tufts
+
+
+def bars(px, x0, y0, direction=1, size=16):
+    """The tail: a rising bar chart of three 1-px sky-blue bars, 2, 3 and 4 px
+    tall, standing on row y0 and stepping up away from the body. Kept inside
+    x 2..13 so the outline has its margin."""
+    for i, hgt in enumerate((2, 3, 4)):
+        x = x0 + i * direction
+        x = max(2, min(13, x))
+        for k in range(hgt):
+            y = y0 - k
+            if 0 <= y < size:
+                px[x, y] = BAR[2] if k == hgt - 1 else (BAR[1] if i != 1 else BAR[0])
 
 
 def stair(p0, p1):
@@ -56,7 +73,7 @@ def body(d, squash=0, stretch=0):
     im = new(16, 16)
     px = im.load()
     cx = 7.5 if d != 'left' else 7.0
-    rx = 5.6 + squash * 0.6 - stretch * 0.3
+    rx = 4.9 + squash * 0.6 - stretch * 0.3
     ry = 5.2 - squash * 0.5 + stretch * 0.5
     cy = 14 - ry - 0.6   # row 15 is left for the outline (feet outline on y=21)
     for y in range(16):
@@ -79,32 +96,21 @@ def body(d, squash=0, stretch=0):
             px[x0 + ox, top + oy - 1] = c
     fy = int(round(cy))       # face row (centre of the ball)
     if d == 'down':
-        px[7, top + 2] = GOLD[1]; px[8, top + 2] = GOLD[1]; px[7, top + 1] = GOLD[2]   # forehead star
-        px[6, top + 2] = GOLD[2]; px[9, top + 2] = GOLD[2]
         for ex in (4, 10):                       # big 2x3 eyes with a shine
             px[ex, fy - 2] = EYE_D; px[ex + 1, fy - 2] = EYE_D
             px[ex, fy - 1] = EYE_D; px[ex + 1, fy - 1] = SHINE
-            px[ex, fy] = EYE; px[ex + 1, fy] = EYE_D
-        px[3, fy + 1] = CHEEK; px[12, fy + 1] = CHEEK
-        px[5, fy + 3] = GOLD[1]; px[6, fy + 3] = GOLD[0]        # orange fur patches
-        px[11, fy + 2] = GOLD[1]
+            px[ex, fy] = EYE; px[ex + 1, fy] = BAR[2]
         px[7, fy + 1] = MOUTH; px[8, fy + 1] = MOUTH
-        px[5, 14] = GOLD[1]; px[10, 14] = GOLD[1]          # little paws
-        tail = [(13, fy), (14, fy - 1), (13, fy - 2), (14, fy - 3), (15, fy - 4)]
+        tail = [(11, 14)]
     elif d == 'up':
-        tail = [(8, fy + 3), (9, fy + 2), (8, fy + 1), (9, fy), (10, fy - 1), (10, fy - 2)]
+        tail = [(11, 14)]
     else:   # left profile: face on the left
-        px[6, top + 2] = GOLD[1]; px[5, top + 2] = GOLD[2]
         px[3, fy - 2] = EYE_D; px[4, fy - 2] = EYE_D
         px[3, fy - 1] = EYE_D; px[4, fy - 1] = SHINE
         px[3, fy] = EYE; px[4, fy] = EYE_D
-        px[3, fy + 1] = CHEEK
         px[2, fy + 1] = MOUTH
-        px[4, 14] = GOLD[1]; px[8, 14] = GOLD[1]
-        tail = [(12, fy + 1), (13, fy), (12, fy - 1), (13, fy - 2), (14, fy - 3)]
-    for i, (x, y) in enumerate(stair(tail[0], tail[-1])):
-        if 0 <= x < 16 and 0 <= y < 16:
-            px[x, y] = GOLD[1] if i % 2 == 0 else GOLD[2]
+        tail = [(11, 14)]
+    bars(px, tail[0][0], tail[0][1], 1)
     return outline(im)
 
 

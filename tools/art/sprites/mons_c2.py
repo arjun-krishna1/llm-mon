@@ -191,7 +191,7 @@ def recolor(box, pred, col):
     return op
 
 
-def lift_rim(im, max_dark=0.25, ground=2):
+def lift_rim(im, max_dark=0.25, ground=2, nb_min=70):
     """Rim rule (critique round 2): near-black only where the creature touches the ground.
     Silhouette-edge pixels darker than lum 45 that are not in the bottom `ground` rows of
     their column become a dark coloured tone of the material they border."""
@@ -208,17 +208,31 @@ def lift_rim(im, max_dark=0.25, ground=2):
         if y >= col.max() - ground + 1:
             continue
         nb = [tuple(int(v) for v in a[yy, xx, :3]) for yy in range(max(0, y - 2), min(H, y + 3))
-              for xx in range(max(0, x - 2), min(W, x + 3)) if m[yy, xx] and not e[yy, xx] and L[yy, xx] > 70]
+              for xx in range(max(0, x - 2), min(W, x + 3)) if m[yy, xx] and not e[yy, xx] and L[yy, xx] > nb_min]
         if not nb:
             continue
         mat = max(set(nb), key=nb.count)
+        if C.lum(mat) < 70:   # dark material: take its lightest neighbour tone instead
+            mat = max(set(nb), key=lambda c: C.lum(c))
         t = C.shade(mat, dl=-0.32, hue=0.5, chroma=0.9)
-        for k in range(6):
+        for k in range(16):
             if 0.299 * t[0] + 0.587 * t[1] + 0.114 * t[2] >= 50:
                 break
             t = C.shade(t, dl=0.05, hue=0.0, chroma=1.0)
         out[y, x, :3] = t
     return Image.fromarray(out)
+
+
+def ceye(x, y, **kw):
+    """The shared eye convention (clean2.gba_eye) as an op: 2x3 dark pupil, 1-px glint
+    top-left, optional iris row / light socket on dark faces."""
+    def op(im):
+        a0 = np.array(im.convert('RGBA'))
+        im2 = im.copy()
+        C.gba_eye(im2, x, y, **kw)
+        a1 = np.array(im2)
+        return {(int(xx), int(yy)): tuple(int(v) for v in a1[yy, xx]) for yy, xx in zip(*np.nonzero((a0 != a1).any(-1)))}
+    return op
 
 
 def apply(im, ops):
@@ -239,6 +253,8 @@ OLD_BACK = set()
 
 # old front kept, but the back was a mirrored front: new true back view (mon2_<id>_back)
 NEW_BACK = {'hallucihound', 'proxy_ascendant'}
+
+RIM_DARK = dict(ground=1, nb_min=24)   # dark-bodied species: coloured rim even on dark material
 
 # per-species settings on top of mons2.TUNE (keys of mons2.reduce_mode + below):
 #   premode  full-res mode filter size before the reduction (kills fine strokes)
@@ -266,7 +282,8 @@ SET = {
         eye(18, 31, (15, 42, 152), iris=(59, 198, 251), w=3, h=3),
         px([(6, 37), (7, 37)], (232, 132, 156)),
         px([(7, 38), (8, 39), (9, 39)], (82, 108, 181))]),
-    'alphago': dict(_NEW, box=(64, 64), mb=0, c1simplify=5),
+    'alphago': dict(_NEW, box=(64, 63), mb=1, c1simplify=5, **RIM_DARK),
+    'byte': dict(RIM_DARK, ground=0),
     'attention_head': dict(c1simplify=5),
     'softmax': dict(_NEW, fix=[
         fill((11, 24, 27, 34), (253, 232, 214), only_dark=170),
@@ -333,9 +350,17 @@ SET = {
 DEFAULT = dict(smooth=2)
 
 
+# kept (cleaned, not redrawn) species re-reduced from their source at SPR-C1's stage boxes
+KEPT_STAGE = {'classifier', 'byte', 'char_rnn', 'rlhf', 'boltzmann_machine', 'attention_head', 'layernorm',
+              'dropout', 'entropy', 'vq_vae', 'bpe', 'quantizer'}
+
+
 def opts(sid):
     o = dict(DEFAULT)
     o.update(SET.get(sid, {}))
+    if sid in KEPT_STAGE:
+        import mons_c1 as C1
+        o['box'], o['back_box'] = C1.STAGE_BOX[C1.STAGES[sid]]
     return o
 
 
@@ -375,7 +400,7 @@ def make_m1(sid):
 R3_REJECT = set()   # round-3 sources judged worse than round 2 at 4x side by side
 def _pinkf(c):
     r, g, b = c
-    return r > 200 and r - g > 45 and b > 110 and b < r
+    return (r > 200 and r - g > 45 and 110 < b < r) or (r > 220 and g < 115 and 70 < b < 135)
 
 
 NOBLUSH_F = recolor((0, 0, 63, 63), _pinkf, (250, 236, 200))
@@ -392,6 +417,14 @@ R3_FACE = {        # id -> list of ops (eye / px / fill / swap / grid / cut / re
                                    "....NNNNNNNNNN....y",
                                    "....NNNNNNNNNN...yy"],
                            dict(N=(44, 52, 96), B=(70, 84, 140), y=(244, 186, 44)))],
+    'proxy_needle': [NOBLUSH_F],
+    'proxy_ascendant': [NOBLUSH_F],
+    # faces that did not read at 1x (critique round 3 check): convention eyes, by hand
+    'embedding': [ceye(21, 13, socket=(206, 222, 255)), ceye(28, 13, socket=(206, 222, 255))],
+    'markov_chain': [ceye(10, 19, socket=(250, 236, 214)), ceye(16, 19, socket=(250, 236, 214))],
+    'vgg': [ceye(25, 44, iris=(80, 60, 30)), ceye(31, 44, iris=(80, 60, 30))],
+    'pixelcnn': [ceye(18, 23, socket=(250, 220, 120)), ceye(25, 23, socket=(250, 220, 120))],
+    'hallucihound': [ceye(17, 21, iris=(230, 50, 90))],
 }
 def _pink(c):
     r, g, b = c
@@ -407,7 +440,8 @@ R3_BACK = {         # id -> list of ops on the back
                                    "....NNNNNNNNNNNNN...."], dict(N=(44, 52, 96), B=(70, 84, 140)))],
 }
 R3_TUNE = {k: dict(simplify=5, accent=170) for k in ('temperature', 'lenet', 'transformer', 'capsule', 'whisper',
-                                          'micrograd', 'makemore', 'residual', 'markov_chain')}  # id -> overrides (box, back_box, back_vis, contrast, line_w, colors, feet, simplify)
+                                          'micrograd', 'makemore', 'residual', 'markov_chain')}
+R3_TUNE['word2vec'] = dict(RIM_DARK)  # id -> overrides (box, back_box, back_vis, contrast, line_w, colors, feet, simplify)
 BIG = {'agi', 'perceptron_mk1', 'lenet', 'alexnet', 'transformer', 'alphago', 'proxy_ascendant'}
 
 
@@ -475,7 +509,7 @@ def make_r3(sid):
     if sid in R3_BACK:
         back, cols_b = apply(back, R3_BACK[sid])
         back = C.recolor_outline(C.silhouette(back), max_new=3, open_bottom=True)
-    front, back = lift_rim(front), lift_rim(back, ground=0)
+    front, back = lift_rim(front, ground=t.get('ground', 2), nb_min=t.get('nb_min', 70)), lift_rim(back, ground=0)
     return C.merge_to(front, 15, sorted(set(cols_f))), C.merge_to(back, 15, sorted(set(cols_b)))
 
 
@@ -544,7 +578,7 @@ def finish(sid, o, front, back):
         cols = []
         if fx:
             im, cols = apply(im, fx)
-        im = lift_rim(im, ground=2 if is_front else 0)
+        im = lift_rim(im, ground=o.get('ground', 2) if is_front else 0, nb_min=o.get('nb_min', 70))
         im = C.merge_to(im, n=n, keep=list(keep) + sorted(set(cols)))
         out.append(im)
     return out

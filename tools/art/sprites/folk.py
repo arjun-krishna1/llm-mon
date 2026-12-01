@@ -877,6 +877,6 @@ def coloured_outline(im, old=None, keep_ground=True, warm=False):
             base = nb.most_common(1)[0][0]
             o = ramp(base, outl=0.45)[-1]
             if warm and _hsv(base)[1] < 0.25:
-                o = (150, 86, 52, 255)        # cream fur: a warm brown line, not a cool grey
+                o = (118, 52, 30, 255)        # cream fur: the creature's warm brown line
             px[x, y] = o
     return im

@@ -94,7 +94,7 @@ def mini(sid, size, box=None):
     L, pal, e = regions(a, m, o.get('k', K))
     lum = [C.lum(c) for c in pal]
     dark = int(np.argmin(lum))
-    darkr = np.array([l_ < 80 for l_ in lum])
+    darkr = np.array([l_ < 42 for l_ in lum])
     if darkr.all():
         darkr[:] = False
     bw = box or size - 2
@@ -395,7 +395,6 @@ def _proxy(stage, size):
         else:
             IT.px(im, x, ey, PC['w']); IT.px(im, x + 1, ey, PC['B']); IT.px(im, x, ey + 1, PC['B']); IT.px(im, x + 1, ey + 1, PC['b'])
     IT.px(im, int(cx - 0.4 * k), int(cy + 1.4 * k), PC['m'])            # the fixed small smile
-    IT.px(im, int(cx - 4.0 * k), int(cy + 1.0 * k), PC['p']); IT.px(im, int(cx + 3.0 * k), int(cy + 1.0 * k), PC['p'])
     my = int(cy + 2.8 * k)
     if stage == 1:   # one medal
         IT.px(im, int(cx - 0.4 * k), my, PC['g']); IT.px(im, int(cx - 0.4 * k), my + 1, PC['G'])
