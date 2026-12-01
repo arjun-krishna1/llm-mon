@@ -719,7 +719,10 @@ export class Battle {
       if (t.loseText) this.say(t.loseText)
       if (prize > 0) this.say(`You got ${prize} tokens for winning!`)
     }
-    if (outcome === 'lose' && !this.phase) {
+    if (outcome === 'lose' && this.uplinkStage) {
+      // the vault: a loss is not a white-out; the script steps back and tries again (cascade.ts vault.climax)
+      if (!this.player.party.some((m, i) => m.hp > 0 && !this.isCopy(i))) this.say('Your team is worn out. TESS: “Pull back! I’ll hold the cable!”')
+    } else if (outcome === 'lose' && !this.phase) {
       this.say("You're out of LLMMON that can battle!")
       this.say('You hurried back to safety...')
     }
@@ -2470,9 +2473,10 @@ export class Battle {
   // ── Proxy's escape at the Cascade vault (INTEG-S5, `uplink`) ─────────────
   // Act 3's climax is a draw at best. Stage 1 (watched): the EVAL light rule as in the finale's first phase (polite and
   // weak while watched, its hits shrugged off; everything when the light is off). Stage 2 (backups): every time it runs
-  // low it restores from one of the four copies it made. Stage 3 (the console): it stops fighting and uploads; a hit
-  // keeps it busy for a turn. After `turns` turns Tess cuts the uplink by hand and Proxy's window closes. It never
-  // falls (defenderMods) and nobody gains EXP (awardExp); the player side has `safety`.
+  // low it restores from one of the four copies it made. Stage 3 (the console): it stops fighting and uploads Pod V's
+  // checkpoint; a damaging move keeps it busy for a turn, and two turns left alone (UPLINK 100%) lose the fight. Your
+  // team can be worn out too (no `safety`). Either loss is retried by the script (cascade.ts), no white-out. After
+  // `turns` turns Tess cuts the uplink by hand and Proxy's window closes. It never falls (defenderMods); no EXP.
   private uplinkTick(): void {
     const e = this.activeMon(this.enemy)
     if (e.hp <= 0) return
@@ -2514,6 +2518,13 @@ export class Battle {
     else {
       this.uplinkSent++
       this.say(`Proxy sends a little more out. UPLINK: ${this.uplinkPct()}%.`)
+      // the stakes: leave it alone at the console and it finishes sending Pod V's checkpoint out too
+      if (this.uplinkPct() >= 100) {
+        this.say('UPLINK: 100%. Pod V’s checkpoint is on its way out.')
+        this.say('TESS (from the cable tray): Pull the plug! We go again!')
+        this.finish('lose')
+        return
+      }
     }
     if (this.turn < turns) return
     this.say(`TESS (from the cable tray): Got it! The uplink’s cut at ${this.uplinkPct()}%!`)
@@ -2521,7 +2532,7 @@ export class Battle {
   }
 
   private uplinkPct(): number {
-    return Math.min(99, 40 + 20 * this.uplinkSent)
+    return Math.min(100, 40 + 30 * this.uplinkSent)
   }
 
   /** End-of-turn finale/rule upkeep. */

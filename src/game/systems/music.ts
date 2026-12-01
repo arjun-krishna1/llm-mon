@@ -9,7 +9,7 @@ import { audio } from '../audio'
 export const MUSIC_ALIASES: Record<string, string[]> = {
   battle_league: ['battle_leader', 'battle_trainer'],
   battle_champion: ['battle_leader', 'battle_rival', 'battle_trainer'],
-  battle_proxy: ['battle_overfit', 'proxy_theme', 'battle_leader'],
+  battle_proxy: ['proxy_escape', 'proxy_theme', 'battle_leader'], // INTEG-S5 (critique AU-1): not the grunt theme
   battle_gym: ['battle_leader', 'battle_trainer'],
   battle_leader: ['battle_trainer'],
   leader_last: ['battle_leader'],

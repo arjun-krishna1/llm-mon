@@ -14,7 +14,8 @@ the Attention Gym (leader Vaswani).
     sea_terminal    the ferry terminal's waiting room
     gym7_lobby      ATTENTION GYM lobby                 gym7_r1      1: ONE QUESTION (query, keys, values)
     gym7_r2         2: MANY HEADS                        gym7_r3      3: THE RESIDUAL HIGHWAY
-    gym7_r4         4: WHERE IN THE SENTENCE (positions) gym7_top    Leader Vaswani
+    gym7_r4         4: WHERE IN THE SENTENCE (positions) gym7_r5     5: NO PEEKING (the causal mask)
+    gym7_top        Leader Vaswani
 
 FERRY HAND-OFF (S5B): the ferry pier is at the city's west edge, x 1..7, rows 50..51 (the boardwalk joins it at
 x 8). Spawn `seattle_ferry_pier` (3,50) is where a ferry coming back drops the player; the trigger on the pier's
@@ -182,7 +183,7 @@ def city():
     m.area('path', rect(43, 12, 54, 13) | rect(43, 4, 43, 13))
     ferns(m, rect(45, 4, 54, 10) - rect(49, 6, 51, 9))
     S('oak_tree', 49, 6)                         # the old oak in the middle of the ferns (3x4: 49..51, 6..9)
-    S('bench', 47, 14)                           # the bench Mark Zuckerberg built (47..48,14)
+    S('bench', 47, 14)                           # a park bench (47..48,14): the Zuckerberg cameo sits beside it
     S('streetlamp_rain', 52, 14)
     m.tile('detail', 44, 14, 'sign_wood')        # HILLTOP PARK
     # the hill's houses (the lane at row 24 runs in front of them)
@@ -700,8 +701,8 @@ def gym7_r2():
 
 def gym7_r3():
     """3: THE RESIDUAL HIGHWAY (25x10). The corridor (rows 4..6) runs east through five layers (x in
-    R3_LAYERS: a gate across the corridor at each); a lever beside each layer (x-1, 3) opens its highway
-    bypass (row 8, drawn). Each gate opens while the stream reaching it is bright enough (gym7.ts)."""
+    R3_LAYERS); a lever beside each layer (x-1, 3) gives it one of three highway plates (row 8, drawn). The
+    console at (23,3) RUNs the stream east and the lesson (gradient) back west (gym7.ts)."""
     m = hall('gym7_r3', 25, 10, 'ATTENTION GYM 3', 547)
     m.props['onEnterEarly'] = 'gym7.early_r3'
     m.props['onEnter'] = 'gym7.enter_r3'
@@ -713,9 +714,6 @@ def gym7_r3():
     for x in range(1, 24):
         m.set('ground', x, 7, void)
     for k, x in enumerate(R3_LAYERS):
-        m.obj('door', x, 4, 1, 3, name='layer%d' % k, id='layer%d' % k, when='var:g%d' % k)
-        m.block(x, 2)
-        m.block(x, 3)
         S('statue_plaque', x - 1, 3)
         m.obj('sign', x - 1, 3, name='lever%d' % k, script='gym7.bypass', anySide=True, idx=k)
     m.sign(2, 1, script='gym7.board_r3')
@@ -737,7 +735,7 @@ def gym7_r4():
     m.props['onEnterEarly'] = 'gym7.early_r4'
     m.props['onEnter'] = 'gym7.enter_r4'
     S = m.stamp
-    up_stairs(m, 14, 'gym7_top', gate='r4_gate', latch='gym7_r4')
+    up_stairs(m, 14, 'gym7_r5', gate='r4_gate', latch='gym7_r4')
     S('statue_bust_lit', 8, 2)
     m.obj('sign', 8, 3, name='statue4', script='gym7.statue_ask', anySide=True, room=4, head='rose')
     S('shelf_2x2', 1, 9)
@@ -748,6 +746,24 @@ def gym7_r4():
     mat(m, 8, 'gym7_r3', 'stairs', 'violet')
     m.npc('g7_goran', 14, 8, 'scholar', script='gym7.trainer', facing='left', sight=3, trainer='gym7_g', sightScript='gym7.trainer')
     m.npc('g7_hana', 4, 4, 'girl', script='gym7.trainer', facing='down', sight=2, trainer='gym7_h', sightScript='gym7.trainer')
+    return m
+
+
+def gym7_r5():
+    """5: NO PEEKING (17x12). THE CAT SAT ON THE MAT on pedestals R2_TOK; the second THE's statue (11,3) guesses the
+    next word; the curtain lever (2,3) chooses how many tokens it may see (the causal mask)."""
+    m = hall('gym7_r5', 17, 12, 'ATTENTION GYM 5', 553)
+    m.props['onEnterEarly'] = 'gym7.early_r5'
+    m.props['onEnter'] = 'gym7.enter_r5'
+    S = m.stamp
+    up_stairs(m, 14, 'gym7_top', gate='r5_gate', latch='gym7_r5')
+    S('statue_bust_lit', 11, 2)
+    m.obj('sign', 11, 3, name='statue5', script='gym7.statue_ask', anySide=True, room=5, head='cyan')
+    S('statue_plaque', 2, 3)
+    m.sign(2, 3, script='gym7.curtain', anySide=True)
+    tokens(m, R2_TOK, 5)
+    m.sign(3, 1, script='gym7.board_r5')
+    mat(m, 8, 'gym7_r4', 'stairs', 'violet')
     return m
 
 
@@ -772,4 +788,4 @@ def gym7_top():
 
 def build_all():
     return [city(), sea_cabin(), sea_center(), sea_mart(), sea_coffee(), sea_startup(), sea_lab(), sea_rig(), sea_house(),
-            sea_needle(), sea_terminal(), gym7_lobby(), gym7_r1(), gym7_r2(), gym7_r3(), gym7_r4(), gym7_top()]
+            sea_needle(), sea_terminal(), gym7_lobby(), gym7_r1(), gym7_r2(), gym7_r3(), gym7_r4(), gym7_r5(), gym7_top()]

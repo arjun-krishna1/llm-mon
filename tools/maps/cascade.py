@@ -455,6 +455,7 @@ def cdc_dock():
     m.npc('cd_ash', 20, 4, 'overfit_m', script='cdc.ash', facing='left', trainer='cd_grunt_a', sight=3)
     m.npc('cd_tess', 13, 10, 'tess', script='cdc.tess_dock', facing='up', showIfFlag='s5c_dock_open', hideIfFlag='s5c_tess_power')
     m.npc('cd_tess_end', 14, 9, 'tess', script='cdc.act_end', facing='down', showIfFlag='s5c_climax_done')
+    m.npc('cd_yilong', 13, 5, 'yilong', script='cdc.yilong', facing='down', showIfFlag='s5c_dock_open')
     m.trigger(10, 11, 5, 1, 'cdc.dock_arrive', unlessFlag='s5c_dock_open')
     m.item(22, 12, 'big_patch', 'item_cdc_dock_patch', hidden=True)
     return m
@@ -685,8 +686,8 @@ def cdc_ops():
     m.npc('ops_op_b', 17, 12, 'commuter', script='ops.op_b', facing='up')
     m.npc('cd_imani', 22, 7, 'scholar', script='ops.imani', facing='left', trainer='cd_tech_c', sight=3)
     m.npc('cd_nova', 6, 13, 'overfit_f', script='ops.nova', facing='right', trainer='cd_grunt_d', sight=6)
-    m.npc('ops_norm', 13, 4, 'norm', script='ops.norm', facing='down', showIfFlag='s5c_norm_here', hideIfFlag='s5c_hall_norm')
-    m.npc('ops_tess', 11, 4, 'tess', script='ops.tess', facing='down', showIfFlag='s5c_norm_here', hideIfFlag='s5c_hall_norm')
+    m.npc('ops_norm', 12, 6, 'norm', script='ops.norm', facing='up', showIfFlag='s5c_norm_here', hideIfFlag='s5c_hall_norm')
+    m.npc('ops_tess', 14, 6, 'tess', script='ops.tess', facing='up', showIfFlag='s5c_norm_here', hideIfFlag='s5c_hall_norm')
     m.trigger(12, 13, 3, 1, 'ops.norm_arrives', ifFlag='s5c_net_ok', unlessFlag='s5c_norm_here')
     m.item(24, 14, 'big_patch', 'item_cdc_ops_patch', hidden=True)
     return m
@@ -734,8 +735,8 @@ def cdc_vault():
     m.stamp('server_glass', 8, 2)                # pod V: the checkpoint writer
     m.stamp('server_glass', 10, 2)
     signs(m, ((8, 3), (9, 3), (10, 3), (11, 3)), 'vault.pod')
-    m.stamp('lab_console', 14, 1)                # the vault console
-    signs(m, ((14, 2), (15, 2)), 'vault.console')
+    m.stamp('monitor_wall', 13, 0)               # the vault console's screen (Proxy appears on it)
+    signs(m, ((13, 1), (14, 1), (15, 1), (16, 1)), 'vault.console')
     m.stamp('monitor_wall', 2, 0)                # the egress board
     signs(m, [(x, 1) for x in (2, 3, 4, 5)], 'vault.egress')
     # the cage: a rope line with a gap at x 9..10 (the cage door)

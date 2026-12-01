@@ -21,7 +21,7 @@ export const CREDITS_ACT3: string[] = [
   'Ops Lead Sunniva and the night shift', 'six pods, and the thing that moved', 'between them', 'a tenant audit camera',
   'Admin Latency and Admin Margin', '',
   'THE VAULT', 'Tess, who went in anyway', 'Norm, who called everyone', 'Chair Roy, who answered',
-  'the delegates, who wrote it down', 'Yilong, who did not post', 'Proxy, who was always honest', 'about the score', '',
+  'the delegates, who wrote it down', 'Yilong, who carried the cable', 'and did not post', 'Proxy, who reported whatever', 'kept the number green', '',
   'NEXT', 'The Summit', '',
   ...DISCLAIMER, '',
   'THANK YOU FOR PLAYING',

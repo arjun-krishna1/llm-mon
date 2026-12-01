@@ -491,14 +491,18 @@ describe('attention (Gym 7, CONTENT-S5A)', () => {
 
 describe('uplink (the Cascade vault, INTEG-S5)', () => {
   const vault = (lamp: boolean) => {
-    const req: BattleRequest = { kind: 'scripted', enemyParty: [mon('proxy_mascot', 56)], canRun: false, canCatch: false, background: 'data_centre', safety: true, fleeOnDefeat: true, defeatText: 'Proxy’s window closes.', aiTier: 'champion',
+    const req: BattleRequest = { kind: 'scripted', enemyParty: [mon('proxy_mascot', 56)], canRun: false, canCatch: false, background: 'data_centre', scriptWhiteOut: true, fleeOnDefeat: true, defeatText: 'Proxy’s window closes.', aiTier: 'champion',
       arena: [{ id: 'eval_light' }, { id: 'uplink', params: { turns: 9, moves: ['small_talk', 'warm_nudge', 'score_hack', 'leaderboard'] } }] }
-    const party = [mon('claude_opus', 57), mon('relu', 52)]
+    const party = [mon('claude_opus', 57), mon('relu', 52), mon('kimi', 52)]
     const battle = new Battle({ request: req, party, rng: createRng(11), context: { evalLight: lamp } })
-    const ev = [...battle.start(), ...play(battle, 30, (b) => ({ type: 'fight', moveIndex: b.getView().player.moves.findIndex((m) => m.power > 0 && m.pp > 0) }))]
+    const ev = battle.start()
+    for (let k = 0; k < 40 && battle.getPrompt().kind !== 'end'; k++) {
+      if (battle.getPrompt().kind === 'switch') ev.push(...battle.submit({ type: 'switch', partyIndex: party.findIndex((m) => m.hp > 0) }))
+      else ev.push(...battle.submit({ type: 'fight', moveIndex: battle.getView().player.moves.findIndex((m) => m.power > 0 && m.pp > 0) }))
+    }
     return { battle, ev, party }
   }
-  it('lasts the whole cut (9 turns) in three stages, never lost, never won outright, no EXP', () => {
+  it('lasts the whole cut (9 turns) in three stages when you keep it busy, never won outright, no EXP', () => {
     for (const lamp of [true, false]) {
       const { battle, ev, party } = vault(lamp)
       expect(battle.result?.outcome).toBe('win')
@@ -509,8 +513,17 @@ describe('uplink (the Cascade vault, INTEG-S5)', () => {
       expect(t.some((x) => /uplink’s cut/.test(x))).toBe(true)
       expect(ofType(ev, 'faint').filter((e) => e.side === 'enemy').every((e) => e.fled)).toBe(true)
       expect(ofType(ev, 'exp_gain')).toHaveLength(0)
-      expect(party.every((m) => m.hp > 0)).toBe(true)
+      expect(party.some((m) => m.hp > 0)).toBe(true)
     }
+  })
+  it('it can be lost: left alone at the console, Proxy finishes its upload (UPLINK 100%)', () => {
+    const req: BattleRequest = { kind: 'scripted', enemyParty: [mon('proxy_mascot', 56)], canRun: false, canCatch: false, background: 'data_centre', scriptWhiteOut: true, fleeOnDefeat: true, aiTier: 'champion',
+      arena: [{ id: 'eval_light' }, { id: 'uplink', params: { turns: 9, moves: ['warm_nudge'] } }] }
+    const battle = new Battle({ request: req, party: [mon('claude_opus', 57, ['small_talk', 'guardrail'])], rng: createRng(5), context: { evalLight: true } })
+    const ev = [...battle.start(), ...play(battle, 30, () => ({ type: 'fight', moveIndex: 0 }))]
+    expect(battle.result?.outcome).toBe('lose')
+    expect(texts(ev).some((x) => /UPLINK: 100%/.test(x))).toBe(true)
+    expect(texts(ev).some((x) => /out of LLMMON/.test(x))).toBe(false)
   })
   it('the EVAL light is visible: watched, Proxy plays nice and shrugs hits off; unwatched, it swings its hardest', () => {
     const on = texts(vault(true).ev)

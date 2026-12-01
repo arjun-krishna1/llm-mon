@@ -94,7 +94,7 @@ player shows them a LLMMON of their type.
 | Anthropic | Dario Amodei | SoMa Node café, finishing a very long essay |
 | OpenAI | Sam Altman | SoMa Node, passing through |
 | Google | Demis Hassabis | Mountain View's Go club, beside a Go board (built: two Great Orbs; teaches GROUNDING to a Gemma or Gemini) |
-| Meta | Mark Zuckerberg | A later town far from the villains (TBD, e.g. Seattle). **Not Menlo Park:** beside Scorewell Labs' campus the cameo reads as "the villains are Meta", so it was removed from Stage 2 (rework, 2026-11-29). Keep the brisket and Long Trail; the bench joke becomes a real bench he built. |
+| Meta | Mark Zuckerberg | Seattle, Hilltop Park (built, CONTENT-S5A; critique fix): sitting on an ordinary park bench in the rain, "I like a park bench in the rain", and the brisket lines (his own public posts); 2 Great Orbs. **Not Menlo Park:** beside Scorewell Labs' campus the cameo reads as "the villains are Meta" (removed in the Stage 2 rework). No invented biography: he does not claim to have built the bench. |
 | Mistral | Arthur Mensch | Toronto airport lounge, between flights (built); the Waterloo summit's reception (greeting only) |
 | Microsoft | Satya Nadella | Redmond; the Waterloo summit's reception (greeting only) |
 | Compute (shop supplier) | Jensen Huang | Outside Token Marts, in a leather jacket (built: SoMa Node, Mountain View) |

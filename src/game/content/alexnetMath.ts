@@ -54,11 +54,58 @@ export function curve(r: Recipe, n = 28): Array<{ t: number; train: number; test
   })
 }
 
-export const LINES: Record<Verdict, [string, string]> = {
-  oom: ['OUT OF MEMORY.', 'The network doesn’t fit on one 3 GB card.\fThey split it across two.'],
-  cpu: ['DEADLINE: STILL LEARNING.', 'One processor, one sum at a time. The curve\fhas barely moved. Weeks to go. Months.'],
-  small: ['TRAIN: PERFECT. TEST: HOPELESS.', 'Sixty million numbers, a few thousand pictures.\fIt memorised them and learned nothing else.'],
-  tanh: ['SLOW. THE CURVE CRAWLS.', 'Tanh flattens out at both ends and the gradients fade.\fReLU learned about six times faster.'],
-  overfit: ['TEST ERROR TURNS BACK UP.', 'Training error keeps falling; test error climbs.\fIt’s learning the pictures, not the kinds.'],
-  win: ['TOP-5 TEST ERROR: 15.3%.', 'The next best entry: 26.2%.\fThe whole field changed course.'],
+export const FULL: Recipe = { data: 'imagenet', chip: 'gpu2', act: 'relu', dropout: true }
+export type Bay = 'data' | 'chips' | 'act' | 'dropout'
+export const BAYS: Bay[] = ['data', 'chips', 'act', 'dropout']
+/** The 2012 recipe with one ingredient taken out (the run the board labels with a letter). */
+export const ABLATION: Record<Bay, Recipe> = {
+  data: { ...FULL, data: 'small' },
+  chips: { ...FULL, chip: 'cpu' },
+  act: { ...FULL, act: 'tanh' },
+  dropout: { ...FULL, dropout: false },
 }
+/** A permutation of the four bays onto the letters A-D, from a 4-digit string like "2031" (letter i = BAYS[perm[i]]). */
+export function letterOf(perm: string, bay: Bay): string {
+  return 'ABCD'[perm.indexOf(String(BAYS.indexOf(bay)))]
+}
+export function bayOf(perm: string, letter: string): Bay {
+  return BAYS[Number(perm['ABCD'.indexOf(letter)])]
+}
+export function shuffle(rand: () => number): string {
+  const a = [0, 1, 2, 3]
+  for (let i = 3; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a.join('')
+}
+
+/** What each ingredient did (the paper's own account), and what the board shows without it. */
+export const BAY_TEXT: Record<Bay, { name: string; did: string[]; shape: string }> = {
+  data: {
+    name: 'IMAGENET',
+    did: ['ImageNet: 1.2 million labelled training photos of 1,000 kinds.\fThe net has 60 million numbers to fit.',
+      'Without it, the same net gets 60,000 small pictures of 10 kinds.\fToo few: it memorises them and learns little else.'],
+    shape: 'drops fast at first, then stops far above the gold line',
+  },
+  chips: {
+    name: 'THE TWO GPUs',
+    did: ['Two GTX 580 graphics cards, 3 GB each, the net split between them.\fTraining took five to six days.',
+      'Without them, an ordinary processor does the same sums a few at a\ftime. The same training would take far longer than the contest.'],
+    shape: 'has barely moved by the deadline',
+  },
+  act: {
+    name: 'RELU',
+    did: ['ReLU: zero below zero, a straight line above. It never flattens\fout on the high side, so the gradient doesn’t fade.',
+      'Without it, tanh. In the paper a small net reached the same\ftraining error about six times faster with ReLU.'],
+    shape: 'falls steadily but slowly, only about halfway at the deadline',
+  },
+  dropout: {
+    name: 'DROPOUT',
+    did: ['Dropout: each training step, half the units are switched off at\frandom, so no unit can lean on another.',
+      'Without it, the paper says, the big net overfit substantially:\fit learned the training photos, not the kinds.'],
+    shape: 'falls, then turns back up near the end',
+  },
+}
+
+export const WIN: [string, string] = ['TOP-5 TEST ERROR: 15.3%.', 'The next best entry: 26.2%.\fThe whole field changed course.']

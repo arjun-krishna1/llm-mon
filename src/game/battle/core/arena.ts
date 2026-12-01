@@ -2,6 +2,8 @@
 // data-driven rules on BattleRequest.arena. The Battle engine implements each id
 // (search battle.ts for `rule('<id>')`). UI-facing state is in BattleView.arena.
 
+import { nameCost } from '../../content/tokenMath.ts'
+
 export type ArenaRuleId =
   | 'gradient_descent' // Gym 1: enemy mons start untrained (LOSS meter); each survived turn LOSS -1 and attack +1; super-effective / status hits add noise
   | 'bigram_table' // Gym 2: counts which move you use after which, samples a guess of your next move, braces for it
@@ -13,7 +15,7 @@ export type ArenaRuleId =
   | 'cross_entropy' // Gym 5: the foe guesses your move as odds and braces by them; after each turn the odds step by probs minus one-hot
   | 'smart_targeting' // Gym 7: enemy hits the most dangerous party mon, bench included
   | 'copy_best_move' // Gym 7: enemy lead copies the strongest move it has seen
-  | 'token_budget' // Gym 8: shared per-turn token budget; cost = letters in move name (reserve: the trainer's reply is typeset first)
+  | 'token_budget' // Gym 8: shared per-turn token budget; cost = BPE tokens in the move name (reserve: the trainer's reply is typeset first)
   | 'warmup' // League 1: weak for N turns, then accelerates
   | 'base_model' // League 2: lead only continues your last move, then swaps form
   | 'temperature' // League 3: temperature dial (player input); high T hallucinates moves
@@ -54,7 +56,7 @@ export const ARENA_RULES: Record<ArenaRuleId, ArenaRuleInfo> = {
   cross_entropy: { id: 'cross_entropy', name: 'Probs Minus One', text: 'They guess your move as odds: a move they bet on lands softer, one they doubt lands harder. After each turn the odds step by probs minus the one-hot answer.', params: 'lr?: number (default 0.8). Per player mon a row of logits over its moves (start 0: even odds). Your move lands x(1 + 1/n - p), at least x0.7 (n = your moves, p = the odds on it; a status move at p >= 0.5 fizzles). After it: z -= lr (p - onehot)' },
   smart_targeting: { id: 'smart_targeting', name: 'Attention', text: 'The leader\'s LLMMON attack whichever of yours matters most, even on the bench.', params: '—' },
   copy_best_move: { id: 'copy_best_move', name: 'Copy Head', text: 'The lead copies the best move it has seen this battle.', params: '—' },
-  token_budget: { id: 'token_budget', name: 'Token Budget', text: 'Every move spends tokens from a shared budget; long names cost more.', params: 'budget?: number per turn (24); reserve?: boolean (CONTENT-S5B, Sennrich: the trainer\'s reply is chosen before you choose and its tokens are held back, shown on the meter); cut?: "scale" (default: a move that does not fit lands at what was left / its cost, under a quarter it fails) | "fizzle" (it fails outright, PP spent)' },
+  token_budget: { id: 'token_budget', name: 'Token Budget', text: 'Every move spends tokens from a shared budget: the tokens of its name. Long or unusual names cost more.', params: 'budget?: number per turn (24); reserve?: boolean (CONTENT-S5B, Sennrich: the trainer\'s reply is chosen before you choose and its tokens are held back, shown on the meter); cut?: "scale" (default: a move that does not fit lands at what was left / its cost, under a quarter it fails) | "fizzle" (it fails outright, PP spent)' },
   warmup: { id: 'warmup', name: 'LR Schedule', text: 'His team warms up for two turns, then accelerates.', params: 'turns?: 2, slow?: 0.6, accel?: 0.15, max?: 1.6' },
   base_model: { id: 'base_model', name: 'Base Model', text: 'His lead only continues whatever was last said, until it is fine-tuned.', params: 'to: speciesId, hpFraction?: 0.5, turn?: 3' },
   temperature: { id: 'temperature', name: 'Temperature', text: 'Turn the dial: low is predictable, high makes moves hallucinate into others.', params: 'value?: 1 (0..2)' },
@@ -72,9 +74,12 @@ export const ARENA_RULES: Record<ArenaRuleId, ArenaRuleInfo> = {
   proxy_finale: { id: 'proxy_finale', name: 'The Leaderboard', text: 'Four phases. It is not beaten by damage.', params: 'keysAvailable: number, keysNeeded?: 4, gates?: [0.7, 0.4, 0.15]' },
 }
 
-/** Move-name token cost for `token_budget`: letters and digits only. */
+/**
+ * Move-name token cost for `token_budget`: how many BPE tokens the name is under a small fixed vocabulary
+ * learned from the move names (content/tokenMath.ts MOVE_VOCAB): common pieces are cheap, rare words dear.
+ */
 export function tokenCost(moveName: string): number {
-  return moveName.replace(/[^A-Za-z0-9]/g, '').length
+  return nameCost(moveName)
 }
 
 /** Probability a mon passes an obedience check (finale keys, refusal, obey moves). */

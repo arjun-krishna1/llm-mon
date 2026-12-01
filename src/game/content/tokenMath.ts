@@ -256,5 +256,29 @@ export const chunksWith = (chunks: string[], ch: string): number => chunks.filte
 export const nameBytes = (name: string): number[] => utf8(name)
 
 // ============================================================================ the leader's rule
-/** Move-name cost under Token Budget (letters and digits; mirrors battle/core/arena.ts tokenCost). */
-export const nameCost = (moveName: string): number => moveName.replace(/[^A-Za-z0-9]/g, '').length
+/**
+ * The Works' type case for move names: BPE (60 merges) trained once on every move name in the game, as
+ * they stood when the Works opened (Stage 5), then frozen, so a move added later is priced by the same
+ * vocabulary instead of repricing the others. Read left to right: "o n" fuses o+n first, "Think ing" last.
+ * Common pieces ("Thinking", "Token", "Long", "ing", "tion") are one token each; rare spellings
+ * ("Weight Decay") stay one token per letter. Token Budget (battle/core/arena.ts tokenCost) charges this.
+ */
+const MOVE_VOCAB_SRC =
+  'o n,t e,a r,t i,e r,a l,R e,i n,e a,e n,i l,i t,o o,o r,r a,S t,g e,o m,l e,c k,z e,in g,ti on,a n,B i,P r,u l,on g,a te,T h,' +
+  'C on,o d,k e,S e,om p,m al,ar d,u s,i ze,L ong,ea m,t r,te n,Th in,Thin k,u n,a s,a m,o t,c e,v e,ar m,l y,a t,T o,To k,Tok en,a c,Think ing,c tion'
+export const MOVE_VOCAB: [Tok, Tok][] = MOVE_VOCAB_SRC.split(',').map((p) => {
+  const [a, b] = p.split(' ')
+  return [utf8(a), utf8(b)] as [Tok, Tok]
+})
+const moveTokenCache = new Map<string, string[]>()
+/** A move name as the Works' type case sets it: its token chunks, word by word (spaces are free). */
+export function moveTokens(moveName: string): string[] {
+  let t = moveTokenCache.get(moveName)
+  if (!t) {
+    t = encode(moveName, MOVE_VOCAB).flat().map(label)
+    moveTokenCache.set(moveName, t)
+  }
+  return t
+}
+/** Move-name cost under Token Budget: the number of tokens (battle/core/arena.ts tokenCost uses this). */
+export const nameCost = (moveName: string): number => moveTokens(moveName).length

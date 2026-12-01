@@ -61,7 +61,7 @@ const ITEM_LIST: ItemDef[] = [
   { id: 'decay_charm', name: 'Decay Charm', pocket: 'evolution', price: 2100, description: 'A charm that sheds a little weight. Lets Adam evolve into AdamW.', effect: { kind: 'evolution' }, usableInBattle: false, usableOnMon: true },
   // ── story tools (finale) ─────────────────────────────────────────────
   { id: 'eval_suite', name: 'Eval Suite', pocket: 'key', price: 0, description: 'Switches the EVAL light on and off. Behaviour can change when it is on.', effect: { kind: 'key' }, usableInBattle: false, usableOnMon: false },
-  { id: 'probe', name: 'Probe', pocket: 'key', price: 0, description: 'Reads the true state behind any display. Usable in battle.', effect: { kind: 'key' }, usableInBattle: true, usableOnMon: false },
+  { id: 'probe', name: 'Probe', pocket: 'key', price: 0, description: 'Reads one inner signal: does it think it is being watched? Evidence, not proof. Usable in battle.', effect: { kind: 'key' }, usableInBattle: true, usableOnMon: false },
   { id: 'promptdex', name: 'PromptDex', pocket: 'key', price: 0, description: 'Records every LLMMON you see and catch.', effect: { kind: 'key' }, usableInBattle: false, usableOnMon: false },
   { id: 'fast_tokens', name: 'Fast Tokens', pocket: 'key', price: 0, description: 'Hold B outdoors to move at inference speed.', effect: { kind: 'key' }, usableInBattle: false, usableOnMon: false },
   // ── Stage 4b (CONTENT-S4B): Waterloo errands ─────────────────────────

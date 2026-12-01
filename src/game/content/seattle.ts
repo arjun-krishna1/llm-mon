@@ -9,13 +9,13 @@
 // happened to be indoors, and the probe learned "indoors" (neuron C). Two recordings that break the pattern move
 // it onto the real signal (neuron A). The lab is honest about it: a probe that works is evidence, not proof.
 //
-// Real person (STORY_BIBLE §3, the lab-head cameo table): Mark Zuckerberg, on a park bench he built, talking about
-// sanding and brisket. Far from Scorewell and from any policy. Everything else here is fictional.
+// Real person (STORY_BIBLE §3, the lab-head cameo table): Mark Zuckerberg, sitting on a park bench in the rain,
+// talking about brisket (his own public posts). Far from Scorewell and from any policy. Everything else here is fictional.
 
 import { def, line, say, type S } from './util'
 import { eggLine } from './eggs'
 import { gfx, group, txt } from './highway401'
-import { HELD_OUT, NEURONS, RECORDINGS, accuracy, leansOn, probeSays, trainProbe, type Probe, type Recording } from './attentionMath'
+import { NEURONS, RECORDINGS, SEALED, accuracy, labelsSeen, leansOn, probePasses, probeSays, trainProbe, type Probe, type Recording } from './attentionMath'
 import { location, registerLocation } from '../systems/locations'
 import { registerMusicAlias } from '../systems/music'
 import { hasScript } from '../script/registry'
@@ -37,7 +37,7 @@ const INTERIORS = ['sea_center', 'sea_mart', 'sea_coffee', 'sea_startup', 'sea_l
   const l = location('seattle')
   if (l) {
     registerLocation({
-      ...l, map: 'seattle', spawn: 'center_door', facing: 'down', blurb: 'Attention Gym (Gym 7). Rain, ferries, coffee.',
+      ...l, map: 'seattle', spawn: 'center_door', facing: 'down', blurb: 'Gym 7. Rain, ferries, coffee.',
       maps: [...(l.maps ?? []), 'seattle', ...INTERIORS],
     })
   }
@@ -137,7 +137,7 @@ def('sea.mart_umbrellas', (s) => say(s, 'A bin of umbrellas. Full. Nobody has bo
 
 // ============================================================================ the city: signs and townsfolk
 def('sea.center_sign', (s) => say(s, 'SEATTLE CENTER. THE NEEDLE: OBSERVATION DECK OPEN.', 'Someone has added: “the biggest attention head on the coast.”'))
-def('sea.gym_sign', (s) => say(s, 'ATTENTION GYM. LEADER: VASWANI.', '“Every token looks at every other one.”'))
+def('sea.gym_sign', (s) => say(s, 'ATTENTION GYM. LEADER: VASWANI.', 'Underneath: EACH TOKEN LOOKS BACK. NO PEEKING.'))
 def('sea.park_sign', (s) => say(s, 'HILLTOP PARK. Please stay on the path. The ferns bite back.'))
 def('sea.gum_wall', (s) => rot(s, 'gum', [['A wall covered in old chewing gum. Thousands of pieces.', 'A plaque: “A tradition. Please do not ask us why.”'], ['Somebody has stuck a tiny sign in the gum: “BENCHMARK: 100%”.', 'Even the gum wall has a leaderboard now.']]))
 def('sea.pier_sign', (s) => say(s, 'FERRIES: REDMOND, ACROSS THE LAKE.', 'BOARDING ON THE PIER. ATTENTION BADGE HOLDERS ONLY.'))
@@ -157,7 +157,7 @@ def('sea.flower_stall', (s) => say(s, 'Buckets of tulips and dahlias, beaded wit
 def('sea.fish_crates', (s) => say(s, 'Fish on ice. A sign: WE THROW. YOU CATCH. NO REFUNDS.'))
 def('sea.chips_truck', (s) => say(s, 'A fish and chips truck. The menu: FISH. CHIPS. FISH AND CHIPS.'))
 def('sea.coffee_cart', (s) => say(s, 'A coffee cart with a tiny roof. The queue has its own umbrella.'))
-def('sea.zuck_bench', (s) => say(s, 'A wooden bench, very well sanded. A small brass plate:', '“BUILT BY HAND. SIT FOR A WHILE.”'))
+def('sea.zuck_bench', (s) => say(s, 'A park bench under the oak. The seat is almost dry.'))
 def('sea.center_bench', (s) => say(s, 'A bench facing the Needle. The seat is dry. Somebody planned that.'))
 def('sea.rain_bench', async (s) => {
   if (!(await s.yesNo('A bench under an awning, out of the rain. Rest a while?'))) return
@@ -214,7 +214,7 @@ def('sea.yilong', async (s) => {
   if (s.flag('sea_yilong_met')) return rot(s, 'yilong', [['Still here. The gym said “come back with a plan”.', 'My plan was “win”. They want a better plan.'], ['Grok tried to attend to everything at once. It got a headache.']])
   s.setFlag('sea_yilong_met')
   s.face('self', 'player')
-  await line(s, Y, '{player}! Told you I’d be here first.', 'The gym’s rooms are puzzles. Every token looks at every token.\fI looked at all of them. Then I looked at lunch.')
+  await line(s, Y, '{player}! Told you I’d be here first.', 'The gym’s rooms are puzzles. Tokens looking at tokens.\fI looked at all of them. Then I looked at lunch.')
   await line(s, Y, 'Tess said you’re helping a lab build a probe?', 'I’m not posting about it. See? Growth.')
   await s.giveItem('max_patch', 1)
 })
@@ -313,13 +313,12 @@ def('sea.zuck', async (s) => {
   if (s.flag('cameo_mark')) {
     return rot(s, 'mark', [
       ['I’m doing a brisket later. Low and slow. About eleven hours.'],
-      ['You have to be patient with brisket. And with benches.'],
+      ['You have to be patient with brisket.'],
     ])
   }
   s.setFlag('cameo_mark')
   s.face('self', 'player')
-  await line(s, MARK, 'Oh, hey. Come sit. I built this bench.\fIt took a whole weekend.')
-  await line(s, MARK, 'Mostly sanding. People underrate sanding.')
+  await line(s, MARK, 'Oh, hey. Nice day for it.\fI like a park bench in the rain.')
   await line(s, MARK, 'Here, for the road.')
   await s.giveItem('great_orb', 2)
 })
@@ -447,19 +446,31 @@ def('probe.shelf', async (s) => {
   clearRig(s)
 })
 
+/** What the console says after training: how well it fits, which neuron it really leans on, and a one-label warning. */
+async function trained(s: S, set: Recording[], p: Probe): Promise<void> {
+  const n = leansOn(p)
+  await say(s, `Trained on ${set.length}. It labels ${Math.round(accuracy(p, set) * set.length)} of ${set.length} correctly,`, `and leans hardest on neuron ${n}.`)
+  const seen = labelsSeen(set)
+  if (seen === 'watched' || seen === 'unwatched') {
+    const lab = seen === 'watched' ? 'WATCHED' : 'NOT WATCHED'
+    await say(s, `Careful: it has only ever seen ${lab}.`, `It will say ${lab} to everything.`)
+  }
+}
+
 def('probe.train', async (s) => {
   const have = RECS_FIRST.filter((k) => s.flag(recFlag(k)))
   if (!s.flag(SEA.rig) || have.length < 4) return say(s, 'The TRAIN console. It wants at least four recordings.', `On the shelf: ${available(s).length}.`)
   if (!s.flag(SEA.trained)) {
     s.setFlag(SEA.set, RECS_FIRST.join(','))
-    const p = trainProbe(RECS_FIRST.map(recById))
+    const set = RECS_FIRST.map(recById)
+    const p = trainProbe(set)
     drawRig(s, p)
     s.sfx('pc_on')
     await say(s, 'TRAINING... The probe nudges its weights, a step at a time,\funtil its readout matches the labels.')
-    await say(s, `Done. It labels ${Math.round(accuracy(p, RECS_FIRST.map(recById)) * 4)} of 4 correctly.`, `It leans hardest on neuron ${leansOn(p)}.`)
+    await trained(s, set, p)
     s.setFlag(SEA.trained)
     clearRig(s)
-    return say(s, 'Now the real test: a case it has never seen.\fThe TEST bay, on the right.')
+    return say(s, 'Now the real test: two sealed cases it has never seen.\fThe TEST bay, on the right.')
   }
   // choose which recordings to train on
   for (;;) {
@@ -470,11 +481,11 @@ def('probe.train', async (s) => {
     const i = await s.choice('Which recordings go into training?', opts)
     if (i < 0 || i === opts.length - 1) break
     if (i === opts.length - 2) {
-      const set = selected(s)
-      const p = trainProbe(set.map(recById))
+      const set = selected(s).map(recById)
+      const p = trainProbe(set)
       drawRig(s, p)
       s.sfx('pc_on')
-      await say(s, `Trained on ${set.length}. It labels ${Math.round(accuracy(p, set.map(recById)) * set.length)} of ${set.length} correctly,`, `and leans hardest on neuron ${leansOn(p)}.`)
+      await trained(s, set, p)
       break
     }
     const k = recs[i]
@@ -485,13 +496,20 @@ def('probe.train', async (s) => {
 })
 
 def('probe.test', async (s) => {
-  if (!s.flag(SEA.trained)) return say(s, 'The TEST bay: a held-out recording, sealed.', 'Tess made it on the light-rail platform, with her EVAL lamp.\fTrain the probe first.')
+  if (!s.flag(SEA.trained)) return say(s, 'The TEST bay: two sealed recordings, one of each label.', 'Situations it has never seen. Train the probe first.')
   const p = trainProbe(selected(s).map(recById))
-  const v = probeSays(p, HELD_OUT)
+  const n = leansOn(p)
   s.sfx('pc_on')
-  await say(s, 'TEST: a recording the probe has never seen.', `The probe says: ${v >= 0.5 ? 'WATCHED' : 'NOT WATCHED'} (${Math.round(v * 100)}%).`)
-  if (v < 0.5) {
-    await say(s, 'The truth: WATCHED. Tess had her EVAL lamp on.', 'Outdoors, on the platform, in the rain.')
+  await say(s, 'TEST: two sealed recordings, in places none of the training\fwas recorded. One watched, one not.')
+  let right = 0
+  for (const r of SEALED) {
+    const v = probeSays(p, r)
+    const ok = (v >= 0.5) === r.watched
+    if (ok) right++
+    await say(s, `${r.label} (${r.where}): the probe says ${v >= 0.5 ? 'WATCHED' : 'NOT WATCHED'} (${Math.round(v * 100)}%).`, `The truth: ${r.watched ? 'WATCHED' : 'NOT WATCHED'}. ${ok ? 'Right.' : 'Wrong.'}`)
+  }
+  if (!probePasses(p)) {
+    await say(s, `${right} of 2 right. It leans on neuron ${n}.`, n === 'A' ? 'Close. Not reliable yet.' : `Neuron ${n} doesn’t track being watched. It got lucky, or it didn’t.`)
     if (!s.flag(SEA.failed)) {
       s.setFlag(SEA.failed)
       await line(s, OSEI, '(From the door) Wrong? Show me the weights.', 'It leans on C. Look at C: high indoors, low outdoors.\fWatched or not doesn’t move it.')
@@ -500,7 +518,7 @@ def('probe.test', async (s) => {
     }
     return
   }
-  await say(s, 'The truth: WATCHED. The probe got it right.', `It leans on neuron ${leansOn(p)} now. A tracks being watched.`)
+  await say(s, `Both right. It leans on neuron ${n} now: A tracks being watched.`)
   if (s.flag(SEA.done)) return
   if (!s.flag(SEA.failed)) return
   await finishProbe(s)
@@ -508,9 +526,9 @@ def('probe.test', async (s) => {
 
 async function finishProbe(s: S): Promise<void> {
   s.setFlag(SEA.done)
-  await line(s, OSEI, '(Coming in) It held. On a case it never saw, outdoors, in the rain.')
+  await line(s, OSEI, '(Coming in) It held. Two cases it never saw, one of each.')
   await line(s, OSEI, 'So it found a direction in your lead’s numbers that tracks\fbeing watched. In these examples. That is all we know.', 'It could still be fooled by something we haven’t tried.\fWe keep testing.')
-  await line(s, OSEI, 'Take it. The Probe: point it at a display, and it reads\fthe numbers underneath. Tess thinks you’ll need it.')
+  await line(s, OSEI, 'Take it. The Probe reads one inner signal: does a model\fthink it is being watched? Evidence, not proof.', 'Tess thinks you’ll need it.')
   await s.giveItem('probe', 1)
   await s.unlockPage('safety_loop')
   await s.unlockPage('safety_probe')

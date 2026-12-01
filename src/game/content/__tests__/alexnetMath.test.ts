@@ -1,31 +1,31 @@
 import { describe, expect, it } from 'vitest'
-import { curve, errors, verdict, type Recipe } from '../alexnetMath'
-
-const WIN: Recipe = { data: 'imagenet', chip: 'gpu2', act: 'relu', dropout: true }
+import { ABLATION, BAYS, FULL, bayOf, curve, errors, letterOf, shuffle, verdict, type Recipe } from '../alexnetMath'
 
 describe('the 2012 recipe', () => {
-  it('only the full recipe wins; each single change shows its own symptom', () => {
-    expect(verdict(WIN)).toBe('win')
-    expect(verdict({ ...WIN, chip: 'gpu1' })).toBe('oom')
-    expect(verdict({ ...WIN, chip: 'cpu' })).toBe('cpu')
-    expect(verdict({ ...WIN, data: 'small' })).toBe('small')
-    expect(verdict({ ...WIN, act: 'tanh' })).toBe('tanh')
-    expect(verdict({ ...WIN, dropout: false })).toBe('overfit')
-    let wins = 0
-    for (const data of ['small', 'imagenet'] as const) for (const chip of ['cpu', 'gpu1', 'gpu2'] as const)
-      for (const act of ['tanh', 'relu'] as const) for (const dropout of [false, true]) wins += verdict({ data, chip, act, dropout }) === 'win' ? 1 : 0
-    expect(wins).toBe(1)
+  it('the full recipe wins; each ablation shows its own symptom', () => {
+    expect(verdict(FULL)).toBe('win')
+    expect(verdict(ABLATION.data)).toBe('small')
+    expect(verdict(ABLATION.chips)).toBe('cpu')
+    expect(verdict(ABLATION.act)).toBe('tanh')
+    expect(verdict(ABLATION.dropout)).toBe('overfit')
   })
-  it('the curves show the symptom', () => {
-    const end = (r: Recipe) => errors(r, 7)
-    expect(end(WIN).test).toBeCloseTo(0.153, 3)
-    expect(end(WIN).test).toBeLessThan(0.2)
-    expect(end({ ...WIN, chip: 'cpu' }).test).toBeGreaterThan(0.8)
-    expect(end({ ...WIN, act: 'tanh' }).test).toBeGreaterThan(end(WIN).test + 0.2)
-    const small = end({ ...WIN, data: 'small' })
-    expect(small.test - small.train).toBeGreaterThan(0.5)
-    const over = curve({ ...WIN, dropout: false })
-    const minTest = Math.min(...over.map((p) => p.test))
-    expect(over[over.length - 1].test).toBeGreaterThan(minTest + 0.03)
+  it('the curves are told apart by their shapes', () => {
+    const end = (r: Recipe) => errors(r, 7).test
+    expect(end(FULL)).toBeCloseTo(0.153, 3)
+    expect(end(ABLATION.chips)).toBeGreaterThan(0.8) // barely moved
+    const tanh = end(ABLATION.act)
+    expect(tanh).toBeGreaterThan(0.35)
+    expect(tanh).toBeLessThan(0.7) // about halfway
+    const small = curve(ABLATION.data)
+    expect(small[small.length - 1].test - small[small.length - 1].train).toBeGreaterThan(0.5)
+    expect(small[8].test).toBeLessThan(0.7) // dropped fast, then flat
+    const over = curve(ABLATION.dropout)
+    expect(over[over.length - 1].test).toBeGreaterThan(Math.min(...over.map((p) => p.test)) + 0.1) // turns back up
+  })
+  it('letters and bays map both ways', () => {
+    let k = 0
+    const perm = shuffle(() => [0.3, 0.9, 0.1][k++ % 3])
+    expect([...perm].sort().join('')).toBe('0123')
+    for (const b of BAYS) expect(bayOf(perm, letterOf(perm, b))).toBe(b)
   })
 })

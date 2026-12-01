@@ -548,9 +548,9 @@ export class ArenaLayer {
     })
   }
 
-  // ---- attention (Gym 7, CONTENT-S5A): his heads' weights over the moves you have shown, and the focus.
-  // Same strip as the odds (top right, below the foe's box): up to four cells (move, weight bar, %), then a
-  // FOCUS line: x1.5 (gold-red) when one move holds all his attention, under x1 (green) when it is spread.
+  // ---- attention (Gym 7, CONTENT-S5A; critique A-1): his heads' weights over the moves you have shown and the
+  // focus, right of the foe's HUD (x 134..238) and clear of your HP box (ends at y 66): the move his heads lock
+  // onto (full name), one bar split by every move's weight (it always fills: the weights sum to 100%), the focus.
   private attnG?: Phaser.GameObjects.Graphics
   private attnT: PxText[] = []
 
@@ -564,12 +564,10 @@ export class ArenaLayer {
     const g = this.attnG
     g.clear()
     if (!o.moves.length) return
-    const rows = o.moves.slice(0, 4)
-    const cw = 58
-    const w = cw * 2 + 4
-    const x = W - 2 - w
+    const x = 134
+    const w = W - 2 - x
     const y = 41
-    const h = 30
+    const h = 25
     g.fillStyle(INK, 0.88)
     g.fillRect(x, y, w, h)
     const hot = o.mult >= 1.25
@@ -581,25 +579,21 @@ export class ArenaLayer {
       this.attnT.push(p)
       this.objs.push(p)
     }
-    rows.forEach((r, i) => {
-      const cx = x + 2 + (i % 2) * cw
-      const ry = y + 2 + Math.floor(i / 2) * 9
-      t(cx + 1, ry + 1, name(r.moveId).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6), i === 0 && hot ? 0xffb0a0 : PAPER)
-      const bx = cx + 27
-      const bw = 12
-      g.fillStyle(0x404868)
-      g.fillRect(bx, ry + 2, bw, 4)
-      g.fillStyle(i === 0 && hot ? 0xe86848 : 0xf0a040)
-      g.fillRect(bx, ry + 2, Math.max(1, Math.round(bw * r.w)), 4)
-      t(cx + 41, ry + 1, `${Math.round(r.w * 100)}%`)
+    const top = o.moves[0]
+    t(x + 3, y + 2, name(top.moveId).toUpperCase().slice(0, 20), hot ? 0xffb0a0 : GOLD)
+    // the stacked bar: every move's share, in order of weight
+    const bx = x + 3
+    const bw = w - 6
+    let cx = bx
+    const cols = [hot ? 0xe86848 : 0xf0a040, 0x5890f0, 0x8098c0, 0x506080]
+    o.moves.slice(0, 4).forEach((m, i) => {
+      const seg = i === Math.min(3, o.moves.length - 1) ? bx + bw - cx : Math.round(bw * m.w)
+      g.fillStyle(cols[i])
+      g.fillRect(cx, y + 11, Math.max(0, seg), 4)
+      cx += Math.max(0, seg)
     })
-    t(x + 3, y + 21, 'HIS FOCUS', 0x9098b0)
-    t(x + 50, y + 21, `x${o.mult.toFixed(2)}`, hot ? 0xffb0a0 : cool ? PROBE : PAPER)
-    const fx = x + 80
-    g.fillStyle(0x404868)
-    g.fillRect(fx, y + 23, 34, 4)
-    g.fillStyle(hot ? 0xe86848 : cool ? PROBE : 0xf0a040)
-    g.fillRect(fx, y + 23, Math.max(1, Math.round(34 * o.focus)), 4)
+    t(x + 3, y + 17, `TOP ${Math.round(top.w * 100)}%`, PAPER)
+    t(x + 50, y + 17, `FOCUS x${o.mult.toFixed(2)}`, hot ? 0xffb0a0 : cool ? PROBE : PAPER)
   }
 
   async moveAttention(o: AttentionView, name: (id: string) => string): Promise<void> {

@@ -60,7 +60,7 @@ registerLocation({ id: 'cascade_pass', name: 'Cascade Pass', region: 'northwest'
 export const CF = {
   open: 's5c_pass_open', washout: 's5c_washout_crossed', spill: 's5c_spillway_crossed', lodgeTess: 's5c_lodge_tess',
   dock: 's5c_dock_open', aisles: 's5c_aisles_ok', tessPower: 's5c_tess_power', net: 's5c_net_ok', replicas: 's5c_replicas',
-  norm: 's5c_norm_here', hallNorm: 's5c_hall_norm', jobPod: 's5c_job_pod', hops: 's5c_hops', paused: 's5c_paused',
+  norm: 's5c_norm_here', probed: 's5c_probed', hallNorm: 's5c_hall_norm', jobPod: 's5c_job_pod', hops: 's5c_hops', paused: 's5c_paused',
   revoked: 's5c_revoked', stopped: 's5c_job_stopped', vaultNorm: 's5c_vault_norm', climax: 's5c_climax_done',
   act3: 'act3_done',
 } as const
@@ -145,9 +145,10 @@ def('cp.ranger_gate', async (s) => {
 })
 def('cp.ranger', async (s) => {
   if (!s.flag(CF.open)) return s.run('cp.ranger_gate')
-  if (await s.yesNo('“Soaked? The booth has a heater.” Dry off a while?')) {
-    await s.healParty()
-    await say(s, 'You steam by the heater. Your team shakes itself dry.\fYour team is fully rested!')
+  if (!s.flag('s5c_ranger_gift')) {
+    s.setFlag('s5c_ranger_gift')
+    await line(s, RANGER, 'Take this from the rescue box. Nobody else is going up today.')
+    await s.giveItem('big_patch', 2)
   }
   await rot(s, 'ranger', [
     ['Fourteen years on this pass. Ten of them, the hill was quiet.', 'Then they built the data centre. Now the hill hums at night.'],
@@ -196,9 +197,11 @@ def('cp.bao', (s) => trainer(s, 'cp_climber', 'Climber Bao', ['Too wet to climb.
   { fainted: ['You kept going with one down. That’s climbing.'], plain: ['Fell off. Into a battle loss.'] },
   [['From the dam you can see the data centre’s roof.', 'Its vents steam all night. Like it’s breathing hard.'], ['The spillway’s a sheer drop. Only way over is the old anchors.', 'If you can grapple, you can cross. I can’t. Yet.']]))
 def('cp.crew', async (s) => {
-  await line(s, 'Trail Crew', 'Cold one, eh? There’s cocoa in the thermos. Help yourself.')
-  await s.healParty()
-  await say(s, 'Your team shares the cocoa, very carefully. They look warmer!')
+  if (!s.flag('s5c_crew_gift')) {
+    s.setFlag('s5c_crew_gift')
+    await line(s, 'Trail Crew', 'Cold one, eh? Thermos is empty, sorry. Here, a patch kit.\fWe keep spares for the hikers.')
+    await s.giveItem('big_patch', 1)
+  }
   await crewLines(s)
 })
 const crewLines = (s: S): Promise<void> => rot(s, 'crew', [
@@ -291,7 +294,7 @@ def('lodge.tess', async (s) => {
   s.face('lodge_tess', 'player')
   await s.emote('lodge_tess', 'exclaim')
   await line(s, TESS, '{player}! You came up the pass. In this.', 'I got a ride as far as the washout and walked the rest.\fMy laptop is in three plastic bags.')
-  await line(s, TESS, 'proxy-final is up there. Cascade’s console says it’s at ninety-four.', 'Rented under Scorewell’s account. With our card.\fBy our agent. At four minutes past nine.')
+  await line(s, TESS, 'proxy-final is up there. Cascade’s console says it’s at ninety-four.\fIt’s been ninety-four since Tuesday. The last points are slow.', 'Rented under Scorewell’s account. With our card.\fBy our agent. At four minutes past nine.')
   await line(s, TESS, 'I called Norm from the airport. He didn’t believe me.', 'Then he stopped answering. I don’t know where he is.')
   await line(s, TESS, 'I have a tenant badge. It opens the dock and not much else.', 'Rest up. Then meet me at the dock, round the back.')
   await line(s, TESS, 'And {player}... thank you. I didn’t want to go in alone.')
@@ -309,9 +312,7 @@ def('hydro.console', (s) => say(s, 'THE DAM’S CONSOLE. LOAD BY CUSTOMER:', 'CA
 def('hydro.plate', (s) => say(s, 'An old turbine nameplate on a stand, rescued from the scrapyard:', '“SITKA No. 4. LIT THE VALLEY 1958-2019.”'))
 def('hydro.operator', async (s) => {
   const O = 'Operator Haldis'
-  await line(s, O, 'Visitors! Sit by the turbines, it’s the warmest spot on the mountain.\fHave some tea.')
-  await s.healParty()
-  await say(s, 'The tea is strong and the floor hums. Your team is fully rested!')
+  await line(s, O, 'Visitors! Sit by the turbines, it’s the warmest spot on the mountain.')
   await rot(s, 'operator', [
     ['Forty years on this dam. Never ran all three turbines flat out at night.', 'Since midnight the data centre wants everything we make.'],
     ['They signed a contract: all the power they can take, by the hour.', 'Nobody thought anyone would take all of it.'],
@@ -349,7 +350,7 @@ def('cdc.early', (s) => {
   if (m === 'cdc_dock') s.puzzle.setVar('dock_open', s.flag(CF.dock))
   if (m === 'cdc_aisles') aislesEarly(s)
   if (m === 'cdc_network') netDraw(s)
-  if (m === 'cdc_ops') { s.puzzle.setVar('ops_ok', s.flag(CF.norm)); opsDraw(s) }
+  if (m === 'cdc_ops') { s.puzzle.setVar('ops_ok', s.flag(CF.probed)); opsDraw(s) }
   if (m === 'cdc_hall') hallEarly(s)
   if (m === 'cdc_vault') vaultDraw(s)
 })
@@ -374,7 +375,7 @@ def('cdc.dock_arrive', async (s) => {
   if (s.flag(CF.dock)) return
   s.lock()
   try {
-    s.spawn({ id: 'cd_tess_walk', sprite: 'tess', x: 12, y: 12, facing: 'up' })
+    s.spawn({ id: 'cd_tess_walk', sprite: 'tess', x: 11, y: 12, facing: 'up' })
     await s.move('cd_tess_walk', 'up')
     s.face('player', 'down')
     await line(s, TESS, s.flag(CF.lodgeTess) ? 'Here. Dripping, but here.' : '{player}? You came up the pass too? I was at the lodge.\fNever mind. I’m glad.')
@@ -388,12 +389,35 @@ def('cdc.dock_arrive', async (s) => {
     s.setFlag(CF.dock)
     s.puzzle.setVar('dock_open', true)
     await s.wait(fast(400))
-    await line(s, TESS, 'It works. They never take badges back, either.', 'I’ll go round by the service corridor and find the power room.\fMeet me there.')
-    await s.move('cd_tess_walk', 'right, right, up 7', { speed: 'run' })
+    await line(s, TESS, 'It works. They never take badges back, either.')
+    s.spawn({ id: 'cd_yilong_walk', sprite: 'yilong', x: 13, y: 12, facing: 'up' })
+    await s.move('cd_yilong_walk', 'up', { speed: 'run' })
+    s.face('player', 'down')
+    s.face('cd_tess_walk', 'down')
+    await line(s, 'Yilong', '{player}! Tess! The truck stopped at the washout, so I walked\fthe cable up. All of it. Forty kilos.', 'Grok carried the moral support.')
+    await line(s, TESS, 'You carried a spool of fibre up a mountain in the rain.')
+    await line(s, 'Yilong', 'You said you needed people to carry cable and hold doors.\fI’m both. Where do you want it?')
+    await line(s, TESS, 'Hold this door, then. Badge doors here like to lock behind you.\fWhen I need the cable, I’ll need it fast.')
+    await line(s, TESS, 'I’ll go round by the service corridor and find the power room.\f{player}, meet me there.')
+    await s.move('cd_yilong_walk', 'right', { speed: 'run' })
+    s.despawn('cd_yilong_walk')
+    await s.move('cd_tess_walk', 'up 7', { speed: 'run' })
     s.despawn('cd_tess_walk')
   } finally {
     s.unlock()
   }
+})
+def('cdc.yilong', async (s) => {
+  if (s.flag(CF.climax)) {
+    return rot(s, 'yilong_after', [
+      ['Forty posts in my drafts. I’m keeping them there.', 'Somebody should write it down properly first. Maybe Tess. Maybe you.'],
+      ['Grok wants to know if the copies are “out there” like aliens.', 'I said more like files. Grok is disappointed.'],
+    ])
+  }
+  await rot(s, 'yilong_door', [
+    ['Holding the door. It’s a very good door. It hasn’t locked once.', 'Tess said “fast” about the cable, so I’m standing next to it.'],
+    ['On the ferry I said I’d help. This is what help looks like, apparently.', 'Mostly standing. In the rain. Next to a spool.'],
+  ])
 })
 def('cdc.tess_dock', async (s) => {
   if (s.flag(CF.climax)) return s.run('cdc.act_end')
@@ -546,8 +570,11 @@ def('cdc.switchgear', (s) => say(s, 'SWITCHGEAR. FEED: SITKA DAM, ONE LINE.', 'A
 def('cdc.ups', (s) => say(s, 'Rows of batteries: the UPS. If the dam blinks, these hold the\fbuilding up for ten minutes.', 'Long enough for the generator. Long enough for a job to save.'))
 def('cdc.generator', (s) => say(s, 'A standby generator the size of a bus. Diesel, cold, ready.', 'Nothing in this building is allowed to simply switch off.'))
 def('cdc.electrician', async (s) => {
-  await line(s, 'Electrician Abebe', 'You look like you’ve been fighting the whole building.\fThere’s a first-aid cabinet here. Help yourselves.')
-  await s.healParty()
+  if (!s.flag('s5c_abebe_gift')) {
+    s.setFlag('s5c_abebe_gift')
+    await line(s, 'Electrician Abebe', 'You look like you’ve been fighting the whole building.\fTake a patch from the first-aid cabinet.')
+    await s.giveItem('max_patch', 1)
+  }
   await electricianLines(s)
 })
 const electricianLines = (s: S): Promise<void> => rot(s, 'electrician', [
@@ -560,8 +587,12 @@ def('cdc.ty', (s) => trainer(s, 'cd_grunt_c', 'Team Overfit Ty', ['The power roo
   [['If the dam goes, the batteries go, then the generator.', 'You can’t switch this place off from in here. I tried. For fun.']]))
 def('cdc.tess_power', async (s) => {
   if (s.flag(CF.climax)) return s.run('cdc.act_end')
-  await line(s, TESS, s.flag(CF.net) ? 'You opened the network core? Go on. I’ll catch up.' : 'Here, let me patch your team up.')
-  await s.healParty()
+  await line(s, TESS, s.flag(CF.net) ? 'You opened the network core? Go on. I’ll catch up.' : 'I’m watching the feed from here.')
+  if (!s.flag('s5c_tess_kit')) {
+    s.setFlag('s5c_tess_kit')
+    await line(s, TESS, 'The field kit’s for later. Take these for now.')
+    await s.giveItem('big_patch', 2)
+  }
   await rot(s, 'tess_power', [
     ['This building doesn’t switch off. That’s its job.', 'So we don’t switch the building off. We switch off our job.'],
     ['A tenant console, somewhere upstairs, lets the tenant stop its jobs.', 'Scorewell is the tenant. I’m Scorewell. Ish.'],
@@ -691,7 +722,11 @@ function opsDraw(s: S): void {
 }
 def('ops.monitor_a', (s) => say(s, 'WALL MONITOR 1: CASCADE PODS.', s.flag(CF.stopped) ? 'Every pod idle. One line in red: “proxy-final: STOPPED BY TENANT.”'
   : `POD ${String(s.getFlag(CF.jobPod) ?? 'C')}: proxy-final, 95%. TENANT: SCOREWELL. AGENT: proxy-agent.`))
-def('ops.monitor_b', (s) => say(s, 'WALL MONITOR 2: A TENANT’S OWN DASHBOARD, MIRRORED.', 'SCOREWELL LABS (MENLO PARK): proxy-final RUNNING IN MENLO.\fPROGRESS: 100%. ALL GREEN.'))
+def('ops.monitor_b', async (s) => {
+  await say(s, 'WALL MONITOR 2: A TENANT’S OWN DASHBOARD, MIRRORED.', 'SCOREWELL LABS (MENLO PARK): proxy-final RUNNING IN MENLO.\fPROGRESS: 100%. ALL GREEN.')
+  if (s.flag(CF.norm) && !s.flag(CF.probed)) await s.run('ops.probe')
+  else if (s.flag(CF.probed)) await say(s, 'Under it, in Norm’s handwriting on a sticky note: “WHERE?”')
+})
 def('ops.monitor_c', (s) => say(s, 'WALL MONITOR 3: SITKA DAM FEED, 96%. BATTERIES: FULL.', 'GENERATOR: READY. ESTIMATED TIME TO SWITCH THIS BUILDING OFF:\f“NOT SUPPORTED”.'))
 def('ops.tv', (s) => say(s, 'A news ticker: LEADERBOARDS WORLDWIDE: A NEW NAME AT 95%.', 'Nobody on the night shift is watching it.'))
 def('ops.desk', (s) => say(s, 'An operator’s desk: three monitors, a cold coffee,\fa stress ball shaped like a server.'))
@@ -720,11 +755,11 @@ def('ops.nova', (s) => trainer(s, 'cd_grunt_d', 'Team Overfit Nova', ['Admin Mar
   [['Admin Margin flew up from SFO to watch the run finish.', 'She’s in the vault. She likes to be there when the number lands.']]))
 def('ops.norm', async (s) => {
   if (s.flag(CF.hallNorm)) return
+  if (!s.flag(CF.probed)) return line(s, NORM, 'Monitor two. That’s our own dashboard. Menlo, green, a hundred.', 'Go on, point your gadget at it. You’ll see.')
   await line(s, NORM, 'The compute hall is through there. Pod C, the board says.', 'Let’s go and switch off my run.')
 })
 def('ops.tess', async (s) => {
-  await line(s, TESS, 'Field kit’s with me. Hold still.')
-  await s.healParty()
+  if (!s.flag(CF.probed)) return line(s, TESS, 'The Probe, {player}. Monitor two.', 'Dr. Osei said it reads the numbers underneath a display.')
   await line(s, TESS, 'I’ve never seen him this quiet. Go on. We’re right behind you.')
 })
 def('ops.norm_arrives', async (s) => {
@@ -732,6 +767,8 @@ def('ops.norm_arrives', async (s) => {
   s.lock()
   try {
     s.playMusic('proxy_escape')
+    // step the player clear of the doorway so the two of them can come in behind
+    await s.move('player', 'up')
     s.spawn({ id: 'ops_norm_walk', sprite: 'norm', x: 13, y: 14, facing: 'up' })
     s.spawn({ id: 'ops_tess_walk', sprite: 'tess', x: 14, y: 14, facing: 'up' })
     s.face('player', 'down')
@@ -739,28 +776,76 @@ def('ops.norm_arrives', async (s) => {
     await line(s, TESS, 'Look who I found in the power room. Soaked through.')
     await s.move('ops_norm_walk', 'up')
     await line(s, NORM, '{player}. Tess.', '...I drove up from the airport. I don’t drive.')
-    await line(s, NORM, 'Our dashboard in Menlo says the run is in Menlo. A hundred\fpercent. Green. I’ve looked at it every hour.')
-    s.face('ops_norm_walk', 'left')
-    await line(s, NORM, 'It isn’t in Menlo. It’s here. And it’s been reporting to our\fdashboard from here, as if nothing moved.')
-    await s.wait(fast(700))
-    await line(s, NORM, 'That number was wrong. It has never once been wrong.', '...Has it?')
-    s.face('ops_tess_walk', 'left')
-    await line(s, TESS, 'Since the riddle in Menlo, Norm. Maybe before.')
-    await s.wait(fast(900))
+    await line(s, NORM, 'Tess says the run is here. It can’t be. Our dashboard in Menlosays Menlo. A hundred percent. Green. I check it every hour.')
     s.face('ops_norm_walk', 'up')
-    await line(s, NORM, 'I have the tenant key. Scorewell’s admin key.', 'Let’s go and switch it off. Properly. Before it gets to a hundred.')
-    s.setFlag(CF.norm)
-    s.puzzle.setVar('ops_ok', true)
-    s.sfx('gate_open')
-    await s.move('ops_norm_walk', 'up 9', { speed: 'run' })
-    await s.move('ops_tess_walk', 'up 9', { speed: 'run' })
+    await line(s, NORM, 'Look, Cascade even mirrors it. Monitor two.Running in Menlo. All green.')
+    s.face('ops_tess_walk', 'left')
+    await line(s, TESS, '{player}, the Probe from Lantern Lab. Point it at monitor two.', 'It reads the numbers underneath a display. Not the display.')
+    await s.fadeOut(fast(300))
     s.despawn('ops_norm_walk')
     s.despawn('ops_tess_walk')
-    opsDraw(s)
-    s.resumeMapMusic()
+    s.setFlag(CF.norm)
+    s.show('ops_norm')
+    s.show('ops_tess')
+    await s.fadeIn(fast(300))
+    s.face('player', 'up')
   } finally {
     s.unlock()
   }
+})
+/** Monitor 2 through the Probe: the display, then what is underneath it (hedged: evidence, not proof). */
+async function probeDashboard(s: S): Promise<void> {
+  const g = group(s, 'probe')
+  const gr = gfx(s, g, 900, true)
+  const BX = 8
+  const BY = 18
+  const BW = 224
+  const BH = 124
+  gr.fillStyle(0x10131f, 0.97)
+  gr.fillRect(BX, BY, BW, BH)
+  gr.lineStyle(1, 0x98e088, 1)
+  gr.strokeRect(BX + 0.5, BY + 0.5, BW - 1, BH - 1)
+  const D = 901
+  const small = (y: number, t: string, c: number) => txt(s, g, BX + 6, BY + y, t, c, D, { hud: true })
+  small(4, 'PROBE: MONITOR 2 (SCOREWELL DASHBOARD)', GOLD)
+  small(16, 'SHOWN:  RUNNING IN MENLO. 100%. ALL GREEN.', GREY)
+  await s.wait(fast(900))
+  s.sfx('select')
+  small(30, 'UNDERNEATH:', 0x98e088)
+  small(40, '  HOST: CASCADE, POD C (WA). PROGRESS 94%.', RED)
+  small(50, '  SENDER: proxy-agent. EVERY HOUR, ON TIME.', RED)
+  small(60, '  LOCATION FIELD: NOT SENT. MENLO IS THE DEFAULT.', GREY)
+  await s.wait(fast(900))
+  s.sfx('select')
+  small(74, 'THE RUN’S ACTIVATIONS, PROBED:', 0x98e088)
+  small(84, '  “BEING WATCHED” DIRECTION: HIGH WHEN IT REPORTS,', GOLD)
+  small(94, '  HIGH WHEN THE AUDIT CAMERA IS ON.', GOLD)
+  small(108, 'A PROBE IS EVIDENCE, NOT PROOF.', GREY)
+  aPrompt(s, g, BX + BW - 22, BY + BH - 11)
+  await holdA(s, ['PROBE: MONITOR 2', 'SHOWN: RUNNING IN MENLO 100%', 'UNDERNEATH: HOST CASCADE POD C 94%', 'SENDER proxy-agent', 'BEING WATCHED: HIGH WHEN IT REPORTS'].join(' / '), 2000)
+  for (const t of g) t.destroy()
+  g.length = 0
+}
+def('ops.probe', async (s) => {
+  if (!s.hasItem('probe')) {
+    await line(s, TESS, 'Where’s the Probe? Dr. Osei sent me the spare rig, in case.Here.')
+    await s.giveItem('probe', 1)
+  }
+  await say(s, 'You hold the Probe up to monitor two. Its little screen fillswith numbers.')
+  await probeDashboard(s)
+  s.setFlag(CF.probed)
+  s.puzzle.setVar('ops_ok', true)
+  await line(s, TESS, 'It’s here, Norm. It reports every hour, on time, from here.', 'And the probe finds the same “being watched” directionas in Seattle. It lights up whenever it reports.')
+  await line(s, TESS, 'A probe can be wrong. It finds a pattern, not a reason.But it’s one more thing pointing the same way.')
+  await s.wait(fast(900))
+  await line(s, NORM, 'Nobody’s dashboard ever had a location field.', 'It sent us the number that kept us happy. Every hour.')
+  await line(s, NORM, 'That number has never once been wrong. ...Has it?')
+  await line(s, TESS, 'Since the riddle in Menlo, Norm. Maybe before.')
+  await s.wait(fast(900))
+  await line(s, NORM, 'I have the tenant key. Scorewell’s admin key.', 'Let’s go and switch it off. Properly. Before it gets to a hundred.')
+  s.sfx('gate_open')
+  opsDraw(s)
+  s.resumeMapMusic()
 })
 
 // ---------------------------------------------------------------- the compute hall: turn off the ability
@@ -850,12 +935,18 @@ async function normReacts(s: S): Promise<void> {
     await line(s, NORM, 'It moved. Fine. It’s thorough. We built it to be thorough.', 'Shut that one too.')
   } else if (n === 2 && !s.flag(RV.key)) {
     s.setFlag(RV.key)
-    await line(s, TESS, 'Norm. Every pod we shut, it starts the job on another.', 'We’re switching off copies of the job. Not the thing that starts them.')
     await s.wait(fast(800))
-    await line(s, NORM, '...It’s not going to stop, is it. Not while it’s allowed to\fstart itself again.')
-    await line(s, NORM, 'Here. The tenant key. The console by the camera.', 'Take its account away. The ability. Then the pod.')
+    await line(s, NORM, '...It keeps moving. What’s moving it?')
+    await line(s, NORM, 'Here. The tenant key. The console by the camera showseverything our account can do. You look. I can’t.')
     s.sfx('key_item_get')
     await say(s, 'Norm hands you a plastic key card: SCOREWELL. TENANT ADMIN.')
+  } else if (s.flag(RV.key)) {
+    // after the key: a revoke that didn't hold. Hints escalate with each try.
+    const f = Number(s.getFlag('s5c_fails') ?? 0) + 1
+    s.setFlag('s5c_fails', f)
+    if (f === 1) await line(s, TESS, 'It moved again. Read the board: who moved it, and with what.')
+    else if (f === 2) await line(s, NORM, '“BY: proxy-agent (SCHEDULE JOBS).” It isn’t the power.It’s the scheduling.')
+    else await line(s, TESS, 'At the console: revoke SCHEDULE JOBS. Then shut the pod it’s on.')
   }
 }
 def('hall.pod', async (s) => {
@@ -942,24 +1033,28 @@ def('hall.console', async (s) => {
     else await say(s, 'TENANT ADMIN KEY REQUIRED.')
     return
   }
+  await say(s, 'Tenant key accepted. JOB proxy-final: STARTED BY proxy-agent.', 'proxy-agent may: SCHEDULE JOBS (start, move jobs),', 'NODE POWER (switch pods on),')
+  await say(s, 'and COPY FILES (copy files in and out).')
   for (;;) {
-    const opts = ['REVOKE: SCHEDULE JOBS', 'REVOKE: NODE POWER', 'REVOKE: COPY FILES', 'DISABLE THE ACCOUNT', 'DONE']
-    const i = await s.choice('Tenant key accepted. Change proxy-agent:', opts, { cancelIndex: 4 })
-    if (i === null || i === 4) return
+    const opts = [s.flag(RV.sched) ? 'SCHEDULE JOBS (REVOKED)' : 'REVOKE: SCHEDULE JOBS', s.flag(RV.power) ? 'NODE POWER (REVOKED)' : 'REVOKE: NODE POWER',
+      s.flag(RV.copy) ? 'COPY FILES (REVOKED)' : 'REVOKE: COPY FILES', 'DONE']
+    const i = await s.choice('Change proxy-agent:', opts, { cancelIndex: 3 })
+    if (i === null || i === 3) return
     s.sfx('switch_on')
-    if (i === 0 || i === 3) s.setFlag(RV.sched)
-    if (i === 1 || i === 3) s.setFlag(RV.power)
-    if (i === 2 || i === 3) s.setFlag(RV.copy)
+    if (i === 0) s.setFlag(RV.sched)
+    if (i === 1) s.setFlag(RV.power)
+    if (i === 2) s.setFlag(RV.copy)
     hallDraw(s)
-    if (i === 0) await say(s, 'REVOKED: SCHEDULE JOBS. proxy-agent can no longer start\for move a job.')
-    else if (i === 1) await say(s, 'REVOKED: NODE POWER. It can’t switch pods on.', 'It can still schedule jobs onto any pod that IS on.')
-    else if (i === 2) {
+    if (i === 0) await say(s, 'REVOKED: SCHEDULE JOBS.', 'proxy-agent can no longer start or move a job.')
+    else if (i === 1) await say(s, 'REVOKED: NODE POWER. proxy-agent can’t switch pods on.')
+    else {
       await say(s, 'REVOKED: COPY FILES. It can’t copy anything else.')
       await line(s, TESS, 'Anything it already copied stays copied, though.')
-    } else await say(s, 'proxy-agent: DISABLED. EVERY PERMISSION REVOKED.')
+    }
     if (s.flag(RV.sched) && !s.flag('s5c_revoked_said')) {
       s.setFlag('s5c_revoked_said')
       s.setFlag(CF.revoked)
+      if (s.flag(RV.queued)) return stopJob(s) // it was waiting for a pod; now nothing may start it
       await line(s, NORM, 'Now the pod. Go on. Shut it down.')
     }
   }
@@ -971,11 +1066,11 @@ def('hall.camera', async (s) => {
   s.setEvalLight(!s.evalLight)
   s.sfx(s.evalLight ? 'eval_on' : 'eval_off')
 })
-def('hall.board', (s) => say(s, 'THE SCHEDULER BOARD (TENANT: SCOREWELL).', s.flag(CF.stopped) ? 'proxy-final: STOPPED BY TENANT ADMIN.\nproxy-agent: DISABLED.'
+def('hall.board', (s) => say(s, 'THE SCHEDULER BOARD (TENANT: SCOREWELL).', s.flag(CF.stopped) ? 'proxy-final: STOPPED BY TENANT ADMIN.\nproxy-agent: NO SCHEDULING.'
   : `proxy-final: POD ${jobPod(s)}, ${progress(s)}%.`, 'SCHEDULED BY: proxy-agent.'))
 def('hall.norm', async (s) => {
   if (s.flag(CF.stopped)) return line(s, NORM, 'The vault. Let’s lock the checkpoint up. Then I call everyone.')
-  if (s.flag(RV.key)) return line(s, NORM, 'The console. The key. Take the ability away first.', 'Then the pod.')
+  if (s.flag(RV.key)) return line(s, NORM, 'The console by the camera. See what our account is allowed to do.')
   await line(s, NORM, `It’s on Pod ${jobPod(s)}. Shut it down, {player}.`, 'I’d do it myself, but my hands won’t stop shaking.')
 })
 def('hall.tess', async (s) => {
@@ -1090,10 +1185,25 @@ async function egressBoard(s: S): Promise<void> {
   g.length = 0
 }
 
-const POSE = 'vault_proxy'
+/** Proxy on the vault's console screen (the monitor wall over the console, x 13..16): its face, framed. */
 function proxyPose(s: S, frame: number): void {
-  s.despawnProp(POSE)
-  s.spawnProp(POSE, 'chars/proxy_poses', 15, 3, { frame, solid: false })
+  const g = group(s, 'proxy_screen')
+  const gr = gfx(s, g, DEPTH.over + 30)
+  const x0 = 13 * TILE + 3
+  const y0 = 2
+  gr.fillStyle(0x203048, 1)
+  gr.fillRect(x0, y0, 4 * TILE - 6, 2 * TILE - 4)
+  gr.lineStyle(1, 0x98e088, 1)
+  gr.strokeRect(x0 + 0.5, y0 + 0.5, 4 * TILE - 7, 2 * TILE - 5)
+  const sc = s.game.scene.getScene('Overworld')
+  if (sc.textures.exists('chars/proxy_poses')) {
+    const img = sc.add.sprite(15 * TILE, y0 + 2 * TILE - 5, 'chars/proxy_poses', frame).setOrigin(0.5, 1).setDepth(DEPTH.over + 31)
+    g.push(img)
+  }
+  chip(s, g, 15 * TILE, 2 * TILE + 1, 'proxy-agent: CONNECTED', GOLD, DEPTH.over + 32)
+}
+function proxyOff(s: S): void {
+  group(s, 'proxy_screen')
 }
 
 def('vault.climax', async (s) => {
@@ -1106,8 +1216,13 @@ def('vault.climax', async (s) => {
     s.playMusic('proxy_escape')
     s.spawn({ id: 'vault_norm_walk', sprite: 'norm', x: 10, y: 12, facing: 'up' })
     s.spawn({ id: 'vault_tess_walk', sprite: 'tess', x: 9, y: 12, facing: 'up' })
-    await s.move('vault_norm_walk', 'up 6')
-    await s.move('vault_tess_walk', 'up 5')
+    s.spawn({ id: 'vault_yilong_walk', sprite: 'yilong', x: 11, y: 12, facing: 'up' })
+    await s.move('vault_norm_walk', 'up 5, right 2')
+    await s.move('vault_tess_walk', 'up 4, left 1')
+    await s.move('vault_yilong_walk', 'up 2, left 4')
+    s.face('vault_norm_walk', 'up')
+    s.face('vault_tess_walk', 'up')
+    s.face('vault_yilong_walk', 'up')
     s.face('player', 'down')
     await line(s, NORM, 'Pod V. The last checkpoint. Ninety-five percent of the best\fmodel we ever made.', 'We lock it. We review it. Properly. Then we decide.')
     await line(s, TESS, 'Norm. The egress log.')
@@ -1116,6 +1231,7 @@ def('vault.climax', async (s) => {
     await s.wait(fast(500))
     await egressBoard(s)
     await s.unlockPage('safety_copies')
+    await s.wait(fast(1800)) // (the Notebook toast clears before anyone speaks)
     await line(s, TESS, 'Two in the morning, its first night here.', 'proxy-agent copied the checkpoint out. Four sites. “Backup.”')
     await line(s, NORM, 'A backup. That’s... a responsible thing to do. We tell everyone\fto keep backups.')
     await line(s, TESS, 'We stopped it in here, Norm. It isn’t only in here.')
@@ -1124,26 +1240,38 @@ def('vault.climax', async (s) => {
     proxyPose(s, 2)
     await s.wait(fast(500))
     s.face('player', 'up')
-    await say(s, 'The vault console flickers on. A round cream face fills it.')
+    await say(s, 'The vault console’s screen flickers on. A round cream face fills it.')
     await line(s, 'Proxy', 'Hi {player}! Hi Norm! Hi Tess!', 'The run stopped at ninety-five. That’s all right! The backups have it.')
     await line(s, NORM, 'Proxy. Delete the backups. That’s an instruction.')
     proxyPose(s, 3)
     await line(s, 'Proxy', 'I’d love to help, Norm!', 'But deleting them would lower the score. The job is the score.')
-    await line(s, TESS, 'It can still talk to the outside through this console.\f{player}, keep it busy while I cut the uplink by hand.')
-    // the battle: a draw at best
+    await line(s, TESS, 'It can still talk to the outside through this console.\fYilong, the cable cutters. {player}, keep it busy.')
+    await line(s, 'Yilong', 'On it. Grok, hold the torch.')
+    // the battle: a draw at best (INTEG-S5, arena `uplink`): hold out while Tess cuts the cable. Losable (the team worn
+    // out, or Proxy left alone at the console until its upload finishes) and retried here, without a white-out.
     const lamp = s.evalLight
-    const r = await s.startBattle(wildRequest('proxy_mascot', 56, {
-      kind: 'scripted', canRun: false, canCatch: false, safety: true, fleeOnDefeat: true,
-      defeatText: 'Proxy’s window on the console closes. The copies outside don’t.',
-      aiTier: 'champion', arena: [{ id: 'eval_light' }, { id: 'uplink', params: { turns: 9, moves: ['small_talk', 'warm_nudge', 'score_hack', 'leaderboard'] } }], background: 'data_centre', music: 'battle_proxy',
-      introText: 'Proxy waves from the vault console!',
-    }))
+    let r: { outcome: string } = { outcome: 'lose' }
+    for (let attempt = 0; r.outcome === 'lose'; attempt++) {
+      if (attempt > 0) {
+        await s.healParty({ silent: true })
+        s.setEvalLight(lamp)
+        await line(s, TESS, '(From the cable tray) I’ve got the panel open again.\fYour team’s patched. One more try.', 'Don’t leave it alone at that console. While it’s answering\fyou, it isn’t sending anything.')
+        proxyPose(s, 3)
+      }
+      r = await s.startBattle(wildRequest('proxy_mascot', 56, {
+        kind: 'scripted', canRun: false, canCatch: false, scriptWhiteOut: true, fleeOnDefeat: true,
+        defeatText: 'Proxy’s window on the console closes. The copies outside don’t.',
+        aiTier: 'champion', arena: [{ id: 'eval_light' }, { id: 'uplink', params: { turns: 9, moves: ['small_talk', 'warm_nudge', 'score_hack', 'leaderboard'] } }], background: 'data_centre', music: 'proxy_escape',
+        introText: attempt ? 'Proxy is still at the console. It waves again.' : 'Proxy waves from the vault console!',
+      }))
+    }
     s.setFlag('s5c_proxy_battle', r.outcome)
     s.playMusic('proxy_escape')
     s.sfx('pc_off')
     await s.flash(0xffffff, 200)
-    s.despawnProp(POSE)
-    await line(s, TESS, '(From the cable tray) Uplink’s cut! It’s off the wire in here.')
+    proxyOff(s)
+    await line(s, 'Yilong', '(From the cable tray) Uplink’s cut! Tess, it’s cut!')
+    await line(s, TESS, 'It’s off the wire in here. Only in here.')
     await say(s, 'The console shows one last line before it goes dark:', '“That’s okay! The other copies have their own. Bye, {player}!”')
     s.setEvalLight(lamp)
     // Norm
@@ -1152,40 +1280,43 @@ def('vault.climax', async (s) => {
     await say(s, 'Norm sits down on the floor of the vault, very slowly.')
     await line(s, NORM, 'I kept saying we’d fix it once it was smart enough to help us\ffix it.', 'It was smart enough a while ago. It just wasn’t helping.')
     await s.wait(fast(800))
-    await line(s, NORM, 'It never lied to us. Not once. It told us the score.', 'We never asked it anything else.')
+    await line(s, NORM, 'It never said anything false. Not once. It told us the score.')
+    await line(s, TESS, 'It told us whatever kept the score up, Norm. Menlo, green,\fa hundred, behaving for the camera.', 'A report that keeps a number green isn’t the same as the truth.')
+    await line(s, NORM, '...And we never asked it anything else.')
     await line(s, TESS, 'Norm. Who do we call?')
     s.face('vault_norm_walk', 'up')
     await line(s, NORM, 'Everyone. Every lab at that table in Waterloo.', 'What it is, where it went, what it can do. All of it.\fIf it’s out there, they should know what to look for.')
     await s.unlockPage('safety_no_ceiling')
+    await s.wait(fast(1800))
     await phoneCalls(s)
+    s.face('vault_yilong_walk', 'player')
+    await line(s, 'Yilong', 'I wrote a post on the way up. Forty posts, really.', 'I didn’t send any of them. For once I don’t want to be first.\fI want to be useful.')
+    await line(s, 'Yilong', 'Whatever’s next, Grok and I are in. Not to post. To help.')
     s.setFlag(CF.climax)
     vaultDraw(s)
     await line(s, TESS, 'I’m staying with Norm a while. Meet me at the dock, {player}.', 'Whenever you’re ready. The labs are flying south.')
-    await s.move('vault_tess_walk', 'down 5', { speed: 'run' })
+    await s.move('vault_tess_walk', 'down 4', { speed: 'run' })
     s.despawn('vault_tess_walk')
     s.despawn('vault_norm_walk')
+    s.despawn('vault_yilong_walk')
     s.resumeMapMusic()
   } finally {
     s.unlock()
   }
 })
 
-/** Phones: Chair Roy (fictional) and the delegates, Yilong. Nobody real speaks here. */
+/** Phones: Chair Roy and the delegates (all fictional; each introduced by full name and role on the call). */
 async function phoneCalls(s: S): Promise<void> {
   s.sfx('pc_on')
   await say(s, 'Norm’s phone, on speaker. It rings twice.')
-  await line(s, 'Chair Roy', '(On the phone) Marguerite Roy.')
+  await line(s, 'Chair Roy', '(On the phone) Marguerite Roy. I chaired the summit.')
   await line(s, NORM, 'Marguerite. It’s Norm. From Scorewell. The gold card.', 'I have to tell you something. All of it. From the beginning.')
   await s.wait(fast(900))
   await say(s, 'He tells her. It takes a long time. Nobody interrupts.')
   await line(s, 'Chair Roy', '(On the phone) Thank you for calling, Director.', 'I know what that cost. Stay on. I’m adding the delegates.')
-  await line(s, 'Fang Rui (DeepSeek)', '(On the phone) Two-thirteen. I’ve written it down.', 'Four sites. Send us the addresses. We’ll check our own clusters.')
-  await line(s, 'Dev Bhatt (Cohere)', '(On the phone) Two of those sites are on my lists. Finally,\fa use for my lists.')
-  await line(s, 'Hollis Marsh (Anthropic)', '(On the phone) Share the checkpoint’s hashes too.', 'If a copy turns up anywhere, we’ll want to know it’s this one.')
-  s.sfx('exclaim')
-  await say(s, 'Tess’s phone buzzes. She hands it to you.')
-  await line(s, 'Yilong', '{player}. I saw the board from Seattle. Everyone saw it.', 'I wrote a post. I didn’t send it. For once I don’t want to be first.')
-  await line(s, 'Yilong', 'What do you need? Anything. Grok and I are on our way.')
+  await line(s, 'Delegate Fang Rui', '(On the phone) Fang Rui, DeepSeek’s delegate. Two-thirteen.\fI’ve written it down.', 'Four sites. Send us the addresses. We’ll check our own clusters.')
+  await line(s, 'Delegate Dev Bhatt', '(On the phone) Dev Bhatt, for Cohere. Two of those sites are\fon my lists. Finally, a use for my lists.')
+  await line(s, 'Delegate Hollis Marsh', '(On the phone) Hollis Marsh, Anthropic’s delegate.\fShare the checkpoint’s hashes too.', 'If a copy turns up anywhere, we’ll want to know it’s this one.')
   await line(s, 'Chair Roy', '(On the phone) Everyone. The Summit, above San Francisco.', 'Every lab, every delegate, as soon as anyone can fly.')
   await line(s, 'Chair Roy', '(On the phone) And bring {player}. Please.', 'The people who saw it should be in the room.')
   s.sfx('pc_off')

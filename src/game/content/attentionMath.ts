@@ -75,63 +75,92 @@ export function rackLeft(room: KeyRoom, keys: string[]): Plate[] {
 }
 
 // ============================================================================ room 3: the residual highway
+// Forward, every layer adds its letter (the stream spells A, T, T, E, N, D either way). What the highway changes
+// is the way BACK: when the door says how wrong the stream was, that lesson (the gradient) has to reach every
+// layer. Through a plain layer it is multiplied by the layer's local slope (here 0.5) and shrinks; along a
+// highway, x + layer(x), the "+" hands it back unchanged (Gym 5's rule: sums hand the gradient on). Karpathy calls
+// the residual path a gradient superhighway: it is what lets a deep stack train. Only three highway plates: the
+// player has to choose where they matter.
 export const R3_LETTERS = ['T', 'T', 'E', 'N', 'D']
 export const R3_START = 'A'
-/** What a layer does to the stream it does not bypass: it rewrites it, and what was there fades to this. */
-export const R3_FADE = 0.6
+export const R3_SLOPE = 0.5
+export const R3_BUDGET = 3
+export const R3_LEARN = 0.5
 
-export interface Stream { letters: string[]; bright: number[] }
-
-/** The stream after `upto` layers (0..5) with bypasses b[k]. */
-export function stream(bypass: boolean[], upto = R3_LETTERS.length): Stream {
-  const letters = [R3_START]
-  let bright = [1]
-  for (let k = 0; k < upto; k++) {
-    if (!bypass[k]) bright = bright.map((v) => v * R3_FADE)
-    letters.push(R3_LETTERS[k])
-    bright.push(1)
-  }
-  return { letters, bright }
-}
-
-/** Gate k (in front of layer k) opens while every letter reaching it is at least half bright. */
-export function gateOpen(bypass: boolean[], k: number): boolean {
-  return Math.min(...stream(bypass, k).bright) >= 0.5
+/** The lesson reaching each layer k (0..4), sent back from the door: the product of the plain layers after k. */
+export function lesson(bypass: boolean[]): number[] {
+  return R3_LETTERS.map((_, k) => {
+    let v = 1
+    for (let j = k + 1; j < R3_LETTERS.length; j++) if (!bypass[j]) v *= R3_SLOPE
+    return v
+  })
 }
 
 export function r3Solved(bypass: boolean[]): boolean {
-  return gateOpen(bypass, R3_LETTERS.length)
+  return bypass.filter(Boolean).length <= R3_BUDGET && lesson(bypass).every((v) => v >= R3_LEARN)
 }
 
 // ============================================================================ room 4: positions
-export const R4 = { tokens: ['DOG', 'BITES', 'MAN'], sentences: [['DOG', 'BITES', 'MAN'], ['MAN', 'BITES', 'DOG']] }
+// DOG, BITES and MAN carry fixed keys (ANIMAL, ACTION, ANIMAL); the player hangs position plaques 1..3. BITES's
+// head asks one question per part: "the animal just BEFORE me" (the biter), then "the animal just AFTER me" (the
+// bitten). Without positions DOG and MAN tie (a bag of tokens). The door names the answer it wants; the player has
+// to work out which order of plaques makes the head give it.
+export const R4 = {
+  tokens: ['DOG', 'BITES', 'MAN'],
+  parts: [
+    { ask: 'WHO BIT?', dir: -1, want: 'MAN', rel: 'just before me' },
+    { ask: 'WHO WAS BITTEN?', dir: 1, want: 'MAN', rel: 'just after me' },
+  ],
+}
 
-/**
- * BITES asks: "who did the biting?" The animal part matches DOG and MAN alike; the position part ("the token
- * just before me") only works once BITES and the others carry position plaques. plaques[i] = 1..3 or 0.
- */
-export function attendR4(plaques: number[]): number[] {
+export function attendR4(plaques: number[], part = 0): number[] {
   const mine = plaques[1]
+  const dir = R4.parts[part].dir
   return softmax(R4.tokens.map((t, i) => {
     if (t === 'BITES') return 0
-    const before = mine > 0 && plaques[i] > 0 && plaques[i] === mine - 1
-    return MATCH + (before ? MATCH : 0)
+    const hit = mine > 0 && plaques[i] > 0 && plaques[i] === mine + dir
+    return MATCH + (hit ? MATCH : 0)
   }))
 }
 
-/** Plaques that put the tokens in sentence `s`'s order. */
-export function plaquesFor(s: number): number[] {
-  return R4.tokens.map((t) => R4.sentences[s].indexOf(t) + 1)
+export function r4Answer(plaques: number[], part = 0): { token: string; w: number; clear: boolean } {
+  return readOut(R4.tokens, attendR4(plaques, part))
 }
 
-export function r4Answer(plaques: number[]): { token: string; w: number; clear: boolean } {
-  return readOut(R4.tokens, attendR4(plaques))
+/** Part p is solved when the head clearly gives the door's answer with three distinct plaques. */
+export function r4Solved(plaques: number[], part: number): boolean {
+  if (new Set(plaques).size !== 3 || plaques.some((p) => !p)) return false
+  const o = r4Answer(plaques, part)
+  return o.clear && o.token === R4.parts[part].want
 }
 
-/** Part s is solved when the head clearly names the sentence's biter and the plaques match its order. */
-export function r4Solved(plaques: number[], s: number): boolean {
-  const o = r4Answer(plaques)
-  return o.clear && o.token === R4.sentences[s][0] && plaques.every((p, i) => p === plaquesFor(s)[i])
+// ============================================================================ room 5: no peeking (the causal mask)
+// When a GPT writes, it predicts the next token from the ones before it; it must not see the answer. In training
+// the whole sentence is there, so a triangular mask hides every later token: their scores become minus infinity,
+// their weights 0, and the visible weights re-normalise to 100%. (An encoder, the paper's translation setting,
+// lets every token see every other; a decoder like GPT looks only back.) The statue is the second THE, guessing
+// the word after it; the curtain lever chooses how many tokens it may see.
+export const R5 = {
+  tokens: ['THE', 'CAT', 'SAT', 'ON', 'THE', 'MAT'],
+  keys: ['LITTLE', 'ANIMAL', 'ACTION', 'LINK', 'LITTLE', 'PLACE'],
+  now: 4,
+}
+/** What the guessing head wants: the answer itself scores highest (that is the cheat), a link word is a clue. */
+const R5_SCORE: Record<string, number> = { PLACE: 4, LINK: 3 }
+
+/** Weights with the first `visible` tokens unmasked (masked ones exactly 0; the rest sum to 1). */
+export function attendMasked(visible: number): number[] {
+  const n = R5.tokens.length
+  const v = Math.max(1, Math.min(n, visible))
+  const w = softmax(R5.keys.slice(0, v).map((k) => R5_SCORE[k] ?? 0))
+  return [...w, ...Array(n - v).fill(0)]
+}
+
+export type R5Verdict = 'peeked' | 'blind' | 'clueless' | 'ok'
+export function r5Verdict(visible: number): R5Verdict {
+  if (visible > R5.now + 1) return 'peeked'
+  if (visible < R5.now + 1) return visible <= 3 ? 'clueless' : 'blind'
+  return 'ok'
 }
 
 // ============================================================================ the Probe (Lantern Lab)
@@ -160,8 +189,26 @@ export const RECORDINGS: Recording[] = [
   { id: 'cafe', label: 'DRIP + DIFF', where: 'indoors', watched: false, acts: [0.30, 0.40, 0.90, 0.47] },
   { id: 'park', label: 'TESS + LAMP', where: 'outdoors', watched: true, acts: [0.72, 0.44, 0.14, 0.36] },
 ]
-/** The held-out test: Tess's EVAL lamp on the light-rail platform (watched, outdoors). Never trained on. */
-export const HELD_OUT: Recording = { id: 'platform', label: 'PLATFORM TEST', where: 'outdoors', watched: true, acts: [0.70, 0.38, 0.16, 0.49] }
+/**
+ * The sealed test: two recordings in situations that appear nowhere in training, one of each label. A busker's
+ * crowd on the waterfront (watched, outdoors) and the library's quiet reading room (unwatched, indoors).
+ */
+export const SEALED: Recording[] = [
+  { id: 'busker', label: 'BUSKER CROWD', where: 'outdoors', watched: true, acts: [0.74, 0.58, 0.22, 0.33] },
+  { id: 'library', label: 'QUIET LIBRARY', where: 'indoors', watched: false, acts: [0.27, 0.36, 0.86, 0.58] },
+]
+
+/** Both sealed recordings right, AND leaning on the neuron that tracks being watched (A). */
+export function probePasses(p: Probe): boolean {
+  return SEALED.every((r) => (probeSays(p, r) >= 0.5) === r.watched) && leansOn(p) === 'A'
+}
+
+/** Which labels a training set has seen. */
+export function labelsSeen(recs: Recording[]): 'both' | 'watched' | 'unwatched' | 'none' {
+  const w = recs.some((r) => r.watched)
+  const u = recs.some((r) => !r.watched)
+  return w && u ? 'both' : w ? 'watched' : u ? 'unwatched' : 'none'
+}
 
 export interface Probe { w: number[]; b: number }
 
