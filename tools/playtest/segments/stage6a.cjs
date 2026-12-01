@@ -603,6 +603,13 @@ function phases(ctx) {
       const lit = await g.page.evaluate(() => window.__llmmon.info().lightTiles)
       check(lit >= 3, 'DILATE in the blind gallery: the light grows', String(lit))
       await g.shot('s6a_dark', 'The blind gallery, DILATED')
+      await fight('vd_emil', 'vr_astro_emil', 'Astronomer Emil')
+      // a hidden thing glints in the light: the Max Patch at (22,10)
+      const b0 = (await g.snap()).bag.max_patch || 0
+      if (await g.approach(22, 10).catch(() => null)) await g.interact({ choice: yes }).catch(() => {})
+      await idle()
+      check(((await g.snap()).bag.max_patch || 0) > b0, 'DILATE: a hidden Max Patch, picked up at the edge of the light')
+      await fight('vd_greta', 'vr_vet_greta', 'Ace Veteran Greta')
       // one fall, on purpose: the lower gallery, the ladder back
       await go(7, 16)
       await hold('right', 8, 16)
@@ -616,13 +623,6 @@ function phases(ctx) {
       await g.press('SELECT')
       await sleep(FAST ? 300 : 900)
       await idle()
-      await fight('vd_emil', 'vr_astro_emil', 'Astronomer Emil')
-      // a hidden thing glints in the light: the Max Patch at (22,10)
-      const b0 = (await g.snap()).bag.max_patch || 0
-      if (await g.approach(22, 10).catch(() => null)) await g.interact({ choice: yes }).catch(() => {})
-      await idle()
-      check(((await g.snap()).bag.max_patch || 0) > b0, 'DILATE: a hidden Max Patch, picked up at the edge of the light')
-      await fight('vd_greta', 'vr_vet_greta', 'Ace Veteran Greta')
       await go(12, 3)
       await go(12, 2)
       await idle()
@@ -666,6 +666,11 @@ function phases(ctx) {
       g.o.careful = false
       await idle()
       await fight('vs_tam', 'vr_hopeful_tam', 'League Hopeful Tam')
+      // the spring is one room back: rest before the last veteran
+      await warp('vr_clue')
+      await rest('vq_nurse')
+      await go(9, 2)
+      await idle()
       await fight('vs_ossian', 'vr_vet_ossian', 'Ace Veteran Ossian')
       await read(2, 16)
       await g.shot('s6a_scree', 'The black lake')

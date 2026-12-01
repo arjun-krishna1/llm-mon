@@ -69,7 +69,7 @@ export const S6A_TRAINERS: TrainerDef[] = [
     party: [p('boltzmann_machine', 54), p('pixelcnn', 53)], prize: 5200, loseText: 'My eyes were adjusted. My team wasn’t.',
     preBattle: ['Shh. I’m dark-adapting. It takes twenty minutes. You’ve undone it.'], postBattle: ['Your eyes need a long while to adjust to the dark.', 'DILATE is faster. Rude, but faster.'] }),
   t({ id: 'vr_vet_greta', trainerClass: 'Ace Veteran', name: 'Greta', sprite: 'veteran_f_front', overworldSprite: 'veteran_f', background: CAVE,
-    party: [p('transformer_base', 52), p('deepseek_pro', 52), p('layernorm', 51)], aiTier: 'smart', prize: 5600, loseText: 'I fell through a hole here once. Today, a battle.',
+    party: [p('transformer_base', 52), p('deepseek_pro', 51)], aiTier: 'smart', prize: 5600, loseText: 'I fell through a hole here once. Today, a battle.',
     preBattle: ['I know every hole in this gallery. I found most of them by falling.'], postBattle: ['Widen your light before you walk. It sees further than your feet.'] }),
   // ---------------------------------------------------------------- vr_clue: Kai
   t({ id: 'vr_kai', trainerClass: 'Student', name: 'Kai', sprite: 'overfit_grunt_m_front', overworldSprite: 'overfit_m', background: CAVE,
