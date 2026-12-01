@@ -75,6 +75,8 @@ def regions(a, m, k):
 
 
 def mini(sid, size, box=None):
+    if sid in HAND:
+        return HAND[sid](size)
     o = OPTS.get(sid, {})
     im = Image.open(os.path.join(MONS, sid + '_front.png')).convert('RGBA')
     a = np.array(im)
@@ -92,6 +94,9 @@ def mini(sid, size, box=None):
     L, pal, e = regions(a, m, o.get('k', K))
     lum = [C.lum(c) for c in pal]
     dark = int(np.argmin(lum))
+    darkr = np.array([l_ < 80 for l_ in lum])
+    if darkr.all():
+        darkr[:] = False
     bw = box or size - 2
     s = min(bw / W, bw / H)
     tw, th = max(1, round(W * s)), max(1, round(H * s))
@@ -106,15 +111,11 @@ def mini(sid, size, box=None):
             if blk.mean() < o.get('cov', 0.4):
                 continue
             lab = L[y0:y1, x0:x1][blk]
-            w = np.where(e[y0:y1, x0:x1][blk], 0.25, 1.0)
+            # line-art (dark regions) and the sprite's own outline barely vote: the mini is
+            # built from the body colours, its outline and eyes are redrawn afterwards
+            w = np.where(e[y0:y1, x0:x1][blk], 0.1, 1.0) * np.where(darkr[lab], o.get('darkw', 0.15), 1.0)
             votes = np.bincount(lab, weights=w, minlength=len(pal))
-            if votes.sum() == 0:
-                votes = np.bincount(lab, minlength=len(pal)).astype(float)
-            inner_dark = ((lab == dark) & ~e[y0:y1, x0:x1][blk]).sum()
-            if inner_dark >= o.get('eye', 0.25) * blk.size and lum[dark] < 110:
-                out[y, x] = dark
-            else:
-                out[y, x] = int(np.argmax(votes))
+            out[y, x] = int(np.argmax(votes))
     # specks: clusters of <= 2 px of a region (any region but the eye ink) take the
     # region that surrounds them; eyes are re-placed below from the front's own eyes
     for _ in range(3):
@@ -188,18 +189,92 @@ def mini(sid, size, box=None):
             if 0 <= yy < size and 0 <= xx < size and res[yy, xx, 3]:
                 res[yy, xx, :3] = c
         col = ink
-        eyecols.append(light)
+        eyecols += [light, ink, (255, 255, 255)]
         eyecols.append(col)
     img = outline(Image.fromarray(res))
     img = C.merge_to(img, n=MAX_COLORS, keep=[pal[dark]] + eyecols)
     if (sid, size) in FIX:
         img = C.put(img, FIX[(sid, size)])
+    for fn in POST.get(sid, ()):
+        img = fn(img, size)
     return img
+
+
+def _recolor_mini(pred, col):
+    def f(img, size):
+        a = np.array(img)
+        for y, x in zip(*np.nonzero(a[..., 3])):
+            if pred(tuple(int(v) for v in a[y, x, :3])):
+                a[y, x, :3] = col
+        return Image.fromarray(a)
+    return f
+
+
+def _streaks(col=(250, 222, 150)):
+    """Speed streaks on the left of the body (momentum): three short horizontal lines."""
+    def f(img, size):
+        a = np.array(img)
+        m = a[..., 3] > 0
+        for k, yy in enumerate((size // 2 - 2, size // 2 + 1, size // 2 + 4)):
+            xs = np.nonzero(m[yy])[0]
+            if len(xs):
+                x0 = xs.min()
+                for x in range(max(0, x0 - 3 - (k % 2)), x0):
+                    a[yy, x] = list(col) + [255]
+        return Image.fromarray(a)
+    return f
+
+
+def _cool(c):
+    r, g, b = c
+    return b > r + 15 and b > 150 and r > 120   # pale lavender / ice-blue markings
+
+
+# sibling separation (critique: RNN / LSTM / Transformer(base), SGD / Momentum read alike)
+POST = {
+    'lstm': [_recolor_mini(_cool, (236, 168, 48))],          # LSTM's gates: amber marks
+    'transformer_base': [_recolor_mini(_cool, (120, 150, 236))],  # deeper blue orbs
+    'momentum': [_streaks()],
+}
 
 
 # sid -> eyes as (x, y[, rgb]) in FRONT pixels, read off each final front by hand
 # (an empty list = no visible eye at icon size; species not listed use the detection)
+EYES_FORCE = set()   # species whose EYES entry wins over the detection
 EYES = {'proxy_mascot': [(10, 30, (52, 150, 230)), (24, 30, (52, 150, 230))], 'proxy_student': [(15, 15, (52, 150, 230)), (24, 15, (52, 150, 230))], 'proxy_needle': [(17, 18, (52, 150, 230)), (26, 18, (60, 200, 150))], 'proxy_ascendant': [(22, 19), (31, 19)], 'perceptron_mk1': [(6, 32), (13, 32)], 'adam': [(13, 10)], 'adamw': [(16, 12)], 'agi': [(19, 30), (30, 30)], 'alexnet': [(28, 18), (34, 18)], 'alphago': [(15, 13)], 'attention_head': [(20, 19), (27, 18)], 'awd_lstm': [(11, 23), (21, 22)], 'batchnorm': [(25, 25), (33, 25)], 'bert': [(24, 17)], 'boltzmann_machine': [(13, 21), (22, 21)], 'bpe': [(11, 39, (250, 250, 250)), (20, 40, (250, 250, 250))], 'byte': [(10, 38, (250, 250, 250)), (20, 40, (250, 250, 250))], 'capsule': [(11, 47), (18, 47)], 'char_rnn': [(13, 24), (18, 26)], 'classifier': [(21, 17), (30, 16)], 'claude_fable': [(13, 35, (244, 150, 40)), (19, 35, (244, 150, 40))], 'claude_haiku': [(19, 28), (27, 28)], 'claude_opus': [(8, 21, (244, 150, 40)), (15, 21, (244, 150, 40))], 'claude_sonnet': [(7, 21, (244, 150, 40)), (14, 21, (244, 150, 40))], 'clip': [(24, 10)], 'cnn': [(24, 27), (35, 28)], 'command_a': [(17, 13)], 'command_r': [(19, 8)], 'constitution_ai': [(29, 9)], 'dcgan': [(19, 21), (31, 20)], 'deepseek_flash': [], 'deepseek_pro': [], 'distiller': [(22, 32), (30, 32)], 'dropout': [(9, 32), (16, 35)], 'eliza': [(12, 25)], 'embedding': [(20, 34), (26, 34)], 'entropy': [(8, 30, (60, 220, 240)), (15, 29, (60, 220, 240))], 'gelu': [(11, 11), (17, 11)], 'gemini_flash': [], 'gemini_pro': [], 'gemma_4': [(25, 17), (33, 17)], 'glm': [(12, 29, (196, 236, 80)), (20, 29, (196, 236, 80))], 'glm_max': [(6, 16, (196, 236, 80)), (13, 14, (196, 236, 80))], 'glm_plus': [(8, 17, (196, 236, 80)), (15, 17, (196, 236, 80))], 'glove': [(13, 27), (21, 27)], 'gpt_1': [(16, 24), (23, 24)], 'gpt_2': [(16, 22), (21, 22)], 'gpt_5_4_mini': [(21, 31, (120, 240, 200)), (30, 31, (120, 240, 200))], 'gpt_5_5': [(16, 33, (60, 220, 240)), (22, 33, (60, 220, 240))], 'gpt_5_5_thinking': [(19, 31), (24, 31)], 'gpt_5_5_xhigh': [], 'grok': [(25, 17, (250, 250, 250))], 'grok_heavy': [(30, 16, (60, 220, 240))], 'gru': [(10, 33), (16, 34)], 'guardrail': [(5, 36, (196, 236, 80))], 'hallucihound': [(9, 32, (255, 64, 112))], 'inception': [(9, 35)], 'kimi': [], 'layernorm': [(10, 22), (16, 22)], 'lenet': [(10, 31), (18, 31)], 'llama_behemoth': [(13, 10), (18, 10)], 'llama_maverick': [(15, 13), (21, 13)], 'llama_scout': [(12, 14), (18, 14)], 'lora': [(8, 46)], 'lstm': [(11, 24), (17, 24)], 'makemore': [(20, 22), (28, 21)], 'markov_chain': [(8, 30), (14, 30)], 'micrograd': [(18, 22)], 'mingpt': [(17, 15), (22, 15)], 'mistral_large': [(12, 14)], 'mistral_medium': [], 'mistral_small': [(8, 36), (14, 36)], 'mlp': [], 'momentum': [(12, 50)], 'n_gram': [(10, 41), (15, 41)], 'nanochat': [(17, 26), (22, 26)], 'nanogpt': [(8, 31)], 'perceptron': [(9, 33), (15, 33)], 'phi': [(22, 18), (27, 18)], 'phi_mini': [(20, 19)], 'pixelcnn': [(13, 13, (250, 250, 250)), (19, 13, (250, 250, 250))], 'positional_encoding': [(6, 31)], 'quantizer': [(13, 23), (22, 23)], 'qwen': [(24, 18), (30, 18)], 'qwen_max': [], 'relu': [(14, 29)], 'residual': [(13, 39)], 'resnet': [], 'rlhf': [(21, 13)], 'rmsprop': [(10, 33)], 'rnn': [(9, 27), (15, 27)], 'sentencepiece': [(20, 21), (27, 21)], 'sgd': [(6, 43)], 'sigmoid': [(9, 39)], 'softmax': [(13, 26), (21, 26)], 't5': [(20, 30), (26, 30)], 'tanh': [(8, 25), (13, 25)], 'temperature': [(16, 12), (21, 13)], 'transformer': [(25, 15)], 'transformer_base': [], 'ulmfit': [(10, 12), (15, 12)], 'vgg': [(35, 45)], 'vq_vae': [(7, 31), (19, 31)], 'wavenet': [(13, 14)], 'whisper': [(22, 27), (26, 27)], 'word2vec': [(20, 38), (25, 38)], 'wordpiece': [(11, 30)]}
+
+
+def eyes_auto(full):
+    """Eyes in a 64px front, as the critic's metric finds them: dark clusters (2-20 px,
+    at least 2x2) in the upper three quarters of the body, not on the silhouette edge, with
+    a light pixel next to them. Returns [(y, x, h, w, rgb)] in front pixels, best pair first."""
+    import itertools
+    a = full.astype(int)
+    op = a[..., 3] > 0
+    L = a[..., :3] @ np.array([0.299, 0.587, 0.114])
+    pad = np.pad(~op, 1, constant_values=True)
+    edge = op & (pad[:-2, 1:-1] | pad[2:, 1:-1] | pad[1:-1, :-2] | pad[1:-1, 2:])
+    ys, xs = np.nonzero(op)
+    y0, y1 = ys.min(), ys.max()
+    lab, sizes = C.components(op & (L < 75) & ~edge, 4)
+    cand = []
+    for i, n in enumerate(sizes):
+        if not i or not (2 <= n <= 20):
+            continue
+        py, px_ = np.nonzero(lab == i)
+        if py.max() - py.min() < 1 or px_.max() - px_.min() < 1 or py.min() > y0 + 0.75 * (y1 - y0):
+            continue
+        light = any(0 <= qy + dy < 64 and 0 <= qx + dx < 64 and op[qy + dy, qx + dx] and L[qy + dy, qx + dx] > 160
+                    for qy, qx in zip(py, px_) for dy in (-1, 0, 1) for dx in (-1, 0, 1))
+        if light:
+            cand.append((py.mean(), px_.mean(), py.min(), px_.min(), py.max() - py.min() + 1, px_.max() - px_.min() + 1))
+    pairs = [(e, f) for e, f in itertools.combinations(cand, 2) if abs(e[0] - f[0]) <= 2.5 and 3 <= abs(e[1] - f[1]) <= 16]
+    if pairs:
+        e, f = min(pairs, key=lambda p: p[0][0] + p[1][0])
+        sel = [e, f]
+    else:
+        sel = sorted(cand, key=lambda c: c[0])[:1]
+    return [((c[2], c[3], c[4], c[5]), (44, 26, 44)) for c in sel]
 
 
 def eyes_of(sid, a, x0, y0):
@@ -208,6 +283,11 @@ def eyes_of(sid, a, x0, y0):
     import faces
     m = a[..., 3] > 0
     H, W = m.shape
+    full0 = np.zeros((64, 64, 4), np.uint8)
+    full0[y0:y0 + H, x0:x0 + W] = a
+    auto = eyes_auto(full0) if sid not in EYES_FORCE else []
+    if auto:
+        return [((yy - y0, xx - x0, h, w), c) for (yy, xx, h, w), c in auto]
     if sid in EYES:
         res = []
         for e in EYES[sid]:
@@ -276,6 +356,68 @@ def outline(im):
     return Image.fromarray(out)
 
 
+# ------------------------------------------------ hand-drawn minis ----
+# Species whose mini is drawn by hand (not reduced): the Proxy line, so its four forms read
+# apart at 1x (round cream body, big blue eyes, bar-chart tail; student +medal, needle +3
+# medals and gauge dials, ascendant wider with a crown of tier bars and a medal column).
+PC = dict(c=(254, 244, 213), s=(236, 206, 150), w=(255, 255, 255), b=(52, 150, 230), B=(28, 74, 160),
+          p=(246, 150, 170), m=(150, 60, 70), g=(244, 186, 44), G=(184, 120, 24), t=(40, 170, 160), k=(120, 200, 245))
+
+
+def _proxy(stage, size):
+    import items as IT
+    k = size / 16.0
+    im = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    wide = 1.0 if stage < 3 else 1.15
+    cx, cy, r = 7.2 * k, (9.6 if stage == 0 else 9.0) * k, (5.4 if stage < 3 else 6.0) * k
+    for ex in (-3.6, 3.6):   # plain round ears (no coloured tips)
+        IT.disc(im, cx + ex * k * wide, cy - r + 0.9 * k, 1.9 * k, [PC['s'], PC['c'], PC['w']])
+    IT.disc(im, cx, cy, r, [PC['s'], PC['c'], PC['w']])
+    if stage >= 1:   # standing: two feet
+        for fx in (-2.2, 1.6):
+            IT.rect(im, int(cx + fx * k), int(cy + r - 0.5), int(cx + fx * k + k), int(cy + r + 0.6), PC['s'])
+    # bar-chart tail at the right: (stage + 3) rising square bars
+    n = 3 + stage
+    x0 = int(cx + r + 0.5)
+    for i in range(min(n, 3)):
+        hgt = int((2 + i * (1.4 if stage < 3 else 1.8)) * k)
+        IT.rect(im, x0 + i, int(cy + 2 * k) - hgt, x0 + i, int(cy + 2 * k), PC['b'] if i % 2 else PC['k'])
+    IT.px(im, x0 + 2, int(cy + 2 * k) - int((2 + 2 * (1.4 if stage < 3 else 1.8)) * k) - 1, PC['B'])
+    # eyes: identical, glossy, a little too big
+    ey = int(cy - 1.2 * k)
+    for ex in (-2.6, 1.4):
+        x = int(cx + ex * k)
+        if size >= 20:
+            for dx in range(2):
+                for dy in range(3):
+                    IT.px(im, x + dx, ey + dy, PC['B'] if dy < 2 else PC['b'])
+            IT.px(im, x, ey, PC['w'])
+        else:
+            IT.px(im, x, ey, PC['w']); IT.px(im, x + 1, ey, PC['B']); IT.px(im, x, ey + 1, PC['B']); IT.px(im, x + 1, ey + 1, PC['b'])
+    IT.px(im, int(cx - 0.4 * k), int(cy + 1.4 * k), PC['m'])            # the fixed small smile
+    IT.px(im, int(cx - 4.0 * k), int(cy + 1.0 * k), PC['p']); IT.px(im, int(cx + 3.0 * k), int(cy + 1.0 * k), PC['p'])
+    my = int(cy + 2.8 * k)
+    if stage == 1:   # one medal
+        IT.px(im, int(cx - 0.4 * k), my, PC['g']); IT.px(im, int(cx - 0.4 * k), my + 1, PC['G'])
+    if stage == 2:   # three medals + gauge dials
+        for mx in (-2.4, -0.4, 1.6):
+            IT.px(im, int(cx + mx * k), my, PC['g'])
+        for gx in (-0.6,):
+            IT.disc(im, cx + gx * k, cy - r - 0.2 * k, 1.5 * k, [PC['t'], PC['t'], PC['k']])
+            IT.px(im, int(cx + gx * k), int(cy - r - 0.6 * k), PC['w'])
+    if stage == 3:   # crown of tier bars + medal column
+        top = int(cy - r - 1.2 * k)
+        for i, (w_, c_) in enumerate(((5, 'g'), (3, 't'), (1, 'g'))):
+            IT.rect(im, int(cx - w_ * k / 2), top - i * int(max(1, k)), int(cx + w_ * k / 2), top - i * int(max(1, k)), PC[c_])
+        for j in range(3):
+            IT.px(im, int(cx - 0.4 * k), my + j - 1, PC['g'] if j % 2 == 0 else PC['G'])
+    return outline(im)
+
+
+HAND = {'proxy_mascot': lambda size: _proxy(0, size), 'proxy_student': lambda size: _proxy(1, size),
+        'proxy_needle': lambda size: _proxy(2, size), 'proxy_ascendant': lambda size: _proxy(3, size)}
+
+
 def icon_sheet(sid):
     a = mini(sid, 16)
     b = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
@@ -292,7 +434,7 @@ def build(only=None):
         if only and sid not in only:
             continue
         save(icon_sheet(sid), SPRITES, 'mons', sid + '_icon.png')
-        save(mini(sid, PARTY), SPRITES, 'mons', sid + '_face.png')
+        save(mini(sid, PARTY, box=PARTY - 3), SPRITES, 'mons', sid + '_face.png')   # 1 px clear of the row top
         res[sid] = True
     return res
 

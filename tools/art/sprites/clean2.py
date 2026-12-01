@@ -50,10 +50,10 @@ def gba_eye(im, x, y, w=2, h=3, pupil=EYE_INK, iris=None, glint=EYE_GLINT, socke
                     px[xx, yy] = tuple(socket[:3]) + (255,)
     for j in range(h):
         for i in range(w):
-            if 0 <= x + i < W and 0 <= y + j < H:
+            if 0 <= x + i < W and 0 <= y + j < H and px[x + i, y + j][3]:   # never outside the body
                 c = iris if (iris is not None and j == h - 1 and h >= 3) else pupil
                 px[x + i, y + j] = tuple(c[:3]) + (255,)
-    if 0 <= x < W and 0 <= y < H:
+    if 0 <= x < W and 0 <= y < H and px[x, y][3]:
         px[x, y] = tuple(glint[:3]) + (255,)
     return im
 
@@ -596,6 +596,14 @@ def simplify(im, min_cluster=3, passes=2, keep=(), protect_glints=True, open_bot
         rgb = a[..., :3].astype(int)
         lumi = rgb @ np.array([299, 587, 114]) // 1000
         glint = m & (lumi > 235) & (rgb.min(-1) > 215)
+        # a glint is a tiny white island (<= 2 px) next to a dark pupil; white fur is neither
+        dk = np.pad(m & (lumi < 80), 1)
+        near_dark = np.zeros_like(glint)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                near_dark |= dk[1 + dy:H + 1 + dy, 1 + dx:W + 1 + dx]
+        wl, ws = components(glint, 4)
+        glint &= near_dark & np.isin(wl, [i for i, z in enumerate(ws) if i and z <= 2])
         prot = glint.copy()
         if protect_glints:
             p = np.pad(glint, 1)

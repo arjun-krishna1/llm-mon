@@ -531,6 +531,11 @@ R3 = {   # id -> (refs, description); prompt = SIMPLE + EYE + description (no RE
 for _sid, (_refs, _desc) in R3.items():
     PROMPTS[_sid] = dict(ref=_refs, p=SIMPLE + EYE + _desc)
 
+PROMPTS['sigmoid']['back_p'] = ("Seen from DIRECTLY BEHIND and slightly above, like the player's creature in a "
+    "battle: the snake's coiled body in front of the camera, its back and the pink glow band facing us, "
+    "the head raised and turned AWAY from the viewer (only the back of the head and its frills), the rock "
+    "beyond it. Not a side view. ")
+
 ROUTE = {}   # id -> 'redraw' | 'clean' | 'keep' (default 'clean')
 
 # per-species clean options (clean2.clean kwargs) and tune
@@ -725,6 +730,10 @@ def make(sid):
                                             for k in ('iris', 'socket', 'pupil') if e[2].get(k)]
     front = C.merge_to(front, 15, fk)
     back = C.merge_to(back, 15, bk)
+    # final speck guard (critic metric: interior clusters < 3 px); eyes/glints protected
+    n = t.get('simplify_final', 3)
+    front = C.simplify(front, n, keep=fk, passes=3)
+    back = C.simplify(back, n, keep=bk, passes=3, open_bottom=True)
     return front, back
 
 
@@ -802,6 +811,10 @@ TUNE.setdefault('qwen', {}).update(line_w=0.0, contrast=0.0)
 TUNE.setdefault('batchnorm', {}).update(box=(58, 56))
 TUNE.setdefault('gpt_5_5_thinking', {}).update(min_island=2)   # keep the gold glyph halo
 TUNE.setdefault('gpt_5_5_xhigh', {}).update(min_island=2)
+for _k in ('claude_fable', 'glm', 'gpt_5_5', 'claude_haiku', 'gpt_5_4_mini'):   # starters' backs clear the text box
+    TUNE.setdefault(_k, {}).update(back_dy=-6)
+for _k in ('rmsprop', 'rnn', 'lstm', 'phi', 'phi_mini', 'qwen', 'gpt_5_5_thinking'):
+    TUNE.setdefault(_k, {}).update(simplify=5, simplify_final=4)
 TUNE.setdefault('mlp', {}).update(line_w=0.0, contrast=0.5)   # dark source outlines swamped the small beetles   # tall and thin: the stage-1 box left it tiny
 
 OR = (244, 138, 36)   # Claude line eye orange
@@ -845,7 +858,7 @@ def halo(xs, y):
     """Gold glyph coins (4x4) floating above a head (they are too small to survive the reduction)."""
     out = {}
     for x in xs:
-        out.update(pmap(x, y, [".ooo.", "oHGGo", "oGdGo", "oGGGo", ".ooo."], COIN))
+        out.update(pmap(x, y, [".ooo.", "oHHGo", "oHGGo", "oGGdo", ".ooo."], COIN))
     return out
 
 
@@ -859,20 +872,39 @@ FACE.update({
 # head centres (front-sprite px) of the redrawn fronts, for faces.py's 22px portraits and
 # 16px icons (faces.py reads this table after its own)
 HEAD_C1 = {   # every C1 species, read off the final fronts on an 8-px grid (round 2)
-    'claude_fable': (17, 33), 'claude_haiku': (19, 24), 'claude_sonnet': (11, 22), 'claude_opus': (11, 21),
-    'gpt_5_4_mini': (30, 38), 'gpt_5_5': (18, 32), 'gpt_5_5_thinking': (20, 28), 'gpt_5_5_xhigh': (28, 26),
-    'gemini_flash': (26, 40), 'gemini_pro': (12, 40), 'gemma_4': (26, 22), 'glm': (19, 24),
-    'glm_plus': (16, 18), 'glm_max': (24, 12), 'mistral_small': (14, 36), 'mistral_medium': (10, 36),
-    'mistral_large': (16, 20), 'deepseek_flash': (16, 38), 'deepseek_pro': (20, 20), 'kimi': (30, 30),
-    'command_r': (20, 24), 'command_a': (20, 26), 'llama_scout': (24, 22), 'llama_maverick': (16, 16),
-    'llama_behemoth': (18, 14), 'grok': (30, 22), 'grok_heavy': (32, 16), 'qwen': (18, 20),
-    'qwen_max': (20, 14), 'phi_mini': (26, 20), 'phi': (30, 16), 'eliza': (12, 30), 'gpt_1': (24, 26),
-    'gpt_2': (18, 22), 'bert': (34, 20), 't5': (27, 30), 'sgd': (18, 42), 'momentum': (18, 42),
-    'adam': (20, 20), 'adamw': (22, 20), 'rmsprop': (18, 26), 'sigmoid': (10, 26), 'tanh': (13, 16),
-    'relu': (10, 22), 'gelu': (14, 16), 'perceptron': (16, 32), 'mlp': (16, 32), 'resnet': (24, 22),
-    'rnn': (14, 30), 'lstm': (38, 26), 'transformer_base': (28, 20), 'gru': (14, 34), 'wavenet': (28, 24),
+    'claude_fable': (14, 26), 'claude_haiku': (19, 24), 'claude_sonnet': (12, 22), 'claude_opus': (12, 20),
+    'gpt_5_4_mini': (30, 38), 'gpt_5_5': (22, 22), 'gpt_5_5_thinking': (22, 24), 'gpt_5_5_xhigh': (22, 24),
+    'gemini_flash': (30, 30), 'gemini_pro': (14, 30), 'gemma_4': (26, 22), 'glm': (19, 24),
+    'glm_plus': (14, 18), 'glm_max': (20, 14), 'mistral_small': (14, 30), 'mistral_medium': (12, 26),
+    'mistral_large': (12, 24), 'deepseek_flash': (16, 38), 'deepseek_pro': (14, 18), 'kimi': (24, 26),
+    'command_r': (22, 20), 'command_a': (18, 22), 'llama_scout': (24, 22), 'llama_maverick': (16, 16),
+    'llama_behemoth': (14, 20), 'grok': (30, 22), 'grok_heavy': (34, 18), 'qwen': (12, 18),
+    'qwen_max': (16, 16), 'phi_mini': (26, 20), 'phi': (32, 18), 'eliza': (12, 30), 'gpt_1': (26, 26),
+    'gpt_2': (18, 20), 'bert': (34, 20), 't5': (14, 16), 'sgd': (18, 42), 'momentum': (14, 38),
+    'adam': (18, 20), 'adamw': (20, 18), 'rmsprop': (14, 30), 'sigmoid': (10, 26), 'tanh': (13, 16),
+    'relu': (10, 22), 'gelu': (12, 14), 'perceptron': (16, 32), 'mlp': (28, 30), 'resnet': (24, 16),
+    'rnn': (12, 30), 'lstm': (14, 24), 'transformer_base': (24, 16), 'gru': (12, 28), 'wavenet': (28, 24),
     'batchnorm': (28, 22),
 }
+
+
+CY, GN, MG = (60, 220, 230), (80, 170, 60), (220, 40, 150)
+EYES.update({   # round 3: the shared eye convention (clean2.gba_eye) placed on the faces that did not read at 1x
+    'claude_fable': [(20, 26, dict(iris=OR)), (10, 26, dict(iris=OR))],
+    'claude_sonnet': [(17, 24, dict(iris=OR)), (7, 25, dict(iris=OR))],
+    'claude_opus': [(13, 19, dict(iris=OR)), (6, 19, dict(iris=OR))],
+    'gpt_5_5': [(22, 24, dict(iris=CY)), (12, 24, dict(iris=CY))],
+    'gpt_5_5_thinking': [(21, 29, dict(iris=CY)), (13, 29, dict(iris=CY))],
+    'gpt_5_5_xhigh': [(21, 26, dict(iris=CY)), (13, 26, dict(iris=CY))],
+    'deepseek_pro': [(11, 18, dict(iris=CY)), (18, 18, dict(iris=CY))],
+    'gemma_4': [(22, 23, dict(iris=GN)), (30, 23, dict(iris=GN))],
+    'llama_scout': [(21, 25, dict(h=2)), (28, 25, dict(h=2))],
+    'sgd': [(14, 39, dict(iris=GN))],
+    'momentum': [(10, 36, dict(iris=GN))],
+    'relu': [(8, 20, dict(iris=MG))],
+    'mistral_small': [(14, 30, dict(iris=OR)), (8, 31, dict(iris=OR))],
+    'gemini_flash': [(21, 34), (32, 34)],
+})
 
 
 if __name__ == '__main__':

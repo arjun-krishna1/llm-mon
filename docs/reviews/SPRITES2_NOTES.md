@@ -622,3 +622,89 @@ also redrawn to the standard; still no trainer uses them.
   wears an olive bucket hat (140,150,70).
 
 Sheets, the line-up and the in-game shots are regenerated under the same names.
+
+### SPR-C1 round 3 (after the independent critique, SPRITES2_CRITIQUE_CREATURES.md)
+
+**Redrawn or redesigned (38):** every C/D of species 0-53, all 15 SPR-C1 fixes, the "low" originality list and
+the critic's minor notes. Sources are `tools/art/gen/raw/c1_<id>_{front,back}.png`; the round-2 drawings are in
+`raw/old/*_r2.png`. Rejected after the side-by-side: `llama_maverick` (the third try came out doll-faced again,
+so the cleaned old sprite stays, with the new rim and speck passes).
+
+**Originality: what changed, compared with the creature the critic named**
+- qwen / qwen_max (named: a famous purple platform-game dragon). Now an amber and jade serpentine lantern
+  dragon. Palette: amber/jade, no purple. Silhouette: a floating S-body, not a sitting pup. Signature: jade
+  antlers carrying paper lanterns, no backswept gold horns, a jade belly stripe instead of gold plates.
+- t5 (named: a nine-tailed fox). Now a slate-blue badger on its hind legs with a pole of five banners in five
+  colours. No fox, no tails behind the head.
+- gpt_1 / gpt_2 (named: a leaf-eared fox): a sepia-and-brass vintage hatchling and adolescent with fin ears,
+  a horn nub or horn, and gold glyph coins above the head. gpt_5_5 / thinking / xhigh: the body is cream with
+  three teal shapes, the ears are fish-fin shapes, not leaves. The family motif is the gold glyph halo
+  (thinking: four coins, xhigh: one coin crown, gpt_1/2: one or two coins).
+- mistral_small / medium / large (named: a fire-fox starter). Coral-orange and slate-blue. The ears are long
+  wind streamers swept straight back, not cupped fox ears. Medium has one pale-blue swirl; Large ends in a
+  three-arc pale-blue cyclone.
+- gemini_flash / gemini_pro (named: a kite-ray). Now a four-pointed crystal star with a face and two
+  ribbon tails, blue overlapping pink; Pro is two star twins holding hands inside a ring of stars. No
+  ray silhouette.
+- glm_plus / glm_max (named: a legendary beast with a flowing mane). A short, stiff mane of four
+  constellation locks tipped with gold dots. Max's three heads are lavender against an indigo body.
+- claude_fable / sonnet / opus (low: a dark eeveelution). The bold gold spirals stay. There are no rings on
+  the forehead or legs. The head is big with a cream muzzle mask. Sonnet has Haiku's amber legs and chest
+  and tufted lynx ears. Opus holds its head out in front of a dark bronze shell that is one value darker.
+- eliza: round radio-knob ears instead of leaf ears.
+- deepseek_pro: a pale head and cream belly separate the coils by value.
+- command_a: three tines per antler, each tipped with a card.
+- rmsprop: one scarf band, fur in two tones.
+- bert: unchanged design; the brown rim is now a coloured outline.
+
+**Other fixes:**
+- transformer_base: full redraw as an ivory-and-gold mustelid-dragon with a navy eye mask and two orbs.
+- rnn / lstm / gru: one animal each, with gates smaller than the animal; gru has a true rear back.
+- momentum: half unrolled and leaning, face visible (no longer a scaled SGD).
+- mlp: three beetles in a row.
+- adam / adamw: four big plates; silver trim on adamw.
+- phi: two books.
+- gelu: an arched back, so it is no longer a ReLU outline.
+- resnet: taller.
+- grok_heavy: a tall lightning crest.
+- kimi: a cream face mask.
+- deepseek_flash: a light muzzle.
+- sigmoid: a true rear back.
+- command_r: fills its stage box (it is still the smallest C1 creature, 1149 px).
+- Starter backs (fable, glm, gpt_5_5, haiku, gpt_5_4_mini) are raised 6 px so the head and one feature clear
+  the text box (see `c1_ingame_01`).
+
+**Set-wide rules (shared with SPR-C2):**
+- `clean2.py` now opens with the documented eye convention and the helpers `gba_eye()` / `eyes()`: a dark
+  2x3 pupil (2x2 for small creatures), one white glint at the top-left, an optional iris row, and a light
+  socket on dark faces. The helpers never draw outside the body.
+- C1 placed these eyes by hand on 14 faces that did not read: the Claude and GPT starters, deepseek_pro,
+  gemma_4, llama_scout, sgd, momentum, relu, mistral_small and gemini_flash. The other redraws were prompted
+  with the same convention.
+- `clean2.lift_rim()`: rim pixels darker than luma 45 become a dark, cooler tone of the colour they border.
+  The lowest rim pixel of each column (ground contact) stays dark.
+- `simplify()` no longer freezes white fur as "glints". A glint is now only a white island of at most 2 px
+  next to a dark pixel. A final simplify pass runs after every other step.
+
+**Numbers (the critic's own scripts, `scratchpad/sprites/critic2/metrics.py` and `interior.py`, on the
+shipped C1 files):**
+- Interior speckle, fronts: mean 2.0, median 1.6, max 7.5 per 1000 px (round 2: mean 9.0, median 3.5).
+  Backs: mean 1.0, median 0.6.
+- Near-black share of the front rim: mean 7.9%, median 6.2%. Only `gpt_5_5_xhigh` is over 35% (35.9%).
+  Backs: max 8.3%. Round 2 had 14 sprites over 50%.
+- Colours: at most 15 per sprite. 0 semi-transparent pixels.
+- Mean front size by stage: stage 1 is 1616 px, stage 2 is 1902 px, stage 3 is 2087 px.
+- Eye pairs detected by the metric: 44 of 54 fronts.
+- SGD/Momentum is no longer in the top silhouette pairs. The highest C1-C1 pair is llama_behemoth/sgd at 0.79.
+
+**Ten weakest remaining (C1):**
+1. `llama_maverick`: the old design, cleaned; braids busy.
+2. `glm_max`: the three heads read, but the eyes are small and green on lavender.
+3. `mlp`: three beetles, but the dark-red shading is heavy.
+4. `transformer_base`: reads now, but its face is small under the mask.
+5. `adamw`: plates still patchy at 1x.
+6. `command_r`: the smallest C1 creature.
+7. `qwen_max`: the antler lanterns are busy at 1x.
+8. `gpt_5_5_xhigh`: the rim is near-black on 36%; wings and body still close in value.
+9. `rnn` / `lstm`: now very plain white with blue stripes; the white glut remains.
+10. `momentum` / `adam` / `adamw` / `sgd` / `mlp` / `resnet`: the brown/gold cluster still shares one palette.

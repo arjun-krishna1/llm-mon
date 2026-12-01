@@ -379,7 +379,10 @@ R3_FACE = {        # id -> list of ops (eye / px / fill / swap / grid / cut / re
     'proxy_mascot': [recolor((17, 13, 37, 27), lambda c: C.lum(c) < 236, (254, 244, 213)), cut((24, 6, 37, 12))],
     'proxy_student': [recolor((15, 3, 34, 20), lambda c: C.lum(c) < 236, (253, 245, 215)), cut((27, 0, 36, 4))],
 }
-R3_BACK = {}        # id -> list of ops on the back
+R3_BACK = {         # id -> list of ops on the back
+    'proxy_mascot': [cut((27, 8, 43, 19)), recolor((22, 18, 48, 40), lambda c: C.lum(c) < 236, (254, 244, 213))],
+    'proxy_student': [cut((30, 2, 53, 13)), recolor((26, 12, 52, 40), lambda c: C.lum(c) < 236, (253, 245, 215))],
+}
 R3_TUNE = {k: dict(simplify=5, accent=170) for k in ('temperature', 'lenet', 'transformer', 'capsule', 'whisper',
                                           'micrograd', 'makemore', 'residual', 'markov_chain')}  # id -> overrides (box, back_box, back_vis, contrast, line_w, colors, feet, simplify)
 BIG = {'agi', 'perceptron_mk1', 'lenet', 'alexnet', 'transformer', 'alphago', 'proxy_ascendant'}
@@ -448,6 +451,7 @@ def make_r3(sid):
         front = C.recolor_outline(C.silhouette(front), max_new=3)
     if sid in R3_BACK:
         back, cols_b = apply(back, R3_BACK[sid])
+        back = C.recolor_outline(C.silhouette(back), max_new=3, open_bottom=True)
     front, back = lift_rim(front), lift_rim(back, ground=0)
     return C.merge_to(front, 15, sorted(set(cols_f))), C.merge_to(back, 15, sorted(set(cols_b)))
 
