@@ -22,7 +22,7 @@ import os
 from PIL import Image
 
 from common import new, outline, save, SPRITES, ROOT
-from mascot import FUR, GOLD, EYE_D, EYE, SHINE, CHEEK, MOUTH
+from mascot import FUR, GOLD, EYE_D, EYE, SHINE, CHEEK, MOUTH, _fluff
 
 W, H = 16, 24
 NAMES = ['sleep_a', 'sleep_b', 'tilt_l', 'tilt_r',
@@ -38,7 +38,7 @@ def ball(px, cx, cy, rx, ry, rot=0.0):
             dx0, dy0 = x - cx, y - cy
             dx, dy = (ca * dx0 + sa * dy0) / rx, (-sa * dx0 + ca * dy0) / ry
             d2 = dx * dx + dy * dy
-            if d2 <= 1.0:
+            if d2 <= 1.0 + _fluff(dx, dy):
                 lit = dx0 * 0.55 + dy0 * 0.8
                 c = FUR[2] if lit < 0.6 else FUR[1] if lit < 3.0 else FUR[0]
                 if d2 > 0.72 and dx0 + dy0 > 2:

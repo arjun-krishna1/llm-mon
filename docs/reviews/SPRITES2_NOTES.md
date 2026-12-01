@@ -437,3 +437,140 @@ Ten weakest remaining (C1), honestly:
 8. `gemini_flash` / `gemini_pro`: the faces are readable at 2x but small at 1x.
 9. `transformer_base`: a white body with ice-blue stripes and four orbs is busy at 1x.
 10. `resnet`: the new totem is shorter than the brief's "tall totem"; it reads as one beetle in armour.
+
+### SPR-B round 3 (critic 1: SPRITES2_CRITIQUE_PEOPLE.md, all 15 SPR-B instructions)
+
+Builds: `tools/art/sprites/trainers2_r3.py`, which replaces round 2 sprite by sprite. Sources:
+round-2 `spr3_*` for the kept poses, new `spr4_*` only where the costume or pose had to change.
+
+**Kept round-2 poses, fixed in place by hand.** engineer, hiker, commuter, Radford (looking back),
+Vaswani (spotlight), Li (camera), the grunt's selfie, the ninja kick, Turing (jogging),
+player_front, trainer_back, plus Yilong, Bengio, Ioffe, van den Oord, Shannon, Howard, Russell,
+Margin, grunt m, ace m, scholar, kid scientist.
+
+**Props that misread at 1x, redrawn at native size:**
+- van den Oord: a tuning fork (U with two parallel tines, a stem, a sound arc).
+- Ioffe: three separate two-tone blocks with gaps.
+- Radford: the scroll has rolled ends and lines of text dots.
+- Sennrich: one big type block held up beside his head, both hands visible (regenerated).
+- Kid scientist: light-lens goggles with two clear rows above the eyes.
+- Shannon: the balls are cropped off the source, so the figure is larger (61 px); a clean 14-px
+  wheel with four spokes; the shoes stay on the pedals; the balls sit lower and closer.
+- Rumelhart: the slate is held out at arm's length with thick chalk (three nodes linked by arrows).
+
+**Wider silhouettes (regenerated):** Hinton has a raised open palm and wide gi sleeves (43 px wide,
+64 tall, face 1 px larger). Norm is short and round with the chart held out (44 px wide). Tally's
+coat flares like a cape (48 px wide) and his head is larger. Yilong is 2 px broader and his orb is
+8 px.
+
+**Heights by build** (all used to be 60 px):
+
+| group | height (px) |
+|---|---|
+| Hinton | 64 |
+| Vaswani | 63 |
+| Russell, Tally, hiker, Ioffe | 62 |
+| Shannon, Radford | 61 |
+| Yilong, Turing, Kaiming, engineer | 60 |
+| Rumelhart, Margin, ace m, van den Oord | 59 |
+| Li, Sennrich, Howard, ace f | 58 |
+| Bengio, commuter, Tess | 57 |
+| scholar, grunt f, Sensei | 56 |
+| grunt m | 57 |
+| Norm | 53 |
+| trainer_f, rival_front | 54 |
+| trainer_m | 52 |
+| ninja student (teen) | about 54 |
+| kid scientist | 44 |
+
+**Faces.** Templates now in use:
+- eyes: round, wide, squint, closed, narrow, focus, bored, wink;
+- mouths: smile, gentle, grin, shout, smirk, open, calm, pout;
+- extras: glasses with eyes visible, age lines, lashes, groomed beard.
+
+No two leaders share a face:
+
+| leader | eyes | mouth | extra |
+|---|---|---|---|
+| Rumelhart | round | gentle | |
+| Shannon | wide | grin | |
+| Bengio | glasses | gentle | age lines |
+| Ioffe | focus, furrowed brows | smirk | |
+| Hinton | squint | gentle | age lines |
+| van den Oord | closed | grin | |
+| Vaswani | round | smile | black beard |
+| Sennrich | squint | grin | |
+
+**Outlines.** Dark costumes are outlined in a darker tone of the cloth, not ink
+(`clean(dark_cloth=True)`). The back sprite's hoodie is outlined in dark orange, its orb is 8 px,
+and the follow-through hand is open.
+
+**Derivative costumes replaced:**
+- ninja student: keeps the kick; now a teal dojo jacket, yellow belt and topknot; the red headband
+  and its tails are removed.
+- trainer_f: long dark braids, a mint rain jacket, a mustard top, denim overall shorts; no cap.
+- trainer_m: dark hair, a grey beanie, a teal windbreaker, grey cargo shorts.
+- ace_f: a navy track jacket with sleeve stripes; no sailor collar.
+
+**Karpathy / professor (owner-liked, clean-only).** Minimal hand fix at native size, no
+regeneration and no redesign:
+- glasses as a thin brown frame with the eyes visible behind them;
+- a small closed warm smile instead of the smear (Karpathy) and the grin behind dark lenses
+  (professor);
+- coat speckle merged into white, pale cool grey and blue-grey;
+- professor only: a 1-px outline round the figure and his hair re-snapped to three browns.
+
+Karpathy's head is NOT enlarged; that waits for the owner. Large before/after at 8x:
+`docs/reviews/sprites2/spr_b_7_karpathy_prof.png`.
+
+**Unused files.** `rival_front` is still used by `tools/art/sprites/preview.py` and
+`review_c2/c3.py`, so it could not be deleted. It was redrawn to match the map rival: orange hair,
+white visor, teal track top, arms crossed. `kaiming_front`, `sensei_cmp_front` and `tess_front` are
+also redrawn to the standard; still no trainer uses them.
+
+**Canonical character colours** (the overworld artist matches these):
+
+| character | hair | skin | outfit |
+|---|---|---|---|
+| Player | dark navy, spiky | light | orange hoodie, teal headphones, blue jeans, red/white shoes |
+| Yilong | brown, messy | light | charcoal bomber jacket with a white star patch, black tee, grey jeans, white sneakers |
+| Rumelhart | grey-brown, tidy | light | mustard cardigan, white shirt, brown slacks; green slate |
+| Shannon | wavy grey | light | dark green waistcoat, white shirt, red bow tie, grey trousers; unicycle and balls |
+| Bengio | curly grey | light | thin light-brown glasses, dark brows, olive field jacket, red scarf, brown trousers; red book |
+| Ioffe | black | light | light-blue shirt, grey utility vest, khaki trousers; blue blocks |
+| Hinton | short white | light | navy gi with wide sleeves, black belt, long grey scarf |
+| van den Oord | curly blond, short blond beard | light | teal sweater with a white sound-wave stripe, orange headphones, dark jeans, orange sneakers |
+| Vaswani | black, curly | warm medium brown (198,134,92) / shade (164,102,66) | black beard, olive long coat, mustard scarf, white shirt |
+| Sennrich | short brown | light | white shirt, brown leather apron, grey trousers |
+| Radford | messy light brown | light | long steel-blue coat, black tee, dark jeans, white sneakers |
+| Howard | thinning sandy (206,172,116), high forehead | light | clear glasses with a thin frame, orange zip jacket, white tee, blue jeans; wrench |
+| Li | black, long, low ponytail | light | long red coat, black trousers |
+| Russell | neat white | light | navy suit, white shirt, blue tie |
+| Turing | neat dark brown | light | brown leather jacket, cream shirt and tie, grey trousers; paper tape |
+| Karpathy / Prof | chunky messy brown | light | thin brown glasses, white coat, green shirt, dark trousers |
+| Director Norm | slicked grey | light | short and round, rectangular glasses, light-blue shirt, dark tie, grey trousers |
+| Tally | slicked blond | light | long white coat with gold trim and epaulettes, dark trousers; gold fan |
+| Margin | dark low bun, side fringe | light | maroon admin coat (164,62,76)/(132,42,58)/(102,30,46) with gold trim, black headset, teal watch |
+| Grunt m | brown | medium brown (same ramp as Vaswani) | gold headband, white tracksuit with gold stripes |
+| Grunt f | red high ponytail | light | white jacket with gold stripes, black leggings |
+| Engineer | curly dark | dark brown (146,94,64) / shade (112,68,48) | orange hard hat, orange hi-vis vest, blue shirt, grey cargo trousers |
+| trainer_m | dark hair | light | grey beanie, teal windbreaker, grey tee, dark grey cargo shorts, yellow sneakers |
+| trainer_f | long dark braids, yellow ties | light | mint rain jacket, mustard striped top, denim overall shorts, teal sneakers |
+| ace_f | long blonde, navy hairband | light | navy track jacket with white sleeve stripes, navy skirt, dark tights, white trainers |
+| Ninja student | brown with a topknot | light | teal dojo jacket, yellow belt, maroon trousers |
+| Rival (Dana) | short orange | light | white visor, teal track top, black leggings |
+
+**Ten weakest after round 3 (honest):**
+1. `karpathy_front`: still the slimmer, smaller-headed old build (about 5.6 heads), pending the
+   owner's answer on a 2-px head enlargement.
+2. `prof_front`: much cleaner, but the glasses frame is faint at 1x and the coat keeps the old
+   painterly folds.
+3. Dark-costume sprites (Yilong, Margin, ace f, Russell, ninja) still have 31-35% dark pixels
+   because the cloth itself is dark; the outlines are no longer ink.
+4. `shannon_front`: the wheel is clean, but the feet still partly overlap it.
+5. `howard_front`: the thinning hair reads, but is close to bald at 1x.
+6. `kid_scientist_front`: the face is small under the goggles.
+7. `sensei_cmp_front` (unused): the beard and face blend at 1x.
+8. `sennrich_front`: the type block is small (6 px) for its importance.
+9. Some generated rims (sideburns, fringes) still carry stray dark pixels.
+10. The orb props stay small (6-8 px).

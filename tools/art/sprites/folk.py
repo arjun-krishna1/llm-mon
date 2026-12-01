@@ -577,18 +577,22 @@ def _luma(c):
 
 def _outline_tone(ramp_):
     """One outline rule for the whole cast: the outer outline is the darkest
-    tone of the material it borders (its outline ramp step), lifted toward
-    the material's shadow when that would fall into ink (luma < 44). Ink
-    (GROUND) is used only under the shoes."""
+    tone of the material it borders. Light and mid materials get their own
+    outline step (a darker, cooler tone of the same hue); for dark materials,
+    where that step would be ink (luma < 44), the outline is the material's
+    own shadow tone instead. Ink (GROUND) is used only under the shoes."""
     o, sh = ramp_[-1], ramp_[0]
+    if _luma(o) >= 44:
+        return o
     k = 0.0
     c = o
     while _luma(c) < 44 and k < 1.0:
         k += 0.1
         c = tuple(round(o[i] + (sh[i] - o[i]) * k) for i in range(3)) + (255,)
-        if _luma(sh) < 44:
-            c = tuple(min(255, round(sh[i] * 0.8 + 18)) for i in range(3)) + (255,)
-            break
+    if _luma(c) < 44:
+        # still ink-dark: lift the shadow tone evenly so it keeps its hue
+        add = 46 - _luma(c)
+        c = tuple(min(255, round(c[i] + add)) for i in range(3)) + (255,)
     return c
 
 
@@ -606,7 +610,7 @@ def _lab(c):
     return (116 * h(y) - 16, 500 * (h(x) - h(y)), 200 * (h(y) - h(z)))
 
 
-def limit_colours(sheet, maxc=15, protect=()):
+def limit_colours(sheet, maxc=15, protect=(), _ink_ok=False):
     """Merge the perceptually closest colour pairs (CIELAB) until the sheet has
     <= maxc colours. A protected colour (hair / skin / top mid tones, the eye)
     is never merged away; the rarer colour of an unprotected pair goes."""
@@ -617,6 +621,7 @@ def limit_colours(sheet, maxc=15, protect=()):
     lab = {c: _lab(c) for c in cols}
     prot = set(tuple(c) for c in protect)
     remap = {}
+    ink_ok = _ink_ok
     while len(cols) > maxc:
         best = None
         for i in range(len(cols)):
@@ -624,10 +629,17 @@ def limit_colours(sheet, maxc=15, protect=()):
                 a, b = cols[i], cols[j]
                 if a in prot and b in prot:
                     continue
+                if (_luma(a) < 40) != (_luma(b) < 40) and len(cols) > maxc + 0:
+                    # never merge an outline tone into ink (keeps one outline rule)
+                    if not ink_ok:
+                        continue
                 la, lb = lab[a], lab[b]
                 d = (la[0] - lb[0]) ** 2 + (la[1] - lb[1]) ** 2 + (la[2] - lb[2]) ** 2
                 if best is None or d < best[0]:
                     best = (d, a, b)
+        if best is None:
+            ink_ok = True
+            continue
         _, a, b = best
         if a in prot:
             keep, drop = a, b
@@ -703,9 +715,6 @@ class Person:
                 fn(hg, geo, src, f, ctx)
         # head bob on contact frames: the head sinks 1 px into the collar
         dy = 1 if (f and self.bob) else 0
-        if self.stoop and src == 'left':
-            for y in range(H):
-                hg.g[y] = [None] + hg.g[y][:-1] if False else hg.g[y][1:] + [None]
         for y in range(H):
             for x in range(W):
                 p = hg.g[y][x]
@@ -718,6 +727,12 @@ class Person:
             # running lean: head and shoulders one pixel forward
             for y in range(0, geo.S0 + 2):
                 gr.g[y] = gr.g[y][1:] + [None]
+        # the 1 px margin: nothing drawn on row 0 or columns 0/1/14/15, so the
+        # outline always fits inside the 16x24 frame
+        for y in range(H):
+            for x in (0, 1, 14, 15):
+                gr.g[y][x] = None
+        gr.g[0] = [None] * W
         return gr
 
     def frame(self, d, f, run=False):
@@ -747,7 +762,7 @@ def _r(c, bottom=False):
     return ramp(c)
 
 
-def coloured_outline(im, old=None, keep_ground=True):
+def coloured_outline(im, old=None, keep_ground=True, warm=False):
     """Recolour a near-black 1 px outline (v1 sprites, mascot) into a darker,
     cooler tone of the material it borders. Pixels of the old outline colour
     with no opaque non-outline neighbour (thick joins) are left alone; outline
@@ -778,5 +793,8 @@ def coloured_outline(im, old=None, keep_ground=True):
             if not nb:
                 continue
             base = nb.most_common(1)[0][0]
-            px[x, y] = ramp(base, outl=0.45)[-1]
+            o = ramp(base, outl=0.45)[-1]
+            if warm and _hsv(base)[1] < 0.25:
+                o = (150, 86, 52, 255)        # cream fur: a warm brown line, not a cool grey
+            px[x, y] = o
     return im

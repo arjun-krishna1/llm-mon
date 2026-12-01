@@ -1468,7 +1468,7 @@ def build():
     import folk_cast
     import folk
     out = folk_cast.build()
-    hs = folk.coloured_outline(hound_face(hound_sheet()))
+    hs = folk.coloured_outline(hound_clean(hound_face(hound_sheet())))
     folk.limit_colours(hs, 15)
     save(hs, SPRITES, 'chars', 'hallucihound.png')
     out['hallucihound'] = hs
@@ -1506,6 +1506,45 @@ def hound_face(sh):
             px[ox + x, ey + 3] = CREAM
         px[ox + 7, ey + 2] = NOSE; px[ox + 8, ey + 2] = NOSE
         px[ox + 7, ey + 3] = DARK; px[ox + 8, ey + 3] = DARK
+    return sh
+
+
+def hound_clean(sh):
+    """Sprite overhaul round 3: lift the fur to the battle sprite's violet-slate
+    ramp, drop the scattered single glitch pixels (they read as dirt) and keep
+    exactly three deliberate 2x1 glitch dashes per frame."""
+    px = sh.load()
+    FUR_MAP = {(54, 58, 76, 255): (58, 52, 86, 255), (84, 90, 112, 255): (86, 80, 120, 255),
+               (32, 34, 46, 255): (40, 34, 60, 255)}
+    PINKS = {(224, 108, 152, 255), (168, 60, 108, 255), (101, 29, 87, 255), (76, 11, 68, 255)}
+    DASH = (224, 108, 152, 255)
+    for y in range(sh.height):
+        for x in range(sh.width):
+            if px[x, y] in FUR_MAP:
+                px[x, y] = FUR_MAP[px[x, y]]
+    for r in range(4):
+        for c in range(3):
+            ox, oy = c * W, r * H
+            body = (58, 52, 86, 255)
+            for y in range(oy, oy + H):
+                for x in range(ox, ox + W):
+                    p = px[x, y]
+                    if p not in PINKS:
+                        continue
+                    nb = [px[xx, yy] for xx, yy in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))
+                          if ox <= xx < ox + W and oy <= yy < oy + H]
+                    solid = [n for n in nb if n[3] and n not in PINKS]
+                    if not solid:
+                        px[x, y] = (0, 0, 0, 0)           # floating speck
+                    elif not any(n == p for n in nb):
+                        px[x, y] = body                    # lone fleck on the fur
+            # three deliberate dashes on the body, placed per frame
+            spots = [(3 + c, 14), (10 - c, 13 + r % 2), (6 + (c + r) % 3, 16)]
+            for sx, sy in spots:
+                for dx in (0, 1):
+                    q = px[ox + sx + dx, oy + sy]
+                    if q[3]:
+                        px[ox + sx + dx, oy + sy] = DASH
     return sh
 
 

@@ -13,13 +13,21 @@ from PIL import Image
 from common import new, outline
 
 W, H = 16, 24
-FUR = [(214, 196, 168, 255), (240, 226, 200, 255), (255, 248, 234, 255)]
-GOLD = [(176, 120, 32, 255), (232, 180, 48, 255), (252, 222, 112, 255)]
+FUR = [(236, 196, 160, 255), (250, 232, 206, 255), (255, 248, 236, 255)]   # cream, peach shade
+GOLD = [(190, 100, 30, 255), (236, 150, 46, 255), (252, 206, 96, 255)]    # orange-gold ears, bolt tail
 EYE_D = (36, 56, 120, 255)
 EYE = (64, 132, 228, 255)
 SHINE = (255, 255, 255, 255)
 CHEEK = (248, 168, 176, 255)
 MOUTH = (176, 64, 72, 255)
+
+
+def _fluff(dx, dy):
+    """Sprite overhaul round 3 (matches mons/proxy_mascot_front): a scalloped,
+    fluffy edge instead of a smooth ball (seven tufts round the outline)."""
+    import math
+    a = math.atan2(dy, dx)
+    return 0.30 * math.cos(7 * a + 0.6) if dy < 0.6 else 0.0
 
 
 def body(d, squash=0, stretch=0):
@@ -34,7 +42,7 @@ def body(d, squash=0, stretch=0):
         for x in range(16):
             dx, dy = (x - cx) / rx, (y - cy) / ry
             d2 = dx * dx + dy * dy
-            if d2 <= 1.0:
+            if d2 <= 1.0 + _fluff(dx, dy):
                 # lit from the upper left: light core, mid ring, shade lower right
                 lit = (x - cx) * 0.55 + (y - cy) * 0.8
                 c = FUR[2] if lit < 0.6 else FUR[1] if lit < 3.0 else FUR[0]
@@ -52,10 +60,13 @@ def body(d, squash=0, stretch=0):
     if d == 'down':
         px[7, top + 2] = GOLD[1]; px[8, top + 2] = GOLD[1]; px[7, top + 1] = GOLD[2]   # forehead star
         px[6, top + 2] = GOLD[2]; px[9, top + 2] = GOLD[2]
-        for ex in (4, 10):                       # big 2x2 eyes with a shine
+        for ex in (4, 10):                       # big 2x3 eyes with a shine
+            px[ex, fy - 2] = EYE_D; px[ex + 1, fy - 2] = EYE_D
             px[ex, fy - 1] = EYE_D; px[ex + 1, fy - 1] = SHINE
             px[ex, fy] = EYE; px[ex + 1, fy] = EYE_D
         px[3, fy + 1] = CHEEK; px[12, fy + 1] = CHEEK
+        px[5, fy + 3] = GOLD[1]; px[6, fy + 3] = GOLD[0]        # orange fur patches
+        px[11, fy + 2] = GOLD[1]
         px[7, fy + 1] = MOUTH; px[8, fy + 1] = MOUTH
         px[5, 14] = GOLD[1]; px[10, 14] = GOLD[1]          # little paws
         tail = [(13, fy), (14, fy - 1), (13, fy - 2), (14, fy - 3), (15, fy - 4)]
@@ -63,6 +74,7 @@ def body(d, squash=0, stretch=0):
         tail = [(8, fy + 3), (9, fy + 2), (8, fy + 1), (9, fy), (10, fy - 1), (10, fy - 2)]
     else:   # left profile: face on the left
         px[6, top + 2] = GOLD[1]; px[5, top + 2] = GOLD[2]
+        px[3, fy - 2] = EYE_D; px[4, fy - 2] = EYE_D
         px[3, fy - 1] = EYE_D; px[4, fy - 1] = SHINE
         px[3, fy] = EYE; px[4, fy] = EYE_D
         px[3, fy + 1] = CHEEK

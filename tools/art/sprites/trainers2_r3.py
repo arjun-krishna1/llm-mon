@@ -274,6 +274,7 @@ def ninja_student():
     for y in range(14, 30):
         for x in range(44 if y < 25 else 47, 64):
             px[x, y] = (0, 0, 0, 0)
+    put(im, 48, 27, [' ' * 8] * 7, {})
     put(im, 35, 9, ['.kkk.', 'khhHk', 'khhhk', '.khk.'], {'k': K, 'h': h1[:3], 'H': h2[:3]})   # topknot
     return cap(im)
 
@@ -383,7 +384,7 @@ def rumelhart():
 @edit('kaiming_front')
 def kaiming():
     im = r4('kaiming_front', 60)
-    face2(im, 33, 11, 9, 17, 5, eye_dx=2, glasses=(150, 140, 150), mouth='smile', shade=SKIN_SH)
+    face2(im, 33, 11, 9, 17, 5, eye_dx=2, glasses=(176, 150, 120), mouth='smile', shade=SKIN_SH)
     return cap(im)
 
 
@@ -441,4 +442,72 @@ def trainer_back():
             a[y, x, :3] = (132, 46, 20)
     im = Image.fromarray(a).copy()
     big_orb(im, 109, 8)
+    return cap(im)
+
+
+@edit('karpathy_front')
+def karpathy():
+    """Clean-only portrait (owner-liked): the critic's MINIMAL fix by hand at native size, no redraw.
+    Glasses become a thin light-brown frame with the eyes visible behind them; the smeared mouth a
+    small closed smile; coat speckle merged into three tones with the cast's blue-grey outline.
+    The head is NOT enlarged (that waits for the owner)."""
+    im = source('karpathy_front')
+    im = widen(im, 32, 44, 2)
+    im = bigger_feet(im, rows=3, grow=1, cx=33)
+    im = cap(clean(im, soft_folds=True))
+    im = coat3(im, (16, 15, 64, 64))
+    im = coat3_peach(im, (14, 26, 56, 50))
+    F = {'f': (160, 110, 76), '0': K, '8': (240, 244, 250), 'e': (255, 215, 173), '9': (196, 112, 84)}
+    put(im, 30, 9, ['f08ff08f', 'f00fe00f', '.ffeeff.'], F)
+    put(im, 33, 12, ['999'], F)
+    return cap(im)
+
+
+def coat3(im, box=(0, 0, 64, 96)):
+    """Lab coat speckle (peach/brown/grey bits inside the white) -> three tones: white, pale cool grey,
+    blue-grey shadow; its outline -> the cast's blue-grey outline tone."""
+    import numpy as np
+    from PIL import Image
+    a = np.array(im).astype(int)
+    x0, y0, x1, y1 = box
+    sub = a[y0:y1, x0:x1]
+    r, g, b, al = (sub[..., i] for i in range(4))
+    lum = (r * 3 + g * 4 + b * 2) / 9
+    lightish = (al > 0) & (lum > 150) & (abs(r - b) < 70) & ~((r > 200) & (g > 150) & (b < 160) & (r - b > 60))
+    out = sub.copy()
+    out[lightish & (lum >= 225), :3] = (250, 250, 248)
+    out[lightish & (lum >= 190) & (lum < 225), :3] = (214, 220, 230)
+    out[lightish & (lum < 190), :3] = (164, 172, 196)
+    a[y0:y1, x0:x1] = out
+    return Image.fromarray(a.astype(np.uint8)).copy()
+
+
+def coat3_peach(im, box):
+    """Peach shading bits inside the coat (not hands: box excludes them) -> the coat's pale grey."""
+    px = im.load()
+    x0, y0, x1, y1 = box
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            c = px[x, y]
+            if c[3] and c[0] > 200 and c[1] > 150 and c[0] - c[2] > 50:
+                px[x, y] = (214, 220, 230, 255)
+    return im
+
+
+@edit('prof_front')
+def prof():
+    """Clean-only portrait: the critic's minimal fix by hand. A 1-px outline round the figure (it had
+    almost none), hair re-snapped to three browns, glasses as a light frame with the eyes visible,
+    a small closed smile instead of the grin behind dark lenses, coat in three tones, no strays."""
+    import battle
+    im = bigger_feet(source('prof_front'), rows=3, grow=1)
+    im = battle.solid_outline(im)
+    im = clean(im, soft_folds=True)
+    im = recolor_box(im, [((148, 98, 64), (120, 72, 48)), ((224, 156, 116), (176, 108, 76))], (20, 0, 46, 9))
+    im = coat3(im, (22, 24, 64, 96))
+    im = coat3_peach(im, (24, 30, 52, 70))
+    F = {'f': (150, 100, 70), '0': K, '8': (240, 244, 250), 'b': (248, 200, 160), '5': (120, 72, 48),
+         '9': (224, 156, 116), 'r': (196, 112, 84)}
+    put(im, 29, 10, ['5ffffbbffff5', '5f08fbbf08f5', '5f00fbbf00f5', '5bffbb9bffb5', '.5bbbbbbbb5.',
+                     '.5bbrrrbbb5.', '..5bbbbbb5..'], F)
     return cap(im)

@@ -869,7 +869,7 @@ def define():
     add('leader_hinton', 'swept', WHITEH, WHITE, NAVY, skin='fair', coat=NAVY, acc=GREY,
         outfit={'coat': 'long'}, shoes=BOOTS, details=[scarf], build='lean', height='tall')
     add('leader_vandenoord', 'curls_side', tri('#a85c20', '#e09038', '#f8c060'), TEAL, DENIM,
-        skin='fair', acc2=DARK, shoes=ORANGE_PATCH, details=[hoodie, phones])
+        skin='fair', acc2=tri('#1c5c60', '#2a8c88', '#5cc0b4'), shoes=ORANGE_PATCH, details=[hoodie, phones])
     add('leader_vaswani', 'short', BLACKH, WHITE, DARK, skin='medium', coat=FOREST, acc=MUSTARD,
         outfit={'coat': 'long'}, shoes=BOOTS, details=[beard, scarf], height='tall')
     add('leader_sennrich', 'founder', LBROWN, RED, GREY, skin='fair', acc=BROWNT, acc2=WOOD,
@@ -1019,7 +1019,7 @@ def build():
     import mascot_poses
     for name, sh in (('proxy', mascot.sheet()), ('proxy_poses', mascot_poses.sheet())):
         keep_old(name)
-        sh = folk.coloured_outline(sh)
+        sh = folk.coloured_outline(sh, warm=True)
         folk.limit_colours(sh, 15)
         save(sh, SPRITES, 'chars', name + '.png')
         out[name] = sh
