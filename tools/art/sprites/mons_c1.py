@@ -415,6 +415,11 @@ TUNE.update({
     'gpt_5_5_thinking': dict(swap={(132, 77, 0): (242, 182, 48), (63, 6, 0): (150, 82, 24)}),
     'gpt_5_5_xhigh': dict(swap={(135, 85, 0): (242, 182, 48), (65, 12, 0): (150, 82, 24)}),
 })
+# scale by stage: small first forms small, finals fill the frame (fronts: box; backs: back_box)
+for _sid, _box, _bbox in [('claude_fable', (52, 50), (58, 70)), ('claude_haiku', (54, 52), (60, 72)),
+                          ('glm', (50, 50), (56, 68)), ('gpt_5_5', (56, 54), (60, 74)),
+                          ('gpt_5_5_thinking', (58, 56), (62, 76)), ('mistral_medium', (58, 56), (62, 76))]:
+    TUNE.setdefault(_sid, {}).update(box=_box, back_box=_bbox)
 
 OR = (244, 138, 36)   # Claude line eye orange
 FACE.update({
