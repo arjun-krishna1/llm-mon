@@ -708,3 +708,36 @@ shipped C1 files):**
 8. `gpt_5_5_xhigh`: the rim is near-black on 36%; wings and body still close in value.
 9. `rnn` / `lstm`: now very plain white with blue stripes; the white glut remains.
 10. `momentum` / `adam` / `adamw` / `sgd` / `mlp` / `resnet`: the brown/gold cluster still shares one palette.
+
+### SPR-C2 round 3 (after the independent creature critique)
+
+**Method: SPR-C1's.** 40 of the 53 species were redrawn from new sources generated with SPR-C1's own pixel-sprite prompt (`mons_c1.PIX + FRONT/BACK + REDRAW + SIMPLE`; raws `tools/art/gen/raw/c2r3_<id>_{front,back}.png`, a true rear-view back for every one) and run through SPR-C1's pipeline unchanged: `reduce_mode` at SPR-C1's stage boxes (legendaries and Proxy ascendant 64x63), `clean2.clean`, `clean2.simplify(3)` + `recolor_outline`, baseline 61; then an accent-aware 1-3 px cluster pass and `lift_rim()` (near-black only where the body touches the ground). Code: `mons_c2.make_r3`. Kept and only cleaned (as the critique asked): classifier, alphago (enlarged to 64x64), byte, char_rnn, rlhf, boltzmann_machine, attention_head, plus layernorm, dropout, entropy, vq_vae, bpe, quantizer (stronger simplify).
+
+**Measured with the critic's scripts** (`scratchpad/sprites/critic2/interior.py`, `metrics.py`, re-run on the shipped files): C2 front interior speckle median **0.8** per 1000 px (round 2: 24.9; SPR-C1: 1.6 on the same run), mean 1.6, worst 9.4; backs median 0.0, worst 8.1. All 106 C2 sprites <= 15 colours, 0 semi-transparent pixels. Rim near-black over 35%: 3 of 53 fronts (word2vec 38%, byte 40%, alphago 41%; were 14 at 50%+).
+
+**Originality changes (what now differs).**
+- Proxy line (all four): the zigzag gold tail is now a rising **bar chart** of square sky-blue bars (3 -> 4 -> 5 -> a stepped staircase), the ears are plain cream (no coloured tips), and the head curl is painted out. One round cream body throughout; identical glossy blue eyes and the same small fixed smile at every stage; student = the mascot with a gold medal on a blue ribbon and a little navy graduation cap; needle = three medals in a row and three tidy teal gauge dials on head and shoulders; ascendant = huge, seated, perfectly symmetrical, a crown of three gold/teal leaderboard tiers, a column of medals, two shoulder dials. Never evil.
+- Orb: one design everywhere: a teal crystal sphere inside a tilted gold orbit ring with a spark (`items.orb`), for the bag icon (`ui/item_prompt_orb.png`, `great_orb` in royal blue), the throw (`fx/orb_throw`), the catch (`fx/orb_big`, the ring opens and the core flares) and the ground item (`fx/item_ball`), and as the fallback template in `itemIcons.ts`. No halves, no band, no button.
+- whisper: lilac-grey listener with round concentric sound-ring ears (no fennec ears, no cream/orange). vgg: a straight tower of four identical cube blocks on the crab (no cone, no shell). inception: coral/teal gecko with four eyes in a row, straight ringed tail (no chameleon, no spiral, off green). glove: sand hedgehog with six paired slate-blue spines tied by gold threads (no green leaves). n_gram: an upright totem of three coral/plum word blocks (not a caterpillar). pixelcnn: no beret or brush. minGPT/nanoGPT/nanochat: a clear lilac-glass axolotl line with fin-gills and slate code panels (no leaf ears, not a teal/cream fox, one tail). alexnet: one lion, mane of five steel-blue plates, body split crimson / steel grey (no red-gold fire mane). sentencepiece: the membrane is a banner with one glyph row. guardrail: a fence of white posts with green rails. wordpiece: six big jigsaw pieces, two lifted. hallucihound: slate-violet with a cream mask and a stepped crimson/teal glitch tail, ~50 px tall. temperature: three flame tongues and three ice crystals. AGI: no longer an animal: a pearl-light being with a calm face, hourglass crystal body and one continuous gold rune ring with a gap.
+
+**Legendaries** redrawn to fill 64x63 with a clear face: AGI, Perceptron Mk I (brass/verdigris plates, three antenna wires, insect face, tail lamp as the focus), Transformer, AlexNet, LeNet (blue-grey outline, ice eyes, three digit stripes). AlphaGo enlarged only.
+
+**Backs.** True rear views at back scale for every redrawn species (incl. distiller, cnn, residual, n_gram, embedding, markov_chain, positional_encoding, inception, lora, guardrail).
+
+**Menus.** Party minis keep 1 px clear of the row top (Claude Opus). The Proxy minis are hand-drawn (`minis._proxy`: body, ears, bar tail, eyes, smile, medal / dials / crown). Sibling separation: LSTM's marks amber, Transformer(base)'s orbs deep blue, Momentum gets speed streaks; Word2Vec/Embedding and Byte/BPE now differ in the fronts themselves. Eyes in every mini come from the front's own eyes (the critic's detector, 106 of 107 found) and are kept through the colour cap. All other minis are still generated (region-majority reduction of the front) and were not each hand-drawn.
+
+**Items and UI.** 14 items have their own 16px art (`tools/art/sprites/items.py` -> `ui/item_<id>.png`, picked up automatically): two orbs, patch (plaster), big patch (bandage roll), max patch (gold case), rate reset (hourglass), debugger (magnifier over a bug), firewall (brick wall with flame), five berries in five shapes (round, cluster, block, droplet, swirl), checkpoint (flag). `ui/frame_battle` is now the same 2-px navy/mid-blue/cream frame as the dialogue box. The storage party column caps names at 1 px inside the panel (Mistral Medium now condenses).
+
+**Sheets.** `c2_mons_01..09.png` (archive before | round-3 after), `c2_roster_all.png`, `c2_menu_icons_1/2.png`, `c2_items_r3.png`, `c2_orb_r3.png`, `c2_ui_1..6_*.png` (6 = battle box), in game `c2_ingame_4_party_legendaries.png` (Proxy line + AGI + Opus), `c2_ingame_5_battle_hallucihound.png`, `c2_ingame_6_battle_agi.png`.
+
+**Weakest remaining (honest).**
+1. Menu minis other than the Proxy line are still generated reductions: silhouettes and eyes read, but they are not hand-drawn, and the Claude and GPT lines still resemble each other at 16 px.
+2. Proxy mascot / student silhouettes are close (IoU 0.92): the student is the mascot standing up with a cap and medal, as asked, so the shape stays.
+3. The round-blob cluster (sgd, capsule, glove, entropy, vq_vae) still pairs at IoU 0.83-0.89.
+4. The Proxy backs lost their ear outlines when the curl was painted out (round backs with ear bumps).
+5. Transformer is still a dense white sprite; the side heads are small.
+6. AlexNet's crimson / grey split reads more as armour than as two halves.
+7. The glass axolotl line (minGPT) is pink-lilac like Embedding's neighbours; the line has no strong second colour.
+8. Kept sprites (dropout, entropy, layernorm, boltzmann) are at the old single-stage scale, not the stage boxes.
+9. Makemore and micrograd keep small name-tag / node details near the speckle limit.
+10. Word2Vec / byte / alphago rims are still 38-41% near-black.

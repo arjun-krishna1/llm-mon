@@ -377,11 +377,20 @@ R3_FACE = {        # id -> list of ops (eye / px / fill / swap / grid / cut / re
     # Proxy: no hair curl on the head (a round cream blob with big blue eyes and a curl is too
     # close to an existing singing balloon creature): the lock lines become plain fur, the tuft goes
     'proxy_mascot': [recolor((17, 13, 37, 27), lambda c: C.lum(c) < 236, (254, 244, 213)), cut((24, 6, 37, 12))],
-    'proxy_student': [recolor((15, 3, 34, 20), lambda c: C.lum(c) < 236, (253, 245, 215)), cut((27, 0, 36, 4))],
+    'proxy_student': [recolor((15, 3, 34, 20), lambda c: C.lum(c) < 236, (253, 245, 215)), cut((27, 0, 36, 4)),
+                      # the brief's perfect little graduation cap (and a silhouette the mascot does not have)
+                      grid(15, 3, ["...................",
+                                   "NNNNNNNNNNNNNNNNNNN",
+                                   "BBBBBBBBBBBBBBBBBBy",
+                                   "....NNNNNNNNNN....y",
+                                   "....NNNNNNNNNN...yy"],
+                           dict(N=(44, 52, 96), B=(70, 84, 140), y=(244, 186, 44)))],
 }
 R3_BACK = {         # id -> list of ops on the back
     'proxy_mascot': [cut((27, 8, 43, 19)), recolor((22, 18, 48, 40), lambda c: C.lum(c) < 236, (254, 244, 213))],
-    'proxy_student': [cut((30, 2, 53, 13)), recolor((26, 12, 52, 40), lambda c: C.lum(c) < 236, (253, 245, 215))],
+    'proxy_student': [cut((30, 2, 53, 13)), recolor((26, 12, 52, 40), lambda c: C.lum(c) < 236, (253, 245, 215)),
+                      grid(25, 12, ["NNNNNNNNNNNNNNNNNNNNN", "BBBBBBBBBBBBBBBBBBBBB", "....NNNNNNNNNNNNN....",
+                                   "....NNNNNNNNNNNNN...."], dict(N=(44, 52, 96), B=(70, 84, 140)))],
 }
 R3_TUNE = {k: dict(simplify=5, accent=170) for k in ('temperature', 'lenet', 'transformer', 'capsule', 'whisper',
                                           'micrograd', 'makemore', 'residual', 'markov_chain')}  # id -> overrides (box, back_box, back_vis, contrast, line_w, colors, feet, simplify)
