@@ -185,10 +185,11 @@ def apply(im, ops):
 
 
 # species whose new pixel-sprite generation (mon2_*) replaced the old design
-REDESIGN = {'transformer', 'lenet', 'alphago', 'agi', 'softmax', 'boltzmann_machine', 'lora', 'alexnet'}
+REDESIGN = {'transformer', 'lenet', 'alphago', 'agi', 'softmax', 'boltzmann_machine', 'lora', 'alexnet',
+            'proxy_student', 'proxy_needle', 'proxy_ascendant', 'perceptron_mk1'}
 
 # redesigned species whose new back generation was not a true back view: keep the old back
-OLD_BACK = {'lora'}
+OLD_BACK = set()
 
 # old front kept, but the back was a mirrored front: new true back view (mon2_<id>_back)
 NEW_BACK = {'hallucihound', 'proxy_ascendant'}
@@ -203,7 +204,12 @@ _NEW = dict(crop=(0, 0, 1, 1), contrast=0, line_w=0, final=[], touch=[], front_p
 SET = {
     'transformer': dict(_NEW, fix=[
         tint_grey_edges((86, 98, 156)),
-        eye(25, 15, (36, 36, 104), iris=(232, 170, 40), w=2, h=2)],
+        fill((27, 14, 38, 25), (236, 240, 255), only_dark=70),
+        fill((12, 14, 22, 24), (236, 240, 255), only_dark=70),
+        eye(24, 14, (36, 36, 104), iris=(232, 170, 40), w=3, h=3),
+        # the seven attention heads: one round sky-blue lens eye each
+        *[px([(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)], (64, 168, 240))
+          for x, y in ((17, 6), (31, 2), (42, 6), (11, 12), (48, 12), (10, 20), (50, 20))]],
         back_fix=[tint_grey_edges((86, 98, 156))]),
     'lenet': dict(_NEW, back_fix=[tint_grey_edges((78, 96, 160))], fix=[
         tint_grey_edges((78, 96, 160)),
@@ -226,7 +232,7 @@ SET = {
         eye(13, 21, (58, 40, 84), iris=(104, 92, 170), w=3, h=3),
         eye(22, 21, (58, 40, 84), iris=(104, 92, 170), w=3, h=3),
         px([(12, 27), (15, 27)], (78, 74, 140))]),
-    'lora': dict(_NEW, back_box=(84, 84), back_vis=0.9),
+    'lora': dict(_NEW),
     'alexnet': dict(_NEW, fix=[
         swap((109, 5, 3), (178, 32, 20)),
         grid(25, 15, LION, dict(O=(120, 26, 14), F=(252, 178, 48), L=(255, 226, 150), S=(222, 112, 26),
@@ -246,11 +252,27 @@ SET = {
     'ulmfit': dict(post=[fur(light=185, dark_max=120, protect=[(4, 2, 28, 26)])], bpost=[fur(light=185, dark_max=120)]),
     'nanogpt': dict(smooth=4),
     'nanochat': dict(smooth=4),
-    'proxy_mascot': dict(bpost=[fur()]),
-    'proxy_student': dict(post=[fur(protect=[(14, 8, 32, 38)])], bpost=[fur()]),
-    'proxy_needle': dict(post=[fur(protect=[(12, 8, 30, 38)])], bpost=[fur()]),
-    'proxy_ascendant': dict(post=[fur(need=3, passes=4, protect=[(12, 20, 40, 32), (20, 32, 34, 48)])],
-                            bpost=[fur(need=3, passes=4)]),
+    'proxy_mascot': dict(bpost=[fur()], cluster=6),
+    'proxy_student': dict(_NEW, box=(62, 63), fix=[
+        fill((13, 13, 28, 19), (255, 250, 240), only_dark=150),
+        eye(14, 14, (40, 44, 96), iris=(52, 150, 230), w=3, h=4),
+        eye(23, 14, (40, 44, 96), iris=(52, 150, 230), w=3, h=4),
+        px([(19, 20), (20, 21), (21, 20)], (150, 60, 70))]),
+    'proxy_needle': dict(_NEW, box=(62, 63), fix=[
+        fill((15, 16, 31, 24), (255, 248, 236), only_dark=150),
+        eye(16, 17, (40, 44, 96), iris=(52, 150, 230), w=3, h=4),
+        eye(25, 17, (20, 90, 80), iris=(100, 240, 180), w=3, h=4),
+        px([(21, 23), (22, 23)], (150, 60, 70))]),
+    'proxy_ascendant': dict(_NEW, box=(64, 63), fix=[
+        fill((18, 17, 36, 25), (255, 246, 230), only_dark=170),
+        px([(21, 20), (22, 19), (23, 19), (24, 20), (30, 20), (31, 19), (32, 19), (33, 20)], (120, 54, 58)),
+        px([(20, 22), (21, 22), (33, 22), (34, 22)], (246, 170, 180)),
+        px([(26, 23), (27, 24), (28, 24), (29, 23)], (150, 60, 70)),
+        grid(25, 30, [".CCCCC.", "CCCCCCC", "CBCCCBC", "CBCCCBC", "CPCRCPC", ".CCCCC."],
+             dict(C=(255, 246, 228), B=(52, 150, 230), R=(200, 70, 90), P=(246, 170, 180)))]),
+    'perceptron_mk1': dict(_NEW, box=(64, 62), fix=[
+        eye(5, 31, (56, 22, 8), iris=(120, 44, 12), w=3, h=4),
+        eye(12, 31, (56, 22, 8), iris=(120, 44, 12), w=3, h=4)]),
     'agi': dict(_NEW, box=(64, 64), mb=0, back_fix=[
         fill((18, 42, 30, 52), (226, 202, 240), only_dark=120),
         fill((34, 16, 40, 22), (252, 244, 248), only_dark=120)], fix=[
@@ -319,7 +341,11 @@ def make(sid):
             back_src = back_src.crop((int(x0 * w), int(y0 * h), int(x1 * w), int(y1 * h)))
         if back_src is not None and t.get('drop_small'):
             back_src = M2.drop_small(back_src, t['drop_small'])
-        front = native(src, o.get('mb', 1)) if max(src.size) <= 96 else M2.make_front(sid, src)
+        g = grid_sample(src) if (sid in REDESIGN and max(src.size) > 96 and o.get('grid', True)) else None
+        if g is not None and g.width <= 64 and g.height <= 64:
+            front = native(g, o.get('mb', 1))
+        else:
+            front = native(src, o.get('mb', 1)) if max(src.size) <= 96 else M2.make_front(sid, src)
         if back_src is not None and max(back_src.size) <= 96:
             back = native(back_src, o.get('back_mb', 0))
         else:
@@ -336,18 +362,135 @@ def finish(sid, o, front, back):
     n = o.get('n', 15)
     keep = o.get('keep', ())
     out = []
-    for im, fx, post in ((front, o.get('fix'), o.get('post', ())), (back, o.get('back_fix'), o.get('bpost', ()))):
+    for is_front, im, fx, post in ((True, front, o.get('fix'), o.get('post', ())),
+                                   (False, back, o.get('back_fix'), o.get('bpost', ()))):
         im = C.clean(im, n=n, keep=keep, min_island=o.get('min_island', 4),
                      outline_new=o.get('outline_new', 3))
         if o.get('smooth', 0):
             im = C.despeckle(im, keep=keep, passes=1 + o['smooth'], contrast=o.get('glint', 0.22))
         for fn in post:
             im = fn(im)
+        eyes_here = EYE_AT.get(sid, []) if (is_front and not has_eye(o.get('fix'))) else []
+        if o.get('simplify', 2):
+            im = simplify(im, passes=o.get('simplify', 2), max_size=o.get('cluster', 3),
+                          protect=[(x - 2, y - 2, x + 3, y + 4) for x, y, *_ in eyes_here])
+        if eyes_here:
+            fx = list(fx or []) + [eye(x, y, tuple(e[0]) if e else (44, 26, 44), w=2, h=3,
+                                       iris=tuple(e[0]) if e else (44, 26, 44)) for x, y, *e in eyes_here]
         if fx:
             im, cols = apply(im, fx)
             im = C.merge_to(im, n=n, keep=list(keep) + sorted(set(cols)))
         out.append(im)
     return out
+
+
+def has_eye(ops):
+    return any(getattr(op, '__qualname__', '').startswith('eye.') for op in (ops or []))
+
+
+def simplify(im, passes=2, max_size=3, protect=(), accent=120):
+    """Bigger clusters: an interior same-colour cluster of <= max_size px (4-connected)
+    takes the colour that surrounds it (the silhouette outline and `protect` boxes,
+    e.g. eyes, are left alone). Turns re-quantised speckle into readable shapes."""
+    a = np.array(im.convert('RGBA'))
+    H, W = a.shape[:2]
+    for _ in range(passes):
+        m = a[..., 3] > 0
+        e = C.edge_mask(a)
+        key = a[..., 0].astype(int) * 65536 + a[..., 1].astype(int) * 256 + a[..., 2]
+        key[~m] = -1
+        seen = np.zeros((H, W), bool)
+        out = a.copy()
+        for y in range(H):
+            for x in range(W):
+                if not m[y, x] or e[y, x] or seen[y, x]:
+                    continue
+                k = key[y, x]
+                comp, st = [], [(y, x)]
+                seen[y, x] = True
+                while st:
+                    yy, xx = st.pop()
+                    comp.append((yy, xx))
+                    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                        Y, X = yy + dy, xx + dx
+                        if 0 <= Y < H and 0 <= X < W and not seen[Y, X] and key[Y, X] == k and not e[Y, X]:
+                            seen[Y, X] = True
+                            st.append((Y, X))
+                if len(comp) > max_size:
+                    continue
+                if any(x0 <= xx < x1 and y0 <= yy < y1 for yy, xx in comp for x0, y0, x1, y1 in protect):
+                    continue
+                nb = [key[yy + dy, xx + dx] for yy, xx in comp for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                      if 0 <= yy + dy < H and 0 <= xx + dx < W and m[yy + dy, xx + dx]
+                      and key[yy + dy, xx + dx] != k and not e[yy + dy, xx + dx]]
+                if len(nb) < 2:
+                    continue
+                v = max(set(nb), key=nb.count)
+                col = [(v >> 16) & 255, (v >> 8) & 255, v & 255]
+                own = [(k >> 16) & 255, (k >> 8) & 255, k & 255]
+                if abs(C.lum(own) - C.lum(col)) > accent:   # a deliberate glint / star / eye
+                    continue
+                for yy, xx in comp:
+                    out[yy, xx, :3] = col
+        a = out
+    return Image.fromarray(a)
+
+
+def _eye_table():
+    import minis
+    return {k: v for k, v in minis.EYES.items()}
+
+
+EYE_AT = _eye_table()
+
+
+def grid_sample(src, lo=5.0, hi=7.5):
+    """The newer generations are pixel art drawn on a ~6px grid (a ~64px sprite shown
+    enlarged). Find that grid (period and phase per axis, from where colour edges fall)
+    and take each cell's majority colour: the generator's own pixels, no resampling
+    blur. Returns None when no clean grid is found."""
+    a = np.array(src.convert('RGBA')).astype(int)
+    rgb = a[..., :3] * (a[..., 3:] > 127)
+
+    def axis(edges, n):
+        best = (0, None, None)
+        tot = edges.sum() or 1
+        for per in np.arange(lo, hi, 0.02):
+            for off in np.arange(0, per, 0.5):
+                pos = np.round(np.arange(off, n - 1, per)).astype(int)
+                pos = pos[pos < len(edges)]
+                sc = edges[pos].sum() / tot
+                if sc > best[0]:
+                    best = (sc, per, off)
+        return best
+    ex = (np.abs(np.diff(rgb, axis=1)).sum(-1) > 40).sum(0)
+    ey = (np.abs(np.diff(rgb, axis=0)).sum(-1) > 40).sum(1)
+    sx, px_, ox_ = axis(ex, a.shape[1])
+    sy, py_, oy_ = axis(ey, a.shape[0])
+    if sx < 0.45 or sy < 0.45:
+        return None
+    xs = np.arange(ox_ + 1, a.shape[1], px_)
+    ys = np.arange(oy_ + 1, a.shape[0], py_)
+    W, H = len(xs) - 1, len(ys) - 1
+    out = np.zeros((H, W, 4), np.uint8)
+    for j in range(H):
+        for i in range(W):
+            x0, x1 = int(round(xs[i])), int(round(xs[i + 1]))
+            y0, y1 = int(round(ys[j])), int(round(ys[j + 1]))
+            cx0, cx1 = x0 + (x1 - x0) // 4, x1 - (x1 - x0) // 4
+            cy0, cy1 = y0 + (y1 - y0) // 4, y1 - (y1 - y0) // 4
+            blk = a[cy0:max(cy1, cy0 + 1), cx0:max(cx1, cx0 + 1)].reshape(-1, 4)
+            if (blk[:, 3] > 127).mean() < 0.5:
+                continue
+            blk = blk[blk[:, 3] > 127][:, :3]
+            cols, cnt = np.unique(blk // 8, axis=0, return_counts=True)
+            k = cols[int(np.argmax(cnt))]
+            sel = (blk // 8 == k).all(1)
+            out[j, i, :3] = blk[sel].mean(0)
+            out[j, i, 3] = 255
+    im = Image.fromarray(out)
+    bb = im.getbbox()
+    return im.crop(bb) if bb else None
 
 
 def native(src, mb=1):

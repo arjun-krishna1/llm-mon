@@ -157,14 +157,11 @@ def ids():
 
 
 def build(only=None):
-    res = {}
-    for sid in ids():
-        if only and sid not in only:
-            continue
-        res[sid] = face(sid)
-        save(res[sid], SPRITES, 'mons', sid + '_face.png')
-        save(icon(sid), SPRITES, 'mons', sid + '_icon.png')
-    return res
+    """Round 2 (SPR-C2): the menus use whole-creature minis now, not head crops.
+    Delegates to minis.build() (mons/<id>_icon.png 16px + mons/<id>_face.png 20px);
+    face() / icon() above stay for comparison sheets only."""
+    import minis
+    return minis.build(only)
 
 
 def preview(res, cols=12, sc=4):
@@ -185,6 +182,4 @@ def preview(res, cols=12, sc=4):
 
 if __name__ == '__main__':
     r = build(sys.argv[1:] or None)
-    print(len(r), 'faces')
-    if not sys.argv[1:]:
-        print(preview(r))
+    print(len(r), 'minis (whole-creature menu icons)')

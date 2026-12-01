@@ -279,8 +279,8 @@ export function imageManifest(): ImageAsset[] {
     list.push({ key: `mons/${id}_front`, w: 64, h: 64, skip })
     list.push({ key: `mons/${id}_back`, w: 64, h: 64, skip })
     list.push({ key: `mons/${id}_icon`, w: 32, h: 16, frames: 'auto2', skip })
-    // 22x22 head portrait for the party menu (tools/art/sprites/faces.py)
-    list.push({ key: `mons/${id}_face`, w: 22, h: 22, skip })
+    // 20x20 whole-creature mini for the party menu (tools/art/sprites/minis.py)
+    list.push({ key: `mons/${id}_face`, w: 20, h: 20, skip })
   }
   return list
 }

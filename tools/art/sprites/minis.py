@@ -135,7 +135,7 @@ def mini(sid, size, box=None):
                         if 0 <= Y < th and 0 <= X < tw and not seen[Y, X] and out[Y, X] == c:
                             seen[Y, X] = True
                             st.append((Y, X))
-                if len(comp) > 2:
+                if len(comp) > o.get('cluster', 3):
                     continue
                 nb = [out[yy + dy, xx + dx] for yy, xx in comp for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1))
                       if 0 <= yy + dy < th and 0 <= xx + dx < tw and out[yy + dy, xx + dx] >= 0 and out[yy + dy, xx + dx] != c]
@@ -149,6 +149,7 @@ def mini(sid, size, box=None):
     pad = np.pad(body, 1)
     edge = body & ~(pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:])
     res = np.zeros((size, size, 4), np.uint8)
+    eyecols = []
     ox = (size - tw) // 2
     oy = size - 1 - th if o.get('bottom', True) else (size - th) // 2
     for y in range(th):
@@ -166,23 +167,39 @@ def mini(sid, size, box=None):
     # eyes: the front's own eyes (dark enclosed clusters near the head centre), mapped
     # into the mini and redrawn as solid dark blocks with a glint
     for (ey, ex, eh, ew), col in eyes_of(sid, a, xs.min(), ys.min()):
-        my, mx = oy + int(ey * s), ox + int(ex * s)
-        h2 = 2 if size >= 20 else (2 if eh * s >= 1.2 else 1)
-        w2 = 2 if size >= 20 and ew * s >= 1.0 else 1
-        for yy in range(my, my + h2):
-            for xx in range(mx, mx + w2):
-                if 0 <= yy < size and 0 <= xx < size and res[yy, xx, 3]:
-                    res[yy, xx, :3] = col
-        if size >= 20 and 0 <= my < size and 0 <= mx < size and res[my, mx, 3]:
-            res[my, mx, :3] = (255, 255, 255)
+        my, mx = oy + int((ey + eh / 2) * s), ox + int((ex + ew / 2) * s)
+        if not (0 <= my < size and 0 <= mx < size and res[my, mx, 3]):
+            continue
+        y0_, y1_ = max(0, my - 2), min(size, my + 3)
+        x0_, x1_ = max(0, mx - 2), min(size, mx + 3)
+        body = res[y0_:y1_, x0_:x1_]
+        bl = body[body[..., 3] > 0][:, :3].astype(float) @ np.array([0.3, 0.55, 0.15])
+        on_dark = bl.size and np.median(bl) < 95
+        light = col if C.lum(col) > 150 else (246, 246, 240)
+        ink = col if C.lum(col) <= 150 else (40, 24, 40)
+        if size >= 20:
+            pts = {(mx, my - 1): light if on_dark else ink, (mx, my): ink if not on_dark else light,
+                   (mx + 1, my - 1): ink if not on_dark else light, (mx + 1, my): ink if not on_dark else light}
+            if not on_dark:
+                pts[(mx, my - 1)] = (255, 255, 255)
+        else:
+            pts = {(mx, my): light if on_dark else ink}
+        for (xx, yy), c in pts.items():
+            if 0 <= yy < size and 0 <= xx < size and res[yy, xx, 3]:
+                res[yy, xx, :3] = c
+        col = ink
+        eyecols.append(light)
+        eyecols.append(col)
     img = outline(Image.fromarray(res))
-    img = C.merge_to(img, n=MAX_COLORS, keep=[pal[dark]])
+    img = C.merge_to(img, n=MAX_COLORS, keep=[pal[dark]] + eyecols)
     if (sid, size) in FIX:
         img = C.put(img, FIX[(sid, size)])
     return img
 
 
-EYES = {}   # sid -> list of (y, x) eye top-left in FRONT pixels (overrides the detection)
+# sid -> eyes as (x, y[, rgb]) in FRONT pixels, read off each final front by hand
+# (an empty list = no visible eye at icon size; species not listed use the detection)
+EYES = {'proxy_mascot': [(10, 30, (52, 150, 230)), (24, 30, (52, 150, 230))], 'proxy_student': [(15, 15, (52, 150, 230)), (24, 15, (52, 150, 230))], 'proxy_needle': [(17, 18, (52, 150, 230)), (26, 18, (60, 200, 150))], 'proxy_ascendant': [(22, 19), (31, 19)], 'perceptron_mk1': [(6, 32), (13, 32)], 'adam': [(13, 10)], 'adamw': [(16, 12)], 'agi': [(19, 30), (30, 30)], 'alexnet': [(28, 18), (34, 18)], 'alphago': [(15, 13)], 'attention_head': [(20, 19), (27, 18)], 'awd_lstm': [(11, 23), (21, 22)], 'batchnorm': [(25, 25), (33, 25)], 'bert': [(24, 17)], 'boltzmann_machine': [(13, 21), (22, 21)], 'bpe': [(11, 39, (250, 250, 250)), (20, 40, (250, 250, 250))], 'byte': [(10, 38, (250, 250, 250)), (20, 40, (250, 250, 250))], 'capsule': [(11, 47), (18, 47)], 'char_rnn': [(13, 24), (18, 26)], 'classifier': [(21, 17), (30, 16)], 'claude_fable': [(13, 35, (244, 150, 40)), (19, 35, (244, 150, 40))], 'claude_haiku': [(19, 28), (27, 28)], 'claude_opus': [(8, 21, (244, 150, 40)), (15, 21, (244, 150, 40))], 'claude_sonnet': [(7, 21, (244, 150, 40)), (14, 21, (244, 150, 40))], 'clip': [(24, 10)], 'cnn': [(24, 27), (35, 28)], 'command_a': [(17, 13)], 'command_r': [(19, 8)], 'constitution_ai': [(29, 9)], 'dcgan': [(19, 21), (31, 20)], 'deepseek_flash': [], 'deepseek_pro': [], 'distiller': [(22, 32), (30, 32)], 'dropout': [(9, 32), (16, 35)], 'eliza': [(12, 25)], 'embedding': [(20, 34), (26, 34)], 'entropy': [(8, 30, (60, 220, 240)), (15, 29, (60, 220, 240))], 'gelu': [(11, 11), (17, 11)], 'gemini_flash': [], 'gemini_pro': [], 'gemma_4': [(25, 17), (33, 17)], 'glm': [(12, 29, (196, 236, 80)), (20, 29, (196, 236, 80))], 'glm_max': [(6, 16, (196, 236, 80)), (13, 14, (196, 236, 80))], 'glm_plus': [(8, 17, (196, 236, 80)), (15, 17, (196, 236, 80))], 'glove': [(13, 27), (21, 27)], 'gpt_1': [(16, 24), (23, 24)], 'gpt_2': [(16, 22), (21, 22)], 'gpt_5_4_mini': [(21, 31, (120, 240, 200)), (30, 31, (120, 240, 200))], 'gpt_5_5': [(16, 33, (60, 220, 240)), (22, 33, (60, 220, 240))], 'gpt_5_5_thinking': [(19, 31), (24, 31)], 'gpt_5_5_xhigh': [], 'grok': [(25, 17, (250, 250, 250))], 'grok_heavy': [(30, 16, (60, 220, 240))], 'gru': [(10, 33), (16, 34)], 'guardrail': [(5, 36, (196, 236, 80))], 'hallucihound': [(9, 32, (255, 64, 112))], 'inception': [(9, 35)], 'kimi': [], 'layernorm': [(10, 22), (16, 22)], 'lenet': [(10, 31), (18, 31)], 'llama_behemoth': [(13, 10), (18, 10)], 'llama_maverick': [(15, 13), (21, 13)], 'llama_scout': [(12, 14), (18, 14)], 'lora': [(8, 46)], 'lstm': [(11, 24), (17, 24)], 'makemore': [(20, 22), (28, 21)], 'markov_chain': [(8, 30), (14, 30)], 'micrograd': [(18, 22)], 'mingpt': [(17, 15), (22, 15)], 'mistral_large': [(12, 14)], 'mistral_medium': [], 'mistral_small': [(8, 36), (14, 36)], 'mlp': [], 'momentum': [(12, 50)], 'n_gram': [(10, 41), (15, 41)], 'nanochat': [(17, 26), (22, 26)], 'nanogpt': [(8, 31)], 'perceptron': [(9, 33), (15, 33)], 'phi': [(22, 18), (27, 18)], 'phi_mini': [(20, 19)], 'pixelcnn': [(13, 13, (250, 250, 250)), (19, 13, (250, 250, 250))], 'positional_encoding': [(6, 31)], 'quantizer': [(13, 23), (22, 23)], 'qwen': [(24, 18), (30, 18)], 'qwen_max': [], 'relu': [(14, 29)], 'residual': [(13, 39)], 'resnet': [], 'rlhf': [(21, 13)], 'rmsprop': [(10, 33)], 'rnn': [(9, 27), (15, 27)], 'sentencepiece': [(20, 21), (27, 21)], 'sgd': [(6, 43)], 'sigmoid': [(9, 39)], 'softmax': [(13, 26), (21, 26)], 't5': [(20, 30), (26, 30)], 'tanh': [(8, 25), (13, 25)], 'temperature': [(16, 12), (21, 13)], 'transformer': [(25, 15)], 'transformer_base': [], 'ulmfit': [(10, 12), (15, 12)], 'vgg': [(35, 45)], 'vq_vae': [(7, 31), (19, 31)], 'wavenet': [(13, 14)], 'whisper': [(22, 27), (26, 27)], 'word2vec': [(20, 38), (25, 38)], 'wordpiece': [(11, 30)]}
 
 
 def eyes_of(sid, a, x0, y0):
@@ -193,12 +210,11 @@ def eyes_of(sid, a, x0, y0):
     H, W = m.shape
     if sid in EYES:
         res = []
-        for ey, ex in EYES[sid]:
+        for e in EYES[sid]:
+            ex, ey = e[0], e[1]
             yy, xx = ey - y0, ex - x0
             if 0 <= yy < H and 0 <= xx < W:
-                c = tuple(int(v) for v in a[yy, xx, :3])
-                if C.lum(c) > 120:
-                    c = (52, 30, 48)
+                c = tuple(e[2]) if len(e) > 2 else (44, 26, 44)
                 res.append(((yy, xx, 2, 2), c))
         return res
     full = np.zeros((64, 64, 4), np.uint8)

@@ -444,6 +444,8 @@ def tune(sid):
     t = dict(DEFAULT_TUNE)
     if sid in STAGES and route(sid) == 'redraw' and sid in R2:
         t['box'], t['back_box'] = STAGE_BOX[STAGES[sid]]
+        if STAGES[sid] == (1, True):   # small boxes: dark source outlines must not win the vote
+            t['line_w'] = 0.35
     t.update(TUNE.get(sid, {}))
     return t
 
@@ -571,8 +573,10 @@ ACCEPTED = {'claude_haiku', 'claude_sonnet', 'claude_opus', 'gpt_5_5_thinking', 
             'glm', 'glm_plus', 'glm_max', 'mistral_medium', 'mistral_large', 'gemini_pro',
             'command_a', 'kimi', 'grok', 'deepseek_flash', 'mlp', 'transformer_base',
             'claude_fable', 'gpt_5_5', 'grok_heavy', 'deepseek_pro'}
-# generated but rejected (the cleaned old sprite stayed better): adam (still noisy), qwen_max
-# (reduction tangles the long body)
+# round 2 (lead critique): every R2 redraw is accepted unless listed in R2_REJECTED (the cleaned
+# old sprite stayed better at 4x side by side)
+R2_REJECTED = {'qwen', 'gemini_flash', 't5', 'rmsprop', 'gru', 'llama_maverick', 'llama_behemoth'}
+ACCEPTED |= set(R2) - R2_REJECTED
 
 
 def build(only=None):
@@ -603,6 +607,8 @@ for _sid, _box, _bbox in [('claude_fable', (52, 50), (58, 70)), ('claude_haiku',
                           ('glm', (50, 50), (56, 68)), ('gpt_5_5', (56, 54), (60, 74)),
                           ('gpt_5_5_thinking', (58, 56), (62, 76)), ('mistral_medium', (58, 56), (62, 76))]:
     TUNE.setdefault(_sid, {}).update(box=_box, back_box=_bbox)
+TUNE.setdefault('qwen', {}).update(line_w=0.0, contrast=0.0)
+TUNE.setdefault('batchnorm', {}).update(box=(58, 56))   # tall and thin: the stage-1 box left it tiny
 
 OR = (244, 138, 36)   # Claude line eye orange
 FACE.update({
@@ -643,12 +649,20 @@ FACE.update({
 
 # head centres (front-sprite px) of the redrawn fronts, for faces.py's 22px portraits and
 # 16px icons (faces.py reads this table after its own)
-HEAD_C1 = {
-    'claude_fable': (18, 33), 'claude_haiku': (24, 27), 'claude_sonnet': (11, 22),
-    'claude_opus': (11, 21), 'glm': (22, 29), 'glm_plus': (13, 17), 'glm_max': (12, 17),
-    'gpt_5_5': (17, 33), 'gpt_5_5_thinking': (19, 30), 'gpt_5_5_xhigh': (24, 30),
-    'mistral_medium': (12, 36), 'grok': (24, 18), 'grok_heavy': (30, 19),
-    'deepseek_flash': (17, 35), 'deepseek_pro': (20, 24), 'kimi': (29, 30), 'gemini_pro': (14, 44),
+HEAD_C1 = {   # every C1 species, read off the final fronts on an 8-px grid (round 2)
+    'claude_fable': (17, 33), 'claude_haiku': (19, 24), 'claude_sonnet': (11, 22), 'claude_opus': (11, 21),
+    'gpt_5_4_mini': (30, 38), 'gpt_5_5': (18, 32), 'gpt_5_5_thinking': (20, 28), 'gpt_5_5_xhigh': (28, 26),
+    'gemini_flash': (20, 44), 'gemini_pro': (12, 40), 'gemma_4': (26, 22), 'glm': (19, 24),
+    'glm_plus': (16, 18), 'glm_max': (24, 12), 'mistral_small': (14, 36), 'mistral_medium': (10, 36),
+    'mistral_large': (16, 20), 'deepseek_flash': (16, 38), 'deepseek_pro': (20, 20), 'kimi': (30, 30),
+    'command_r': (20, 24), 'command_a': (20, 26), 'llama_scout': (24, 22), 'llama_maverick': (16, 16),
+    'llama_behemoth': (15, 16), 'grok': (30, 22), 'grok_heavy': (32, 16), 'qwen': (22, 16),
+    'qwen_max': (20, 14), 'phi_mini': (26, 20), 'phi': (30, 16), 'eliza': (12, 30), 'gpt_1': (24, 26),
+    'gpt_2': (18, 22), 'bert': (34, 20), 't5': (27, 30), 'sgd': (18, 42), 'momentum': (18, 42),
+    'adam': (20, 20), 'adamw': (22, 20), 'rmsprop': (14, 32), 'sigmoid': (10, 26), 'tanh': (13, 16),
+    'relu': (10, 22), 'gelu': (14, 16), 'perceptron': (16, 32), 'mlp': (16, 32), 'resnet': (24, 22),
+    'rnn': (14, 30), 'lstm': (38, 26), 'transformer_base': (28, 20), 'gru': (14, 34), 'wavenet': (28, 24),
+    'batchnorm': (28, 26),
 }
 
 

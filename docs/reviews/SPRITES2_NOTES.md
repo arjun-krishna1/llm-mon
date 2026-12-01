@@ -377,3 +377,27 @@ spr_b_ingame_1-6) and now show the round-2 builds.
 9. `director_norm_front`: the slim upright pose plus a small face is a weak silhouette at 1x.
 10. Faces are still placed by code on generated bodies, so some rims (sideburns, fringes) keep
     stray dark pixels; the orb props are small (6 px).
+
+### SPR-C2 round 2 (after the lead critique)
+
+**Menus: whole-creature minis instead of head crops (all 107).** New `tools/art/sprites/minis.py` (build.py runs it after every front step; `faces.py build()` now delegates to it, so the old head-crop path can no longer overwrite the menus). Each mini is made from the final front: OKLab k-means into 5 colour regions (the sprite's own outline ignored), a region-majority downscale of the WHOLE body into the box (shapes stay solid), clusters of <= 3 px absorbed, a 1-px coloured outline outside the silhouette (darker on the ground side), <= 8 colours, transparent background. Eyes are hand-placed from an `EYES` table read off every front at 8x (front coordinates; light eyes with a dark centre on dark bodies, dark eyes with a white glint on light ones; an empty entry where no eye reads at icon size). `mons/<id>_icon.png` = 16px (two frames, 1-px bob) for the PromptDex list, the storage box and the nickname prompt; `mons/<id>_face.png` = 20px for the party menu, which now draws it straight on the row (no filled well) and bobs it 1 px; `assets.ts` loads `_face` at 20x20. Row heights unchanged. Sheets: `c2_menu_icons_1.png`, `c2_menu_icons_2.png` (old icon | new icon | party mini at 4x, plus 1x), in game `c2_ui_1_party_before_after.png`, `c2_ui_3_dex_before_after.png`, `c2_ui_4_storage_before_after.png`, `c2_ingame_4_party_legendaries.png`.
+
+**Proxy line redrawn** (new generations `mon2_proxy_{student,needle,ascendant}_{front,back}.png`, each made with the previous stage as reference): same cream fur in big locks, gold-tipped ears, forehead star, big blue eyes and lightning-bolt tail on every stage; student adds a gold medal with blue ribbons, needle adds teal measuring-needle spines and one mint eye, ascendant is a serene seated idol with a crown of gauge / leaderboard tiers and the small original Proxy face in its chest medal. All three have true large back views. These generations are pixel art on a ~6 px grid, so `mons_c2.grid_sample` finds the grid and takes each cell's colour instead of resampling. Eyes, smiles and the medal face are hand-placed. The mascot keeps its front; its gold flecks are merged by the cluster pass.
+
+**Others.** HalluciHound: new back at back-sprite scale (fills the frame, glitch tail as big crimson shapes). Perceptron Mk I: redesigned (brass firefly-beetle with an insect face, three thick antenna wires, dial wing cases, a huge tail lamp; amber eyes placed by hand) with a true back. LoRA: grid-sampled redraw with more contrast and a new back. Transformer: the round-1 design kept (a regeneration with thicker heads reduced worse and was rejected), but each of the seven attention heads now has a 2x2 sky-blue lens eye, the main head a 3x3 gold eye, and the neck specks are cleared.
+
+**"Cleaned" now means simplified.** Every front and back of the 53 goes through `simplify()`: any same-colour cluster of <= 3 px (5-6 where set) takes the surrounding colour unless it is a high-contrast accent (eye glint, star, gem), then 2x3 eyes are hand-placed from the `EYES` table on every species that has no other hand-drawn eye.
+
+**Roster sheet.** `c2_roster_all.png`: all 107 fronts in roster order at 2x and at 1x on the battle green, for judging the set.
+
+**Weakest remaining after round 2 (honest).**
+1. 16px icons of busy or white creatures (claude line, deepseek, gemini, transformer_base, quantizer, rnn/lstm) are readable as silhouettes but faces are 1 px or missing.
+2. HalluciHound front: still only 42 px tall and dark.
+3. Proxy ascendant front: the face is pale against pale fur; the medal face is tiny at 1x.
+4. Transformer: side heads are still thin necks; only the lens eyes were added.
+5. AlexNet: mane still busy.
+6. Proxy needle back and ascendant back: the generator kept some front details (medal) on the back.
+7. LoRA back reads as a side view more than a back view.
+8. Glove, nanogpt, nanochat: cleaner but still dense.
+9. Perceptron Mk I front: the beetle head is small next to the wing cases.
+10. Softmax: the fan is still noisy at 1x.

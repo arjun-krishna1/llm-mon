@@ -42,8 +42,8 @@ def main():
     print('mons_c1: overhaul-2 creatures (roster 0-53):', len(mons_c1.build()))
     import mons_c2   # SPR-C2: overhaul-2 creatures, roster 54-end
     print('mons_c2: overhaul-2 creatures (roster 54-end):', len(mons_c2.build()))
-    import faces     # SPR-C2: menu portraits + 16px icons cut from the final fronts (keep after every front step)
-    print('faces: party portraits + menu icons for', len(faces.build()), 'creatures')
+    import minis     # SPR-C2: whole-creature menu minis (16px icons + 20px party) from the final fronts (keep after every front step)
+    print('minis: menu icons + party minis for', len(minis.build()), 'creatures')
     battle.build()
     print('battle: ok')
     print('portraits (pinned):', len(portraits.build()))

@@ -496,18 +496,33 @@ def recolor_small(im, max_size, ramp, outline=None):
     return Image.fromarray(a)
 
 
-def key_pure_magenta(im, tol=70):
-    """Key out a flat #FF00FF generation background WITHOUT eating violet / purple
-    creatures: only pixels close to pure magenta (|r-255|,|b-255| small, g small) are
-    background; a 1-px magenta-tinted fringe next to it is removed too."""
+def key_pure_magenta(im, tol=70, pocket_tol=14):
+    """Key out a flat #FF00FF generation background WITHOUT eating violet / magenta creatures:
+    background = near-magenta pixels CONNECTED to the image border (flood fill), plus enclosed
+    pockets only where they are almost exactly #FF00FF; a 1-px magenta-tinted fringe next to the
+    background is removed too."""
     a = np.array(im.convert('RGBA')).astype(int)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
-    bg = (r > 255 - tol) & (b > 255 - tol) & (g < tol) & (np.abs(r - b) < 60)
+    near = (r > 255 - tol) & (b > 255 - tol) & (g < tol) & (np.abs(r - b) < 60)
+    H, W = near.shape
+    bg = np.zeros_like(near)
+    st = [(y, x) for y in range(H) for x in (0, W - 1) if near[y, x]] + \
+         [(y, x) for x in range(W) for y in (0, H - 1) if near[y, x]]
+    for y, x in st:
+        bg[y, x] = True
+    while st:
+        y, x = st.pop()
+        for dy, dx in N4:
+            Y, X = y + dy, x + dx
+            if 0 <= Y < H and 0 <= X < W and near[Y, X] and not bg[Y, X]:
+                bg[Y, X] = True
+                st.append((Y, X))
+    bg |= (r > 255 - pocket_tol) & (b > 255 - pocket_tol) & (g < pocket_tol)
     fringe = (r > 170) & (b > 170) & (g < 120) & (np.abs(r - b) < 50)
     pad = np.pad(bg, 1)
-    near = pad[:-2, 1:-1] | pad[2:, 1:-1] | pad[1:-1, :-2] | pad[1:-1, 2:]
+    nb = pad[:-2, 1:-1] | pad[2:, 1:-1] | pad[1:-1, :-2] | pad[1:-1, 2:]
     out = a.copy()
-    out[bg | (fringe & near), 3] = 0
+    out[bg | (fringe & nb), 3] = 0
     return Image.fromarray(out.astype(np.uint8))
 
 
