@@ -19,6 +19,29 @@
 //   s5b_merge    MERGE at Bear Creek: the boulders fuse into a bridge; the road east (S5C's pass)
 'use strict'
 
+// Token Budget costs (T-2): the BPE tokens of a move's name under the Works' frozen vocabulary, read from
+// src/game/content/tokenMath.ts (MOVE_VOCAB_SRC) and applied as tokenMath's encode does (merges in order, per word).
+const MOVE_VOCAB = (() => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../../../src/game/content/tokenMath.ts'), 'utf8')
+  const body = (src.match(/const MOVE_VOCAB_SRC =([\s\S]*?)\nexport/) || [])[1] || ''
+  return (body.match(/'([^']*)'/g) || []).map((q) => q.slice(1, -1)).join('').split(',').filter(Boolean).map((p) => p.split(' '))
+})()
+function moveCost(name) {
+  let n = 0
+  for (const w of name.split(' ').filter(Boolean)) {
+    let t = [...w]
+    for (const [a, b] of MOVE_VOCAB) {
+      const out = []
+      for (let i = 0; i < t.length; i++) {
+        if (i + 1 < t.length && t[i] === a && t[i + 1] === b) { out.push(a + b); i++ } else out.push(t[i])
+      }
+      t = out
+    }
+    n += t.length
+  }
+  return n
+}
+
 module.exports = async function stage5b(ctx) {
   const { g, seg, check, musicIs, shootOn, FAST, sleep } = ctx
   const texts = () => (g.texts || []).map((x) => x.t).join(' ')
@@ -101,7 +124,7 @@ module.exports = async function stage5b(ctx) {
     const left = tb.reserved !== undefined ? tb.remaining : tb.max
     if (tb.reserved !== undefined) { g.sawReserve = (g.sawReserve || 0) + 1; g.lastMeter = `${tb.reserved} reserved for ${tb.foeMove || '-'}, ${tb.remaining}/${tb.max} left, cut ${tb.cut}` }
     const moves = (b.me && b.me.moves) || []
-    const cost = (m) => String(m.name || '').replace(/[^A-Za-z0-9]/g, '').length
+    const cost = (m) => moveCost(String(m.name || ''))
     let pick = -1
     let best = -Infinity
     moves.forEach((m, i) => {

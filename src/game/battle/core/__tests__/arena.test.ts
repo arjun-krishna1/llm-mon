@@ -245,27 +245,29 @@ describe('gym rules', () => {
   })
 
   it('token_budget: names cost tokens, a long name is cut off mid-move', () => {
-    expect(tokenCost('Extended Thinking')).toBe(16)
-    const { battle } = setup([mon('claude_opus', 60, ['extended_thinking'])], [mon('bpe', 60, ['merge'])], [{ id: 'token_budget', params: { budget: 20 } }])
+    // (CONTENT-S5B, T-2: the cost is BPE tokens of the name under the Works' vocabulary, content/tokenMath.ts)
+    expect(tokenCost('Extended Thinking')).toBe(11)
+    expect(tokenCost('Merge')).toBe(3)
+    const { battle } = setup([mon('claude_opus', 60, ['extended_thinking'])], [mon('bpe', 60, ['merge'])], [{ id: 'token_budget', params: { budget: 12 } }])
     const ev = play(battle, 1)
     const b = ofType(ev, 'arena_budget')
     expect(b.length).toBeGreaterThan(0)
     expect(b.some((e) => e.cutOff)).toBe(true)
     expect(texts(ev).some((t) => /ran out/.test(t))).toBe(true)
-    expect(battle.getView().arena?.tokenBudget?.max).toBe(20)
+    expect(battle.getView().arena?.tokenBudget?.max).toBe(12)
   })
 
   it('token_budget reserve + fizzle (Sennrich): his reply is typeset first; a move that does not fit what is left fails', () => {
-    const arena = [{ id: 'token_budget', params: { budget: 20, reserve: true, cut: 'fizzle' } }]
-    // he only knows Subword Split (12 tokens): 8 are left for you before you choose
+    const arena = [{ id: 'token_budget', params: { budget: 18, reserve: true, cut: 'fizzle' } }]
+    // he only knows Subword Split (10 tokens): 8 are left for you before you choose
     const { battle, intro } = setup([mon('claude_opus', 60, ['extended_thinking', 'embed'])], [mon('wordpiece', 40, ['subword_split'])], arena)
-    expect(texts(intro).some((t) => /typeset Subword Split first: 12 tokens\. 8 left for you\./.test(t))).toBe(true)
-    expect(battle.getView().arena?.tokenBudget).toMatchObject({ remaining: 8, max: 20, reserved: 12, foeMove: 'Subword Split', cut: 'fizzle' })
+    expect(texts(intro).some((t) => /typeset Subword Split first: 10 tokens\. 8 left for you\./.test(t))).toBe(true)
+    expect(battle.getView().arena?.tokenBudget).toMatchObject({ remaining: 8, max: 18, reserved: 10, foeMove: 'Subword Split', cut: 'fizzle' })
     const hp = () => battle.getView().enemy.hp
-    // Extended Thinking (16) does not fit: it fails outright, no damage; his move still lands
+    // Extended Thinking (11) does not fit: it fails outright, no damage; his move still lands
     const before = hp()
     const t1 = battle.submit({ type: 'fight', moveIndex: 0 })
-    expect(texts(t1).some((t) => /Extended\.\.\. The tokens ran out mid-move!/.test(t))).toBe(true)
+    expect(texts(t1).some((t) => /Extended[A-Za-z ]*\.\.\. The tokens ran out mid-move!/.test(t))).toBe(true)
     expect(hp()).toBe(before)
     expect(ofType(t1, 'damage').some((d) => d.side === 'player')).toBe(true)
     // Embed (5) fits in the 8 left: it lands

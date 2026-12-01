@@ -31,6 +31,7 @@ import { BADGES, hasBadge } from '../systems/badges'
 import { musicId } from '../systems/music'
 import { tamper as engineTamper } from '../systems/tamper'
 import * as core from '../battle/core'
+import { moveTokens } from '../content/tokenMath'
 import { Battle, getItem, getMove, getSpecies, tokenCost, type BattleEvent, type BattleInput, type BattlePrompt, type BattleView, type InputKind, type Side } from '../battle/core'
 import { DEPTH, LAYOUT, TIMING } from '../battle/ui/constants'
 import { Stage, type PipState } from '../battle/ui/Stage'
@@ -374,6 +375,7 @@ export class BattleScene extends Phaser.Scene {
           shown: v.player.moves.map((_, i) => this.tamper.labels.get(i)),
           probe: this.probed,
           costs: budget ? v.player.moves.map((m) => tokenCost(m.name)) : undefined,
+          chunks: budget ? v.player.moves.map((m) => moveTokens(m.name)) : undefined,
           // Gym 8 (reserve): what is left after the trainer's typeset reply (CONTENT-S5B)
           budget: budget ? { remaining: budget.reserved !== undefined ? budget.remaining : budget.max, max: budget.max } : undefined,
           kinds: v.arena?.context ? v.player.moves.map((m) => ({ label: m.category.toUpperCase(), braced: m.category === v.arena!.context!.brace }))

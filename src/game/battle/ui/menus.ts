@@ -192,6 +192,8 @@ export interface MoveMenuOptions {
   probe?: boolean
   /** Token cost per slot (Token Budget arena). */
   costs?: (number | undefined)[]
+  /** Token Budget (CONTENT-S5B): each slot's name split into its tokens, drawn as chips over the field. */
+  chunks?: (string[] | undefined)[]
   budget?: { remaining: number; max: number }
   /** Context Window (Gym 3): each slot's kind label ("PHYSICAL") and whether the foe braces for it. */
   kinds?: { label: string; braced: boolean; warn?: boolean }[]
@@ -211,9 +213,34 @@ export function moveMenu(scene: Phaser.Scene, stack: WidgetStack, moves: MoveVie
   const labels = [0, 1, 2, 3].map((i) => opts.shown?.[i] ?? moves[i]?.name ?? '')
   const captions = [0, 1, 2, 3].map((i) => (opts.probe && opts.shown?.[i] && opts.shown[i] !== moves[i]?.name ? moves[i]?.name : undefined))
   const colors = labels.map((_, i) => (moves[i] ? undefined : 'grey') as TextColorName | undefined)
+  // Token Budget: the hovered move's name as the tokenizer splits it, one chip per token, just above the move
+  // box at the left (clear of the HP box at x >= 114); drawn only if it fits that 108 px
+  const chunkObjs: { destroy(): void }[] = []
+  const drawChunks = (i: number) => {
+    chunkObjs.splice(0).forEach((o) => o.destroy())
+    const ch = opts.chunks?.[i]
+    if (!ch?.length || opts.shown?.[i]) return
+    const font = FONT.dialog
+    const widths = ch.map((c) => measure(scene, font, c) + 3)
+    const total = widths.reduce((a, b) => a + b + 1, 0) - 1
+    if (total > 108) return
+    const g = scene.add.graphics().setDepth(DEPTH.menu)
+    chunkObjs.push(g)
+    let x = 6
+    const y = 98
+    ch.forEach((c, k) => {
+      g.fillStyle(k % 2 ? 0xf8d878 : 0xb8e0f8, 1)
+      g.fillRect(x, y, widths[k], 13)
+      g.fillStyle(0x302018, 1)
+      g.fillRect(x, y + 12, widths[k], 1)
+      chunkObjs.push(new PxText(scene, x + 2, y + 1, c, { shadow: 'none', color: 0x302018 }).setDepth(DEPTH.menu + 1))
+      x += widths[k] + 1
+    })
+  }
   const onMove = (i: number) => {
     const mv = moves[i]
     if (!mv) return
+    drawChunks(i)
     const s = `${mv.pp}/${mv.maxPp}`
     ppVal.setText(s).setPosition(info.x + info.w - 8 - measure(scene, FONT.dialog, s), info.y + 8)
     const frac = mv.pp / Math.max(1, mv.maxPp)
@@ -241,6 +268,7 @@ export function moveMenu(scene: Phaser.Scene, stack: WidgetStack, moves: MoveVie
     ppVal.destroy()
     costText?.destroy()
     chip.destroy()
+    chunkObjs.splice(0).forEach((o) => o.destroy())
     return i
   })
 }

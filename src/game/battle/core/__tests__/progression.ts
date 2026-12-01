@@ -99,7 +99,7 @@ function battle(b: Battle, rng: Rng, bag: Record<string, number>, party: MonInst
 }
 
 /** A move the typical player is offered: kept in a free slot, or over the weakest move if it hits harder (gauntlet.ts's learn policy). */
-function learnTypical(m: MonInstance, moveId: string): void {
+function learnTypical(m: MonInstance, moveId: string, always = false): void {
   if (m.moves.some((x) => x.id === moveId)) return
   const mv = getMove(moveId)
   if (m.moves.length < 4) {
@@ -108,7 +108,7 @@ function learnTypical(m: MonInstance, moveId: string): void {
   }
   const powers = m.moves.map((x) => getMove(x.id).power)
   const low = Math.min(...powers)
-  if (mv.power > low) m.moves[powers.indexOf(low)] = { id: moveId, pp: mv.pp }
+  if (mv.power > low || always) m.moves[powers.indexOf(low)] = { id: moveId, pp: mv.pp }
 }
 
 /** Patch whoever is below half HP (a player tidying up between fights), keeping one Patch per fight. */
@@ -232,7 +232,8 @@ function playOnce(starter: string, steps: Step[], seed: number, report: Progress
       if (m) {
         const st = calcStats(m)
         const pick = typeof s.move === 'string' ? s.move : (s.move.find((id) => getMove(id).category === (st.atk >= st.spa ? 'physical' : 'special')) ?? s.move[0])
-        learnTypical(m, pick)
+        // the guide offers it for Gym 8's meter: the typical player takes it, over the weakest move if it has four
+        learnTypical(m, pick, true)
       }
     } else if (s.kind === 'arrive') {
       const lv = report.arrivals.get(s.at) ?? []

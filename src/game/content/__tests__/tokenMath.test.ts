@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   R1, R2, R3, STRAWBERRY_EMOJI, allSequences, bakeryTokens, chunksWith, countLetter, decode, encode, fits, label, loadMerges,
-  merge, nameBytes, nameCost, pairCounts, roomLine, saveMerges, startLine, tokenCount, topCount, train, utf8, wasTop,
+  merge, MOVE_VOCAB, moveTokens, nameBytes, nameCost, pairCounts, roomLine, saveMerges, startLine, tokenCount, topCount, train, utf8, wasTop,
 } from '../tokenMath'
 import { tokenCost } from '../../battle/core/arena'
 
@@ -118,9 +118,17 @@ describe('the bakery: strawberry', () => {
 })
 
 describe('the leader’s rule', () => {
-  it('a move name costs its letters and digits, as the battle core counts them', () => {
+  it('a move costs its name\u2019s BPE tokens (T-2)', () => {
     for (const n of ['Merge', 'Byte Bite', 'Extended Thinking', 'GPT-2 Burst', 'Le Chat']) expect(nameCost(n)).toBe(tokenCost(n))
-    expect(nameCost('Merge')).toBe(5)
-    expect(nameCost('Extended Thinking')).toBe(16)
+    // the chunks are the name, word by word (spaces are free)
+    for (const n of ['Extended Thinking', 'Residual Strike', 'Self-Attention', 'Move 37']) expect(moveTokens(n).join('')).toBe(n.replace(/ /g, ''))
+    expect(MOVE_VOCAB.length).toBe(30)
+    expect(moveTokens('Merge')).toEqual(['M', 'er', 'ge'])
+    expect(nameCost('Extended Thinking')).toBe(11)
+    expect(nameCost('Subword Split')).toBe(10)
+    // common pieces are cheap, rare spellings are not: same letters, different cost
+    expect(nameCost('Byte Bite')).toBeLessThan(8)
+    expect(nameCost('Weight Decay')).toBe(11)
+    expect(nameCost('Reasoning Effort')).toBeLessThan('ReasoningEffort'.length)
   })
 })

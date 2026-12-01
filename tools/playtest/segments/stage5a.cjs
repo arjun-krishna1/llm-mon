@@ -203,7 +203,7 @@ function phases(ctx) {
       check(!!(await flags()).sea_yilong_met, 'Yilong at the gym door: there first')
       await talk('sea_barista_cart')
       await talk('sea_zuck')
-      check(!!(await flags()).cameo_mark && /I built this bench/.test(texts()), 'Mark Zuckerberg on his bench in Hilltop Park (a warm cameo: sanding)')
+      check(!!(await flags()).cameo_mark && /park bench in the rain/.test(texts()) && !/I built this bench/.test(texts()), 'Mark Zuckerberg on a park bench in the rain (a warm cameo; no invented biography)')
       await g.shot('s5a_park', 'Hilltop Park, the bench')
       await talk('sea_tourist')
       await read(26, 36)

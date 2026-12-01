@@ -368,7 +368,7 @@ def('gym7.meter_r3', async (s) => {
   s.sfx('pc_on')
   await say(s, `RUN. East: the stream spells ${[R3_START, ...R3_LETTERS].join('')}.`, 'West: the door’s lesson goes back, layer by layer.')
   const stuck = ls.map((v, k) => (v < R3_LEARN ? k + 1 : 0)).filter(Boolean)
-  if (stuck.length) {
+  if (stuck.length || !r3Solved(b)) {
     await say(s, `Layer ${stuck.join(' and ')} got ${Math.round(Math.min(...ls) * 100)}%. Too faint to learn from.`, 'Each plain layer it passes on the way back halves it.')
     return
   }

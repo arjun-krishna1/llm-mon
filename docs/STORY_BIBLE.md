@@ -416,8 +416,8 @@ Three regions, travelled in order, ending back home.
   most frequent adjacent pair and fuses it, again and again, until a
   sentence fits through a narrow door (a token budget). Later rooms add
   emoji and other scripts that burst into many byte-blocks.
-- **Battle:** every move costs tokens from a shared on-screen budget;
-  long-named moves cost more. When it runs out, the turn is cut off
+- **Battle:** every move costs tokens from a shared on-screen budget: the
+  BPE tokens of its name (common pieces cheap, rare spellings dear). When it runs out, the turn is cut off
   mid-move.
 - **Team:** BPE, WordPiece, SentencePiece, Byte.
 - **Badge:** Merge Badge. **Field skill: Merge** — fuse paired boulders

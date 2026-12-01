@@ -533,7 +533,7 @@ combination; `TrainerDef.arena` is copied into the request). Each rule is announ
 | `receptive_field` | Receptive Field | Gym 6 (built; FIX-S4B): hit with one type turn after turn and the hits fuse: 2 in a row, 4, 8 hit harder (default x1.2 / x1.35 / x1.5; van den Oord x1.1 / x3.5 / x5, INTEG-S4). Both sides. A quiet turn (a status move, an item, a switch) breaks the OTHER side's field; yours holds. Another type restarts yours. | mults?: [1, 1.2, 1.35, 1.5], foeMults? |
 | `smart_targeting` | Attention | The leader's LLMMON attack whichever of yours matters most, even on the bench. | — |
 | `copy_best_move` | Copy Head | The lead copies the best move it has seen this battle. | — |
-| `token_budget` | Token Budget | Every move spends tokens from a shared budget; long names cost more. | budget?: number per turn (24); reserve?: boolean (the trainer's reply is chosen first and its tokens held back); cut?: 'scale' \| 'fizzle' |
+| `token_budget` | Token Budget | Every move spends tokens from a shared budget: the tokens of its name. Long or unusual names cost more. | budget?: number per turn (24); reserve?: boolean (the trainer's reply is chosen first and its tokens held back); cut?: 'scale' \| 'fizzle' |
 | `warmup` | LR Schedule | His team warms up for two turns, then accelerates. | turns?: 2, slow?: 0.6, accel?: 0.15, max?: 1.6 |
 | `base_model` | Base Model | His lead only continues whatever was last said, until it is fine-tuned. | to: speciesId, hpFraction?: 0.5, turn?: 3 |
 | `temperature` | Temperature | Turn the dial: low is predictable, high makes moves hallucinate into others. | value?: 1 (0..2) |
@@ -604,7 +604,10 @@ Details:
   `copy_best_move`. Sensible play: `gauntlet.ts` attentiveMove. Unit test: `__tests__/arena.test.ts` ("attention").
 - `smart_targeting`: when a benched mon is ≥1.25× as dangerous to the attacker as your active one,
   damaging moves hit it instead (`damage.bench`, bench `faint`).
-- `token_budget`: shared per-turn budget; a move costs `tokenCost(name)` = letters+digits. A move that
+- `token_budget`: shared per-turn budget; a move costs `tokenCost(name)` = the number of BPE tokens in its name under a
+  small fixed vocabulary (CONTENT-S5B, critique T-2: `content/tokenMath.ts` `MOVE_VOCAB`, 30 merges learned once from
+  every move name and frozen; `moveTokens(name)` gives the chunks, which the FIGHT menu draws over the field). Common
+  pieces are cheap ("Byte Bite" B|y|te|Bi|te = 5), rare spellings are not ("Weight Decay" = 11). A move that
   costs more than what is left is cut off: power scales with what was left, status moves fail,
   and once the budget is 0 the remaining actor loses its move.
   **`reserve: true` (Gym 8, Sennrich; CONTENT-S5B):** once the battle waits for your action, the trainer's action for
@@ -614,11 +617,11 @@ Details:
   His move always runs (it spends its own reserve, never cut); yours is charged against `remaining`. Planned in
   `flush()`, so the RNG is drawn at the same point whatever the UI reads. **`cut: 'fizzle'`:** a move that costs more
   than what is left fails outright ("Extended... The tokens ran out mid-move!"; PP spent); an item or a switch costs
-  nothing. Sennrich: budget 19, reserve, fizzle; his tokenizers favour long names (Subword Split 12, Smooth Curve 11,
-  Residual Strike 14; never one so long that nothing short fits after it) and some short multilingual ones (Le Chat), so a long lab signature (Extended
-  Thinking 16, Reasoning Effort 15, Blank Infill 11) rarely fits: read the meter and use the best move that fits
-  (`gauntlet.ts` `fittingMove`; with nothing that fits, patch up: items cost no tokens). Gym 8's trainers use
-  `{ budget: 24, reserve: true }` (cut scales). UI: the meter shows `remaining` before you choose; the move menu marks
+  nothing. Sennrich: budget 16, reserve, fizzle; his tokenizers favour long names (Subword Split 10, Smooth Curve 10,
+  Residual Strike 11; never one so long that nothing short fits after it) and some short multilingual ones (Le Chat), so a long lab signature (Extended
+  Thinking 11, Reasoning Effort 10, Blank Infill 9) rarely fits: read the meter and use the best move that fits
+  (`gauntlet.ts` `fittingMove`; with nothing that fits on the active LLMMON, switch to one that has a move that fits,
+  else patch up: items cost no tokens). Gym 8's trainers use `{ budget: 18, reserve: true }` (cut scales). UI: the meter shows `remaining` before you choose; the move menu marks
   a move whose cost exceeds it. Tests: `arena.test.ts` ("token_budget reserve + fizzle").
 - `receptive_field` (Gym 6, CONTENT-S4B; reworked FIX-S4B): per SIDE, `run` = consecutive turns that side hit with a damaging move of one (effective) type; level 1/2/3 at 2/4/8 in a row multiplies that side's damage. The run holds through a faint, the side's own switch, an item or its own status move. A quiet turn - a status move (breaks at once, before anyone moves), an item, or a chosen switch-in - breaks the OTHER side's run ("... goes quiet to listen. The foe's field starts over." / "A new voice!"); another type restarts your own at 1; a turn with no move ends it. Thinking trainers (smart, leader, champion) only hit, except a status move to break the challenger's run at 3. `next` in the side view = the multiplier its next same-type hit gets. `arena_field {field: {player, enemy: {run, type, level, mult}}, fused?, broke?}`, `view.arena.field`; texts "X's hits fused into a pair! (x1.2)" / "a pair of pairs" / "the whole wave".
 - `warmup`, `history_damage`, `overfit`: enemy damage multipliers (see params). `overfit` also treats
@@ -769,8 +772,8 @@ the Yilong ids.
 | `gym7_leader` | Leader Vaswani | Attention Head 42, BERT 43 (Cache Berry), Adam 43 (Heat Sink), T5 43, Transformer (base) 48 (Checkpoint); IVs 0, fixed movesets with no boosting or hallucinating moves; one Big Patch (INTEG-S5: the bible's five, ace at the real arrival, Lv47-49 with the bench at 42-43 since the Distill Link; at IV 9 the same levels were 0% for every policy) | leader | attention, copy_best_move | 4800 |
 | `gym7_a`..`gym7_h` | Head Amara / Bo / Cyrus / Dita / Emeka / Freya / Goran / Hana (the eight heads) | two each, Lv39-41: Attention Head, Positional Encoding, BERT, LayerNorm, T5, GELU, Adam, Transformer (base) | smart | attention (floor 0.8, cap 1.5) | 1760-1900 |
 | `sea_*`, `probe_spar` | Seattle: Cyclist Noemi, Developer Kofi, Angler Bruce, Barista Luz, Hiker Orrin, Grad Student Pilar, Sailor Morgan; Research Engineer Tamsin (Lantern Lab) | Lv37-42: LayerNorm, Qwen, Attention Head, Phi, Positional Encoding, GELU, Command A, Llama Maverick, BERT, Mistral Large, T5, Adam | basic | | 1640-1800 |
-| `gym8_leader` | Leader Sennrich | Byte 48 (Cache Berry), WordPiece 48 (Cache Berry), SentencePiece 49 (Heat Sink), BPE 53 (Checkpoint); IVs 9, every moveset fixed, his replies mostly long (Byte and WordPiece carry Next Token, not Le Chat / Merge / Byte Bite; BPE Subword Split, not Byte Bite) so a mid-length signature only fits when the meter allows; one Big Patch (INTEG-S5: ace at the real arrival, Lv52-53, bench 47-48) | leader | token_budget { budget 19, reserve, cut fizzle } | 5300 |
-| `gym8_a`..`gym8_f` | Apprentice Pip / Typesetter Vera / Compositor Iggy / Proofreader Quinn / Linotype Operator Hedda / Pressmaster Bart | tokenizers (Byte, WordPiece, SentencePiece, BPE) with Phi / Qwen, Lv41-44 | smart | token_budget { budget 24, reserve } | 2200-2600 |
+| `gym8_leader` | Leader Sennrich | Byte 48 (Cache Berry), WordPiece 48 (Cache Berry), SentencePiece 49 (Heat Sink), BPE 53 (Checkpoint); IVs 9, every moveset fixed, his replies mostly long (Byte and WordPiece carry Next Token, not Le Chat / Merge / Byte Bite; BPE Subword Split, not Byte Bite) so a mid-length signature only fits when the meter allows; one Big Patch (INTEG-S5: ace at the real arrival, Lv52-53, bench 47-48) | leader | token_budget { budget 16, reserve, cut fizzle } | 5300 |
+| `gym8_a`..`gym8_f` | Apprentice Pip / Typesetter Vera / Compositor Iggy / Proofreader Quinn / Linotype Operator Hedda / Pressmaster Bart | tokenizers (Byte, WordPiece, SentencePiece, BPE) with Phi / Qwen, Lv41-44 | smart | token_budget { budget 18, reserve } | 2200-2600 |
 | `rival_yilong4_<yours>` | Rival Yilong (the ferry's top deck) | Llama Maverick, DeepSeek Pro, the counter-starter (final stage, Cache Berry), Grok Heavy (Lab Pin); per your starter (Maverick / DeepSeek / counter / Grok): Claude 42/42/43/50, GPT 40/40/41/49, GLM 47/47/48/51 (INTEG-S5: Grok at the arrival, Lv49-50); one Max Patch | leader | | 4200 |
 | `fy_*` / `lk_*` / `rd_*` | the ferry (Gwen, Tobias, Mateo, Harold, Otto, Keiko), the lake crossing (Signe, Femi, Nadia, Duncan, Lorna, Clem, Ezra, Zoe), Redmond (Lena, Rufus, Abel) | Seattle and Redmond components and models, Lv38-44 | basic (Ezra smart) | | 1760-2100 |
 | `league_radford` | Frontier Four Radford | DCGAN 55, GPT-1 55, Whisper 56, CLIP 56, GPT-2 57 | champion | warmup | 6000 |
@@ -894,7 +897,7 @@ that end a dungeon when the lead says so). Route and gym trainers keep the typic
 | Hinton (31/32/33/36, cross_entropy) | 70 / 87 / 88 | 7 / 0 / 0 | 17 / 13 / 18 | 0 / 0 / 0 |
 | van den Oord (37/38/40/42, receptive_field x1.1 / x3.5 / x5) | 80 / 83 / 70 | 18 / 18 / 20 | 0 / 0 / 0 | 7 / 5 / 3 |
 | Rival 4 Yilong (CONTENT-S5B, the ferry; per starter, no arena rule) | 70 / 75 / 73 | 75 / 78 / 83 | 13 / 13 / 12 | 62 / 70 / 43 |
-| Sennrich (CONTENT-S5B, 38/39/40/45, token_budget 19 reserve + fizzle) | see the S5B report | | | |
+| Sennrich (CONTENT-S5B, 38/39/40/45, token_budget 16 reserve + fizzle) | see the S5B report | | | |
 | Vaswani (37/38/38/42, attention + copy_best_move; CONTENT-S5A, seed 101, 60 runs) | 75 / 83 / 87 | 12 / 7 / 0 | 22 / 28 / 18 | 8 / 5 / 2 |
 
 No per-starter exceptions (INTEG-S4 removed the FIX-S4A / FIX-S4B ones: Claude at Hinton and Yilong, GLM and

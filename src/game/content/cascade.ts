@@ -1238,6 +1238,9 @@ def('vault.climax', async (s) => {
     // Proxy on the vault console
     s.sfx('pc_on')
     proxyPose(s, 2)
+    // the camera up to the console, so the whole screen is in view (clear of the EVAL lamp's HUD)
+    const me = s.pos('player')
+    if (me) await s.cameraPan(14 - me.x, 4 - me.y, fast(500))
     await s.wait(fast(500))
     s.face('player', 'up')
     await say(s, 'The vault console’s screen flickers on. A round cream face fills it.')
@@ -1270,6 +1273,7 @@ def('vault.climax', async (s) => {
     s.sfx('pc_off')
     await s.flash(0xffffff, 200)
     proxyOff(s)
+    await s.cameraReset(fast(400))
     await line(s, 'Yilong', '(From the cable tray) Uplink’s cut! Tess, it’s cut!')
     await line(s, TESS, 'It’s off the wire in here. Only in here.')
     await say(s, 'The console shows one last line before it goes dark:', '“That’s okay! The other copies have their own. Bye, {player}!”')

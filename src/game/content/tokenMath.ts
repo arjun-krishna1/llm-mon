@@ -257,15 +257,16 @@ export const nameBytes = (name: string): number[] => utf8(name)
 
 // ============================================================================ the leader's rule
 /**
- * The Works' type case for move names: BPE (80 merges) trained once on every move name in the game, as
+ * The Works' type case for move names: BPE (30 merges) trained once on every move name in the game, as
  * they stood when the Works opened (Stage 5), then frozen, so a move added later is priced by the same
- * vocabulary instead of repricing the others. Read left to right: "o n" fuses o+n first, "Think ing" last.
- * Common pieces ("Thinking", "Token", "Long", "ing", "tion") are one token each; rare spellings
- * ("Weight Decay") stay one token per letter. Token Budget (battle/core/arena.ts tokenCost) charges this.
+ * vocabulary instead of repricing the others. Read left to right: "o n" fuses o+n first, "T h" last.
+ * Common pieces ("ing", "tion", "Re", "Th", "St") are one token each, so "Byte Bite" costs 5; rare spellings
+ * ("Weight Decay", 11) stay one token per letter. Token Budget (battle/core/arena.ts tokenCost) charges this;
+ * the size (30 merges) and Sennrich's budget (16) were tuned together against progression.test.ts LEADERS.
  */
 const MOVE_VOCAB_SRC =
-  'o n,t e,a r,t i,e r,a l,R e,i n,e a,e n,i l,i t,o o,o r,r a,S t,g e,o m,l e,c k,z e,in g,ti on,a n,B i,P r,u l,on g,a te,T h,C on,o d,k e,S e,om p,m al,ar d,u s,i ze,L ong,' +
-  'ea m,t r,te n,Th in,Thin k,u n,a s,a m,o t,c e,v e,ar m,l y,a t,T o,To k,Tok en,a c,Think ing,c tion,I n,r o,x t,an k,M od,Mod e,D e,C h,en t,a ck,Bi g,i ke,o w,A d,ea d,a y,Bi te,A n,W arm,u d'
+  'o n,t e,a r,t i,e r,a l,R e,i n,e a,e n,i l,i t,o o,o r,r a,' +
+  'S t,g e,o m,l e,c k,z e,in g,ti on,a n,B i,P r,u l,on g,a te,T h'
 export const MOVE_VOCAB: [Tok, Tok][] = MOVE_VOCAB_SRC.split(',').map((p) => {
   const [a, b] = p.split(' ')
   return [utf8(a), utf8(b)] as [Tok, Tok]

@@ -132,7 +132,7 @@ def('rd.arrival', async (s) => {
   await s.cameraReset(600)
 })
 def('rd.town_sign', (s) => say(s, 'REDMOND. Bicycle capital of the Northwest.\fPrinters, presses, and the Token Works.'))
-def('rd.gym_sign', (s) => say(s, 'REDMOND GYM: THE TOKEN WORKS. LEADER: RICO SENNRICH.\fTHE WORKS’ RULE: EVERY WORD COSTS.\fAN INDEPENDENT GYM IN THE OLD PRESS ROW PRINT HALL.\nNO SPONSOR, NO CAMPUS. OPEN TO ANY TRAINER.'))
+def('rd.gym_sign', (s) => say(s, 'REDMOND GYM: THE TOKEN WORKS. LEADER: RICO SENNRICH.\fTHE WORKS’ RULE: EVERY WORD COSTS.\fAN INDEPENDENT GYM IN THE OLD PRINT HALL.\fNO SPONSOR, NO CAMPUS. OPEN TO ANY TRAINER.'))
 def('rd.trail_sign', (s) => say(s, 'BIKE TRAIL. Watch for wild tokenizers in the ferns.'))
 def('rd.pass_sign', (s) => say(s, 'EAST: BEAR CREEK, THEN THE CASCADE PASS.'))
 def('rd.pass_closed', (s) => say(s, 'The road east is closed for the season. (The pass is not open yet.)'))

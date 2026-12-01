@@ -162,6 +162,14 @@ function playerInputRaw(b: Battle, rng: Rng, policy: PlayerPolicy, bag: Record<s
     const tb = v.arena.tokenBudget
     const left = tb.reserved !== undefined ? tb.remaining : tb.max
     const fits = v.player.moves.some((m) => m.pp > 0 && tokenCost(m.name) <= left)
+    // nothing on this LLMMON fits what is left: bring in one that has a move that does (the menu shows each cost)
+    if (!fits && tb.cut === 'fizzle' && !disabled.includes('switch')) {
+      // (the view has no bench movesets; the player can read them in the party screen)
+      const party = (b as unknown as { player: { party: MonInstance[] } }).player.party
+      const can = alive.filter(({ i }) => party[i].moves.some((mv) => mv.pp > 0 && tokenCost(getMove(mv.id).name) <= left))
+      const to = can.length ? can.reduce((a, c) => (matchup(b, c.i, false) > matchup(b, a.i, false) ? c : a)) : undefined
+      if (to && b.validate({ type: 'switch', partyIndex: to.i }) === null) return { type: 'switch', partyIndex: to.i }
+    }
     if (!fits && tb.cut === 'fizzle' && !disabled.includes('bag') && v.player.hp < v.player.maxHp * 0.75) {
       const med = ['patch', 'big_patch', 'max_patch'].find((id) => (bag[id] ?? 0) > 0)
       if (med && b.validate({ type: 'item', itemId: med }) === null) return { type: 'item', itemId: med }

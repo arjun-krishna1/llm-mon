@@ -116,16 +116,16 @@ function drawRoom(s: S, st: RoomState, flash?: Set<string>): void {
     const at = cells[c]
     if (!at) {
       gr.fillStyle(0x2c2420, 0.85)
-      gr.fillRect(x + 1, y + 2, 14, 13)
+      gr.fillRect(x + 1, y + 2, 15, 13)
       continue
     }
     const t = st.line[at.w][at.i]
     const k = `${at.w}:${at.i}`
     const multi = t.length > (st.spec.room.mode === 'bytes' ? 1 : utf8(label(t)).length > 1 ? 0 : 1)
     gr.fillStyle(flash?.has(k) ? 0xfcf0a0 : multi ? 0xf8d878 : 0xf0e8d0, 1)
-    gr.fillRect(x + 1, y + 1, 14, 14)
+    gr.fillRect(x + 1, y + 1, 15, 14)
     gr.fillStyle(0x6c4c28, 1)
-    gr.fillRect(x + 1, y + 14, 14, 1)
+    gr.fillRect(x + 1, y + 14, 15, 1)
     // the label: up to two rows of units
     const us = units(t)
     const rows: typeof us[] = [[]]
@@ -133,7 +133,7 @@ function drawRoom(s: S, st: RoomState, flash?: Set<string>): void {
     for (const u of us) {
       // A-1 / BUG-3: a row may use the sort's full 16 px pitch, so two hex bytes or two kana share a row and a
       // three-byte token (84 E3 81) shows all of its bytes on two rows
-      if (w + u.w > 16 && rows[rows.length - 1].length) {
+      if (w + u.w > (u.k === 'kana' || rows[rows.length - 1].some((r) => r.k === 'kana') ? 15 : 16) && rows[rows.length - 1].length) {
         rows.push([])
         w = 0
       }
@@ -145,7 +145,7 @@ function drawRoom(s: S, st: RoomState, flash?: Set<string>): void {
     let yy = y + 1 + Math.floor((14 - rh.reduce((a, b) => a + b, 0)) / 2)
     shown.forEach((r, j) => {
       const rw = r.reduce((a, u) => a + u.w, 0)
-      let xx = x + Math.max(0, 1 + Math.floor((14 - rw) / 2))
+      let xx = x + 1 + Math.max(0, Math.floor((15 - rw) / 2))
       for (const u of r) {
         if (u.k === 'kana') drawGlyph(gr, u.v, xx, yy, 0x302018)
         else txt(s, g, xx, yy + (rh[j] === 8 ? 1 : 0), u.v, { color: 0x302018, depth: DEPTH.over + 2, shadow: false })
@@ -360,7 +360,7 @@ def('g8.guide', async (s) => {
     s.setFlag(G8_FLAGS.guide)
     await line(s, G, 'Welcome to the Token Works! Rico sets type here the old way,\fand teaches the new way.')
     await line(s, G, 'Three press rooms. In each, fuse the most common pair of sorts,\fagain and again, till the line is short enough for the door.')
-    await line(s, G, 'His battles have a budget, too. Every move costs its letters in tokens.\fLong names don’t always fit.')
+    await line(s, G, 'His battles have a budget, too. A move costs the tokens of its name,\fset from the Works’ type case.', 'Common pieces like ING are one sort, so they’re cheap.\fOdd spellings go letter by letter. The menu shows each cost.')
     await s.giveItem('big_patch', 1)
   }
   if (!s.flag(G8_FLAGS.lesson)) {
@@ -385,11 +385,11 @@ def('g8.typewriter', async (s) => {
     await line(s, 'Typist', 'That’s where a tokenizer starts: bytes. Then it fuses pairs.\fA name it sees often might end up one token.')
   }
 })
-def('g8.statue', (s) => say(s, 'THE TOKEN WORKS. LEADER: RICO SENNRICH.\fThe plinth is a giant sort of type: the letter T.', 'A brass plate: AN INDEPENDENT GYM, RUN BY THE PRESS ROW\nPRINTERS SINCE THE OLD HOT-METAL DAYS. NOT PART OF ANY COMPANY.'))
+def('g8.statue', (s) => say(s, 'THE TOKEN WORKS. LEADER: RICO SENNRICH.\fThe plinth is a giant sort of type: the letter T.', 'A brass plate on the plinth:\fAN INDEPENDENT GYM, RUN BY THE PRESS ROW PRINTERS.\fNOT PART OF ANY COMPANY.'))
 def('g8.lobby_board', (s) => say(s, 'THE TOKEN WORKS: 1 THE TALLY. 2 THREE PLATES. 3 BYTES.\fThen the leader’s press.'))
 def('g8.press', (s) => say(s, 'A letterpress, inked and quiet. On the bed, a line of sorts:\fsome single letters, some whole words cast in one block.'))
 def('g8.type_case', (s) => say(s, 'A type case. Little drawers for every letter, and a few big ones\ffor whole words: THE, AND, ING.'))
-def('g8.top_board', (s) => say(s, 'A board of the leader’s rule: EVERY TURN HOLDS 19 TOKENS.\fMY REPLY IS SET FIRST. WHAT DOESN’T FIT, DOESN’T RUN.'))
+def('g8.top_board', (s) => say(s, 'A board of the leader’s rule: EVERY TURN HOLDS 16 TOKENS.\fMY REPLY IS SET FIRST. WHAT DOESN’T FIT, DOESN’T RUN.'))
 
 // ============================================================================ the leader
 // Rico Sennrich (real; STORY_BIBLE §3): only his public work (subword units / BPE for neural translation, 2016). Every
@@ -406,7 +406,7 @@ def('g8.sennrich', async (s) => {
     await line(s, SEN, 'Welcome to the Token Works. I’m Rico.')
     await line(s, SEN, 'A translator with a fixed list of words is stuck on any word\fnot on the list. Rare words, names, new words.')
     await line(s, SEN, 'Split them into common pieces, and nothing is off the list.\fThat’s what you did on the presses.')
-    await line(s, SEN, 'Here, every turn holds nineteen tokens. My reply is set first.\fA move whose name doesn’t fit what’s left doesn’t run.')
+    await line(s, SEN, 'Here, every turn holds sixteen tokens. My reply is set first.\fA move whose name doesn’t fit what’s left doesn’t run.')
   }
   const r = await s.trainerBattle('gym8_leader', { scriptWhiteOut: true })
   if (r.outcome !== 'win') {
