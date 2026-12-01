@@ -63,7 +63,12 @@ async function travel(g, to, opts = {}) {
     const s = await g.snap()
     if (s.info.map === to) return true
     const steps = route(g, s.info.map, to, banned)
-    if (!steps || !steps.length) throw new Error(`travel: no route ${s.info.map} -> ${to}`)
+    if (!steps || !steps.length) {
+      // INTEG-S6: a segment can teach the walker a crossing the map graph does not know (Victory Road's chasm: CHAIN RULE
+      // pillar to pillar), g.o.travelHop(from, to) -> true when it moved the player on
+      if (g.o.travelHop && hop < 15 && (await g.o.travelHop(s.info.map, to))) continue
+      throw new Error(`travel: no route ${s.info.map} -> ${to}`)
+    }
     const e = steps[0]
     if (e.kind === 'warp') {
       try { await g.takeWarp(e.to, { run: true, ...opts }) } catch (err) {

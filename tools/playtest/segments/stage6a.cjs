@@ -587,6 +587,16 @@ function phases(ctx) {
       }
     }
   }
+  // (the same crossing for the lib's own trips: a white-out on a sight line, a rest trip back from the hut)
+  g.o.travelHop = async (from, to) => {
+    const at = await g.info()
+    if (from !== 'vr_trail_2' || at.y < 13 || to === 'vr_hut') return false
+    g.note('INFO', `travel to ${to}: across the links again`)
+    await grapple(8, 16, 'up'); await grapple(9, 12, 'right'); await grapple(16, 12, 'up'); await grapple(17, 9, 'up')
+    await sleep(FAST ? 400 : 1200)
+    await idle()
+    return (await g.info()).y <= 7
+  }
   async function trail2() {
     await seg('s6a_trail2', async () => {
       g.o.careful = false
