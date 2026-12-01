@@ -116,7 +116,7 @@ export async function rivalInLab(s: S): Promise<void> {
   s.sfx('select')
   await line(s, YILONG,
     'GROK! xAI’s finest.\fIt answers before you finish asking. Sometimes before you start.')
-  await line(s, PROF, 'A Grok! Hm. You know, Yilong, you look awfully familiar...')
+  await line(s, 'Aide', 'A Grok! Hm. You know, you look awfully familiar...')
   await s.emote(NPC, 'exclaim')
   await line(s, YILONG,
     'EVERYONE says that! Yesterday a lady said I’m the guy\fin the stock photo on every “Our Team” slide.',
@@ -223,7 +223,7 @@ def('overworld.enter', async (s) => {
 
 const FOUNTAIN_LINES = [
   ['I’m making a wish. Not telling you what.', 'Okay, it’s for a faster Grok. Already came true.\fI wished an hour ago, obviously.'],
-  ['The Model Center healed my team in one second flat.', 'I timed it. Twice. Grok says 0.9.\fGrok rounds in its own favour.'],
+  ['The Model Center healed my team in one second flat.', 'I timed it. Twice. Grok says 0.9.\fGrok likes a round number.'],
   ['The Gradient Gym wanted my last name for the waiver.', 'I panicked and wrote “Grok”.\fWe’re both on the waitlist now.'],
   ['That Scorewell Labs recruiter offered me a job.', 'I said I already have one. It’s beating you.\fShe said that’s “very leaderboard of me”.'],
   ['A man at the Token Mart asked if I’m the little guy\fon the WALK sign. I said no.', 'Then I crossed the road and everyone stopped.\fNow I’m not sure.'],

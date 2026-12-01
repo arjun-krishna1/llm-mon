@@ -21,6 +21,7 @@ import { CRIT_CHANCE, HIGH_CRIT_CHANCE, catchOdds, computeDamage, escapeChance, 
 import { addBond, addExp, calcStats, displayName, evolutionTarget, evolveMon, expProgress, getBond, learnMove } from './mon.ts'
 import { chance, pick, randInt, randRange, type Rng } from './rng.ts'
 import { ADAPTER_BONUS, HELD_OUT_TURNS, OFFERS, TOOL_TEXT, isFinaleTool, nextOffer, toolRefusal, type OfferKind } from './finaleRules.ts'
+import { LINE_CELLS, QK_MULTS, STONE, cellOf, disguiseOf, lineErrors, lineFires, perceptronEpoch, pickQueries, qkMult, separable, type LineCell, type LineWeights } from './postgameRules.ts'
 import { MAX_LEVEL, MAX_STAGE, MIN_STAGE, STAT_NAMES, accuracyStageMultiplier, expForLevel, stageMultiplier } from './stats.ts'
 
 /** Gym 3's braced-for line: "braced for physical moves!" */
@@ -241,6 +242,21 @@ export class Battle {
   private noteTurn = -9
   /** The Champion (exam): the party index of his whose question was last announced. */
   private examQ = -1
+  /** CONTENT-S7A, the Perceptron Mk I (linear): its line (weights on kind, power and a bias), your last three attacks'
+   * cells (the cells it learns to brace), and how many of the four cells its last pass got wrong. */
+  private lineW: LineWeights = { w1: 0, w2: 0, b: 0 }
+  private lineHist: LineCell[] = []
+  private lineWrong = 0
+  private lineEpochs = 0
+  /** CONTENT-S7A, the Transformer (query_key): each head's query (a lab) for its next hit. */
+  private qkQueries: string[] = []
+  /** CONTENT-S7A, AlphaGo (move_37): the turn it plays the odd stone; the stone's countdown (0 = none on the board). */
+  private stoneTurn = 0
+  private stoneLeft = 0
+  private stonePlayed = false
+  private stoneCut = false
+  /** CONTENT-S7A, Turing (imitation): the uids of his LLMMON whose disguise you have seen through. */
+  private revealed = new Set<string>()
   /** Number of completed action turns. */
   turn = 0
 
@@ -275,6 +291,9 @@ export class Battle {
     this.temperature = Number(this.param('temperature', 'value', 1))
     this.budgetLeft = this.budgetMax()
     this.overfitMult = Number(this.param('overfit', 'turn1', 1.5))
+    // CONTENT-S7A: AlphaGo's ability is its rule (announced, on the board): wherever it is met
+    if (!this.rules.has('move_37') && opts.request.enemyParty.some((m) => getSpecies(m.speciesId).ability === 'move_37')) this.rules.set('move_37', {})
+    if (this.rules.has('move_37')) this.stoneTurn = 2 + (chance(this.rng, 0.5) ? 1 : 0)
   }
 
   private combatant(side: Side, party: MonInstance[], active: number): Combatant {
@@ -291,13 +310,13 @@ export class Battle {
     const req = this.request
     const enemyMon = this.activeMon(this.enemy)
     const trainer = req.kind === 'trainer' ? req.trainer : undefined
-    this.emit({ type: 'battle_start', kind: req.kind, enemy: monView(enemyMon), trainerName: trainer?.name, trainerSprite: trainer?.sprite })
+    this.emit({ type: 'battle_start', kind: req.kind, enemy: this.viewMon(this.enemy, enemyMon), trainerName: trainer?.name, trainerSprite: trainer?.sprite })
     if (trainer) {
       this.say(req.introText ?? `${trainer.name} would like to battle!`)
-      this.say(`${trainer.name} sent out ${displayName(enemyMon)}!`)
-      this.emit({ type: 'send_out', side: 'enemy', partyIndex: this.enemy.active, mon: monView(enemyMon), fromOrb: true })
+      this.say(`${trainer.name} sent out ${this.shownName(this.enemy, enemyMon)}!`)
+      this.emit({ type: 'send_out', side: 'enemy', partyIndex: this.enemy.active, mon: this.viewMon(this.enemy, enemyMon), fromOrb: true })
     } else {
-      this.emit({ type: 'send_out', side: 'enemy', partyIndex: this.enemy.active, mon: monView(enemyMon), fromOrb: false })
+      this.emit({ type: 'send_out', side: 'enemy', partyIndex: this.enemy.active, mon: this.viewMon(this.enemy, enemyMon), fromOrb: false })
       this.say(req.introText ?? `A wild ${displayName(enemyMon)} appeared!`)
     }
     const playerMon = this.activeMon(this.player)
@@ -311,6 +330,7 @@ export class Battle {
       this.say(info.text)
     }
     this.examEnter()
+    if (this.rule('query_key')) this.qkPick()
     if (this.phase) this.enterPhase(this.phase)
     if (this.rule('bigram_table')) this.emitBigramTable()
     if (this.rule('context_window')) this.emit({ type: 'arena_context', context: this.contextView() })
@@ -486,6 +506,14 @@ export class Battle {
         a.preview = { moveId: plan?.kind === 'move' ? (this.activeMon(this.enemy).moves[plan.slot]?.id ?? null) : null, band: tempBand(this.temperature) }
       }
       if (this.rule('injection')) a.note = { on: !!this.noteOn && this.noteOn === this.activeMon(this.player).uid, mon: displayName(this.activeMon(this.player)), check: this.noteCheck(this.player) }
+      // CONTENT-S7A: the post-game's rules
+      if (this.rule('linear')) a.line = { w: { ...this.lineW }, braced: this.lineBraced(), used: [...new Set(this.lineHist)], wrong: this.lineWrong, epochs: this.lineEpochs }
+      if (this.rule('query_key')) {
+        const keys = [...getSpecies(this.activeMon(this.player).speciesId).types] as string[]
+        a.query = { queries: [...this.qkQueries], keys, mult: qkMult(this.qkQueries, keys, this.qkMults()) }
+      }
+      if (this.rule('move_37')) a.stone = { played: this.stonePlayed, left: this.stoneLeft }
+      if (this.rule('imitation')) a.disguise = { hidden: !!this.disguise(this.enemy, this.activeMon(this.enemy)) }
       const ex = this.examView()
       if (ex) {
         a.exam = ex
@@ -591,6 +619,10 @@ export class Battle {
 
     this.applyOverfit(offScript)
     this.endOfTurn()
+    // CONTENT-S7A: the Mark I takes one pass of the perceptron rule; AlphaGo's stone counts down; the heads re-query
+    if (this.rule('linear')) this.lineLearn()
+    if (this.stoneLeft > 0 && --this.stoneLeft === 0) this.stoneConnects()
+    if (this.rule('query_key')) this.qkPick()
     if (this.uplinkStage) this.uplinkTick()
     this.processFaints()
     this.phaseTick()
@@ -760,8 +792,8 @@ export class Battle {
       const trainer = this.request.trainer
       const mon = this.enemy.party[next]
       this.resetCombatant(this.enemy, next, true)
-      this.say(`${trainer?.name ?? 'The foe'} sent out ${displayName(mon)}!`)
-      this.emit({ type: 'send_out', side: 'enemy', partyIndex: next, mon: monView(mon), fromOrb: true })
+      this.say(`${trainer?.name ?? 'The foe'} sent out ${this.shownName(this.enemy, mon)}!`)
+      this.emit({ type: 'send_out', side: 'enemy', partyIndex: next, mon: this.viewMon(this.enemy, mon), fromOrb: true })
       if (!playerDown) this.markParticipant()
       this.examEnter()
       this.onSwitchIn(this.enemy)
@@ -955,6 +987,42 @@ export class Battle {
       }
     }
 
+    // CONTENT-S7A, the Perceptron Mk I (linear): your attack lands on one cell of its board; a cell on the lit side of
+    // its line is braced for. (It learns the line from your last three attacks at the end of the turn.)
+    if (actor.side === 'player' && this.rule('linear') && move.id !== STRUGGLE_ID) {
+      const cell = cellOf(move.category, move.power)
+      if (cell) {
+        this.lineHist.push(cell)
+        if (this.lineHist.length > 3) this.lineHist.shift()
+        if (lineFires(this.lineW, cell) && this.activeMon(foe).hp > 0) {
+          this.say(`${this.nameOf(foe)}'s line fences off ${cell[0] === 'P' ? 'physical' : 'special'} ${cell[1] === 'S' ? 'strong' : 'light'} moves. Braced!`)
+          budgetScale *= Number(this.param('linear', 'brace', 0.5))
+        }
+      }
+    }
+    // CONTENT-S7A, Turing (imitation): a question gets an answer, and the answer gives the machine away
+    if (actor.side === 'player' && move.category === 'status' && this.rule('imitation')) this.interrogate()
+    // CONTENT-S7A, AlphaGo (move_37): a quiet move of yours while the stone stands cuts it
+    if (actor.side === 'player' && move.category === 'status' && this.stoneLeft > 0 && this.activeMon(foe).hp > 0) {
+      this.stoneLeft = 0
+      this.stoneCut = true
+      this.say(`A quiet move, right where the stone needed to connect. ${this.nameOf(foe)}'s plan falls apart!`)
+    }
+    // CONTENT-S7A, AlphaGo: the odd stone. It seems to waste the turn: a light touch, and a plan nobody can read yet.
+    if (actor.side === 'enemy' && this.rule('move_37') && move.id === 'move_37' && !this.stonePlayed) {
+      this.stonePlayed = true
+      this.stoneLeft = Number(this.param('move_37', 'turns', STONE.turns))
+      budgetScale *= Number(this.param('move_37', 'light', STONE.light))
+      this.say(`${name} plays a stone somewhere strange. It looks like a mistake.`)
+    }
+    // CONTENT-S7A, the Transformer (query_key): each head whose query matches the key on the field adds to its hit
+    if (actor.side === 'enemy' && move.category !== 'status' && this.rule('query_key') && this.qkQueries.length) {
+      const keys = getSpecies(this.activeMon(foe).speciesId).types as string[]
+      const m = qkMult(this.qkQueries, keys, this.qkMults())
+      const hits = this.qkQueries.filter((q) => keys.includes(q)).length
+      budgetScale *= m
+      if (this.activeMon(foe).hp > 0) this.say(hits ? `${hits === 1 ? 'One head finds' : 'Both heads find'} its key in ${this.nameOf(foe)}! (x${m})` : `No head finds its key. Its attention is spread thin. (x${m})`)
+    }
     const selfOnly = move.category === 'status' && !move.effect?.foe && !move.effect?.status && !move.obey && move.resetStages !== 'foe'
     // Gym 7 (attention, CONTENT-S5A): his heads attend over the moves you have shown (keys: how often and how
     // lately you used each; softmax weights that sum to 1). A sharp focus copies your strength: his hit lands harder.
@@ -1334,7 +1402,8 @@ export class Battle {
 
   private rollCrit(actor: Combatant, move: MoveDef): boolean {
     if (this.rule('temperature') && this.temperature < 0.5) return false
-    if (this.ability(actor) === 'move_37' && !actor.move37Used) {
+    // On your team AlphaGo's first attack is a critical hit; facing you, its Move 37 is the `move_37` rule (CONTENT-S7A)
+    if (actor.side === 'player' && this.ability(actor) === 'move_37' && !actor.move37Used) {
       actor.move37Used = true
       this.popup(actor)
       return true
@@ -1658,7 +1727,7 @@ export class Battle {
     if (withdraw) {
       const old = this.activeMon(c)
       this.say(c.side === 'player' ? `${displayName(old)}, come back!` : `${this.request.trainer?.name ?? 'The foe'} withdrew ${displayName(old)}!`)
-      this.emit({ type: 'withdraw', side: c.side, partyIndex: c.active, mon: monView(old) })
+      this.emit({ type: 'withdraw', side: c.side, partyIndex: c.active, mon: this.viewMon(c, old) })
       if (this.ability(c) === 'long_context' && old.hp > 0 && old.hp < calcStats(old).hp) {
         this.popup(c)
         this.applyHeal(c, Math.floor(calcStats(old).hp / 8))
@@ -1675,8 +1744,8 @@ export class Battle {
       }
     }
     const mon = this.activeMon(c)
-    this.say(c.side === 'player' ? `Go! ${displayName(mon)}!` : `${this.request.trainer?.name ?? 'The foe'} sent out ${displayName(mon)}!`)
-    this.emit({ type: 'send_out', side: c.side, partyIndex, mon: monView(mon), fromOrb: true })
+    this.say(c.side === 'player' ? `Go! ${displayName(mon)}!` : `${this.request.trainer?.name ?? 'The foe'} sent out ${this.shownName(c, mon)}!`)
+    this.emit({ type: 'send_out', side: c.side, partyIndex, mon: this.viewMon(c, mon), fromOrb: true })
     if (c.side === 'player') this.markParticipant()
     else if (this.activeMon(this.player).hp > 0) this.markParticipant()
     if (c.side === 'enemy') this.examEnter()
@@ -2023,6 +2092,15 @@ export class Battle {
     if (this.phase === 2 && this.request.kind === 'trainer') return { kind: 'idle', text: `${this.nameOf(this.enemy)} ignores your LLMMON. It is editing the scoreboard.` }
     // INTEG-S5 (the vault, stage 3): Proxy talks to the console, not to you.
     if (this.uplinkStage === 3) return { kind: 'idle', text: `${this.nameOf(this.enemy)} is busy at the console, sending something out.` }
+    // CONTENT-S7A, AlphaGo (move_37): a cut stone costs it a turn; on its turn it plays the stone nobody expects
+    if (this.stoneCut) {
+      this.stoneCut = false
+      return { kind: 'idle', text: `${this.nameOf(this.enemy)} studies the board for a long time. It didn't see that coming.` }
+    }
+    if (this.rule('move_37') && !this.stonePlayed && this.turn >= this.stoneTurn && this.ability(this.enemy) === 'move_37') {
+      const slot = this.activeMon(this.enemy).moves.findIndex((m) => m.id === 'move_37' && m.pp > 0)
+      if (slot >= 0) return { kind: 'move', slot }
+    }
     const tier = this.tier()
     const self = this.activeMon(this.enemy)
     const target = this.activeMon(this.player)
@@ -3088,14 +3166,82 @@ export class Battle {
   private nameFor(c: Combatant, mon: MonInstance): string {
     if (c.side === 'player') return displayName(mon)
     if (this.uplinkStage) return displayName(mon) // the vault: Proxy is nobody's wild LLMMON
-    return `${this.request.kind === 'trainer' ? 'Foe' : 'Wild'} ${displayName(mon)}`
+    return `${this.request.kind === 'trainer' ? 'Foe' : 'Wild'} ${this.shownName(c, mon)}`
+  }
+
+  // ── CONTENT-S7A: the post-game's rules (postgameRules.ts) ──────────────
+
+  /** Turing (imitation): the species this LLMMON of his is passing itself off as ('' = none, or seen through). */
+  private disguise(c: Combatant, mon: MonInstance): string {
+    if (c.side !== 'enemy' || !this.rule('imitation') || this.revealed.has(mon.uid)) return ''
+    const i = this.enemy.party.indexOf(mon)
+    const d = disguiseOf({ id: 'imitation', params: this.rules.get('imitation') }, i)
+    return d && d !== mon.speciesId ? d : ''
+  }
+  /** What the screen shows of a mon: a disguised one wears its disguise's name, picture and lab (its HP and level are its own). */
+  private viewMon(c: Combatant, mon: MonInstance): MonView {
+    const v = monView(mon)
+    const d = this.disguise(c, mon)
+    if (!d) return v
+    return { ...v, speciesId: d, name: getSpecies(d).name, types: [...getSpecies(d).types] }
+  }
+  private shownName(c: Combatant, mon: MonInstance): string {
+    const d = this.disguise(c, mon)
+    return d ? getSpecies(d).name : displayName(mon)
+  }
+  /** Turing: a question (any status move of yours) gets an answer, and the answer gives the machine away. */
+  private interrogate(): void {
+    const mon = this.activeMon(this.enemy)
+    const d = this.disguise(this.enemy, mon)
+    if (!d || mon.hp <= 0) return
+    const shown = getSpecies(d).name
+    this.revealed.add(mon.uid)
+    this.say(`You ask it a question. It answers... not the way ${shown} would.`)
+    this.emit({ type: 'form_change', side: 'enemy', partyIndex: this.enemy.active, from: d, to: mon.speciesId, mon: monView(mon) })
+    this.say(`It was ${displayName(mon)} all along!`)
+  }
+  /** The Mark I (linear): the cells its line fences off right now. */
+  private lineBraced(): LineCell[] {
+    return LINE_CELLS.filter((c) => lineFires(this.lineW, c))
+  }
+  /** One pass of the perceptron rule over the board, labelled by your last three attacks. */
+  private lineLearn(): void {
+    if (!this.lineHist.length || this.activeMon(this.enemy).hp <= 0) return
+    const used = new Set(this.lineHist)
+    const before = this.lineBraced().join(',')
+    const r = perceptronEpoch(this.lineW, used)
+    this.lineW = r.w
+    this.lineEpochs++
+    this.lineWrong = lineErrors(this.lineW, used)
+    const after = this.lineBraced().join(',')
+    if (after !== before) this.say(separable(used) ? `${this.nameOf(this.enemy)}'s dials whirr. Its line moves.` : `${this.nameOf(this.enemy)}'s dials whirr back and forth. No line fits.`)
+  }
+  /** The Transformer (query_key): each head picks its next query. */
+  private qkPick(): void {
+    const heads = Number(this.param('query_key', 'heads', 2))
+    const act = this.activeMon(this.player)
+    const team = [...new Set(this.player.party.filter((m, i) => m.hp > 0 && !this.isCopy(i)).flatMap((m) => getSpecies(m.speciesId).types as string[]))]
+    this.qkQueries = pickQueries(heads, act.hp > 0 ? [...getSpecies(act.speciesId).types] : [], team, Number(this.param('query_key', 'focus', 0.5)), () => this.rng.next())
+  }
+  private qkMults(): number[] {
+    const m = this.param('query_key', 'mults', QK_MULTS as unknown)
+    return Array.isArray(m) ? (m as number[]) : QK_MULTS
+  }
+  /** AlphaGo (move_37): the stone connects. */
+  private stoneConnects(): void {
+    this.stoneLeft = 0
+    const target = this.activeMon(this.player)
+    if (target.hp <= 0 || this.activeMon(this.enemy).hp <= 0) return
+    this.say(`The stone from move 37 connects! ${this.nameOf(this.enemy)}'s whole plan lands at once.`)
+    this.emit({ type: 'move_anim', side: 'enemy', moveId: 'move_37', anim: getMove('move_37').anim, moveType: 'classic', category: 'special', targetSelf: false })
+    this.applyDamage(this.player, Math.max(1, Math.floor(calcStats(target).hp * Number(this.param('move_37', 'blow', STONE.blow)))), 1, false, 'move')
   }
 
   private activeView(c: Combatant): ActiveView {
     const mon = this.activeMon(c)
     const prog = c.side === 'player' ? expProgress(mon) : { exp: 0, levelStart: 0, levelEnd: 0 }
     return {
-      ...monView(mon),
+      ...this.viewMon(c, mon),
       partyIndex: c.active,
       moves: mon.moves.map(moveView),
       stages: { ...c.stages },

@@ -586,7 +586,7 @@ def('gym7.vaswani', async (s) => {
   s.resumeMapMusic()
   await line(s, VASWANI,
     'Well played. My heads never found one thing to lock onto.',
-    'Queries, keys and values. Many heads at once. A small feed-forward\flayer after each. A residual stream. Positions.',
+    'Queries, keys and values. Many heads at once. A feed-forward\flayer after each. A residual stream. Positions.',
     'Stack those blocks, and you have a Transformer.\fMask what comes later, and it can write.',
     'My colleagues and I described it in 2017, for translation.\fThe lecture builds a small one that writes text.',
     'This is yours.')

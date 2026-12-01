@@ -244,16 +244,22 @@ def league_champion():
     north_door(m, 10, 'hall_of_fame', 'entrance', 's6b_champion_won')
     S('lectern_champion', 13, 4)
     m.tile('detail', 14, 5, 'chalk_tray')
+    # S7C (lead's review: the theatre looked bare): a second lectern-side chalk tray and a demo bench on the left of the
+    # stage, then four tiers of benches filling the floor to the back wall (the aisle and the side gangways stay open)
+    m.tile('detail', 6, 5, 'chalk_tray')
+    m.tile('detail', 5, 5, 'chalk_tray')
+    for x in range(3, 5):
+        m.tile('detail', x, 5, 'theatre_row_' + ('l' if x == 3 else 'r'))
     m.npc('lg_karpathy', 10, 5, 'prof', script='lg.karpathy', facing='down')
-    for y in (8, 10):
+    for y in (7, 9, 11, 13):
         for x in range(2, 8):
             m.tile('detail', x, y, 'theatre_row_' + ('l' if x == 2 else 'r' if x == 7 else 'm'))
-        for x in range(13, 19):
-            m.tile('detail', x, y, 'theatre_row_' + ('l' if x == 13 else 'r' if x == 18 else 'm'))
+        for x in range(12, 18):
+            m.tile('detail', x, y, 'theatre_row_' + ('l' if x == 12 else 'r' if x == 17 else 'm'))
     for y in range(6, 14):
         m.tile('ground', 9, y, 'floor_champion_aisle')
         m.tile('ground', 10, y, 'floor_champion_aisle')
-    signs(m, [(x, 8) for x in range(2, 8)] + [(x, 8) for x in range(13, 19)], 'lg.theatre')
+    signs(m, [(x, 7) for x in range(2, 8)] + [(x, 7) for x in range(12, 18)], 'lg.theatre')
     mat(m, 9, 'league_lobby', 'from_chamber', 'violet')
     return m
 

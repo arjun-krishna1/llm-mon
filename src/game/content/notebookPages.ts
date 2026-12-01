@@ -204,7 +204,7 @@ export const SAFETY_PAGES: PageData[
       'A high score is evidence, not a guarantee.',
     ],
     credit: 'Scorewell Labs campus tour',
-    source: 'aisafety.info intro - step 2',
+    source: 'Dijkstra 1970: tests show bugs',
   },
   {
     id: 'safety_exam', tab: 'safety', order: 5, title: 'Learning the exam',

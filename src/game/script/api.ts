@@ -472,6 +472,13 @@ export class ScriptApi {
   toast(text: string, icon?: string): void {
     this.ui.toast(text, icon)
   }
+  /**
+   * S7C: wait until every queued toast has slid away (toasts live a number of frames, so on a slow frame rate they
+   * outlast a fixed wait). Use before a full-screen panel that must not have a toast peeking out beside it.
+   */
+  async toastsDone(maxMs = 8000): Promise<void> {
+    for (let t = 0; t < maxMs && this.ui.hud?.toastText; t += 100) await this.wait(100)
+  }
 
   // ------------------------------------------------------------ world state
   /** The EVAL light (saved as flag `eval_light`). NPCs with eval* props switch behaviour. */

@@ -265,7 +265,11 @@ module.exports = async function world(ctx) {
     if (!s.flags.rival_beaten) {
       // lost (white-out): the game sends you home (or to the Model Center) and the rematch waits at the
       // same spot. Walk back like a player would - through any wild battles on the way - and try again.
-      g.note('P1', `rival battle LOST on first attempt with the natural party (${JSON.stringify(g.rivalPre.party)})`)
+      // S7C: rival 1 is tuned to be lost about one time in five (data/trainers.ts RIVAL_COUNTER: 77-83% for a Lv8 starter,
+      // rival.test.ts gate 62-85%) with an easier rematch: a leader-class first-try loss, a WARN like the Act 2+ leaders
+      const wo = (g.whiteouts || []).filter((w) => !w.counted).pop()
+      if (wo) wo.counted = true
+      g.note('WARN', `rival battle 1 lost on the first attempt (in spec: 62-85% first try, easier rematch) with the natural party (${JSON.stringify(g.rivalPre.party)})`)
       await g.waitIdle({}, 60000).catch(() => {})
       await sleep(1500)
       s = await g.snap()

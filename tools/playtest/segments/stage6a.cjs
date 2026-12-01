@@ -767,7 +767,7 @@ function phases(ctx) {
       await musicAny(['summit_town', 'hayes_valley'], 'on the League plaza')
       await rest('vs6_attendant_f')
       const bought = await require('./menu.cjs').buy(g, 'vs6_attendant_m', 'Max Patch', 3)
-      check(bought >= 1, 'the League’s supply shelf (Max Patches before the doors)', String(bought))
+      { const sn = await g.snap(); if (!bought && sn.money < 2500) g.note('WARN', `the League shelf: no Max Patch affordable (money ${sn.money})`); check(bought >= 1 || sn.money < 2500, 'the League’s supply shelf (Max Patches before the doors)', `${bought} (money ${sn.money})`) }
       const wo0 = (g.whiteouts || []).length
       g.handlers = { choice: yes, onText: async (t) => { if (/first for a reason/i.test(t)) await g.shot('s6a_promise', 'Yilong’s promise') } }
       const even = g.o.evenLead

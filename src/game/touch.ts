@@ -150,7 +150,15 @@ export class TouchControls {
     const pw = Math.max(84, bs * 1.2)
     const startY = mode === 'below' ? Math.min(right.y + right.h - 30, cy + bs * 1.3) : cy + bs * 1.5
     const startX = mode === 'below' ? (left.x + left.w + right.x) / 2 : cx
-    // START and SELECT side by side (SELECT = the registered quick key)
+    // START and SELECT side by side (SELECT = the registered quick key). S7C: beside the screen (a phone held sideways,
+    // ~175px per side) two pills side by side ran over the canvas and off the screen's right edge: there SELECT goes
+    // under the D-pad and START under A/B, each centred in its own zone
+    if (mode === 'side') {
+      const w2 = Math.min(pw, left.w - 16, right.w - 16)
+      place(this.select, left.x + left.w / 2, Math.min(left.y + left.h - 26, left.y + left.h / 2 + d / 2 + 30), w2, 44)
+      place(this.start, cx, Math.min(right.y + right.h - 26, startY), w2, 44)
+      return
+    }
     place(this.select, startX - pw * 0.56, startY, pw, 44)
     place(this.start, startX + pw * 0.56, startY, pw, 44)
   }

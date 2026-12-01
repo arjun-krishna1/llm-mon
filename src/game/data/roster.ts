@@ -382,7 +382,7 @@ export const ROSTER: RosterEntry[] = [
     baseStats: S(78, 84, 70, 96, 70, 72), catchRate: 45, expYield: 170, growth: 'medium_slow',
     concept: 'The 2019 model that wrote convincing paragraphs about unicorns.',
     brief: 'The sepia fox-dragon grown to a lean adolescent with short wings and a spiral unicorn horn of light (the famous unicorn story). Teal runes along the wing edges. Prancing pose. Sepia, teal, a touch of pearly white.',
-    dex: { category: 'Unicorn Tale', lines: ['Once wrote a news story about', 'unicorns. People believed it.'], stats: paper('2019', 'OpenAI') },
+    dex: { category: 'Unicorn Tale', lines: ['Once wrote a news story about', 'unicorns. It read like the real thing.'], stats: paper('2019', 'OpenAI') },
   },
   {
     id: 'bert', name: 'BERT', family: 'historic', type: 'classic', role: 'language', stage: 1,
@@ -908,7 +908,8 @@ export const ROSTER: RosterEntry[] = [
   {
     id: 'perceptron_mk1', name: 'Perceptron Mk I', family: 'legendary', type: 'classic', role: 'architecture', stage: 1,
     areas: ['summit_depths'], ability: 'pioneer',
-    baseStats: S(100, 100, 100, 100, 100, 80), catchRate: 3, expYield: 290, growth: 'slow',
+    // catchRate 12 (CONTENT-S7A, as LeNet's and AlexNet's): a legendary you can actually catch with care
+    baseStats: S(100, 100, 100, 100, 100, 80), catchRate: 12, expYield: 290, growth: 'slow',
     concept: 'Ancestor 1: the 1958 machine that learned to see.',
     brief: 'A colossal ancient brass firefly-beetle, wing cases engraved like old dials, with hundreds of thread-like antenna-wires rising into a tangled crown of light. One great tail-lamp glows steady gold. Sleeping-then-waking pose, wings half open. Brass, verdigris, gold. Clearly the giant ancestor of Perceptron.',
     dex: { category: 'Ancestor', lines: ['Learned to tell left from right with', 'wires and motors. It started all this.'], stats: paper('1958', 'Rosenblatt') },
@@ -934,7 +935,8 @@ export const ROSTER: RosterEntry[] = [
   {
     id: 'transformer', name: 'Transformer', family: 'legendary', type: 'classic', role: 'architecture', stage: 1,
     areas: ['seattle_sky'], ability: 'pioneer',
-    baseStats: S(110, 110, 100, 130, 100, 110), catchRate: 3, expYield: 300, growth: 'slow',
+    // catchRate 8 (CONTENT-S7A): the cover legendary is the hardest of them to catch, not a lottery
+    baseStats: S(110, 110, 100, 130, 100, 110), catchRate: 8, expYield: 300, growth: 'slow',
     concept: 'The cover legendary: attention is all it needs.',
     brief: 'A vast white sky-dragon with eight long necks ending in rune-lens heads (multi-head attention), joined at a luminous core; between its wings runs a straight bright highway of light (the residual stream). Wings fully spread, heads looking in different directions. White, gold and soft sky blue; the most majestic sprite in the game.',
     dex: { category: 'Cover Legend', lines: ['Every head looks at everything.', 'The field has not looked back.'], stats: paper('2017', 'Vaswani et al.') },
@@ -942,7 +944,8 @@ export const ROSTER: RosterEntry[] = [
   {
     id: 'alphago', name: 'AlphaGo', family: 'legendary', type: 'classic', role: 'architecture', stage: 1,
     areas: ['roaming'], ability: 'move_37',
-    baseStats: S(100, 100, 100, 120, 100, 120), catchRate: 3, expYield: 290, growth: 'slow',
+    // catchRate 10 (CONTENT-S7A): it keeps roaming until caught, so each meeting should be a real chance
+    baseStats: S(100, 100, 100, 120, 100, 120), catchRate: 10, expYield: 290, growth: 'slow',
     concept: 'Roaming legendary that makes one move nobody expects.',
     brief: 'A black-and-white crane whose wings are a Go board pattern, holding a single glowing stone in its beak. Mid-stride, one wing raised in a surprising angle. Black, white, a single gold stone glow.',
     dex: { category: 'Board Crane', lines: ['Once played a move every expert', 'called a mistake. It was not.'], stats: paper('2016', 'DeepMind') },

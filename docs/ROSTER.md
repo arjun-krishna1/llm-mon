@@ -42,7 +42,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 | `stochastic` | Stochastic | Its damage rolls swing wider: anywhere from 70% to 115%. | 7 |
 | `compressed` | Compressed | Every other move it uses costs no PP. | 3 |
 | `pioneer` | Pioneer | An ancestor of the field: even its Classic moves get a same-type bonus, and that bonus is 2x instead of 1.5x. | 5 |
-| `move_37` | Move 37 | The first attack it makes in a battle is always a critical hit. | 1 |
+| `move_37` | Move 37 | On your team, its first attack is a critical hit. Facing you, it plays one move nobody expects. | 1 |
 | `overconfident` | Overconfident | Hits 25% harder but its accuracy is 10% lower. | 1 |
 | `goodhart` | Goodhart | Any stat boost it gains is doubled. | 5 |
 
@@ -534,7 +534,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Learnset:** Next Token (1), Big Batch (1), Generate (1), Sample (40), Loss Spike (46)
 - **Found:** evolve, trainer
 - **Concept:** The 2019 model that wrote convincing paragraphs about unicorns.
-- **Dex:** Unicorn Tale — "Once wrote a news story about unicorns. People believed it."
+- **Dex:** Unicorn Tale — "Once wrote a news story about unicorns. It read like the real thing."
 - **Visual brief:** The sepia fox-dragon grown to a lean adolescent with short wings and a spiral unicorn horn of light (the famous unicorn story). Teal runes along the wing edges. Prancing pose. Sepia, teal, a touch of pearly white.
 
 ### BERT — `bert`

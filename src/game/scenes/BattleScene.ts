@@ -11,7 +11,7 @@
 // view.arena.probed), evolution (EvolutionScene, answered through the core's `evolve` prompt).
 
 import Phaser from 'phaser'
-import { H, W } from '../config'
+import { FONT, H, W } from '../config'
 import { controls } from '../controls'
 import { audio } from '../audio'
 import { params } from '../params'
@@ -21,7 +21,7 @@ import type { BattleRequest, BattleResult, MonInstance } from '../types'
 import { DialogBox } from '../ui/DialogBox'
 import { Window } from '../ui/Window'
 import { WidgetStack } from '../ui/WidgetStack'
-import { PxText } from '../ui/text'
+import { PxText, measure } from '../ui/text'
 import { assetUrl, isPlaceholder } from '../assets'
 import { choice } from '../ui/ListMenu'
 import { PartyScreen } from '../ui/screens/PartyScreen'
@@ -223,6 +223,17 @@ export class BattleScene extends Phaser.Scene {
 
   private tickN = 0
 
+  /**
+   * S7C: "What will / X do?" beside the command window (x 120): a long name ("Transformer (base) do?") ran under the
+   * window. Drop a trailing "(...)" form tag when the line would not fit.
+   */
+  private whatWill(name: string): string {
+    const room = LAYOUT.command.x - 14
+    const short = name.replace(/\s*\([^)]*\)\s*$/, '')
+    const n = measure(this, FONT.dialog, `${name} do?`) <= room ? name : short
+    return `What will\n${n} do?`
+  }
+
   /** "What will X do?" appears at once (it is a prompt, not news). */
   private async prompt(text: string): Promise<void> {
     const p = this.box.say(text, { keepOpen: true, silent: true })
@@ -368,7 +379,7 @@ export class BattleScene extends Phaser.Scene {
     await this.flushText()
     this.updateLowHp()
     this.syncControls(v)
-    await this.prompt(`What will\n${v.player.name} do?`)
+    await this.prompt(this.whatWill(v.player.name))
     this.stage.setBob(true)
     const disabled = this.disabledFlags(prompt)
     for (;;) {
@@ -388,7 +399,7 @@ export class BattleScene extends Phaser.Scene {
       if (disabled[c]) {
         const r = await this.disabledCommand(c)
         if (r) return r
-        await this.prompt(`What will\n${v.player.name} do?`)
+        await this.prompt(this.whatWill(v.player.name))
         continue
       }
       if (c === 0) {
@@ -429,7 +440,7 @@ export class BattleScene extends Phaser.Scene {
       if (c === 1) {
         const r = await this.bagFlow(false)
         if (r) return r
-        await this.prompt(`What will\n${v.player.name} do?`)
+        await this.prompt(this.whatWill(v.player.name))
         continue
       }
       if (c === 2) {

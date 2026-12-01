@@ -514,4 +514,14 @@ TABLE_LIST.push(
   },
 )
 
+// ── Stage 7 (CONTENT-S7A): the post-game legendaries. Scripted (stepChance 1): the Mark I behind the 1958 door (`linear`),
+// the Transformer above Seattle (`query_key`), roaming AlphaGo (`move_37`, met in the grass of whichever route it is on:
+// content/postgame.ts). Tuned in progression.test.ts's post-game section: a prepared post-game party wins first try 50-85%
+// (a knock-out is not a loss: each can be met again). ─────────────────────────────────────────────────────────────────
+TABLE_LIST.push(
+  { id: 'pg_mark_i', stepChance: 1, slots: [{ speciesId: 'perceptron_mk1', rate: 100, minLevel: 66, maxLevel: 66 }], arena: [{ id: 'linear', params: { brace: 0.5 } }] },
+  { id: 'pg_transformer', stepChance: 1, slots: [{ speciesId: 'transformer', rate: 100, minLevel: 70, maxLevel: 70 }], arena: [{ id: 'query_key' }] },
+  { id: 'pg_alphago', stepChance: 1, slots: [{ speciesId: 'alphago', rate: 100, minLevel: 68, maxLevel: 68 }], arena: [{ id: 'move_37' }] },
+)
+
 export const ENCOUNTER_TABLES: Record<string, EncounterTable> = Object.fromEntries(TABLE_LIST.map((t) => [t.id, t]))

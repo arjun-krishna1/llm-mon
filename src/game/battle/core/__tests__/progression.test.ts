@@ -712,3 +712,97 @@ describe('the finale: the typical player’s real party after the Champion', () 
     }, 180_000)
   }
 })
+
+// ── Stage 7 (CONTENT-S7A): the post-game, played on from the true ending with the same typical player (no grinding: the
+// party grows only from the post-game's own fights). After the credits: Mom's house (heal), the finale's prize money spent
+// at a Token Mart, the Mark I behind the 1958 door, the eight gym leaders again (six LLMMON each, each gym's rule; a Model
+// Center in every town), the Transformer above Seattle, AlphaGo wherever it roams, the League again through the Hall of
+// Fame's record machine (back to back: the bag between members, as in the story), and Turing behind the "T" door.
+// Leader-class (the leader gate below): every rematch, the League again, Turing. Legendary (50-85% first try): the three.
+export const POSTGAME: Step[] = [
+  { kind: 'heal' }, // home (main_story_done)
+  { kind: 'healpoint', near: true },
+  { kind: 'arrive', at: 'the post-game', band: [62, 66] },
+  { kind: 'items', bag: { max_patch: 6, big_patch: 6, great_orb: 5, rate_reset: 2 } }, // the finale's prize money at a Token Mart
+  { kind: 'wild', table: 'pg_mark_i', n: 1 }, // the Mark I (the old workings: the hut is a fly away)
+  { kind: 'heal' },
+  { kind: 'trainer', id: 'pg_gym1_rematch' },
+  { kind: 'heal' },
+  { kind: 'trainer', id: 'pg_gym2_rematch' },
+  { kind: 'heal' },
+  { kind: 'trainer', id: 'pg_gym3_rematch' },
+  { kind: 'heal' },
+  { kind: 'trainer', id: 'pg_gym4_rematch' },
+  { kind: 'heal' },
+  { kind: 'arrive', at: 'the post-game, Toronto', band: [64, 70] },
+  { kind: 'trainer', id: 'pg_gym5_rematch' },
+  { kind: 'heal' },
+  { kind: 'trainer', id: 'pg_gym6_rematch' },
+  { kind: 'heal' },
+  { kind: 'trainer', id: 'pg_gym7_rematch' },
+  { kind: 'heal' },
+  { kind: 'trainer', id: 'pg_gym8_rematch' },
+  { kind: 'heal' },
+  { kind: 'arrive', at: 'the Needle', band: [66, 72] },
+  { kind: 'wild', table: 'pg_transformer', n: 1 },
+  { kind: 'heal' },
+  { kind: 'wild', table: 'pg_alphago', n: 1 },
+  { kind: 'heal' },
+  { kind: 'items', bag: { max_patch: 4, big_patch: 4 } }, // the rematches' prize money
+  { kind: 'arrive', at: 'the League again', band: [67, 74] },
+  { kind: 'trainer', id: 'pg_league_radford' },
+  { kind: 'trainer', id: 'pg_league_howard' },
+  { kind: 'trainer', id: 'pg_league_li' },
+  { kind: 'trainer', id: 'pg_league_russell' },
+  { kind: 'trainer', id: 'pg_champion_rematch' },
+  { kind: 'heal' },
+  { kind: 'arrive', at: 'Turing', band: [68, 76] },
+  { kind: 'trainer', id: 'pg_turing' },
+]
+const PG_LEGENDARY = new Set(['wild pg_mark_i', 'wild pg_transformer', 'wild pg_alphago'])
+/** The post-game's leader-class fights (BATTLE_API "Leader balance"): each keeps an arena rule. */
+export const PG_LEADERS: Record<string, { rule: boolean }> = Object.fromEntries(
+  POSTGAME.filter((s): s is Extract<Step, { kind: 'trainer' }> => s.kind === 'trainer').map((s) => [s.id, { rule: true }]),
+)
+
+describe('the post-game: the typical player plays on from the true ending', () => {
+  const POLICIES: PlayerPolicy[] = ['smart', 'spam', 'careless', 'mash']
+  const ALL = [...STORY, ...POSTGAME]
+  for (const starter of STARTER_IDS) {
+    it(`${starter}: arrivals in band, legendaries 50-85%, the rematches and Turing on the leader gate`, () => {
+      const wins: Record<string, Record<string, number>> = {}
+      const seen: Record<string, number> = {}
+      const r = playProgression(starter, ALL, RUNS, 101, (id, at) => {
+        if (!PG_LEADERS[id]) return
+        seen[id] = (seen[id] ?? 0) + 1
+        wins[id] ??= {}
+        POLICIES.forEach((p, k) => { wins[id][p] = (wins[id][p] ?? 0) + (replayFight(id, starter, at, p, 2000 + at.run * 31 + k) ? 1 : 0) })
+      })
+      const lines: string[] = []
+      for (const [at, lv] of r.arrivals) if (POSTGAME.some((s) => s.kind === 'arrive' && s.at === at)) lines.push(`  arrive ${at}: Lv${median(lv)} (${Math.min(...lv)}-${Math.max(...lv)}) band ${r.bands.get(at)!.join('-')}, party e.g. ${r.parties.get(at)![0]}`)
+      for (const f of r.fights.values()) if (PG_LEGENDARY.has(f.id)) lines.push(`  ${f.id}: ${Math.round((100 * f.firstTry) / f.runs)}% first try`)
+      for (const id of Object.keys(PG_LEADERS)) {
+        const n = seen[id] ?? 0
+        const rate = (p: PlayerPolicy) => (wins[id]?.[p] ?? 0) / Math.max(1, n)
+        lines.push(`  ${id}: sensible ${Math.round(100 * rate('smart'))}%, spam ${Math.round(100 * rate('spam'))}%, careless ${Math.round(100 * rate('careless'))}%, mash ${Math.round(100 * rate('mash'))}%`)
+        expect(n, `${id} reached`).toBe(RUNS)
+        expect.soft(rate('smart'), `${starter} ${id} sensible`).toBeGreaterThanOrEqual(0.7)
+        expect.soft(rate('smart'), `${starter} ${id} sensible (not a pushover)`).toBeLessThanOrEqual(0.9)
+        expect.soft(rate('spam'), `${starter} ${id} ignoring the arena rule`).toBeLessThan(0.35)
+        expect.soft(rate('careless'), `${starter} ${id} careless`).toBeLessThan(0.5)
+      }
+      console.log(`${starter} (post-game)\n${lines.join('\n')}`)
+      for (const f of r.fights.values()) {
+        if (!PG_LEGENDARY.has(f.id)) continue
+        expect.soft(f.firstTry / f.runs, `${starter} ${f.id} (legendary: fair)`).toBeGreaterThanOrEqual(0.5)
+        expect.soft(f.firstTry / f.runs, `${starter} ${f.id} (legendary: hard)`).toBeLessThanOrEqual(0.85)
+      }
+      for (const [at, lv] of r.arrivals) {
+        if (!POSTGAME.some((s) => s.kind === 'arrive' && s.at === at)) continue
+        const [lo, hi] = r.bands.get(at)!
+        expect.soft(median(lv), `${starter} arrives at ${at}`).toBeGreaterThanOrEqual(lo)
+        expect.soft(median(lv), `${starter} arrives at ${at}`).toBeLessThanOrEqual(hi)
+      }
+    }, 600_000)
+  }
+})

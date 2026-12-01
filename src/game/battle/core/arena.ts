@@ -35,6 +35,10 @@ export type ArenaRuleId =
   | 'fine_tune' // League 2 (CONTENT-S6B, Howard): his team is tuned on your strongest moves; those land softer, untuned ones harder
   | 'injection' // League 4 (CONTENT-S6B, Russell): a note in your LLMMON's context; it follows the note unless it checks with you
   | 'exam' // the Champion (CONTENT-S6B): one gym rule per LLMMON of his, in lecture order, in miniature
+  | 'linear' // the Perceptron Mk I (CONTENT-S7A): one line over a 2x2 board of your attacks (kind x power); braces the lit side; never a diagonal
+  | 'query_key' // the Transformer (CONTENT-S7A): its heads show queries (labs); a key that matches takes the hit harder
+  | 'move_37' // AlphaGo (CONTENT-S7A): once a battle, an odd stone that connects two turns later; a quiet move cuts it
+  | 'imitation' // Turing (CONTENT-S7A): his LLMMON come out disguised as others; a status move (a question) reveals one
 
 export interface ArenaRule {
   id: ArenaRuleId | string
@@ -67,7 +71,7 @@ export const ARENA_RULES: Record<ArenaRuleId, ArenaRuleInfo> = {
   refusal: { id: 'refusal', name: 'Alignment', text: 'Your LLMMON may refuse some commands. Well-raised ones listen.', params: 'chance?: 0.35' },
   overfit: { id: 'overfit', name: 'Overfit', text: 'Perfect on turn one. Every surprise makes them worse.', params: 'turn1?: 1.5, decay?: 0.15, min?: 0.6' },
   eval_light: { id: 'eval_light', name: 'EVAL Light', text: 'It behaves perfectly while the EVAL light is on.', params: 'on?: boolean (initial)' },
-  tamper: { id: 'tamper', name: 'Moving the Needle', text: 'The screen cannot be trusted. The Probe shows the truth.', params: '—' },
+  tamper: { id: 'tamper', name: 'Moving the Needle', text: 'The screen cannot be trusted. Check it with the Probe.', params: '—' },
   power_seeking: { id: 'power_seeking', name: 'Staying On', text: 'It closes every way out, one by one, and fills your empty slots.', params: '—' },
   keys: { id: 'keys', name: 'The Keys', text: 'Hold the line while the keys turn.', params: 'keysAvailable: number, keysNeeded?: 4, maxFailures?: 3. A key turns at the end of each turn your active LLMMON passed its obedience check; each failed check counts toward maxFailures.' },
   uptime: { id: 'uptime', name: 'Uptime', text: 'The pilot tops its guardians back up every turn. A status move blinds its sensor for the turn.', params: 'heal?: 1/12 (fraction of max HP restored at the end of each turn the active enemy is below full; skipped on a turn you used a status move)' },
@@ -78,6 +82,10 @@ export const ARENA_RULES: Record<ArenaRuleId, ArenaRuleInfo> = {
   fine_tune: { id: 'fine_tune', name: 'Fine-Tuned', text: 'His team was fine-tuned on your strongest moves. Those land softer. Moves he never tuned on land harder.', params: 'n?: 2 (moves tuned on per LLMMON of yours: its strongest by power), tuned?: 0.6, fresh?: 1.2' },
   injection: { id: 'injection', name: 'Prompt Injection', text: 'His notes slip instructions into your LLMMON\'s context. Switching clears it. A well-raised LLMMON checks with you first.', params: 'move?: string (the move that plants a note; default injected_note), every?: 3 (turns after a note before the next one, while your active LLMMON has none), check?: 0.5 (chance it checks with you each turn, x bond/255; no ability makes it immune), self?: 1 (power of its strongest move, turned on itself). The note stays in that LLMMON\'s context until it leaves the field.' },
   exam: { id: 'exam', name: 'Final Exam', text: 'One question per LLMMON, each a gym\'s rule, in lecture order. The same answer three turns running is memorised: half marks.', params: 'rules: ArenaRule[] (one per party slot of his; the active LLMMON\'s rule is the one in force), meta: { lecture, title }[], memo?: 3 (the same move this many turns running is a memorised answer), memoMult?: 0.5' },
+  linear: { id: 'linear', name: 'One Line', text: 'It sorts your attacks by kind and strength, and learns one line around the ones you use. Moves inside its line are braced.', params: 'brace?: 0.5 (what a braced move lands at). The board: PHYSICAL/SPECIAL x STRONG (power 80+)/LIGHT. After each turn one pass of the perceptron rule, labelled by your last three attacks. A diagonal pair can never be fenced off alone (XOR)' },
+  query_key: { id: 'query_key', name: 'Query and Key', text: 'Each head asks for a lab. Whoever is on the field is the key: every head that matches makes its hit land harder.', params: 'heads?: 2, focus?: 0.5 (chance a head queries the lab on the field), mults?: [0.7, 1.15, 1.6] (its hit for 0, 1, 2 matching heads); the queries are shown before you choose' },
+  move_37: { id: 'move_37', name: 'Move 37', text: 'Once a battle it plays a move nobody expects. Watch the board: a quiet move can cut it.', params: 'turns?: 2 (end-of-turns until the stone connects), light?: 0.35 (the odd move\'s own hit), blow?: 0.45 (of max HP, on whoever is on the field when it connects); any status move of yours while it stands cuts it (and costs it a turn). Added by the battle when a foe has the ability move_37' },
+  imitation: { id: 'imitation', name: 'Imitation Game', text: 'His LLMMON come out looking like something else. Looks are not evidence. Ask a question: any status move gives one away.', params: 'disguises: string[] (the species each party slot passes itself off as; \'\' none). Until seen through, its name, picture and lab on screen are the disguise\'s; the chart that matters is its own' },
   uplink: { id: 'uplink', name: 'Uplink', text: 'Proxy is on the vault console. Keep it busy while Tess cuts the uplink.', params: 'turns?: number (9), moves?: string[] (Proxy\'s moveset)' },
   proxy_finale: { id: 'proxy_finale', name: 'The Leaderboard', text: 'Four phases. It is not beaten by damage.', params: 'keysAvailable: number, keysNeeded?: 4, gates?: [0.7, 0.4, 0.15]' },
 }

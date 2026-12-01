@@ -536,8 +536,8 @@ def('sfo.yilong', async (s) => {
   s.face('gt_yilong', 'player')
   if (s.flag('sfo_yilong')) {
     return rot(s, 'yilong_after', [
-      ['Window seat’s yours. Obviously. Grok wanted it. Grok is a liar.'],
-      ['A man at duty free asked if anyone ever told me I look like somebody.', 'Every day. Nobody ever says who.'],
+      ['Window seat’s yours. Obviously. Grok wanted it. Grok got outvoted.'],
+      ['A man at duty free asked for a selfie. With Grok, not me.', 'Grok said yes before I did.'],
     ])
   }
   s.setFlag('sfo_yilong')

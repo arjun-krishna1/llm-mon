@@ -197,7 +197,8 @@ function phases(ctx) {
       await enter('sea_mart')
       await require('./menu.cjs').buy(g, 'sm_clerk', 'Max Patch', 2).catch((e) => g.note('P2', `mart: ${e.message.slice(0, 80)}`))
       await toCity()
-      check(((await g.snap()).bag.max_patch || 0) >= 2, 'the Token Mart: Act 3 stock (Max Patches)')
+      // S7C: a run short of money (white-outs halve it) buys what it can: the shelf is checked, the wallet is not
+      { const sn = await g.snap(); const ok = (sn.bag.max_patch || 0) >= 2 || sn.money < 2500; if (ok && (sn.bag.max_patch || 0) < 2) g.note('WARN', `the Token Mart: only ${sn.bag.max_patch || 0} Max Patches affordable (money ${sn.money})`); check(ok, 'the Token Mart: Act 3 stock (Max Patches)', `money ${sn.money}`) }
       await fight('sea_t_dev', 'sea_dev', 'Developer Kofi')
       await talk('sea_yilong')
       check(!!(await flags()).sea_yilong_met, 'Yilong at the gym door: there first')

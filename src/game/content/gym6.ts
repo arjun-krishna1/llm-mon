@@ -1029,7 +1029,7 @@ def('gym6.oord', async (s) => {
       'Hello. I’m van den Oord. Thank you for climbing;\fthe lift is for the speakers.',
       'Downstairs you fused tones in pairs, then pairs of pairs.\fEach level’s run was twice as long as the one below.',
       'My arena does that with turns. Hit with one type, turn after turn,\fand your hits fuse: two in a row, then four, then eight.',
-      'Mine fuse harder up here: a pair of pairs hits twice as hard,\fthe whole wave three times. Yours too.',
+      'Up here fused hits land hard: a pair of pairs three and a half\ftimes as hard, the whole wave five times. Yours too.',
       'A quiet turn (a status move, an item, a switch) breaks the OTHER\fside’s field, and keeps your own. Watch the panel. Shall we listen?')
   }
   const r = await s.trainerBattle('gym6_leader', { scriptWhiteOut: true })

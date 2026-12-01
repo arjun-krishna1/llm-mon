@@ -55,7 +55,8 @@ export async function trueEnding(s: S): Promise<void> {
     await s.unlockPage('safety_not_destiny')
     await s.wait(fast(2800))
   }
-  // the Hall of Fame, honest
+  // the Hall of Fame, honest (critique BUG-4: the Notebook toasts slide away first, so none peeks out beside the panel)
+  await s.toastsDone()
   await s.fadeOut(fast(800))
   s.despawn('th_yilong')
   const g = panel(s, 'hall_honest', 16, 24, 208, 86, GOLD)

@@ -976,7 +976,7 @@ def('gym4.ioffe', async (s) => {
     await line(s, IOFFE,
       'I’m Ioffe. I like a stream that behaves.',
       'You saw it downstairs: too big and the gates pin, too small and it fades,\fand no dial setting survives a deep enough tower.',
-      'So the stations measure the whole batch between layers,\fand re-centre it on its own average.',
+      'So the stations measure the whole batch between layers,\fand re-centre it on its own average, and even out its spread.',
       'My arena does the same to the two of us. At the end of every turn,\feach stat is re-centred across the field.',
       'Raise your Attack by two and you keep one, and mine drops one.\fThe gap stays. The drift goes. Shall we?')
   }

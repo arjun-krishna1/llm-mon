@@ -4,7 +4,7 @@
 /** The parody / real-people line: on the end card and behind ABOUT on the title menu. */
 export const DISCLAIMER = [
   'This is a fan-made parody.', 'Real people appear as', 'affectionate tributes; they did',
-  'not take part in or endorse', 'this game. Villains and their', 'company are fictional.',
+  'not take part in or endorse', 'this game, and their lines here', 'are invented, not quotes.', 'Villains and their', 'company are fictional.',
 ]
 
 export const CREDITS: string[] = [

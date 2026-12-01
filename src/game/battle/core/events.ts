@@ -158,6 +158,16 @@ export interface ArenaView {
   note?: { on: boolean; mon: string; check: number }
   /** The Champion (exam): the question on the board (one gym rule in miniature per LLMMON of his). */
   exam?: ExamView
+  /** CONTENT-S7A, the Perceptron Mk I (linear): its line's weights, the cells (PS/PL/SS/SL) it braces now, the cells of
+   * your last three attacks, how many cells its last pass got wrong, and how many passes it has made. */
+  line?: { w: { w1: number; w2: number; b: number }; braced: string[]; used: string[]; wrong: number; epochs: number }
+  /** CONTENT-S7A, the Transformer (query_key): each head's query (a lab) for its next hit; your active LLMMON's labs (the
+   * key); the multiplier its next hit on that key gets. */
+  query?: { queries: string[]; keys: string[]; mult: number }
+  /** CONTENT-S7A, AlphaGo (move_37): the odd stone played yet; end-of-turns until it connects (0: none on the board). */
+  stone?: { played: boolean; left: number }
+  /** CONTENT-S7A, Turing (imitation): the LLMMON on his side is still in disguise. */
+  disguise?: { hidden: boolean }
 }
 
 /** League 1 (lr_schedule): `step` = this turn of his LLMMON's run (1 = its first turn out); `cap` = the largest move

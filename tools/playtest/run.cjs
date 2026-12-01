@@ -25,6 +25,8 @@ const DIST = require('./lib/snapshot.cjs').snapshot(args) // one shared snapshot
 const PORT = Number(arg('--port', '5191'))
 const OUT = path.resolve(arg('--out', path.join(__dirname, 'out', GAME_FAST ? 'run_fast' : FAST ? 'run_quick' : 'run')))
 const UNTIL = arg('--until', null)
+// S7C: --save-reload [REGEX]: save, reload and CONTINUE after every segment whose name matches (default: Stage 6's)
+const SAVE_RELOAD = args.includes('--save-reload') ? new RegExp(args[args.indexOf('--save-reload') + 1] && !args[args.indexOf('--save-reload') + 1].startsWith('--') ? args[args.indexOf('--save-reload') + 1] : '^s6[abc]_') : null
 const FROM = arg('--from', null) // 'stage3b': Mountain View by a DEBUG start; 'stage2b': skip the slice, a fresh tab straight into Menlo Park (debug warp); 'gym1': SoMa, straight to the Gradient Gym
 
 function build() {} // the snapshot is resolved (and built if stale) with DIST above
@@ -92,6 +94,43 @@ async function main() {
     })
     await g.end()
     if (UNTIL && name === UNTIL) stop = true
+    // S7C: --save-reload [REGEX] (default: every Stage 6 segment): after the segment, save from the start menu, reload the
+    // page, CONTINUE from the title like a player and check the game resumes in the same place with flags, party and bag
+    // intact; the run then plays on from the reloaded save (so the next segment proves the place is a valid one)
+    if (SAVE_RELOAD && !stop && SAVE_RELOAD.test(name)) await saveReload(name)
+  }
+  async function saveReload(tag) {
+    g.begin(`savereload_${tag}`)
+    try {
+      await g.waitIdle({}, 30000).catch(() => {})
+      const sv = await g.snap()
+      if (sv.battle || !sv.info.scenes.includes('Overworld')) { g.note('INFO', `save/reload after ${tag}: skipped (not in the overworld)`); return }
+      await require('./segments/menu.cjs').save(g, { check: () => {}, sleep, FAST })
+      const before = await g.snap()
+      const raw = await g.page.evaluate(() => localStorage.getItem('llmmon_mythos_save_v1'))
+      await g.goto('')
+      await g.page.waitForFunction(() => window.__ptSnap && window.__ptSnap() && window.__ptSnap().title === 'press', null, { timeout: 20000 })
+      await sleep(300)
+      await g.press('A')
+      await g.page.waitForFunction(() => { const s = window.__ptSnap(); return s.ui.top && s.ui.top.cls === 'ListMenu' }, null, { timeout: 5000 })
+      const t = await g.snap()
+      check(t.ui.top.labels[0] === 'CONTINUE', `save/reload after ${tag}: the title offers CONTINUE`, JSON.stringify(t.ui.top.labels))
+      await g.pick(0, 'UI')
+      await g.page.waitForFunction(() => { const s = window.__ptSnap(); return s.info.scenes.includes('Overworld') && !s.info.busy }, null, { timeout: 30000 })
+      await g.waitIdle({}, 30000).catch(() => {})
+      const after = await g.snap()
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+      const fl = Object.keys({ ...before.flags, ...after.flags }).filter((k) => k !== 'eval_light' && JSON.stringify(before.flags[k]) !== JSON.stringify(after.flags[k]))
+      check(after.info.map === before.info.map && after.info.x === before.info.x && after.info.y === before.info.y, `save/reload after ${tag}: CONTINUE lands where the save was made`, `${before.info.map} ${before.info.x},${before.info.y} -> ${after.info.map} ${after.info.x},${after.info.y}`)
+      check(!fl.length, `save/reload after ${tag}: flags intact`, fl.slice(0, 8).join(' '))
+      check(same(before.party.map((m) => [m.id, m.lv, m.hp]), after.party.map((m) => [m.id, m.lv, m.hp])) && same(before.bag, after.bag) && before.money === after.money, `save/reload after ${tag}: party, bag and money intact`)
+      const walk = g.map(after.info.map)
+      check(!!walk && !walk.tileAt(after.info.x, after.info.y).solid, `save/reload after ${tag}: standing on a walkable cell`, `${after.info.map} ${after.info.x},${after.info.y}`)
+      g.saveReloads = (g.saveReloads || 0) + 1
+      g.note('INFO', `save/reload after ${tag}: ${after.info.map} ${after.info.x},${after.info.y} (${raw ? raw.length : 0} bytes)`)
+    } catch (e) {
+      check(false, `save/reload after ${tag}: no error`, e.message.split('\n')[0].slice(0, 120))
+    } finally { await g.end() }
   }
 
   const ctx = { g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop, chain: true }

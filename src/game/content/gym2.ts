@@ -1112,7 +1112,7 @@ def('gym2.leader_intro', async (s) => {
 const POST_LINES: string[][] = [
   ['Information is surprise you can count.\fYou gave me a lot of it today. Thank you!'],
   ['When I was young I juggled on a unicycle through the halls at work.\fPeople said it was a waste of time. It was excellent practice for this.'],
-  ['I once built a little mechanical mouse that learned its way through a maze.\fIt only counted too. It still found the cheese.'],
+  ['I once built a little mechanical mouse that learned its way through a maze.\fIt only remembered which way had worked. It still found the cheese.'],
   ['Go and sample the world, {player}.\fThe best moves are the ones nobody saw coming.'],
   ['Train a tiny network on those names with Rumelhart’s nudges\fand it learns this very same table. Funny old world.'],
 ]

@@ -382,7 +382,7 @@ async function session(s: S): Promise<void> {
   await line(s, NORM, 'Hello, everyone! Can you hear me? Wonderful.', 'Couldn’t make it in person. Launch week.\fEvery week is launch week!')
   await s.cameraPan(0, -4, params.fast ? 10 : 600)
   await line(s, TESS, '(Quietly) I’m at the Scorewell card. Norm’s on the screen.')
-  await line(s, ROY, 'Every lab here has published safety commitments.', 'If our tests show a danger line crossed, we stop,\fand fix it before we go on.')
+  await line(s, ROY, 'Every lab here has made safety commitments of its own.', 'Today we rehearse the simplest kind: if a test shows\fa danger line crossed, we stop, and fix it before we go on.')
   await line(s, ROY, 'Today we check that the stop actually works.\fTogether, on the record. A drill, not a pause.')
   await line(s, ROY, 'Each cell on that console has two lights:\fyour key, and your own cluster confirming it’s wired to stop.', 'A key nobody’s cluster honours is just a key.')
   await line(s, ROY, 'Every lab is at this table. Not every cluster in the world is.\fWe start with who’s here. In order, please.')

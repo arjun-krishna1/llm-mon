@@ -1,5 +1,6 @@
 import { EXAM } from '../battle/core/leagueRules.ts'
 import { S6A_TRAINERS } from './trainersSummit.ts'
+import { S7A_TRAINERS } from './trainersPostgame.ts'
 
 // Trainer definitions. `preBattle` runs in the overworld when the trainer spots
 // you; `loseText` is shown in battle when they lose; `postBattle` is what they
@@ -557,7 +558,7 @@ TRAINER_LIST.push(
   // the ferry: car deck, passenger deck, cabins, top deck
   t({ id: 'fy_trucker', trainerClass: 'Trucker', name: 'Gwen', sprite: 'trainer_f_front', overworldSprite: 'woman', party: [p('llama_maverick', 40), p('layernorm', 41)], background: 'ferry_deck', loseText: 'Parking brake on. Pride off.', prize: 1760, preBattle: ['Forty minutes across, every day. I battle to stay awake.'], postBattle: ['Car deck’s the best seat. Nobody looks at the lake from here.', 'Nobody but me and the gulls.'] }),
   t({ id: 'fy_cyclist', trainerClass: 'Cyclist', name: 'Tobias', sprite: 'trainer_m_front', overworldSprite: 'ace_m', party: [p('gelu', 42)], background: 'ferry_deck', loseText: 'Flat tyre. Flat everything.', prize: 1780, preBattle: ['Bike on board, legs on standby. Let’s go!'], postBattle: ['Redmond calls itself the bicycle capital of the Northwest.', 'I ride there to check. Every week. Still true.'] }),
-  t({ id: 'fy_student', trainerClass: 'Intern', name: 'Mateo', sprite: 'ace_m_front', overworldSprite: 'techie', party: [p('qwen', 40), p('positional_encoding', 41)], background: 'ferry_deck', loseText: 'My first day and I already have a bug report.', prize: 1800, preBattle: ['First day at a print shop in Redmond! Practice battle?'], postBattle: ['My manager says the shop counts everything in tokens.', 'Even the coffee. Two tokens: “cof” and “fee”.'] }),
+  t({ id: 'fy_student', trainerClass: 'Intern', name: 'Mateo', sprite: 'ace_m_front', overworldSprite: 'techie', party: [p('qwen', 40), p('positional_encoding', 41)], background: 'ferry_deck', loseText: 'My first day and I already have a bug report.', prize: 1800, preBattle: ['First day at a print shop in Redmond! Practice battle?'], postBattle: ['My manager says the shop counts everything in tokens.', 'Even the coffee. Just one token: it’s that common.'] }),
   t({ id: 'fy_fan', trainerClass: 'Ferry Fan', name: 'Harold', sprite: 'hiker_front', overworldSprite: 'elder', party: [p('layernorm', 41), p('bert', 40)], background: 'ferry_deck', loseText: 'Steady as she goes. Not me, though.', prize: 1820, preBattle: ['There were ferries on this lake before the bridges.', 'I ride the one that’s left. Battle, and I’ll tell you about them!'], postBattle: ['The old boats ran across the lake for decades.', 'Then the floating bridges came. Now there’s just this one, on storm days.'] }),
   t({ id: 'fy_napper', trainerClass: 'Night Owl', name: 'Otto', sprite: 'scholar_front', overworldSprite: 'scholar', party: [p('attention_head', 42)], background: 'ferry_deck', loseText: 'I was awake the whole time. Mostly.', prize: 1840, preBattle: ['Mmf... who turned the light on? Fine. One battle. Then sleep.'], postBattle: ['I sleep on every crossing. Forty minutes is a whole nap.'] }),
   t({ id: 'fy_tourist', trainerClass: 'Tourist', name: 'Keiko', sprite: 'trainer_f_front', overworldSprite: 'trainer_f', party: [p('gemini_pro', 40), p('kimi', 39)], background: 'ferry_deck', loseText: 'I got a great photo of losing.', prize: 1800, preBattle: ['Rain on the lake! It’s perfect! Battle me while the light’s good!'], postBattle: ['I came for the mountain. It’s behind the clouds.', 'Everyone says it’s there. I believe them.'] }),
@@ -728,6 +729,7 @@ TRAINER_LIST.push(
 
 // ── Stage 6a (CONTENT-S6A): Victory Road and rival battle 5 (data/trainersSummit.ts) ──
 TRAINER_LIST.push(...S6A_TRAINERS)
+TRAINER_LIST.push(...S7A_TRAINERS) // CONTENT-S7A: the post-game (rematches, the League again, Turing)
 
 export function trainerDefaults(t: TrainerDef): { background: string; music: string; lastMonMusic?: string } {
   const c = t.trainerClass

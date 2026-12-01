@@ -215,6 +215,8 @@ Object.assign(TABLE_AREA, { seattle_shore: 'seattle', seattle_park: 'seattle', s
 Object.assign(TABLE_AREA, { cascade_road: 'cascade_pass', cascade_forest: 'cascade_pass', cascade_ridge: 'cascade_dc', cdc_cables: 'cascade_dc', cascade_alexnet: 'cascade_dc' })
 // CONTENT-S6A: the Summit town's heather and Victory Road
 Object.assign(TABLE_AREA, { summit_heather: 'summit', vr_trail: 'victory_road', vr_cave: 'victory_road', vr_water: 'victory_road', vr_deep: 'victory_road', vr_side_a: 'victory_road', vr_side_b: 'victory_road' })
+// CONTENT-S7A: the post-game legendaries (scripted tables)
+Object.assign(TABLE_AREA, { pg_mark_i: 'summit_depths', pg_transformer: 'seattle_sky', pg_alphago: 'roaming' })
 
 describe('stage 2-3 data', () => {
   it('encounter tables use first-batch species whose areas list the table, at sensible levels', () => {
