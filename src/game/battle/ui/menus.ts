@@ -221,11 +221,12 @@ export function moveMenu(scene: Phaser.Scene, stack: WidgetStack, moves: MoveVie
     const ch = opts.chunks?.[i]
     if (!ch?.length || opts.shown?.[i]) return
     // the dialog font if it fits; else the mini font (capitals) in smaller chips; else nothing (the cost line stays)
-    const size = (font: typeof FONT.dialog) => ch.map((c) => measure(scene, font, font === FONT.mini ? c.toUpperCase() : c) + 3)
-    let font: typeof FONT.dialog = FONT.dialog
+    type ChipFont = typeof FONT.dialog | typeof FONT.mini
+    const size = (font: ChipFont) => ch.map((c) => measure(scene, font, font === FONT.mini ? c.toUpperCase() : c) + 3)
+    let font: ChipFont = FONT.dialog
     let widths = size(font)
     if (widths.reduce((a, b) => a + b + 1, 0) - 1 > 108) {
-      font = FONT.mini as typeof FONT.dialog
+      font = FONT.mini
       widths = size(font)
       if (widths.reduce((a, b) => a + b + 1, 0) - 1 > 108) return
     }
