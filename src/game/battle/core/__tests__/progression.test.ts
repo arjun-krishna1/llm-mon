@@ -615,7 +615,7 @@ STORY.push(
   { kind: 'probe', id: 'finale' },
 )
 
-describe.skipIf(!!process.env.PROG_TUNE)('progression: a typical player, no grinding', () => {
+describe('progression: a typical player, no grinding', () => {
   for (const starter of STARTER_IDS) {
     it(`${starter}: every fight won first try >= 85%, arrival levels in band`, () => {
       const r = playProgression(starter, STORY, RUNS, 101)
@@ -649,7 +649,7 @@ describe.skipIf(!!process.env.PROG_TUNE)('progression: a typical player, no grin
   }
 })
 
-describe.skipIf(!!process.env.PROG_TUNE)('Act 2+ leaders: a sensible player wins 70-90% first try, a spammer and a careless player lose', () => {
+describe('Act 2+ leaders: a sensible player wins 70-90% first try, a spammer and a careless player lose', () => {
   const POLICIES: PlayerPolicy[] = ['smart', 'spam', 'careless', 'mash']
   const last = Math.max(...Object.keys(LEADERS).map((id) => STORY.findIndex((s) => s.kind === 'trainer' && s.id === id)))
   for (const starter of STARTER_IDS) {
@@ -685,7 +685,7 @@ describe.skipIf(!!process.env.PROG_TUNE)('Act 2+ leaders: a sensible player wins
  * player who uses each League tool and the Probe in its phase wins 70-85%; without the tools (the Probe kept) it is nearly
  * impossible; careless play cannot win. Each tool and the Probe must matter: dropping any one of them costs most of the wins.
  */
-describe.skipIf(!!process.env.PROG_TUNE)('the finale: the typical player’s real party after the Champion', () => {
+describe('the finale: the typical player’s real party after the Champion', () => {
   for (const starter of STARTER_IDS) {
     it(`${starter}: tools 70-85% first try, without them near impossible, each tool needed`, () => {
       const n = { runs: 0, tools: 0, notools: 0, careless: 0, lost: [0, 0, 0, 0, 0] }
