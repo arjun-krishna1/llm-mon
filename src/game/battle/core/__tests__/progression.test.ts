@@ -6,6 +6,7 @@
 // Report: npx vitest run progression --silent=false
 
 import { describe, expect, it } from 'vitest'
+import { writeFileSync } from 'node:fs'
 import { STARTER_IDS } from '../../../data/index.ts'
 import { median, playProgression, replayFight, type Step } from './progression.ts'
 import { finaleWholeFight } from './finaleSim.ts'
@@ -722,6 +723,7 @@ describe('the finale: the typical player’s real party after the Champion', () 
 export const POSTGAME: Step[] = [
   { kind: 'heal' }, // home (main_story_done)
   { kind: 'healpoint', near: true },
+  { kind: 'items', bag: { max_patch: 2, big_patch: 2 } }, // a Token Mart: every rematch is a town with a Model Center
   { kind: 'arrive', at: 'the post-game', band: [62, 66] },
   { kind: 'items', bag: { max_patch: 6, big_patch: 6, great_orb: 5, rate_reset: 2 } }, // the finale's prize money at a Token Mart
   { kind: 'wild', table: 'pg_mark_i', n: 1 }, // the Mark I (the old workings: the hut is a fly away)
@@ -756,13 +758,22 @@ export const POSTGAME: Step[] = [
   { kind: 'trainer', id: 'pg_league_russell' },
   { kind: 'trainer', id: 'pg_champion_rematch' },
   { kind: 'heal' },
+  { kind: 'items', bag: { max_patch: 4, big_patch: 4 } }, // the League's prize money: a Token Mart before the "T" door
+  { kind: 'items', bag: { question_card: 1 } }, // Turing hands it over before the battle
   { kind: 'arrive', at: 'Turing', band: [68, 76] },
   { kind: 'trainer', id: 'pg_turing' },
 ]
+/**
+ * The Act 1 gyms' rematches (Rumelhart, Shannon, Bengio, Ioffe): as in the story, the spam gate is for Act 2+ rules (BATTLE_API
+ * "Leader balance (Act 2+)"): descent counts a super-effective hit as noise (the best move is the counter-play),
+ * normalisation acts on stat stages, and the first table and window rules are mild by design. The sensible (70-90%) and
+ * careless (under 50%) gates apply to them as to the rest.
+ */
+const PG_NO_SPAM_GATE = new Set(['pg_gym1_rematch', 'pg_gym2_rematch', 'pg_gym3_rematch', 'pg_gym4_rematch'])
 const PG_LEGENDARY = new Set(['wild pg_mark_i', 'wild pg_transformer', 'wild pg_alphago'])
 /** The post-game's leader-class fights (BATTLE_API "Leader balance"): each keeps an arena rule. */
 export const PG_LEADERS: Record<string, { rule: boolean }> = Object.fromEntries(
-  POSTGAME.filter((s): s is Extract<Step, { kind: 'trainer' }> => s.kind === 'trainer').map((s) => [s.id, { rule: true }]),
+  POSTGAME.filter((s): s is Extract<Step, { kind: 'trainer' }> => s.kind === 'trainer').map((s) => [s.id, { rule: !PG_NO_SPAM_GATE.has(s.id) }]),
 )
 
 describe('the post-game: the typical player plays on from the true ending', () => {
@@ -774,8 +785,10 @@ describe('the post-game: the typical player plays on from the true ending', () =
     it(`${starter}: arrivals in band, legendaries 50-85%, the rematches and Turing on the leader gate`, () => {
       const wins: Record<string, Record<string, number>> = {}
       const seen: Record<string, number> = {}
+      const dump: unknown[] = []
       const r = playProgression(starter, ALL, runs, 101, (id, at) => {
         if (!PG_LEADERS[id]) return
+        if (process.env.PG_DUMP) dump.push({ id, at: structuredClone(at) })
         seen[id] = (seen[id] ?? 0) + 1
         wins[id] ??= {}
         POLICIES.forEach((p, k) => { wins[id][p] = (wins[id][p] ?? 0) + (replayFight(id, starter, at, p, 2000 + at.run * 31 + k) ? 1 : 0) })
@@ -790,10 +803,11 @@ describe('the post-game: the typical player plays on from the true ending', () =
         expect(n, `${id} reached`).toBe(runs)
         expect.soft(rate('smart'), `${starter} ${id} sensible`).toBeGreaterThanOrEqual(0.7)
         expect.soft(rate('smart'), `${starter} ${id} sensible (not a pushover)`).toBeLessThanOrEqual(0.9)
-        expect.soft(rate('spam'), `${starter} ${id} ignoring the arena rule`).toBeLessThan(0.35)
+        if (PG_LEADERS[id].rule) expect.soft(rate('spam'), `${starter} ${id} ignoring the arena rule`).toBeLessThan(0.35)
         expect.soft(rate('careless'), `${starter} ${id} careless`).toBeLessThan(0.5)
       }
       console.log(`${starter} (post-game)\n${lines.join('\n')}`)
+      if (process.env.PG_DUMP) writeFileSync(`${process.env.PG_DUMP}_${starter}.json`, JSON.stringify(dump))
       for (const f of r.fights.values()) {
         if (!PG_LEGENDARY.has(f.id)) continue
         expect.soft(f.firstTry / f.runs, `${starter} ${f.id} (legendary: fair)`).toBeGreaterThanOrEqual(0.5)

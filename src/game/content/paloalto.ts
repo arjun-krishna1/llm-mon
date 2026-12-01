@@ -279,7 +279,7 @@ async function libraryScene(s: S): Promise<void> {
   await s.emote('pl_bengio', 'note')
   s.face('pl_bengio', 'player')
   await line(s, BENGIO,
-    'Oh, hello! A visitor. You must be {player}.\fAndrej wrote to say you might come through.',
+    'Oh, hello! A visitor. You must be {player}.\fThe whole library has heard about you.',
     'Forgive the mess. I borrowed far too many books.\fI’m Bengio. I look after the Embedding Gym, the blue dome.')
   await s.move('pl_bengio', 'down 5')
   s.face('pl_bengio', 'left')

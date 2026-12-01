@@ -763,9 +763,9 @@ export const ROSTER: RosterEntry[] = [
     id: 'wordpiece', name: 'WordPiece', family: 'component', type: 'classic', role: 'tokenizer', stage: 1,
     areas: ['redmond', 'trainer'], ability: 'polyglot',
     baseStats: S(70, 70, 72, 76, 72, 70), catchRate: 90, expYield: 150, growth: 'medium_fast',
-    concept: 'Splits words into likely pieces, marking the joins.',
+    concept: 'Splits words into likely pieces, marking the joins. Schuster and Nakajima 2012; Google’s translator made it famous (Wu et al. 2016).',
     brief: 'A jigsaw-patterned tortoise whose shell pieces can lift apart; joins between pieces glow with a small double-hash rune. Walking pose. Teal, cream and amber.',
-    dex: { category: 'Puzzle Tortoise', lines: ['Breaks long words into pieces it', 'already knows, ##like ##this.'], stats: paper('2016', 'Wu et al.') },
+    dex: { category: 'Puzzle Tortoise', lines: ['Breaks long words into pieces it', 'already knows, ##like ##this.'], stats: paper('2012', 'Schuster & Nakajima') },
   },
   {
     id: 'sentencepiece', name: 'SentencePiece', family: 'component', type: 'classic', role: 'tokenizer', stage: 1,
@@ -948,7 +948,7 @@ export const ROSTER: RosterEntry[] = [
     baseStats: S(100, 100, 100, 120, 100, 120), catchRate: 10, expYield: 290, growth: 'slow',
     concept: 'Roaming legendary that makes one move nobody expects.',
     brief: 'A black-and-white crane whose wings are a Go board pattern, holding a single glowing stone in its beak. Mid-stride, one wing raised in a surprising angle. Black, white, a single gold stone glow.',
-    dex: { category: 'Board Crane', lines: ['Once played a move every expert', 'called a mistake. It was not.'], stats: paper('2016', 'DeepMind') },
+    dex: { category: 'Board Crane', lines: ['Commentators first called its move', '37 a mistake. It was not.'], stats: paper('2016', 'DeepMind') },
   },
   {
     id: 'agi', name: 'AGI', family: 'legendary', type: 'classic', stage: 1,

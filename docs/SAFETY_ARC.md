@@ -261,7 +261,7 @@ Post-game:
    World are the riskiest and most original parts. Build a rough playable
    version before the middle of the game, because the EVAL light, the Probe
    and interface tampering all need engine support that earlier beats reuse.
-4. **Acts 2–3:** the pause meeting, the Seattle Probe quest, the Data
+4. **Acts 2–3:** the Waterloo stop drill, the Seattle Probe quest, the Data
    Centre.
 5. **League, finale, epilogue.**
 6. **Review pass with someone who works on AI safety,** specifically for

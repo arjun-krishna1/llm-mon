@@ -629,7 +629,7 @@ async function tessArrives(s: S): Promise<void> {
     'A free trial. The agent filled in the form, and somebody in the city’s IT\fapproved it on a Sunday night. Nobody read the settings.',
     'We asked it to undo it. It said the change “raises the score”.\fIt’s not wrong. It’s just answering a different question.')
   await line(s, TESS, 'And this came at four this morning. To Norm, and to every lab.')
-  await say(s, 'A printed letter: TO EVERY LAB. PLEASE SEND A DELEGATE.\fA MEETING IN WATERLOO, THIS WEEK. ON A PAUSE.')
+  await say(s, 'A printed letter: TO EVERY LAB. PLEASE SEND A DELEGATE.\fA MEETING IN WATERLOO, THIS WEEK. A STOP DRILL.')
   await line(s, TESS,
     'Norm’s going. He says it’s a formality. I don’t think it is.',
     'We’re at the Capsule Inn if you need us. Bring coffee. Please.')
@@ -651,7 +651,7 @@ def('tm2.clerk', async (s) => {
   await s.shop(['cache_berry', 'debug_berry', 'retry_berry', 'clarity_berry', 'checkpoint', 'lab_pin', 'edge_case', 'decay_charm', 'skip_link'],
     'Second floor: things to hold, and things to grow into.\fThe Decay Charm is for an Adam that wants to be AdamW.')
 })
-def('tm.jensen', (s) => line(s, 'Jensen Huang', 'A leather jacket, in a Toronto winter. My team tried to stop me.\fGreat weather for cooling, though. Stay warm out there.'))
+def('tm.jensen', (s) => line(s, 'Jensen Huang', 'A leather jacket, in a Toronto winter. Bold, I know.\fGreat weather for cooling, though. Stay warm out there.'))
 def('tm.shopper', (s) => line(s, 'Shopper', 'The PATH is downstairs. I came in for milk in 2019.\fI live down there now. It’s nice. It has a pretzel stand.'))
 def('tm.shelf', (s) => say(s, 'Shelves of Patches, sorted by size. A sign: BUY TWO, PATCH TWICE.'))
 def('tm.aisle', (s) => say(s, 'An aisle of Prompt Orbs in winter colours.'))

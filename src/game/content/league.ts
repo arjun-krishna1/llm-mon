@@ -286,7 +286,7 @@ const LOST: Record<string, string> = {
 }
 const WON: Record<string, (s: S) => Promise<void>> = {
   league_scale: (s) => line(s, 'Radford', 'Well played.',
-    'Bigger models, more data, more compute. It has kept paying off\fso far, but only when the run is planned.',
+    'Bigger models, more data, more compute. In our studies the loss kept\ffalling with scale, as long as the run was planned well.',
     'Take the Schedule Dial. It shows how fast a run is going\fand how much compute it has left.'),
   league_finetune: (s) => line(s, 'Howard', 'Nicely done.',
     'Here: the Adapter Kit. A small adapter on top of a model.\fThe model underneath stays as it was.'),
@@ -297,7 +297,7 @@ const WON: Record<string, (s: S) => Promise<void>> = {
     'Whether we can build machines like that reliably is still\fan open question. It’s worth working on.'),
 }
 const AFTER: Record<string, (s: S) => Promise<void>> = {
-  league_scale: (s) => rotate(s, 'radford', [['Scale was never the whole story. The next rooms are about\fwhat you do with it.']]),
+  league_scale: (s) => rotate(s, 'radford', [['The next rooms are about what you do with a trained model.']]),
   league_finetune: (s) => rotate(s, 'howard', [['Fine-tuning is cheap now. The care is in the examples.']]),
   league_eval: (s) => rotate(s, 'li', [['Labels, splits, honest tests. Most of the work is there.']]),
   league_align: (s) => rotate(s, 'russell', [['The book is called Human Compatible, if you want the long version.']]),

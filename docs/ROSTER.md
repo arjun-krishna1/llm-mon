@@ -16,7 +16,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 | --- | --- | --- | --- |
 | `deep_reserve` | Deep Reserve | Moves of its own lab hit 1.5x harder when its HP is at 1/3 or less. | 3 |
 | `warm_start` | Warm Start | Raises its Speed by 1 when it enters battle. | 3 |
-| `constitutional` | Constitutional | Cannot be made to hallucinate, and ignores commands to obey the foe. | 5 |
+| `constitutional` | Constitutional | Cannot be made to drift off-topic, and ignores commands to obey the foe. | 5 |
 | `tool_use` | Tool Use | Its status moves go first. | 2 |
 | `long_context` | Long Context | Restores 1/8 of its max HP when it switches out. | 1 |
 | `open_weights` | Open Weights | Super-effective hits do 25% less damage to it. | 2 |
@@ -1041,7 +1041,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Base stats:** HP 70 / Atk 70 / Def 72 / SpA 76 / SpD 72 / Spe 70 (BST 430) · catch 90 · medium_fast
 - **Learnset:** Subword Split (1), Merge (1), Embed (1), Mask Fill (50)
 - **Found:** redmond, trainer
-- **Concept:** Splits words into likely pieces, marking the joins.
+- **Concept:** Splits words into likely pieces, marking the joins. Schuster and Nakajima 2012; Google’s translator made it famous (Wu et al. 2016).
 - **Dex:** Puzzle Tortoise — "Breaks long words into pieces it already knows, ##like ##this."
 - **Visual brief:** A jigsaw-patterned tortoise whose shell pieces can lift apart; joins between pieces glow with a small double-hash rune. Walking pose. Teal, cream and amber.
 
@@ -1227,7 +1227,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 
 - **Type:** Classic · **role:** architecture · **stage:** 1 · **ability:** Pioneer
 - **Evolution:** —
-- **Base stats:** HP 100 / Atk 100 / Def 100 / SpA 100 / SpD 100 / Spe 80 (BST 580) · catch 3 · slow
+- **Base stats:** HP 100 / Atk 100 / Def 100 / SpA 100 / SpD 100 / Spe 80 (BST 580) · catch 12 · slow
 - **Learnset:** Fire (1), Hidden Layer (1), Backprop (1), Ancestral Light (1)
 - **Found:** summit_depths
 - **Concept:** Ancestor 1: the 1958 machine that learned to see.
@@ -1260,7 +1260,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 
 - **Type:** Classic · **role:** architecture · **stage:** 1 · **ability:** Pioneer
 - **Evolution:** —
-- **Base stats:** HP 110 / Atk 110 / Def 100 / SpA 130 / SpD 100 / Spe 110 (BST 660) · catch 3 · slow
+- **Base stats:** HP 110 / Atk 110 / Def 100 / SpA 130 / SpD 100 / Spe 110 (BST 660) · catch 8 · slow
 - **Learnset:** Attend (1), Multi-Head (1), Self-Critique (1), Self-Attention (1)
 - **Found:** seattle_sky
 - **Concept:** The cover legendary: attention is all it needs.
@@ -1271,11 +1271,11 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 
 - **Type:** Classic · **role:** architecture · **stage:** 1 · **ability:** Move 37
 - **Evolution:** —
-- **Base stats:** HP 100 / Atk 100 / Def 100 / SpA 120 / SpD 100 / Spe 120 (BST 640) · catch 3 · slow
+- **Base stats:** HP 100 / Atk 100 / Def 100 / SpA 120 / SpD 100 / Spe 120 (BST 640) · catch 10 · slow
 - **Learnset:** Look Ahead (1), Sample (1), Reward Model (1), Move 37 (1)
 - **Found:** roaming
 - **Concept:** Roaming legendary that makes one move nobody expects.
-- **Dex:** Board Crane — "Once played a move every expert called a mistake. It was not."
+- **Dex:** Board Crane — "Commentators first called its move 37 a mistake. It was not."
 - **Visual brief:** A black-and-white crane whose wings are a Go board pattern, holding a single glowing stone in its beak. Mid-stride, one wing raised in a surprising angle. Black, white, a single gold stone glow.
 
 ### AGI — `agi`

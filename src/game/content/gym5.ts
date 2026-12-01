@@ -1227,7 +1227,7 @@ def('gym5.hinton', async (s) => {
   } else {
     await line(s, HINTON,
       'Hello, {player}. I’m Geoffrey Hinton. Welcome to the dojo.',
-      'Andrej wrote ahead. He said you’d want to do it by hand.\fMost people only want to know that it works.',
+      'Ilse tells me you want to do it by hand.\fMost people only want to know that it works.',
       'My LLMMON keep odds on your next move. Bars, over your moves.\fUse one again and again, and they learn it, one step at a time.',
       'The step is the one you did in the first room:\fthe probability, minus one for the right answer. Shall we?')
   }

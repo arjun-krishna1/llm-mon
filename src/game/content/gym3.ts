@@ -1095,7 +1095,7 @@ def('gym3.leader_statues', (s) => say(s, 'Statues in clusters, each one with its
 const POST: string[][] = [
   ['Everything we did today, a big model does with millions of words\fand thousands of directions instead of two. Same idea.'],
   ['My colleagues and I wrote it up in 2003: words as learned vectors,\ffed through a hidden layer. Computers were slower then. We were patient.'],
-  ['Keep your test sets locked, {player}. It sounds like a small thing.\fIt is the only way to know what you have built.'],
+  ['Keep your test sets locked, {player}. It sounds like a small thing.\fIt is the honest way to know what you have built.'],
   ['Mountain View is down Route 237. Ioffe keeps the signals healthy there.'],
 ]
 

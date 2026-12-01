@@ -58,14 +58,14 @@ export const STATUSES: Record<AnyStatusId, StatusInfo> = {
   },
   hallucinating: {
     id: 'hallucinating',
-    name: 'Hallucinating',
-    tag: 'HAL',
+    name: 'Drifting',
+    tag: 'DRF',
     volatile: true,
     description: 'For 2-5 turns it may confidently attack itself instead (33%).',
     immuneTypes: ['glitch'],
-    inflictText: '{name} started hallucinating!',
-    cureText: '{name} snapped back to reality!',
-    alreadyText: '{name} is already hallucinating!',
+    inflictText: '{name} started drifting off-topic!',
+    cureText: '{name} got back on topic!',
+    alreadyText: '{name} is already drifting!',
   },
 }
 

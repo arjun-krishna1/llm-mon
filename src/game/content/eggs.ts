@@ -181,5 +181,5 @@ def('egg.jensen', async (s) => {
     await gift(s, 'cameo_jensen', 'prompt_orb')
     return
   }
-  await line(s, J, 'Like the jacket? Same one every day.', 'Saves my decisions for the important things. Like what to buy next.')
+  await line(s, J, 'Like the jacket? People know me by it now.', 'Keynotes, shops, the snow. It goes everywhere.')
 })

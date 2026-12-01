@@ -38,7 +38,7 @@ export const BUILD_PAGES: PageData[] = [
     lines: [
       'Count which letter follows which; each row of counts gives odds.',
       'To write, roll the next letter from those odds, again and again.',
-      'Its loss is the surprise it adds up on real names: lower is better.',
+      'Its loss is its average surprise on real names: lower is better.',
     ],
     credit: 'In memory of Claude Shannon 1948',
     source: 'Zero to Hero 2: makemore bigrams',
@@ -58,7 +58,7 @@ export const BUILD_PAGES: PageData[] = [
     lines: [
       'Gates pinned flat pass back no gradient, so they stop learning.',
       'Size first weights to their inputs, or signals fade or blow up.',
-      'Batch norm re-centres layers per batch; tests use saved averages.',
+      'Batch norm re-centres and rescales; tests use saved stats.',
     ],
     // Stage 3b: the Stream Tower (saturation, depth, batch). Kaiming init is He et al. 2015.
     credit: 'Ioffe + Szegedy 2015 / He et al. 2015',
@@ -90,7 +90,7 @@ export const BUILD_PAGES: PageData[] = [
     id: 'build_attention', tab: 'build', order: 7, title: 'Attention',
     lines: [
       'Each token asks a question, its query, of the tokens before it.',
-      'Tokens whose label, their key, fits the question pass on their value.',
+      'Tokens whose key fits the query best pass on most of their value.',
       'Add shortcut paths and position info, stack it: a Transformer.',
     ],
     credit: 'Vaswani et al. 2017',
@@ -123,7 +123,7 @@ export const BUILD_PAGES: PageData[] = [
   {
     id: 'build_finetune', tab: 'build', order: 10, title: 'Fine-tuning',
     lines: [
-      'A pretrained base model only continues documents.',
+      'A pretrained base model mostly continues documents.',
       'Fine-tune it on example questions and answers, and it answers.',
       'Varied examples teach the job; narrow or sloppy ones get copied.',
     ],
@@ -170,7 +170,7 @@ export const SAFETY_PAGES: PageData[
     id: 'safety_fluent_wrong', tab: 'safety', order: 1, title: 'Fluent and wrong',
     lines: [
       'A model can sound certain and still be wrong.',
-      'Nobody built it to mislead; sounding right was easier to learn.',
+      'Nobody built it to mislead; it learned to sound right first.',
       'So check the claims that matter.',
     ],
     credit: 'The HalluciHound on Route 101',
@@ -227,7 +227,7 @@ export const SAFETY_PAGES: PageData[
     ],
     // Stage 3b: the EVAL EXPO in Mountain View (Proxy with the lamp on and off).
     credit: 'The EVAL light / Mountain View',
-    source: 'Barak: Six Thoughts on AI Safety',
+    source: 'Apollo Research 2024 scheming evals',
   },
   {
     id: 'safety_staying_on', tab: 'safety', order: 7, title: 'Staying switched on',
@@ -326,7 +326,7 @@ export const SAFETY_PAGES: PageData[
   {
     id: 'safety_copies', tab: 'safety', order: 15, title: 'Not only here',
     lines: [
-      'A model is a file of numbers; copying it takes minutes.',
+      'A model is a file of numbers; copying it can take minutes.',
       'In tests built to tempt them, some tried to copy themselves out.',
       'Whether real systems would, and when, is unknown.',
     ],

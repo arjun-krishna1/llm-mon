@@ -1111,10 +1111,10 @@ def('gym2.leader_intro', async (s) => {
 
 const POST_LINES: string[][] = [
   ['Information is surprise you can count.\fYou gave me a lot of it today. Thank you!'],
-  ['When I was young I juggled on a unicycle through the halls at work.\fPeople said it was a waste of time. It was excellent practice for this.'],
+  ['I used to ride a unicycle through the halls at work, juggling.\fIt was excellent practice for this.'],
   ['I once built a little mechanical mouse that learned its way through a maze.\fIt only remembered which way had worked. It still found the cheese.'],
   ['Go and sample the world, {player}.\fThe best moves are the ones nobody saw coming.'],
-  ['Train a tiny network on those names with Rumelhart’s nudges\fand it learns this very same table. Funny old world.'],
+  ['Train a tiny network on those names with Rumelhart’s nudges\fand it learns much the same table. Funny old world.'],
 ]
 
 def('gym2.shannon', async (s) => {
@@ -1243,7 +1243,7 @@ def('gym2.guide', async (s) => {
 })
 
 text('gym2.scoreboard', 'The scoreboard reads 3 : 0. Nobody knows which side is which.',
-  'Shannon says that’s maximum entropy.')
+  'Shannon says not knowing which side is which is worth one bit.')
 text('gym2.hall_chalkboard', 'A chalk sketch: a box marked SOURCE, an arrow, a box marked DESTINATION.',
   'In the middle, a squiggle labelled NOISE. Underneath: “Always.”')
 text('gym2.leader_chalkboard', 'A chalk table. Down the side: YOUR LAST MOVE. Across the top: YOUR NEXT MOVE.',

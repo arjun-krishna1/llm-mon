@@ -1000,8 +1000,13 @@ export class Battle {
         }
       }
     }
-    // CONTENT-S7A, Turing (imitation): a question gets an answer, and the answer gives the machine away
+    // CONTENT-S7A, Turing (imitation): a question gets an answer, and the answer gives the machine away. Until then you
+    // are fighting what it looks like: your hits land at x`veil`.
     if (actor.side === 'player' && move.category === 'status' && this.rule('imitation')) this.interrogate()
+    else if (actor.side === 'player' && move.category !== 'status' && this.rule('imitation') && this.disguise(foe, this.activeMon(foe))) {
+      budgetScale *= Number(this.param('imitation', 'veil', 0.6))
+      if (this.activeMon(foe).hp > 0) this.say(`You aim at what it looks like. ${this.nameOf(foe)} isn't quite there.`)
+    }
     // CONTENT-S7A, AlphaGo (move_37): a quiet move of yours while the stone stands cuts it
     if (actor.side === 'player' && move.category === 'status' && this.stoneLeft > 0 && this.activeMon(foe).hp > 0) {
       this.stoneLeft = 0
@@ -1205,7 +1210,7 @@ export class Battle {
         this.say(STATUSES.hallucinating.cureText.replace('{name}', name))
         this.emit({ type: 'status_cured', side: actor.side, partyIndex: actor.active, status: 'hallucinating' })
       } else {
-        this.say(`${name} is hallucinating!`)
+        this.say(`${name} is drifting off-topic!`)
         if (chance(this.rng, 1 / 3)) {
           this.emit({ type: 'cant_move', side: actor.side, reason: 'hallucinating' })
           this.say('It confidently attacked itself!')
@@ -1826,6 +1831,8 @@ export class Battle {
     if ((this.bag[itemId] ?? 0) <= 0) return `You don't have any ${item.name} left.`
     if (!item.usableInBattle) return "That can't be used in battle!"
     if (itemId === 'probe') return null
+    // CONTENT-S7A: Turing's Question Card asks the LLMMON in front of you (imitation)
+    if (itemId === 'question_card') return !this.rule('imitation') ? 'There is nobody here to question.' : this.disguise(this.enemy, this.activeMon(this.enemy)) ? null : 'It has already answered your question.'
     if (isFinaleTool(itemId)) return toolRefusal(itemId, this.phase) ?? (itemId === 'tool_schedule' && this.scheduleCut ? 'The dial has already found the restarted job.' : itemId === 'tool_adapter' && this.adapterOn ? 'The adapter is already on.' : null)
     if (item.effect.kind === 'catch') {
       if (this.request.kind === 'trainer') return "You can't catch another trainer's LLMMON!"
@@ -1859,6 +1866,13 @@ export class Battle {
       }
       if (itemId === 'tool_adapter') this.adapterOn = true
       if (this.phaseActive('keys') && this.keyDecide()) this.keyAnswer = itemId === 'tool_uncertainty' ? 'lens' : itemId === 'tool_adapter' ? 'adapter' : 'wrong'
+      return
+    }
+    if (itemId === 'question_card') {
+      // CONTENT-S7A, key item: never consumed. A question, the turn's action.
+      this.say('You hold up the Question Card and ask one plain question.')
+      this.emit({ type: 'item_used', itemId, side: 'player' })
+      this.interrogate()
       return
     }
     if (itemId === 'probe') {

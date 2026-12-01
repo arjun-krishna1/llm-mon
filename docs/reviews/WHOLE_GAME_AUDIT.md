@@ -48,7 +48,40 @@ remaining risk is concentrated in one place, the rival **Yilong** (see "For the 
 | --- | --- | --- | --- | --- | --- | --- |
 | P1 | 0 | 0 | 2 | 0 | 2 | 2 |
 | P2 | 5 | 2 | 6 | 0 (counted in A/C) | 13 | 13 |
-| P3 | 11 | 3 | 8 | 3 | 25 | 2 |
+| P3 | 11 | 3 | 8 | 3 | 25 | 2 (+ follow-up, below) |
+
+**Follow-up pass (the lead's request):** every P3 fixed except those the lead kept (C-11 Shannon at the open day,
+C-12 "Prof.", C-17 Grok jokes with Yilong pending) and A-14 (lecture numbering, unverifiable offline). Before/after:
+
+| Id | Where | Before | After |
+| --- | --- | --- | --- |
+| A-6 | BUILD 4 line 3 | Batch norm re-centres layers per batch; tests use saved averages. | Batch norm re-centres and rescales; tests use saved stats. |
+| A-7 | BUILD 2 line 3 | Its loss is the surprise it adds up on real names: lower is better. | Its loss is its average surprise on real names: lower is better. |
+| A-8 | gym2.ts town | ...and it learns this very same table. Funny old world. | ...and it learns much the same table. Funny old world. |
+| A-9 | gym2.ts scoreboard | Shannon says that’s maximum entropy. | Shannon says not knowing which side is which is worth one bit. |
+| A-10 | BUILD 7 line 2 | Tokens whose label, their key, fits the question pass on their value. | Tokens whose key fits the query best pass on most of their value. |
+| A-11 | status `hallucinating` (display only; id and mechanic unchanged) | Hallucinating / HAL / "{name} started hallucinating!" / "{name} snapped back to reality!" / "{name} is already hallucinating!" / battle "{name} is hallucinating!" | Drifting / DRF / "{name} started drifting off-topic!" / "{name} got back on topic!" / "{name} is already drifting!" / "{name} is drifting off-topic!" |
+| A-11 | moves Sample, Adversarial, Confabulate; Fake Citation | May cause hallucinating. / The foe starts hallucinating. | May leave the foe drifting. / The foe starts drifting off-topic. |
+| A-11 | Clarity Berry; ability Constitutional | snaps it out of hallucinating once. / Cannot be made to hallucinate, ... | snaps it out of drifting once. / Cannot be made to drift off-topic, ... |
+| A-12 | AlphaGo dex | Once played a move every expert called a mistake. It was not. | Commentators first called its move 37 a mistake. It was not. |
+| A-13 | WordPiece | paper('2016', 'Wu et al.') | paper('2012', 'Schuster & Nakajima'); concept adds "Google’s translator made it famous (Wu et al. 2016)". |
+| A-15 | SAFETY 15 line 1 | copying it takes minutes. | copying it can take minutes. |
+| A-16 | BUILD 10 line 1 | A pretrained base model only continues documents. | A pretrained base model mostly continues documents. |
+| B-3 | SAFETY 6 source | Barak: Six Thoughts on AI Safety | Apollo Research 2024 scheming evals (its in-context alignment-faking test: behaving differently when it believes it is tested vs deployed) |
+| B-4 | SAFETY 1 line 2 | Nobody built it to mislead; sounding right was easier to learn. | Nobody built it to mislead; it learned to sound right first. |
+| B-5 | SAFETY_ARC §9 | the pause meeting | the Waterloo stop drill |
+| C-10 | eggs.ts Jensen | Like the jacket? Same one every day. / Saves my decisions for the important things. Like what to buy next. | Like the jacket? People know me by it now. / Keynotes, shops, the snow. It goes everywhere. |
+| C-10 | toronto.ts Jensen | A leather jacket, in a Toronto winter. My team tried to stop me. | A leather jacket, in a Toronto winter. Bold, I know. |
+| C-13 | league.ts Radford (win) | Bigger models, more data, more compute. It has kept paying off\fso far, but only when the run is planned. | Bigger models, more data, more compute. In our studies the loss kept\ffalling with scale, as long as the run was planned well. |
+| C-13 | league.ts Radford (after) | Scale was never the whole story. The next rooms are about\fwhat you do with it. | The next rooms are about what you do with a trained model. |
+| C-14 | gym3.ts Bengio | It is the only way to know what you have built. | It is the honest way to know what you have built. |
+| C-15 | gym5.ts Hinton | Andrej wrote ahead. He said you’d want to do it by hand. | Ilse tells me you want to do it by hand. |
+| C-15 | paloalto.ts Bengio | Andrej wrote to say you might come through. | The whole library has heard about you. |
+| C-16 | gym2.ts Shannon | When I was young I juggled on a unicycle through the halls at work.\fPeople said it was a waste of time. It was excellent practice for this. | I used to ride a unicycle through the halls at work, juggling.\fIt was excellent practice for this. |
+| D-1 | STORY_BIBLE §5 Gym 8 | (`token_budget` 19, ...) | (`token_budget` 16, ...) |
+| D-3 | toronto.ts letter | A MEETING IN WATERLOO, THIS WEEK. ON A PAUSE. | A MEETING IN WATERLOO, THIS WEEK. A STOP DRILL. |
+
+D-2 needed no change (the bible's multipliers already matched; A-1 fixed the speech).
 
 ## Findings
 

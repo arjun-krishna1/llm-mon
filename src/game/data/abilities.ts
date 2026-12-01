@@ -11,7 +11,7 @@ export interface AbilityDef {
 const LIST: AbilityDef[] = [
   { id: 'deep_reserve', name: 'Deep Reserve', description: 'Moves of its own lab hit 1.5x harder when its HP is at 1/3 or less.' },
   { id: 'warm_start', name: 'Warm Start', description: 'Raises its Speed by 1 when it enters battle.' },
-  { id: 'constitutional', name: 'Constitutional', description: 'Cannot be made to hallucinate, and ignores commands to obey the foe.' },
+  { id: 'constitutional', name: 'Constitutional', description: 'Cannot be made to drift off-topic, and ignores commands to obey the foe.' },
   { id: 'tool_use', name: 'Tool Use', description: 'Its status moves go first.' },
   { id: 'long_context', name: 'Long Context', description: 'Restores 1/8 of its max HP when it switches out.' },
   { id: 'open_weights', name: 'Open Weights', description: 'Super-effective hits do 25% less damage to it.' },

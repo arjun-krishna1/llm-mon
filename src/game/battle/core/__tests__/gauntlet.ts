@@ -168,6 +168,14 @@ function playerInputRaw(b: Battle, rng: Rng, policy: PlayerPolicy, bag: Record<s
     return { type: 'fight', moveIndex: bestMove(b) }
   }
   for (const tool of ['tool_schedule', 'tool_adapter']) if ((bag[tool] ?? 0) > 0 && b.validate({ type: 'item', itemId: tool }) === null) return { type: 'item', itemId: tool }
+  // CONTENT-S7A, Turing (imitation): its looks are not evidence. Before trusting the chart (for a switch or a move), ask a
+  // question: any status move. (The spam policy trusts the looks: it is the player ignoring the rule.)
+  if (policy === 'smart' && v.arena?.disguise?.hidden) {
+    const q = v.player.moves.findIndex((m) => m.category === 'status' && m.pp > 0)
+    if (q >= 0) return { type: 'fight', moveIndex: q }
+    // no question among its moves: the Question Card Turing hands over before the battle
+    if ((bag.question_card ?? 0) > 0 && b.validate({ type: 'item', itemId: 'question_card' }) === null) return { type: 'item', itemId: 'question_card' }
+  }
   // Heal when low, but never twice in a row (a heal that only trades with the foe's hit is a wasted turn).
   const healedLast = lastHealTurn.get(b) === b.turn
   if (!disabled.includes('bag') && !healedLast && v.player.hp / v.player.maxHp < 0.3) {
@@ -187,11 +195,6 @@ function playerInputRaw(b: Battle, rng: Rng, policy: PlayerPolicy, bag: Record<s
   }
   if (policy === 'spam') return { type: 'fight', moveIndex: bestMove(b) }
   // CONTENT-S7A, the post-game's rules, read off their panels (battle/core/postgameRules.ts).
-  // Turing (imitation): its looks are not evidence: ask a question (any status move) before reading the chart.
-  if (v.arena?.disguise?.hidden) {
-    const q = v.player.moves.findIndex((m) => m.category === 'status' && m.pp > 0)
-    if (q >= 0) return { type: 'fight', moveIndex: q }
-  }
   // AlphaGo (move_37): the odd stone stands on the board: a quiet move (any status move) cuts it.
   if (v.arena?.stone && v.arena.stone.left > 0) {
     const q = v.player.moves.findIndex((m) => m.category === 'status' && m.pp > 0)

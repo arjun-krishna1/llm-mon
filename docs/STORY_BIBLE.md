@@ -447,7 +447,7 @@ Three regions, travelled in order, ending back home.
   shows the word as the chunks a tokenizer sees, then spelled out; the sign shop's glitch token; the visitor centre);
   the puzzle (THE TALLY: fuse the top pair until "low lower lowest" fits a 6-token chase; THREE PLATES: a merge budget
   that only top-pair fuses meet; BYTES: "いちご いちご" as 18 bytes, the strawberry emoji as four); the battle
-  (`token_budget` 19, his reply typeset first, a move that does not fit fails); team (INTEG-S5) Byte 48, WordPiece 48,
+  (`token_budget` 16, his reply typeset first, a move that does not fit fails); team (INTEG-S5) Byte 48, WordPiece 48,
   SentencePiece 49, BPE 53; six gym trainers; the guide's free short-move lesson; MERGE at Bear Creek.
 
 ## 6. The League: the Frontier Four and the Champion
