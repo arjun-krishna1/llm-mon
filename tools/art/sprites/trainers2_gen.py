@@ -151,6 +151,139 @@ BACK = ("A horizontal strip of FOUR separate frames of the same original charact
         "head is about a third of the visible figure height.")
 
 
+# ---- round 2: pose VARIETY (critique: everyone stood in the same lunge) and bigger heads.
+LEAD3 = ("ONE original character, a full-body battle trainer sprite for a GBA-era monster-collecting RPG, "
+         "whole figure from hair to shoes, facing the viewer, turned slightly to the left. CONSTRUCTION: "
+         "a big readable head (a quarter of the full height or a little more, about 4 heads tall in total), "
+         "a solid torso, legs no longer than half the height, normal-sized shoes clearly visible, hands "
+         "readable and held clear of the face. Draw it in the line and shading style of the attached boy in "
+         "the red bandana (coloured dark outlines, big flat shapes, 3-tone cel shading, few fold lines) but "
+         "NOT his pose: use exactly the pose described below. The other attached sprite gives only the "
+         "character's identity (hair, outfit, colours, age). Bold expressive face: large dark eyes with a "
+         "white highlight, clear eyebrows, the expression described. ")
+POSE3 = {
+    'trainer_f_front': "A cheerful young girl trainer: shoulder-length brown hair under a red beret, a blue "
+        "sailor-collar top with a red neckerchief, a pleated white skirt, dark shoes. Pose: a playful skip, one "
+        "knee lifted, winking, holding " + ORB + " out toward the viewer at arm's length.",
+    'yilong_front': "Yilong, the player's cocky teenage rival: messy spiky dark brown hair, an open dark "
+        "charcoal bomber jacket with a small white star-and-comet patch over a black T-shirt, grey jeans, "
+        "chunky white sneakers. Pose: leaning back with swagger, weight on one leg, one hand deep in his "
+        "jacket pocket, the other hand flipping " + ORB + " up beside his shoulder; a smug lopsided smirk, "
+        "one eyebrow raised.",
+    'player_front': "The hero, a friendly teenage boy: dark navy-blue spiky tousled hair, an orange hoodie, "
+        "teal headphones round his neck, blue jeans, red-and-white sneakers. Pose: standing relaxed and upright, "
+        "feet a little apart, one hand raised high in an eager wave, the other thumb hooked in his hoodie "
+        "pocket; a big open smile. Tall frame: the whole figure will be shown 64 by 96 pixels.",
+    'rumelhart_front': "Gym Leader Rumelhart, a patient kind schoolteacher in his fifties: short tidy "
+        "grey-brown hair, a mustard-yellow cardigan over a white shirt, brown slacks, brown shoes. Pose: standing "
+        "upright and calm, holding a dark green chalk slate against his chest with one arm, the slate showing "
+        "three white chalk circles linked by arrows; writing on it with a stick of white chalk in the other "
+        "hand; a warm teacher's smile.",
+    'shannon_front': "Gym Leader Shannon, a playful middle-aged tinkerer: wavy greying hair, a dark green "
+        "waistcoat over a white shirt with rolled sleeves, a red bow tie, grey trousers. Pose: balanced upright "
+        "on a small unicycle (the wheel small, his body large and close to the viewer), juggling three balls "
+        "(red, blue, yellow) just above his hands; a delighted grin.",
+    'bengio_front': "Gym Leader Bengio, a gentle thoughtful professor in his sixties: short curly grey hair, "
+        "thick dark eyebrows, an olive-green field jacket over a white shirt, a red scarf, brown trousers. Pose: "
+        "standing upright, reading an open red book held in both hands at chest height, glancing up at the "
+        "viewer over it with a gentle closed-mouth smile.",
+    'ioffe_front': "Gym Leader Ioffe, a friendly engineer in his thirties: short brown hair, a light blue "
+        "shirt with rolled sleeves under a grey utility vest, khaki trousers. Pose: standing straight, one hand "
+        "on his hip, the other hand raised overhead balancing a neat tower of four equal blue blocks on his "
+        "palm; a focused confident look.",
+    'hinton_front': "Gym Leader Hinton, a tall kind grandfatherly scholar in his seventies, master of the "
+        "dojo: short neat white hair, a navy-blue martial-arts gi with a black belt, a long grey scarf. Pose: "
+        "standing tall and dignified, feet together, arms calmly folded across his chest; a serene, knowing "
+        "half-smile, eyes slightly narrowed.",
+    'vandenoord_front': "Gym Leader van den Oord, an upbeat young researcher: curly blond hair, short blond "
+        "beard, big orange headphones round his neck, a teal sweater with a white sound-wave stripe, dark "
+        "jeans, orange sneakers. Pose: a relaxed step to the side, holding a silver tuning fork out at arm's "
+        "length with little sound arcs, the other hand in his pocket; eyes closed, enjoying the sound.",
+    'vaswani_front': "Gym Leader Vaswani, a calm confident researcher: short dark curly hair, a neat short "
+        "dark beard (well-groomed, warm brown, not black), a long olive-green coat over a white shirt, a mustard "
+        "scarf. Pose: standing upright, holding a small brass stage spotlight high above his head with one hand, "
+        "its pale yellow beam slanting down beside him; the other hand in his coat pocket; a calm smile.",
+    'sennrich_front': "Gym Leader Sennrich, a cheerful letterpress printer: short brown hair, a white shirt "
+        "with rolled sleeves under a brown leather apron, grey trousers, brown boots. Pose: standing upright "
+        "holding a big shallow wooden type tray in both hands at chest height, tilted toward the viewer so we "
+        "see LARGE light-wood letter blocks in it with dark letters; a proud grin.",
+    'radford_front': "Frontier Four member Radford, a laid-back young researcher: messy light brown hair, a "
+        "long steel-blue coat over a black T-shirt, dark jeans, white sneakers. Pose: half-turned away, looking "
+        "back over his shoulder at the viewer, one hand in his coat pocket, the other holding a long paper "
+        "scroll of text that unrolls down to the floor; an easy smile.",
+    'howard_front': "Frontier Four member Howard, a practical upbeat teacher-hacker: short spiky LIGHT BLOND "
+        "hair (clearly hair, pale yellow, not skin coloured), round glasses, an orange zip jacket over a white "
+        "T-shirt, blue jeans, white sneakers. Pose: leaning on a big wrench planted on the ground like a cane, "
+        "the other hand giving a thumbs up; a friendly grin.",
+    'li_front': "Frontier Four member Li, a warm, poised woman researcher: long dark hair in a low ponytail, "
+        "a long red coat, black trousers, dark shoes. Pose: mid-step toward the viewer, raising a small instant "
+        "camera to frame a shot, a printed photo held between two fingers of the other hand; a bright smile.",
+    'russell_front': "Frontier Four member Russell, a distinguished friendly professor in his sixties: neat "
+        "white hair, a navy-blue suit, white shirt, blue tie, brown shoes. Pose: standing upright, a thick green "
+        "textbook tucked under one arm, the other hand raised with the index finger up as he makes a point; "
+        "eyebrows raised, a patient smile.",
+    'turing_front': "Turing, a legendary friendly mathematician from the 1940s: neat dark brown hair, a brown "
+        "leather jacket over a cream shirt and tie, grey trousers, brown shoes. Pose: an easy upright jogging "
+        "step, a long cream paper tape with small square cells draped round his neck like a scarf, one hand "
+        "holding its end up to read it; a curious, focused look.",
+    'director_norm_front': "Director Norm, the polished corporate villain of Team Overfit: slicked grey hair, "
+        "a light-blue shirt, dark tie, grey trousers, black shoes. Pose: standing composed and officious, feet "
+        "together, one hand behind his back, a tablet with a rising chart tucked under the other arm; chin "
+        "raised, a thin superior smirk.",
+    'overfit_admin_front': "Admin Tally of Team Overfit: slicked blond hair, a long white coat with gold trim "
+        "and gold epaulettes, dark trousers, black boots. Pose: standing tall, arms crossed, a closed gold fan "
+        "in one hand resting on his arm; looking down his nose with a cold smile.",
+    'admin_margin_front': "Admin Margin of Team Overfit: a sleek dark low bun with a side fringe, a black "
+        "headset with a mic boom, a white-and-gold admin blazer, dark trousers, black boots, a teal wristwatch. "
+        "Pose: standing straight, studying a gold clipboard held in front of her, one finger pressed to her "
+        "headset; a cool, focused expression.",
+    'overfit_grunt_m_front': "A Team Overfit grunt: brown hair under a white headband, a white tracksuit with "
+        "gold stripes, white sneakers. Pose: a cocky crouch, one knee bent low, pointing straight at the viewer, "
+        "the other hand holding " + ORB + "; a toothy sneer.",
+    'overfit_grunt_f_front': "A Team Overfit grunt: a high red ponytail, a white jacket with gold stripes, "
+        "black leggings, white sneakers. Pose: weight on one hip, one hand on her hip, holding a gold smartphone "
+        "up to take a selfie, making a peace sign; a smug pout.",
+    'ace_m_front': "A grad-student trainer: neat teal hair, a navy blazer with a white stripe, cream trousers, "
+        "navy shoes, a messenger bag. Pose: hurrying forward mid-stride holding an open laptop on one forearm "
+        "and pointing at its screen; an excited, surprised open mouth.",
+    'ace_f_front': "A grad-student trainer: long blonde hair with a navy hairband, a navy-and-white academic "
+        "jacket, a navy pleated skirt, dark tights, white boots. Pose: standing with one hand on her hip, the "
+        "other hand flicking her long hair back, " + ORB + " clipped at her belt; a confident smile.",
+    'scholar_front': "A researcher trainer: short brown hair, round glasses, a mustard sweater vest over a "
+        "white shirt, brown trousers. Pose: walking while reading, nose in an open book held up in both hands, "
+        "two more books tucked under one arm; absorbed and serious.",
+    'engineer_front': "A data-centre engineer trainer: curly dark hair under a yellow hard hat, an orange "
+        "hi-vis vest over a blue shirt, grey cargo trousers with a tool belt, brown work boots. Pose: kneeling on "
+        "one knee, plugging a blue network cable into a small grey server box on the ground, looking up at the "
+        "viewer with a grin.",
+    'kid_scientist_front': "A small kid-scientist trainer (a child, shorter than adults): messy red hair, "
+        "goggles pushed up on the forehead, an oversized white lab coat, a green T-shirt, brown shorts, red "
+        "sneakers. Pose: jumping in the air with joy, both feet off the ground, holding a bubbling green test "
+        "tube up high; mouth wide open in delight.",
+    'ninja_student_front': "A young dojo-student trainer: spiky brown hair with a long red headband, a navy "
+        "martial-arts gi with a brown belt, sandals. Pose: a high side kick, one leg raised high, arms guarding; "
+        "fierce focus.",
+    'hiker_front': "A big burly hiker trainer: a short trimmed brown beard, a red cap, a green-and-orange "
+        "plaid shirt, brown trousers, heavy boots, a huge khaki backpack. Pose: standing tall, one hand shading "
+        "his eyes as he looks into the distance, the other hand on a wooden walking stick; a big friendly open "
+        "smile with clearly visible eyes.",
+    'commuter_f_front': "A busy commuter trainer: a short black bob, a beige trench coat, a cream tote bag, "
+        "dark trousers, dark shoes. Pose: walking briskly mid-step, reading her phone, a takeaway coffee in the "
+        "other hand; a slightly surprised look up at the viewer.",
+}
+
+
+def gen3(key, force=False):
+    import imagegen
+    refs = [os.path.join(REFS2, 'anchor_trainer_m.png'), ref(key)]
+    return imagegen.generate('spr3_' + key, LEAD3 + POSE3[key] + FRIENDLY_IF.get(key, ''), refs, force)
+
+
+FRIENDLY_IF = {k: FRIENDLY for k in ('rumelhart_front', 'shannon_front', 'bengio_front', 'ioffe_front',
+                                     'hinton_front', 'vandenoord_front', 'vaswani_front', 'sennrich_front',
+                                     'radford_front', 'howard_front', 'li_front', 'russell_front', 'turing_front')}
+
+
 def ref(key):
     return os.path.join(REFS2, key + '_6x.png')
 
@@ -168,8 +301,9 @@ def gen(key, force=False):
 
 if __name__ == '__main__':
     force = '--force' in sys.argv
+    fn = gen3 if '--r2' in sys.argv else gen
     for k in [a for a in sys.argv[1:] if not a.startswith('--')]:
         try:
-            print(k, gen(k, force), flush=True)
+            print(k, fn(k, force), flush=True)
         except Exception as e:  # keep the lane going
             print(k, 'FAILED', e, flush=True)

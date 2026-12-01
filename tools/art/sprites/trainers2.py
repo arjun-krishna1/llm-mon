@@ -159,7 +159,7 @@ def outline_mask(a):
     return m & ~(pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:])
 
 
-def recolour_outline(a, ground_rows=2, tones=3):
+def recolour_outline(a, ground_rows=2, tones=3, soft_folds=False):
     """Outer-edge ink pixels take a dark tone of the material they border. Shoes keep ink on
     the ground rows; dark materials keep ink."""
     H, W = a.shape[:2]
@@ -179,6 +179,23 @@ def recolour_outline(a, ground_rows=2, tones=3):
         if luma(np.array(c)) < 75:
             continue
         want[(y, x)] = tone_for(c)
+    if soft_folds:
+        # round 2: interior ink that only separates a material from itself (a fold line, not an
+        # overlap) takes the same tinted tone, so cloth no longer carries heavy black lines
+        for y in range(1, H - 1):
+            for x in range(1, W - 1):
+                if edge[y, x] or not a[y, x, 3] or not is_ink(a[y, x, :3]):
+                    continue
+                nb = [tuple(a[y + dy, x + dx, :3]) for dx, dy in N8
+                      if a[y + dy, x + dx, 3] and not is_ink(a[y + dy, x + dx, :3])]
+                if len(nb) < 3:
+                    continue
+                c = max(set(nb), key=nb.count)
+                if luma(np.array(c)) < 75:
+                    continue
+                lc = oklab(np.array(c, float)[None])[0]
+                if all(np.abs(oklab(np.array(n, float)[None])[0] - lc).sum() < 0.22 for n in nb):
+                    want[(y, x)] = tone_for(c)
     if not want:
         return a
     reps = kmeans(list(want.values()), tones)
@@ -196,7 +213,7 @@ def unify_ink(a):
     return a
 
 
-def clean(im, protect=(), materials=11, outline=True):
+def clean(im, protect=(), materials=11, outline=True, soft_folds=False):
     a = np.array(im.convert('RGBA'))
     a[..., 3] = np.where(a[..., 3] >= 128, 255, 0)
     a = drop_orphans(a)
@@ -205,7 +222,7 @@ def clean(im, protect=(), materials=11, outline=True):
     a = merge_palette(a, mat, materials)
     a = despeckle(a, protect)
     if outline:
-        a = recolour_outline(a)
+        a = recolour_outline(a, soft_folds=soft_folds)
     return Image.fromarray(a).copy()
 
 
@@ -301,13 +318,13 @@ def separate(im, pts, col=None):
 GEN_RAW = os.path.normpath(os.path.join(HERE, '..', 'gen', 'raw'))
 
 
-def from_gen(key, box=(62, 60), contrast=1.0, colors=16, size=(64, 64)):
+def from_gen(key, box=(62, 60), contrast=1.0, colors=16, size=(64, 64), ver='spr2'):
     """Reduce tools/art/gen/raw/spr2_<key>.png to a 64-wide sprite with its feet on the bottom row
     (mode reduction: the dominant colour per block, so cloth stays flat)."""
     import mons as M
     import mons2 as M2
     import battle
-    p = os.path.join(GEN_RAW, 'spr2_%s.png' % key)
+    p = os.path.join(GEN_RAW, '%s_%s.png' % (ver, key))
     if not os.path.exists(p):
         return None
     src = M2.load(p)
@@ -394,8 +411,11 @@ def face(im, cx, eye_y, top, bottom, hw, skin, shade, brow=None, eye_dx=2, mouth
         skin = skin or skins.most_common(1)[0][0][:3]
         if shade is None:
             allc = Counter(px[x, y] for y in range(im.height) for x in range(im.width) if px[x, y][3])
-            cand = [c for c in allc if c[0] > 150 and c[1] < skin[1] - 15 and c[0] > c[2] + 50 and c[1] > 60]
-            shade = max(cand, key=lambda c: c[1])[:3] if cand else tuple(int(v * 0.85) for v in skin)
+            ls = float(luma(np.array(skin[:3], float)))
+            cand = [c for c in allc if c[0] >= c[1] >= c[2] and c[0] - c[2] > 50
+                    and 0.55 * ls <= float(luma(np.array(c[:3], float))) <= 0.9 * ls]
+            shade = max(cand, key=lambda c: float(luma(np.array(c[:3], float))))[:3] if cand else \
+                tuple(int(v * 0.82) for v in skin[:3])
         if brow == 'auto':
             hair = Counter(px[x, y] for y in range(max(0, top - 3), top) for x in range(cx - hw, cx + hw)
                            if px[x, y][3] and not is_ink(np.array(px[x, y][:3])) and px[x, y][:3] != tuple(skin))
@@ -446,7 +466,156 @@ def face(im, cx, eye_y, top, bottom, hw, skin, shade, brow=None, eye_dx=2, mouth
     elif mouth == 'calm':
         setp(cx - 1, my, sh)
         setp(cx, my, sh)
+    return im   # mouth == 'none': face2 draws it
+
+
+def face2(im, cx, eye_y, top, bottom, hw, eyes='round', brows='flat', mouth='smile', age=False,
+          lashes=False, glasses=None, eye_dx=1, mouth_dy=4, taper=2, skin=None, shade=None, brow=None,
+          hl=(250, 246, 240), red=(214, 76, 70), keep=(), nose=True, beard=None, beard_from=None):
+    """Round 2 faces: the expression varies per character.
+    eyes:  round (2x2 + highlight) | closed (happy arcs) | narrow (calm/serene 2x1 lids) | wink
+           (left round, right closed) | focus (2x2, the lid row in brow colour pulled in)
+    brows: flat | raised (one brow a row higher: a smirk) | arch (both high: surprise) |
+           furrow (inner ends down: focus/anger) | none
+    mouth: smile | grin (open, teeth row) | smirk (one corner up) | open (an 'o': surprise/delight)
+           | calm (two shade pixels) | pout | none
+    age:   a shade line under each eye and a cheek crease (older characters)
+    beard: colour painted from row beard_from to bottom over the chin (groomed, not ink)"""
+    face(im, cx, eye_y, top, bottom, hw, skin, shade, brow=None, eye_dx=eye_dx, mouth='none',
+         hl=hl, taper=taper, nose=nose, keep=keep, glasses=glasses, mouth_dy=mouth_dy)
+    px = im.load()
+    K = tuple(int(v) for v in INK) + (255,)
+    keep = set(keep)
+    sk = px[cx - 1, top + 1] if px[cx - 1, top + 1][3] else px[cx, eye_y + 2]
+
+    def setp(x, y, c):
+        if (x, y) not in keep and 0 <= x < im.width and 0 <= y < im.height and px[x, y][3]:
+            px[x, y] = c if len(c) == 4 else tuple(c) + (255,)
+    from collections import Counter
+    if shade is None:
+        shade_c = px[cx - 1, eye_y + 2]
+    else:
+        shade_c = tuple(shade) + (255,)
+    if brow is None:
+        hair = Counter(px[x, y] for y in range(max(0, top - 3), top) for x in range(cx - hw, cx + hw)
+                       if px[x, y][3] and not is_ink(np.array(px[x, y][:3])) and px[x, y] != sk)
+        brow = hair.most_common(1)[0][0][:3] if hair else tuple(int(v) for v in INK)
+    B = tuple(brow) + (255,)
+    le, re = cx - eye_dx - 2, cx + eye_dx
+
+    if eyes == 'closed':
+        for x0 in (le, re):
+            for dx in (0, 1):
+                setp(x0 + dx, eye_y, K)
+                setp(x0 + dx, eye_y + 1, sk)
+    elif eyes == 'narrow':
+        for x0 in (le, re):
+            for dx in (0, 1):
+                setp(x0 + dx, eye_y, B if glasses is None else K)
+                setp(x0 + dx, eye_y + 1, K)
+    elif eyes == 'wink':
+        for dx in (0, 1):
+            setp(re + dx, eye_y, sk)
+            setp(re + dx, eye_y + 1, K)
+    elif eyes == 'focus':
+        for x0 in (le, re):
+            setp(x0 + 1, eye_y, K)
+    if lashes and glasses is None:
+        setp(le - 1, eye_y, K)
+        setp(re + 2, eye_y, K)
+    if glasses is None and brows != 'none':
+        by = eye_y - 2
+        for x0, side in ((le, 'l'), (re, 'r')):
+            y = by - (1 if (brows == 'arch' or (brows == 'raised' and side == 'r')) else 0)
+            setp(x0, y, B)
+            setp(x0 + 1, y, B)
+            if brows == 'furrow':
+                inner = x0 + 1 if side == 'l' else x0
+                setp(inner, y + 1, B)
+    if age:
+        setp(le, eye_y + 2, shade_c)
+        setp(re + 1, eye_y + 2, shade_c)
+        setp(cx - hw + 1, eye_y + 3, shade_c)
+        setp(cx + hw - 2, eye_y + 3, shade_c)
+    my = eye_y + mouth_dy
+    if beard and beard_from is not None:
+        for y in range(beard_from, bottom + 2):
+            inset = max(0, y - (bottom - taper))
+            for x in range(cx - hw + inset, cx + hw - inset):
+                if px[x, y][3] and px[x, y] not in (K,):
+                    setp(x, y, beard)
+    R = tuple(red) + (255,)
+    if mouth == 'smile':
+        setp(cx - 2, my - 1, shade_c)
+        setp(cx + 1, my - 1, shade_c)
+        setp(cx - 1, my, K)
+        setp(cx, my, K)
+    elif mouth == 'grin':
+        for x in range(cx - 2, cx + 2):
+            setp(x, my, K)
+        setp(cx - 1, my + 1, R)
+        setp(cx, my + 1, R)
+    elif mouth == 'smirk':
+        setp(cx - 1, my, K)
+        setp(cx, my, K)
+        setp(cx + 1, my - 1, K)
+    elif mouth == 'open':
+        setp(cx - 1, my, K)
+        setp(cx, my, K)
+        setp(cx - 1, my + 1, R)
+        setp(cx, my + 1, K)
+    elif mouth == 'calm':
+        setp(cx - 1, my, shade_c)
+        setp(cx, my, shade_c)
+    elif mouth == 'pout':
+        setp(cx - 1, my, R)
+        setp(cx, my, K)
     return im
+
+
+def guess_face(im, ymax=None):
+    """Round 2 helper: (cx, eye_y, top, bottom, hw) for the skin blob nearest the head top.
+    A suggestion only; every face is still checked on a grid."""
+    a = np.array(im).astype(int)
+    bb = im.getbbox()
+    head_top = bb[1]
+    r, g, b, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
+    sk = (al > 0) & (r > 190) & (g > 110) & (g < 235) & (b < 200) & (r > b + 40)
+    ymax = ymax or head_top + 24
+    sk[ymax:] = False
+    seen = np.zeros_like(sk)
+    best, bscore = None, -1
+    for y0, x0 in zip(*np.nonzero(sk)):
+        if seen[y0, x0]:
+            continue
+        stack, comp = [(y0, x0)], []
+        seen[y0, x0] = True
+        while stack:
+            y, x = stack.pop()
+            comp.append((y, x))
+            for dx, dy in N4:
+                Y, X = y + dy, x + dx
+                if 0 <= Y < sk.shape[0] and 0 <= X < sk.shape[1] and sk[Y, X] and not seen[Y, X]:
+                    seen[Y, X] = True
+                    stack.append((Y, X))
+        ys = [c[0] for c in comp]
+        if len(comp) < 12:
+            continue
+        score = len(comp) - 6 * (min(ys) - head_top)
+        if score > bscore:
+            best, bscore = comp, score
+    if not best:
+        return None
+    ys = np.array([c[0] for c in best])
+    xs = np.array([c[1] for c in best])
+    top = int(ys.min())
+    bottom = int(min(ys.max(), top + 10))
+    mid = top + (bottom - top) // 2
+    row = xs[ys == mid] if (ys == mid).any() else xs
+    cx = int(round((row.min() + row.max() + 1) / 2))
+    hw = int(max(3, min(5, (row.max() - row.min() + 1) // 2)))
+    eye = top + max(2, round((bottom - top) * 0.33))
+    return cx, eye, top, bottom, hw
 
 
 def find_face(im, ymax=26):
@@ -530,6 +699,7 @@ def standard(im, cx=None, neck=None, hips=None, legs=2, shoulders=0, feet=1):
 
 def build_one(key):
     import trainers2_edits  # noqa: F401  (registers EDITS)
+    import trainers2_r2  # noqa: F401  (round 2 replaces round-1 builds key by key)
     fn = EDITS.get(key)
     if fn:
         return fn()

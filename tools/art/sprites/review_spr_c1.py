@@ -36,7 +36,7 @@ def sheet(ids, path):
     W = 4 * (T + gap) + 2 * (32 * S + gap)
     im = Image.new('RGBA', (W, 18 + rowh * len(ids)), (36, 36, 44, 255))
     d = ImageDraw.Draw(im)
-    d.text((4, 3), 'SPR-C1 creatures, 4x.  BEFORE front | AFTER front | BEFORE back | AFTER back | BEFORE icon | AFTER icon',
+    d.text((4, 3), 'SPR-C1 creatures, 4x.  BEFORE front | AFTER front | BEFORE back | AFTER back | BEFORE icon | AFTER icon (faces.py)',
            fill=(255, 255, 255, 255))
     for i, sid in enumerate(ids):
         y = 18 + i * rowh

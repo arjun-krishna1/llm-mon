@@ -462,6 +462,17 @@ FACE.update({
 })
 
 
+# head centres (front-sprite px) of the redrawn fronts, for faces.py's 22px portraits and
+# 16px icons (faces.py reads this table after its own)
+HEAD_C1 = {
+    'claude_fable': (18, 33), 'claude_haiku': (24, 27), 'claude_sonnet': (11, 22),
+    'claude_opus': (11, 21), 'glm': (22, 29), 'glm_plus': (13, 17), 'glm_max': (12, 17),
+    'gpt_5_5': (17, 33), 'gpt_5_5_thinking': (19, 30), 'gpt_5_5_xhigh': (24, 30),
+    'mistral_medium': (12, 36), 'grok': (24, 18), 'grok_heavy': (30, 19),
+    'deepseek_flash': (17, 35), 'deepseek_pro': (20, 24), 'kimi': (29, 30), 'gemini_pro': (14, 44),
+}
+
+
 if __name__ == '__main__':
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     if '--gen' in sys.argv:

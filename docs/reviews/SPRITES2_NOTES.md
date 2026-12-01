@@ -203,3 +203,55 @@ sheet at 1x, scaled 3x), in game at 3x: `spr_b_ingame_1_rival_yilong.png`,
 9. `sennrich_front`: the type block and composing stick are dark lumps at 1x.
 10. Faces in general come from one template (2x2 eyes, small smile): readable, but expressions are
     samey, and some generated interior ink lines are still heavier than the references'.
+
+## SPR-C1: creatures, roster species 0-53 (claude_fable ... batchnorm)
+
+Sheets: `docs/reviews/sprites2/c1_mons_01..09.png` (BEFORE/AFTER front, back, icon at 4x, route
+in the label), `c1_starter_lines.png` (the three starter lines, fronts over backs),
+`c1_ingame_01..06_*.png` (battle at 1x framebuffer upscaled 3x: front as the foe on the enemy
+pad, back as the player's). Build: `python3 tools/art/sprites/mons_c1.py` (also called from
+build.py after icons), shared clean-up in `tools/art/sprites/clean2.py`, sheets with
+`review_spr_c1.py`. Every replaced PNG is in `tools/art/sprites/archive/`.
+
+**What changed.** All 54 species: <=15 colours per sprite (was 16-33), hard alpha, silhouette
+spurs/notches/islands removed, the near-black reduction outline rebuilt as a 1-px COLOURED
+outline (a darker, cooler tone of the bordering material; darker only where the feet touch the
+ground; back sprites are not outlined along the bottom crop), doubled black ink next to the edge
+lifted to a tinted dark, interior speckle removed (dark 1-px lines such as eyes kept).
+
+- Redrawn (21): `claude_fable`, `claude_haiku`, `claude_sonnet`, `claude_opus`, `gpt_5_5`,
+  `gpt_5_5_thinking`, `gpt_5_5_xhigh`, `glm`, `glm_plus`, `glm_max`, `mistral_medium`,
+  `mistral_large`, `gemini_pro`, `deepseek_flash`, `deepseek_pro`, `kimi`, `command_a`, `grok`,
+  `grok_heavy`, `mlp`, `transformer_base`. New sources (`tools/art/gen/raw/c1_<id>_{front,back}.png`)
+  were generated with a prompt written for 64 px sprites (big shapes, 3-tone flat colours, coloured
+  outline, no fur strokes), each with the old art and the neighbouring stage as references so the
+  identity and the line stay; backs were generated from the new front (true rear views), scaled
+  larger and cropped by the bottom edge. Each was accepted only after a 4x side-by-side with the old
+  sprite. The starter lines now read as one family: black/cream/gold/orange fox-kirin
+  (Fable -> Sonnet -> tortoise-kirin Opus, Haiku the amber lynx road in), teal/cream fox-dragon
+  (5.5 -> Thinking -> winged xhigh), indigo/jade/violet kirin (GLM -> qilin Plus -> three-headed
+  Max). First forms are drawn smaller than finals. Faces: hand-placed eye/face pixels on Fable,
+  Sonnet, Opus, GLM Plus, GLM Max; halo coins of Thinking/xhigh recoloured gold.
+- Cleaned (33): the rest. Their designs were sound; the clean pass is a modest but real step
+  (palette, outline colour, speckle), not a redraw.
+- Rejected redraws (generated, old kept): `adam` (still noisy), `qwen_max` (long body tangles at
+  64 px). Generated but unused: `c1_adamw_front`.
+- Icons and party faces are cut from these fronts by SPR-C2's faces.py; mons_c1.HEAD_C1 gives it
+  the head centres of the redrawn fronts (faces.py reads that table).
+
+Battle check (in-game shots): fronts sit on the enemy pad with feet at y=61 (no floaters); backs
+fill the player slot and are cut by the text box as intended. Small first forms (GLM, Fable) are
+visibly smaller than their finals, as wanted.
+
+**Ten weakest remaining (C1 half), honestly:**
+1. `glm_max`: three heads read as one dark indigo mass at 1x; busy crystal scales.
+2. `adam`: brown armour plates are noise; the regen was no better.
+3. `qwen_max`: thin tangled S-body, tiny head.
+4. `mlp`: redrawn, readable central beetle, but the threads/small beetles are still noisy.
+5. `gemini_pro`: the twin faces are 2-3 px; reads as a crystal shape more than two creatures.
+6. `sigmoid`: low and thin; the back is a near copy of the front (side view), not a rear view.
+7. `adamw`: same plate noise as adam, thin limbs.
+8. `gpt_5_5_xhigh`: wings and body share teal tones; the face is small without hand eyes.
+9. `grok` / `grok_heavy`: dark plumage clusters still speckled; eyes small.
+10. Clean-route set-1 sprites (`gemma_4`, `gpt_5_4_mini`, `gemini_flash`) keep their painted
+    interior shading: within 15 colours now, but softer clusters than the redrawn ones.
