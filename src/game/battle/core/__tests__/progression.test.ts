@@ -497,10 +497,9 @@ STORY.push(
   { kind: 'trainer', id: 'cd_admin_a' },
   { kind: 'trainer', id: 'cd_tech_c' },
   { kind: 'trainer', id: 'cd_grunt_d' },
+  { kind: 'trainer', id: 'cd_tech_d' }, // Basil's sight line covers the hall's door: met before Tess's kit
   { kind: 'heal' }, // Tess in the hall
   { kind: 'healpoint', near: true },
-  { kind: 'trainer', id: 'cd_tech_d' },
-  { kind: 'heal' },
   { kind: 'arrive', at: 'Admin Margin (vault)', band: [54, 58] },
   { kind: 'trainer', id: 'cd_admin_b' },
   { kind: 'arrive', at: 'the end of Act 3', band: [55, 58] },
