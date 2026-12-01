@@ -230,3 +230,33 @@ def commuter_f():
     im = r2('commuter_f_front')
     face2(im, 33, 15, 13, 20, 4, eyes='round', lashes=True, brows='arch', mouth='open', shade=SKIN_SH)
     return cap(im)
+
+
+@edit('engineer_front')
+def engineer():
+    im = r2('engineer_front')
+    face2(im, 35, 18, 16, 24, 4, eyes='round', mouth='grin', shade=SKIN_SH)
+    return cap(im)
+
+
+@edit('hiker_front')
+def hiker():
+    im = r2('hiker_front')
+    face2(im, 31, 11, 10, 18, 4, eyes='round', brows='none', mouth='grin', beard=(128, 72, 44),
+          beard_from=15, shade=SKIN_SH, taper=1)
+    return cap(im)
+
+
+@edit('player_front')
+def player_front():
+    im = r2('player_front', box=(62, 92), size=(64, 96))
+    face2(im, 35, 19, 17, 25, 4, eyes='round', mouth='grin', shade=SKIN_SH)
+    return cap(im)
+
+
+@edit('trainer_f_front')
+def trainer_f():
+    im = r2('trainer_f_front')
+    face2(im, 33, 16, 14, 21, 4, eyes='wink', lashes=True, mouth='grin', shade=SKIN_SH)
+    orb(im, 17, 15)                         # held out toward the viewer
+    return cap(im)
