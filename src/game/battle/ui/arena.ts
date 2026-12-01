@@ -266,6 +266,7 @@ export class ArenaLayer {
       this.objs.push(this.budgetG, this.budgetL, this.budgetT)
     }
     this.budget = { remaining, max, shown: true }
+    this.budgetL!.setText('TOK')
     const g = this.budgetG
     g.clear()
     const x = 226
@@ -323,6 +324,7 @@ export class ArenaLayer {
       this.objs.push(this.lossG, this.lossL, this.lossT)
     }
     this.loss = { value, max, shown: true }
+    this.lossL!.setText('LOSS')
     const g = this.lossG
     g.clear()
     const cell = 9
@@ -887,6 +889,36 @@ export class ArenaLayer {
 
   get keysShown(): boolean {
     return this.keySprites.length > 0
+  }
+
+  /**
+   * CONTENT-S6B (the Champion's exam): a new question's rule takes over, so the last question's instruments go away (the
+   * LOSS meter, the context chips, the field, the odds, the heads, the token meter, the bigram table).
+   */
+  clearInstruments(): void {
+    this.budgetG?.clear()
+    this.budgetT?.setText('')
+    this.budgetL?.setText('')
+    this.budget.shown = false
+    this.lossG?.clear()
+    this.lossL?.setText('')
+    this.lossT?.setText('')
+    this.loss.shown = false
+    this.ctxG?.clear()
+    for (const t of this.ctxT) t.destroy()
+    this.ctxT = []
+    this.ctx = null
+    this.fieldG?.clear()
+    for (const t of this.fieldT) t.destroy()
+    this.fieldT = []
+    this.field = null
+    this.oddsG?.clear()
+    for (const t of this.oddsT) t.destroy()
+    this.oddsT = []
+    this.attnG?.clear()
+    for (const t of this.attnT) t.destroy()
+    this.attnT = []
+    if (this.tableOpen) this.showTable(false)
   }
 }
 

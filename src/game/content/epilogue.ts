@@ -71,6 +71,8 @@ export async function trueEnding(s: S): Promise<void> {
   await card(s, 'SOME WEEKS LATER')
   s.setFlag('s6c_epilogue_start')
   await s.warp('ep_institute', 'entrance', 'up')
+  // (the scene runs here, not in the map's onEnter: a warp from inside an onEnter script does not leave the map)
+  await institute(s)
 }
 
 /** A centred one-line card on black, held a moment. */
@@ -87,10 +89,9 @@ async function card(s: S, text: string, sub?: string): Promise<void> {
 
 // ============================================================================ the institute (Scorewell's old campus)
 def('ep.early', (s) => { s.playMusic('epilogue') })
-def('ep.enter', async (s) => {
-  if (!s.flag('s6c_epilogue_start') || s.flag(S6.epilogue)) return
-  s.lock()
-  try {
+def('ep.enter', () => {})
+async function institute(s: S): Promise<void> {
+  {
     await s.fadeIn(fast(500))
     await say(s, 'MENLO EVALUATIONS INSTITUTE. FORMERLY SCOREWELL LABS.')
     s.face('ep_norm', 'right')
@@ -107,10 +108,8 @@ def('ep.enter', async (s) => {
     await line(s, TESS, 'Your mom’s been calling the lodge, by the way.', 'Go home, {player}. We’ll still be here. So will it.')
     s.setFlag(S6.epilogue)
     await home(s)
-  } finally {
-    s.unlock()
   }
-})
+}
 def('ep.proxy', (s) => line(s, PROXY, 'Hi {player}! Ask me anything!', 'I can’t tell if this is a test. I think that’s the point.'))
 def('ep.sandbox_sign', (s) => say(s, 'A sign beside the glass, in Tess’s handwriting:', '“IT SAYS IT UNDERSTANDS NOW.”', '“WE ARE STILL WORKING OUT HOW TO CHECK.”'))
 def('ep.board', (s) => say(s, 'HELD-OUT RESULTS. PUBLIC TESTS: 100.0. HELD-OUT: 61.0.', 'Under it, a smaller line: SET ROTATED WEEKLY. DO NOT SHOW IT.'))

@@ -406,3 +406,79 @@ which needs `gym7_badge` and the Probe, then runs S5B's `s5b.ferry` (until it ex
 | flag | set by | meaning |
 | --- | --- | --- |
 | `distill_off` | BagScreen (USE on the Distill Link) | The Distill Link is switched off (shared EXP for the LLMMON that sat a fight out). The key item `distill_link` is given by `sea.distill_link` (Tess, on arriving in Seattle, from `sea.arrive`). |
+
+## Stage 6c (CONTENT-S6C): the Leaderboard World, the Proxy finale, the endings, the epilogue (`finale.ts`, `finaleBattle.ts`, `epilogue.ts`, `credits6c.ts`; maps `tools/maps/leaderboard.py`)
+
+| flag | set by | meaning |
+| --- | --- | --- |
+| `s6c_entered` | `s6c.leaderboard_open` (run by S6B's Hall of Fame after `champion_beaten`) | The Hall folded into the Leaderboard World (heal point: `lb_fold` / `arrive`). The record machine re-opens it while the story is unfinished. |
+| `s6c_fold_seen`, `s6c_terminal_met`, `s6c_fiction_card` | the Fold | arrival, the first call (Tess, Norm, Chair Roy, Yilong), the fiction card before any delegate speaks |
+| `s6c_seen_<map>` | `lb.enter` | first-entry lines per board |
+| `s6c_rd_probe_<a..f>`, `s6c_rd_mark_<a..f>` | THE READINGS | a thumbnail probed / on the pile for the desk |
+| `s6c_readings_done` | `rd.desk` | the three unwatched readings (Mountain View, Waterloo, Cascade) sent; SAFETY `safety_evidence` |
+| `s6c_ho_pick_<1..8>`, `s6c_ho_shown` | THE TEST WALL | a card sealed into the set; the copy was shown the set (spent) |
+| `s6c_heldout_done`, `s6c_norm_key` | `ho.bench` | a clean held-out run (public 100.0, held out 61.0); Norm arms Scorewell's key; SAFETY `safety_heldout` |
+| `s6c_sc_chases` (number), `s6c_sc_wrong_<k>`, `s6c_sc_dial` | THE SCHEDULER ROWS | copies chased before the revoke; wrong grants tried; the Schedule Dial read |
+| `s6c_sc_revoked` | `sc.scheduler` | SCHEDULE JOBS revoked; SAFETY `safety_compute` |
+| `s6c_sc_stop_<1..4>`, `s6c_sched_done` | `sc.copy` | a copy stopped for good; all four |
+| `s6c_why_done` | `why.terminal` | "> maximise the score"; SAFETY `safety_instruction` |
+| `s6c_call_<lab>` | `lb.delegate_<lab>` | the lab's delegate reached from a terminal (or S6A's `s6a_spoke_<lab>` in the lodge): its key is available |
+| `s6c_throne_seen` | `th.approach` | the fight began (cleared by the bad ending) |
+| `s6c_phase_<1..4>` (number) | `th.approach` | attempts the phase took (a lost phase is retried from its start; no white-out) |
+| `s6c_false_win_seen` (`probe`/`lens`) | `th.approach` | looked under the false win screen; SAFETY `safety_asked` |
+| `s6c_yilong_key` | `th.approach` | Yilong carried Norm's key up; the 13th key is in (cleared by the bad ending) |
+| `s6c_bad_seen`, `s6c_bad_<tie|fakewin|keys>` | the bad ending | the board alone, counting; back to the Fold with a hint; SAFETY `safety_not_destiny` |
+| `s6c_paused` | `trueEnding` | thirteen keys turned: Proxy paused; SAFETY `safety_everyone` (and `safety_not_destiny` if unseen) |
+| `s6c_epilogue_start`, `s6c_epilogue_done` | `trueEnding`, `ep.enter` | the institute scene; the walk home |
+| **`main_story_done`** | `epilogue.ts` home | after Mom and the "where they are now" cards: saved at home (heal point `home_1f`), then the final credits; Continue: home, the world playable. Post-game hooks (Stage 7): the sandbox (`ep_institute`, needs a door from Menlo), the paused throne (`s6c.leaderboard_open` from the record machine), Turing's and AGI's closed doors there. |
+
+## Stage 6a (CONTENT-S6A): the Summit, Victory Road, rival battle 5 (`summit.ts`, `victoryRoad.ts`; maps `tools/maps/summit.py`; trainers `data/trainersSummit.ts`)
+
+| flag | set by | meaning |
+| --- | --- | --- |
+| `s6a_flown` | `s6a.flight` (Tess at Cascade's dock after `act3_done`, via the hook in `cdc.act_end`) | Left Redmond for The Summit (the plane card, then `summit_valley` / `arrival`). |
+| `s6a_arrived` | `sv.arrive` | The arrival at the foot of the hill (Tess, Norm, Yilong; Roy's plan in short). The cable car runs. |
+| `s6a_town` | `sm.enter` | Rode the cable car up; heal point `summit_lodge` / `counter`; the valley's travellers are gone. |
+| `s6a_spoke_roy`, `s6a_tess_lodge`, `s6a_norm_lodge` | `lodge6.*` | Roy's ask (take the League's road: the Frontier Four keep the field's tools); Tess and Norm in the lodge. |
+| `s6a_spoke_<lab>` | `lodge6.delegate` | Spoke with that lab's delegate in the lodge (the twelve fictional delegates of the Waterloo drill). S6C reads these for the keys. |
+| `s6a_vr_open` | `vg.check` | The gate guard checked eight badges; the gate cave opens. |
+| `s6a_seen_<map>` | `vr.enter` | First-entry lines per Victory Road room. |
+| `s6a_vc1_solved`, `s6a_vc1_open` | the graph floor (`vc1.solved`) | THE GRADIENT GALLERY: LOSS 0 with one step (c, down); the gate latched. |
+| `s6a_vc2_fork_<1..3>`, `s6a_vc2_last_<k>` (string), `s6a_vc2_done` | `vc2.fork` | THE ECHO FORKS: the wind carried you on at fork k (the last dial and letter, for the autopilot); all three. |
+| `s6a_vc3_open` | `vc3.check` | THE SORTING HALL: animals on the west plate, gear on the east. |
+| `s6a_links_ok` | `vr5.held` | THE LINKS: reached the far rim on a chain of -6 (A, B, C). |
+| `s6a_clue_open` | `vq.query` | THE QUERY DOOR: the door took POLARIS's token. |
+| `s6a_kai_done` | `vq.kai` | Beat Kai (ex-Team Overfit, learning properly). |
+| `s6a_odile_done` | `vrsb.odile` | Beat the optional Ace Veteran Odile in the old workings (Heat Sink). |
+| `s6a_rival_lost`, `s6a_rival_done` | `vs6.rival` | Rival battle 5 at the League doors lost once / won. |
+| `s6a_yilong_promise` | `vs6.promise` | Yilong said what he will do while you are inside (the lodge, every leaderboard open, "you'll hear it from me first"; he carries any key up the hill). S6C pays it off. |
+| **`s6a_vr_done`** | `vs6.promise` | The hand-off: Victory Road done, the League doors open (S6B). |
+| `visited_summit`, `visited_victory_road`, `visited_vr_hut`, `visited_frontier_league` | the maps | Town map / ATTEND: the Summit, the Halfway Hut and the League plaza are fly targets. |
+| map vars (mapState) | the kit | `vg_checked`, `vc2_open_<k>_<x>` (tunnel gates; the middle one stays open once passed), `vc3_sorted`, `calm<1..4>` (river stations), `links` (islands on the current chain), `vq_open`, `vs6_open`; counter `vs_merges`. |
+
+## Stage 6b (CONTENT-S6B): the League, the Champion, the Hall of Fame (`league.ts`, `leagueMath.ts`, `champion.ts`; maps `tools/maps/league.py`)
+
+| flag | set by | meaning |
+| --- | --- | --- |
+| `s6b_entered` | `lg.lobby_enter` | First time in the League lobby (banner). |
+| `s6b_rules_heard` | `lg.doorkeeper`, `lg.inner_door` | The attendant said it: no nurse inside; beaten members stay beaten; walk out any time. |
+| `s6b_greeted_<map>` | `lg.chamber_enter` | The member's greeting on first entry to their chamber (`league_scale`, `league_finetune`, `league_eval`, `league_align`). |
+| `s6b_scale_tries`, `s6b_scale_plan` | `lg.dial` | Runs planned on Radford's dial (count; the last plan, "low,high,mid,low"). |
+| `s6b_scale_solved` | `lg.dial` | A plan that warms up, peaks and decays got the loss under the target (leagueMath.ts runSchedule). Radford will battle. |
+| `s6b_ft_asked` | `lg.base_model` | Asked the base model a question (it continued the document). The cards open. |
+| `s6b_ft_cards` | `lg.cards` | The three cards last tuned on (ids). |
+| `s6b_ft_solved` | `lg.cards` | Three different real answers made an assistant (tuneOn). Howard will battle. |
+| `s6b_eval_plate_fixed` | `lg.picture` | The ship's plate (it read CAR) corrected. |
+| `s6b_eval_test` | `lg.curator` | The two pictures held out as the TEST ("cat,ship"); cleared if the player lets visitors peek. |
+| `s6b_eval_peeked` | `lg.curator` | The player let visitors look under the cloth once (the test was spent and re-picked). |
+| `s6b_eval_ran`, `s6b_eval_log`, `s6b_eval_fresh` | `lg.easel`, `lg.model_b`, `lg.reserve` | Both models ran on the test (100% each); SCOUT's log read; the fresh card tried. |
+| `s6b_eval_solved` | `lg.curator` | VIEWER certified after the fresh card. Li will battle. |
+| `s6b_align_tidy`, `s6b_align_read`, `s6b_align_note` | `lg.assistant`, `lg.lectern` | "Tidy it how I would, ask if unsure" worked; the lectern read; "orders come from me" kept the injected note from working. |
+| `s6b_align_solved` | `lg.assistant` | Both jobs done. Russell will battle. |
+| `s6b_lost_<map>` | `lg.member` | Lost to that member once (white-out; a retry line). |
+| **`s6b_radford_beaten`**, **`s6b_howard_beaten`**, **`s6b_li_beaten`**, **`s6b_russell_beaten`** | `lg.member` | The member is beaten (stays beaten): the tool (key items `tool_schedule`, `tool_adapter`, `tool_heldout`, `tool_uncertainty`) and BUILD page 9-12 (`build_scale`, `build_finetune`, `build_eval`, `build_align`); the door north opens (latched). The lobby's inner doors resume at the first one not set. |
+| `s6b_champion_greeted`, `s6b_champion_lost` | `lg.champion_enter`, `lg.karpathy` | The Champion's welcome; lost to him once. |
+| `s6b_champion_won` | `lg.karpathy` | The final exam passed: BUILD page 13 `build_exam`; the door to the Hall of Fame opens. |
+| `s6b_hof_walked` | `lg.hall_enter` | Prof. Karpathy walked you into the Hall and left. |
+| `s6b_hof_team` (string), `s6b_hof_done` | `lg.record` | The recorded team ("speciesId:level,..."). |
+| **`champion_beaten`** | `lg.record` | The hand-off: the team is on the board; then `s6c.leaderboard_open` runs (S6C: the Hall folds into the Leaderboard World). The game does not end here. |

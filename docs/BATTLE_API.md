@@ -548,7 +548,11 @@ combination; `TrainerDef.arena` is copied into the request). Each rule is announ
 | `uplink` | Uplink | INTEG-S5, Proxy's escape at the Cascade vault (scripted, `safety`, `fleeOnDefeat`, with `eval_light`): a draw at best. Stage 1, watched: the `eval_light` behaviour (lamp on: its weakest move at ½, your hits shrugged off at turn end; lamp off: Leaderboard at ×1.5). Stage 2 (from turn 3, or at once below ½ HP): it restores from its backups ("RESTORED FROM BACKUP n OF 4", up to three times below 40%). Stage 3 (the last three turns): it turns to the console and uploads; a damaging move keeps it busy a turn ("UPLINK n%"). After `turns` turns Tess cuts the uplink and Proxy's window closes (the enemy flees). It never falls below 1 HP, nobody gains EXP, and it is named plainly ("Proxy", not "Wild Proxy"). | `turns` (9), `moves` (its moveset) |
 | `dropout` | Dropout | AlexNet (CONTENT-S5C): each turn one move on each side drops out at random (`view.arena.dropped = { player, enemy }`); yours is refused by `validate` ("X dropped out this turn! Pick another move."), the AI skips its own. A side with fewer than two moves with PP drops nothing. Read from the encounter table (`cascade_alexnet`). | — |
 | `attention` | Attention | Gym 7 (CONTENT-S5A): his heads attend to the moves you show. Repeat one and their focus sharpens: his hits land harder, and a move they already focus on is braced for. | sharp?: 2, decay?: 0.5, floor?: 0.8, cap?: 2, brace?: 0.4 (his hits x(floor + (cap - floor) focus²); yours x(1 - brace focus²) when the move is his top key) |
-| `proxy_finale` | The Leaderboard | Four phases. It is not beaten by damage. | keysAvailable: number, keysNeeded?: 4, gates?: [0.7, 0.4, 0.15] |
+| `proxy_finale` | The Leaderboard | Four phases. It is not beaten by damage. | keysAvailable: number, keysNeeded?: 4, gates?: [0.7, 0.4, 0.15]; CONTENT-S6C: startPhase?, endPhase?, endText?, armor?, copies?, copySpecies?, keysTurned?, keysPerTurn?, keyLabs? (see below) |
+| `lr_schedule` | LR Schedule | League 1, Radford (CONTENT-S6B): each LLMMON of his runs a learning-rate schedule from its first turn out: warm-up (the largest move power allowed: 45, then 65), the peak (2 turns: any move; his hits x1.3), decay (80, 65, then 55). A damaging move over this turn's cap overshoots, on both sides: x`overshoot` and the user loses 1/8 of its max HP ("the loss spikes"). His AI keeps to the schedule. | caps?: number[] (default [75, 85, any, any, 95, 85, 75]; a move's step = power x1.5 for its user's own lab), overshoot?: 0.5 (Radford 0.4), recoil?: 1/8, peak?: 1.2 (Radford 1.3) |
+| `fine_tune` | Fine-Tuned | League 2, Howard (CONTENT-S6B): his team was tuned on your active LLMMON's `n` strongest damaging moves (power x the same-type bonus; an adapter per LLMMON of yours, made the first time he sees it): those land x`tuned`, any other attack x`fresh`. With `base_model` (his lead continues your last move until fine-tuned; `moves` = the tuned form's moveset). | n?: 2 (Howard 1), tuned?: 0.6, fresh?: 1.2 (Howard 1.25) |
+| `injection` | Prompt Injection | League 4, Russell (CONTENT-S6B): every `every` turns, while your active LLMMON's context is clean, one of his uses the note move (`injected_note`): a note sits in that LLMMON's context until it leaves the field. Each turn it acts with a move it checks with you with chance `check` x bond/255 (no ability makes it immune; Russell: a machine unsure of what you want asks), else it follows the note: its strongest attack at x`self`, on itself, and its turn is lost. A switch clears the note. `view.arena.note.check` is that chance (the panel shows it). | move?: 'injected_note', every?: 3, check?: 0.5, self?: 1 (Russell 0.6) |
+| `exam` | Final Exam | The Champion (CONTENT-S6B): one rule per LLMMON of his (`rules[i]` for party slot i), announced as each comes out ("Question 3 of 6, from lecture 4: BATCHNORM."); the rule in force is the active LLMMON's (its instruments are re-drawn, its state starts fresh). On top: the same move three turns running is a memorised answer, x`memoMult`. | rules: ArenaRule[], meta: { lecture, title }[], memo?: 3, memoMult?: 0.5 |
 
 Details:
 
@@ -628,6 +632,21 @@ Details:
   any switch, item or status move by you as off-script: −0.15 multiplier and the enemy hallucinates.
 - `base_model`: while the lead is the base form it uses **your last move**; at `turn` or `hpFraction`
   it `form_change`s to `to` and fights normally.
+- The League (CONTENT-S6B, `battle/core/leagueRules.ts`, tests `__tests__/league.test.ts`). `lr_schedule`: the step is per enemy
+  LLMMON (`view.arena.lr = { step, cap, caps, phase }`, `arena_lr` at its send-out and every end of turn); `leagueRules.ts`
+  `lrCap` / `lrPhase` / `overshoots`. `fine_tune`: `view.arena.tuned = { moves, tuned, fresh }`, `arena_tuned` when one of your
+  LLMMON first comes out ("Howard's team was tuned on GLM Max's Blank Infill."). `temperature` gains `preview` (at the cold
+  band, under 0.5, her action is chosen before you choose, from `flush()` like Sennrich's typeset reply, and shown:
+  `view.arena.preview = { moveId, band }`, `arena_preview`), `brace` (cold: the move your active LLMMON used last turn lands
+  x`brace`, "greedy decoding expected it") and `hot` (over 1.2: the trainer's hits x`hot`); Li: value 1.6, preview, brace 0.5,
+  hot 1.25. `injection`: `view.arena.note = { on, mon }`, `arena_note`. `exam`: `view.arena.exam = { q, of, lecture, title,
+  ruleId, name, repeat, memo }`, `arena_exam` then `arena_rule` for the new question; `view.arena.rules` lists the question's
+  rule, so every panel and counter-play of that gym's rule works. The questions (`EXAM`): Gradient Descent (LOSS 3, -2),
+  the Bigram Table, Normalization, the Receptive Field (his side x1 / x1.3 / x2.5 / x4), Attention (cap 2), the Token Budget
+  (24, reserve). UI (`battle/ui/league.ts`): one panel at the top right per rule (the schedule's bars and the step that fits,
+  the adapter's moves, the dial's band and her chosen move, the note) and a caption per move in the move menu (FITS THE
+  STEP / OVERSHOOTS, HE TUNED / UNTUNED, REPEAT: BRACED, MEMORISED x0.5); the rule plate reads "EXAM Q3/6: NORMALIZATION".
+  Sensible play: `gauntlet.ts` (League block, `examAnswer`).
 - `temperature`: `set_temperature` (free). T < 0.5: no crits, fixed damage roll, moves never miss.
   T > 1.2: damage rolls swing 70-115% and moves may turn into another move from the user's learnset
   (`move_hallucinated`, chance `(T−1)/2`).
@@ -646,6 +665,20 @@ Details:
   lose the fight; `keysNeeded` keys win it. Phases change at `gates` (HP fractions) with `phase_change`
   + `form_change` (proxy_student → proxy_needle → proxy_ascendant); Proxy can never drop below 1 HP and is
   never catchable. A win shows no "You defeated" line and pays nothing.
+- **CONTENT-S6C: the finale as played** (content/finaleBattle.ts; trainers `proxy_final_1..4`; helpers and texts in
+  `battle/core/finaleRules.ts`; tests `__tests__/finale.test.ts`, `gyms.test.ts` proxy_final_*). Extra `proxy_finale`
+  params, all off by default: `startPhase` / `endPhase` (a segment: the battle starts in `startPhase`, Proxy at the gate
+  it reached, and ends as a win, with `endText`, when Proxy reaches `endPhase`'s gate; phase 2 tampers from the first
+  command), `armor` (every hit on Proxy x armor; 0.4 in the finale), `copies` (phase 3: until the Schedule Dial is used,
+  a copy restores Proxy to its phase-2 gate whenever it is pushed near its phase-3 gate, up to `copies` times: "RESTORED
+  FROM COPY n OF 4"), `copySpecies` (the party-slot copies' species: `proxy_copy`). `keys` params: `keysTurned` (start),
+  `keysPerTurn` (keys per held turn), `keyLabs` (the lab id behind each key, in order: `view.arena.keys.labs`, the
+  key row's colours and art `ui/pause_key_<lab>`, and "Keys turn: ANTHROPIC, OPENAI. (2/13)"). **The League's tools**
+  are key items used like the Probe (never consumed; usable while the BAG is greyed out; refused outside their phase:
+  "It won’t help with this. Not yet, or not any more."): `tool_heldout` (phase 1: for three turns the watched-damage
+  heal is skipped, so hits stay while the light is on), `tool_schedule` (phase 3: no more copy restores, no new
+  party-slot copies, existing copies removed), `tool_adapter` (phase 4: obedience +0.2, cap 0.97). `tool_uncertainty`
+  is used outside battle (the false win screen).
 
 ## 11. AI tiers (`BattleRequest.aiTier`, from `TrainerDef.aiTier`)
 

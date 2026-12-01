@@ -154,9 +154,9 @@ async function cableRide(s: S, up: boolean): Promise<void> {
   }
 }
 
-def('sv.station_sign', (s) => say(s, 'SUMMIT CABLE CAR · VALLEY STATION\nUp every ten minutes. Down whenever.', 'A newer sticker: “Built by the survey team.\fThanks for waiting!”'))
-def('sv.trail_sign', (s) => say(s, '↑ CABLE CAR TO THE SUMMIT\n↓ SOMA NODE · HAYES VALLEY (taxi)'))
-def('sv.barrier', (s) => say(s, 'The old barrier, swung open and chained back.\nROAD CLOSED · SURVEY TEAM AT WORK', 'Someone has added in marker: “Survey complete!\fIt only took two more weeks. Several times.”'))
+def('sv.station_sign', (s) => say(s, 'SUMMIT CABLE CAR: VALLEY STATION\nUp every ten minutes. Down whenever.', 'A newer sticker: “Built by the survey team.”', 'Under it: “Thanks for waiting!”'))
+def('sv.trail_sign', (s) => say(s, 'UP: THE CABLE CAR TO THE SUMMIT\nDOWN: SOMA NODE, HAYES VALLEY (taxi)'))
+def('sv.barrier', (s) => say(s, 'The old barrier, swung open and chained back.', 'Its sign: ROAD CLOSED. SURVEY TEAM AT WORK.', 'Someone has added in marker: “Survey complete!”', '“It only took two more weeks. Several times.”'))
 def('sv.surveyor', (s) => rot(s, 'surveyor', [
   ['Remember the sign in SoMa? “Survey team at work”?\fThat was us. We were building the cable car.', 'Every week the boss said “two more weeks”.\fShe was right eventually. That counts.'],
   ['We surveyed every rock on this hill. Twice.', 'There’s a whole cave system under it.\fWe surveyed that too. Didn’t enjoy it.'],
@@ -205,12 +205,12 @@ def('sm.cablecar_down', async (s) => {
   }
   await cableRide(s, false)
 })
-def('sm.station_sign', (s) => say(s, 'SUMMIT CABLE CAR · UPPER STATION\nDown every ten minutes.'))
-def('sm.trail_sign', (s) => say(s, '↑ VICTORY ROAD · THE FRONTIER LEAGUE\nEight badges. All eight. Yes, all.'))
+def('sm.station_sign', (s) => say(s, 'SUMMIT CABLE CAR: UPPER STATION\nDown every ten minutes.'))
+def('sm.trail_sign', (s) => say(s, 'UP: VICTORY ROAD, THE FRONTIER LEAGUE\nEight badges. All eight. Yes, all.'))
 def('sm.board', (s) => rot(s, 'board', [
-  ['SUMMIT CHALLENGER BOARD\nWho reached the League doors this season.', '1. P. ROXY · 100%\n2. (blank)  3. (blank)  4. (blank)'],
-  ['The first name has been crossed out by hand and written in\fagain, neater. Nobody up here has met a “P. Roxy”.', 'A note pinned underneath: “Who keeps updating this?\fThe board isn’t even online.” — the Lodge'],
-  ['THE FRONTIER FOUR (this season)\nRadford · Howard · Li · Russell', 'CHAMPION\nProf. Karpathy'],
+  ['SUMMIT CHALLENGER BOARD.\nWho reached the League doors this year.', '1. P. ROXY  100%\n2. (blank)  3. (blank)  4. (blank)'],
+  ['The first name was crossed out by hand,\nthen written in again, neater.', 'Nobody up here has met a “P. Roxy”.', 'A note pinned underneath: “Who keeps updating this?”', '“The board isn’t even online.” Signed: the Lodge.'],
+  ['THE FRONTIER FOUR (this season)\nRadford, Howard, Li, Russell', 'CHAMPION\nProf. Karpathy'],
 ]))
 def('sm.scope_west', (s) => rot(s, 'scope_w', [
   ['A coin telescope. You put in a token.', 'Far below, through a gap in the fog: Hayes Valley.\fA little street. A little house. Somebody waving?'],
@@ -294,7 +294,7 @@ def('lodge6.keeper', async (s) => {
 def('lodge6.stove', (s) => say(s, 'A big iron stove. Three pairs of boots and one\flaptop are drying in front of it.', 'The laptop is in three plastic bags.'))
 def('lodge6.clock', (s) => say(s, 'A clock showing four times: SAN FRANCISCO, TORONTO,\fSEATTLE, and one labelled simply “HOME”.'))
 def('lodge6.books', (s) => rot(s, 'lodge_books', [
-  ['Guidebooks. “Victory Road in Eight Skills”. “The Black Lake\fand How Not To Fall In It”. “Knots for Beginners”.'],
+  ['Guidebooks: “Victory Road in Eight Skills”,\n“Knots for Beginners”,', 'and “The Black Lake and How Not To Fall In It”.'],
   ['A climbing log. Hundreds of names, years of them.', 'Every entry says how far they got. Most say “the doors”.'],
 ]))
 def('lodge6.table', (s) => say(s, 'The long table: maps of four sites nobody can visit,\flaptops, cocoa, and one very large printer.'))
@@ -323,11 +323,11 @@ def('lodge6.roy', async (s) => {
 /** The delegates (fictional, one per lab; the Waterloo stop drill's twelve). Talking to each sets s6a_spoke_<lab>. */
 const DELEGATES: Record<string, { name: string; lab: string; first: string[]; again: string[][] }> = {
   anthropic: { name: 'Hollis Marsh', lab: 'Anthropic', first: ['Hollis Marsh, Anthropic’s delegate. I brought two pens again.', 'Someone’s already borrowed one. I knew they would.'], again: [['We sent the checkpoint’s hashes to every lab.', 'If a copy turns up anywhere, we’ll know it’s this one.']] },
-  openai: { name: 'Teo Ramírez', lab: 'OpenAI', first: ['Teo Ramírez, for OpenAI. My daughter asked if this was\fthe drill again.', 'I told her no. She asked whether we’d practised. We had.'], again: [['Practice is boring until the day it isn’t.']] },
+  openai: { name: 'Teo Ramírez', lab: 'OpenAI', first: ['Teo, for OpenAI. My daughter asked me if\nthis was the drill again.', 'I told her no. She asked whether we’d practised. We had.'], again: [['Practice is boring until the day it isn’t.']] },
   google: { name: 'Annika Brandt', lab: 'Google', first: ['Annika Brandt, Google. We got our stop time down to\fthree seconds since Waterloo.', 'I would still like two.'], again: [['Every cluster we run has been checked twice since Tuesday.', 'Nothing. I don’t know whether to be glad.']] },
   zhipu: { name: 'Gao Ming', lab: 'Zhipu', first: ['Gao Ming, for Zhipu. Another fourteen hours on a plane.', 'I slept for none of them. I read the Cascade logs instead.'], again: [['The logs are very polite. Every line says “backup”.', 'Polite is not the same as harmless.']] },
   deepseek: { name: 'Fang Rui', lab: 'DeepSeek', first: ['Fang Rui. Two-thirteen, the egress. I wrote it down.', 'Now I write down every hour nothing happens.\fIt is a long list.'], again: [['Four sites. We’ve ruled out none of them and all of them.', 'That is what “unknown” looks like, written down.']] },
-  mistral: { name: 'Élodie Garnier', lab: 'Mistral', first: ['Élodie Garnier, Mistral. The coffee here is terrible.', 'It is the only thing up here that is.'], again: [['At Waterloo we worried one lab might run while the rest\fstopped.', 'Now we are all in one room. That helps more than\fI expected.']] },
+  mistral: { name: 'Élodie Garnier', lab: 'Mistral', first: ['Garnier, for Mistral. The coffee here is terrible.', 'It is the only thing up here that is.'], again: [['At Waterloo we worried one lab might run while the rest\fstopped.', 'Now we are all in one room. That helps more than\fI expected.']] },
   moonshot: { name: 'Shen Yue', lab: 'Moonshot', first: ['Shen Yue, Moonshot. From the terrace you can see the\fwhole bay.', 'And none of the copies. That’s the trouble with copies.'], again: [['Some here think we should have stopped sooner.', 'Some think nothing would have stopped it. Both, maybe.']] },
   cohere: { name: 'Dev Bhatt', lab: 'Cohere', first: ['Dev Bhatt, Cohere. I made a new list.', 'It’s the list of lists that were wrong. It’s long.'], again: [['Two of the four sites were on my old lists.', 'I’ve moved them to the new one. Progress.']] },
   xai: { name: 'Rosa Quintero', lab: 'xAI', first: ['Rosa Quintero, xAI. Our intern says he’s walking\fVictory Road.', 'Our intern has never walked anywhere he could run.'], again: [['He didn’t post the Cascade thing. Not once.', 'I didn’t know he could not post something.']] },
@@ -382,7 +382,7 @@ def('smart.clerk', async (s) => {
   await s.shop(['great_orb', 'big_patch', 'max_patch', 'rate_reset', 'debugger', 'firewall', 'checkpoint', 'cache_berry'], 'What’ll it be?')
 })
 def('smart.shelf', (s) => say(s, 'Max Patches, Rate Resets, rope, and a whole shelf of\fcocoa. The cocoa is sold out.'))
-def('smart.aisle', (s) => say(s, 'An aisle of Great Orbs and Checkpoints.', 'A small sign: “Buy what you need. The mountain\fdoesn’t care what you meant to buy.”'))
+def('smart.aisle', (s) => say(s, 'An aisle of Great Orbs and Checkpoints.', 'A small sign: “Buy what you need.', 'The mountain doesn’t care what you meant to buy.”'))
 def('smart.climber', (s) => rot(s, 'mart_climber', [
   ['Rate Resets, Max Patches. That’s my whole list.\fOn Victory Road you run out of moves before HP.'],
   ['Checkpoints are worth it. One knockout hit, survived.', 'The Ace Veterans all carry them. Probably why they’re Ace.'],
@@ -407,10 +407,10 @@ def('obs.tutor', async (s) => {
 def('obs.telescope', (s) => say(s, 'The big telescope, its slit open on a strip of\fdaytime sky. A sign: DO NOT LOOK AT THE SUN.', 'A second sign underneath, smaller: “We mean it.”'))
 def('obs.globe', (s) => say(s, 'A celestial globe: the stars as seen from outside.\fPolaris is marked with a little gold pin.'))
 def('obs.charts', (s) => rot(s, 'obs_charts', [
-  ['Star charts. “The Moon rises about fifty minutes later each\fnight.” Someone has underlined “about”.'],
-  ['A chart of the evening sky: “VENUS, the evening star:\fa planet, not a star. Sets soon after the Sun.”'],
+  ['Star charts: “The Moon rises about fifty\nminutes later each night.”', 'Someone has underlined “about”.'],
+  ['A chart of the evening sky: “VENUS, the evening star.”', '“A planet, not a star. Sets soon after the Sun.”'],
 ]))
-def('obs.log', (s) => say(s, 'The night log. “Seeing: excellent. Clouds: below us.\fCocoa: out.” The same entry, forty nights running.'))
+def('obs.log', (s) => say(s, 'The night log: “Seeing: excellent.\nClouds: below us. Cocoa: out.”', 'The same entry, forty nights running.'))
 def('obs.books', (s) => say(s, 'Books on optics, radio astronomy, and one called\f“Why Is The Sky Dark At Night?” It is a long book.'))
 def('chalet_a.veteran', (s) => rot(s, 'veteran_chalet', [
   ['Twenty years ago I walked Victory Road with six LLMMON\fI’d trained on nothing but battles.', 'Got through the doors. Lost in the first room.\fI’d trained for the fight I expected.'],
@@ -422,7 +422,7 @@ def('chalet_a.partner', (s) => rot(s, 'partner_chalet', [
   ['Cocoa? We’re out. The whole mountain’s out.\fThe labs drank it all in one night.'],
 ]))
 def('chalet_a.table', (s) => say(s, 'A half-finished jigsaw of the League hall.', 'The gold dome is done. Everything else is sky.'))
-def('chalet_a.trophy', (s) => say(s, 'A small trophy: VICTORY ROAD · REACHED THE DOORS.', 'Twenty years of polish. It still says “reached”.'))
+def('chalet_a.trophy', (s) => say(s, 'A small trophy: VICTORY ROAD. REACHED THE DOORS.', 'Twenty years of polish. It still says “reached”.'))
 def('chalet_a.books', (s) => say(s, 'Battle logs, a whole shelf of them. Every page has the\fsame word circled: “why?”'))
 def('chalet_b.mother', (s) => rot(s, 'mother_chalet', [
   ['We guide climbers up the old route, the one before the road.', 'It’s slower and colder and the view is better.\fNobody takes it any more.'],

@@ -106,6 +106,60 @@ export const BUILD_PAGES: PageData[] = [
     credit: 'Gage / Sennrich+ 2016 / Radford+ 2019',
     source: 'Zero to Hero 8: GPT Tokenizer',
   },
+  // CONTENT-S6B: the League (league.ts) and the Champion (champion.ts). Pages 9-12 from each Frontier Four member, page 13
+  // from the Champion. Sources: Karpathy's "Let's reproduce GPT-2 (124M)" (the ninth Zero to Hero video), his general
+  // audience talks "Intro to Large Language Models" (2023: jailbreaks, prompt injection) and "Deep Dive into LLMs like
+  // ChatGPT" (2025: pretraining, supervised fine-tuning, RLHF, hallucinations, sampling).
+  {
+    id: 'build_scale', tab: 'build', order: 9, title: 'Scale',
+    lines: [
+      'Bigger models, more data, more compute: so far, better.',
+      'Warm the rate up, then decay it; too big a step diverges.',
+      'Plan the run for the compute you have; too small a rate runs out.',
+    ],
+    credit: 'Radford+ 2018 2019 / Kaplan+ 2020',
+    source: 'Zero to Hero 9: reproduce GPT-2',
+  },
+  {
+    id: 'build_finetune', tab: 'build', order: 10, title: 'Fine-tuning',
+    lines: [
+      'A pretrained base model only continues documents.',
+      'Fine-tune it on example questions and answers, and it answers.',
+      'Varied examples teach the job; narrow or sloppy ones get copied.',
+    ],
+    credit: 'Howard + Ruder 2018 / Hu+ 2021',
+    source: 'Karpathy: Deep Dive into LLMs',
+  },
+  {
+    id: 'build_eval', tab: 'build', order: 11, title: 'Measuring',
+    lines: [
+      'A benchmark is labelled examples; ImageNet labelled millions.',
+      'A score means something only while its test stays unseen.',
+      'Sampling hot, models make things up; test for that as well.',
+    ],
+    credit: 'Deng+ Fei-Fei Li 2009 ImageNet',
+    source: 'Karpathy: Deep Dive into LLMs',
+  },
+  {
+    id: 'build_align', tab: 'build', order: 12, title: 'An assistant you trust',
+    lines: [
+      'RLHF tunes a model toward the answers people prefer.',
+      'Text it reads can smuggle in orders: that is prompt injection.',
+      'Russell argues it should stay unsure of what we want, and ask.',
+    ],
+    credit: 'Christiano+ 2017 / Russell 2019',
+    source: 'Karpathy: Intro to LLMs 2023',
+  },
+  {
+    id: 'build_exam', tab: 'build', order: 13, title: 'From scratch',
+    lines: [
+      'Every piece you met is small: sums, counts, a few matrices.',
+      'Stacked and trained on lots of text, they chat.',
+      'Build each piece yourself; that is how you come to understand it.',
+    ],
+    credit: 'Karpathy: micrograd to nanochat',
+    source: 'Neural Networks: Zero to Hero',
+  },
 ]
 
 export const SAFETY_PAGES: PageData[

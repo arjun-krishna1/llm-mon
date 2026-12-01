@@ -73,6 +73,13 @@ const ITEM_LIST: ItemDef[] = [
   { id: 'dead_letter', name: 'Dead Letter', pocket: 'key', price: 0, description: 'An old envelope. The postal code is written by hand and smudged past reading. Nobody could deliver it.', effect: { kind: 'key' }, usableInBattle: false, usableOnMon: false },
   { id: 'post_key', name: 'Post Office Key', pocket: 'key', price: 0, description: 'A heavy brass key on a tag: MAPLE HOLLOW P.O. SORTING ROOM.', effect: { kind: 'key' }, usableInBattle: false, usableOnMon: false },
   { id: 'distill_link', name: 'Distill Link', pocket: 'key', price: 0, description: 'The LLMMON that sat a fight out learn from it too: half the EXP, all of it while far behind. USE to switch it on or off.', effect: { kind: 'key' }, usableInBattle: false, usableOnMon: false },
+  // ── Stage 6 (S6B hands them over in the League; CONTENT-S6C added the entries with S6B's names and lines from
+  //    INTERFACES.md so the finale could be built and tested; S6B owns the text). Used in the finale's battle like the
+  //    Probe (battle/core/finaleRules.ts): never used up.
+  { id: 'tool_schedule', name: 'Schedule Dial', pocket: 'key', price: 0, description: 'A learning-rate schedule with a compute counter: how fast a run is going and how much compute is left.', effect: { kind: 'key' }, usableInBattle: true, usableOnMon: false },
+  { id: 'tool_adapter', name: 'Adapter Kit', pocket: 'key', price: 0, description: 'A small fine-tuned adapter: clipped on, a model answers instructions instead of only continuing text. It comes off.', effect: { kind: 'key' }, usableInBattle: true, usableOnMon: false },
+  { id: 'tool_heldout', name: 'Held-out Set', pocket: 'key', price: 0, description: 'Sealed test cards nobody trained on: a score on them still means something. Opening it to train on spends it.', effect: { kind: 'key' }, usableInBattle: true, usableOnMon: false },
+  { id: 'tool_uncertainty', name: 'Uncertainty Lens', pocket: 'key', price: 0, description: 'Shows how sure a system is about what you want. A system that is unsure should ask or defer rather than act.', effect: { kind: 'key' }, usableInBattle: false, usableOnMon: false },
 ]
 
 export const ITEMS: Record<string, ItemDef> = Object.fromEntries(ITEM_LIST.map((i) => [i.id, i]))

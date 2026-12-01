@@ -35,6 +35,10 @@ import './alexnet'   // Stage 5c (CONTENT-S5C): Pod Zero, the 2012 room, AlexNet
 import './ferry'     // Stage 5b (CONTENT-S5B): the Seattle ferry, rival battle 4
 import './redmond'   // Stage 5b (CONTENT-S5B): the lake crossing, Redmond
 import './gym8'      // Stage 5b (CONTENT-S5B): the Token Works (Gym 8)
+import './summit'    // Stage 6a (CONTENT-S6A): the flight, the foot of the hill, the cable car, the Summit town
+import './victoryRoad' // Stage 6a (CONTENT-S6A): Victory Road, rival battle 5
+import './league'    // Stage 6b (CONTENT-S6B): the League: the lobby, the Frontier Four's chambers
+import './champion'  // Stage 6b (CONTENT-S6B): the Champion (the final exam), the Hall of Fame
 import './finale'    // Stage 6c (CONTENT-S6C): the Leaderboard World (the Hall of Fame folds; the four boards)
 import './finaleBattle' // Stage 6c (CONTENT-S6C): the top of the board: the four-phase Proxy fight, the false win, the bad ending
 import './epilogue'  // Stage 6c (CONTENT-S6C): the true ending, the institute, the walk home, the final credits

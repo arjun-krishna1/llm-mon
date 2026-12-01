@@ -43,6 +43,9 @@ export const LEADERS: Record<string, { rule: boolean; allow?: Record<string, { m
   gym7_leader: { rule: true },
   // Rival 4 (CONTENT-S5B, the ferry's top deck; no arena rule): levels per starter in data/trainers.ts YILONG4.
   'rival_yilong4_*': { rule: false },
+  // Rival 5 (CONTENT-S6A, the League doors; no arena rule): Yilong at his best, six LLMMON, levels per starter in
+  // data/trainersSummit.ts YILONG5.
+  'rival_yilong5_*': { rule: false },
   // Sennrich (token_budget, reserve + fizzle: his reply is typeset first; a move whose name does not fit what is left
   // fails). Sensible = the best move that fits (gauntlet.ts fittingMove); spam = the long signature every turn.
   gym8_leader: { rule: true },
@@ -520,18 +523,69 @@ STORY.push(
   { kind: 'wild', table: 'cascade_alexnet', n: 1 },
 )
 
-// ── Stage 6b (CONTENT-S6B): the League. S6A's Victory Road steps (CONTENT-S6A) go ABOVE this block; until they land, the
-// `levels` placeholder below stands in for Victory Road and rival 5 (S6A / the lead: delete it when the real steps are in).
-// The typical path: the Summit lodge's rest, the League attendant's shop in the lobby (Max Patches with the act's prize
-// money), then the four chambers in order with no healing between them (the bag only; a white-out sends you back to the
-// lodge and the beaten members stay beaten), then the Champion.
+// ── Stage 6a (CONTENT-S6A): the Summit and Victory Road. Tess's plane to the foot of the hill, the cable car, the Summit
+// town (the lodge's innkeeper heals; the Token Mart's end-game shelf with the act's prize money; the town's hidden items).
+// Victory Road in order: the lower switchbacks (Ines, a wild in the heather, Teo, Dax), the gradient gallery (Corwin),
+// the echo forks (Lin, Mae), the sorting hall (Rhea, Sabine; a wild in the fungus), the river (Kit, Arvid; a wild on the
+// water), the Halfway Hut (rest), the upper switchbacks (Juno, Bram, Suki; the hut is on the same shelf), the blind
+// gallery (Emil, Greta; one fall to the lower gallery and a wild in its fungus), Kai at the query door, the black lake
+// (Tam, Ossian), the League attendant at the doors (rest), rival 5. The free heals are the lodge, the hut and the
+// attendant; between them the typical player patches up from the bag and, when the team is spent, does what the road
+// expects (the gate's ATTEND plaque): flies back to the lodge or the hut and walks the solved rooms back up. So the
+// heal point counts as near all the way (healpoint near), and each fight has to stand on its own.
 STORY.push(
-  { kind: 'levels', n: 4 }, // PLACEHOLDER (S6A): Victory Road and rival 5
-  { kind: 'items', bag: { max_patch: 2, big_patch: 3 } }, // PLACEHOLDER (S6A): Victory Road's items
   { kind: 'heal' }, // the Summit lodge
-  // Inside the League nobody heals you between members. But a member you beat stays beaten, and the lobby door is always
-  // open: the typical player leaves and rests at the lodge (an Attend hop) whenever someone has fainted or the team is
-  // under half, and otherwise patches up from the bag and walks on.
+  { kind: 'healpoint', near: true },
+  { kind: 'arrive', at: 'The Summit', band: [55, 58] },
+  { kind: 'items', bag: { max_patch: 4, rate_reset: 2, big_patch: 2 } }, // the Summit mart (the act's prize money); the town's hidden Big Patch, Rate Reset
+  { kind: 'arrive', at: 'Victory Road', band: [55, 58] }, // (the lower switchbacks: the lodge is two maps back)
+  { kind: 'trainer', id: 'vr_climber_ines' },
+  { kind: 'wild', table: 'vr_trail', n: 1 },
+  { kind: 'trainer', id: 'vr_astro_teo' },
+  { kind: 'trainer', id: 'vr_hopeful_dax' },
+  { kind: 'items', bag: { big_patch: 1, max_patch: 1, rate_reset: 1 } }, // the lower switchbacks' items
+  { kind: 'trainer', id: 'vr_vet_corwin' },
+  { kind: 'trainer', id: 'vr_astro_lin' },
+  { kind: 'trainer', id: 'vr_hopeful_mae' },
+  { kind: 'items', bag: { big_patch: 2 } }, // the gallery's and the forks' hidden Big Patches
+  { kind: 'trainer', id: 'vr_climber_rhea' },
+  { kind: 'trainer', id: 'vr_vet_sabine' },
+  { kind: 'wild', table: 'vr_cave', n: 1 },
+  { kind: 'items', bag: { max_patch: 1 } }, // the sorting hall's corner
+  { kind: 'trainer', id: 'vr_hopeful_kit' },
+  { kind: 'trainer', id: 'vr_astro_arvid' },
+  { kind: 'wild', table: 'vr_water', n: 1 },
+  { kind: 'items', bag: { max_patch: 1 } }, // the river's landing
+  { kind: 'heal' }, // the Halfway Hut
+  { kind: 'healpoint', near: true }, // the upper switchbacks are the hut's shelf
+  { kind: 'arrive', at: 'the Halfway Hut', band: [57, 60] },
+  { kind: 'trainer', id: 'vr_climber_juno' },
+  { kind: 'trainer', id: 'vr_vet_bram' },
+  { kind: 'trainer', id: 'vr_hopeful_suki' },
+  { kind: 'items', bag: { max_patch: 1, big_patch: 1 } }, // the shelf's and the far rim's hidden items
+  { kind: 'heal' }, // the hut again, before the far rim
+  { kind: 'trainer', id: 'vr_astro_emil' },
+  { kind: 'trainer', id: 'vr_vet_greta' },
+  { kind: 'items', bag: { max_patch: 1, rate_reset: 1, big_patch: 1 } }, // the blind gallery's hidden things (DILATE)
+  { kind: 'wild', table: 'vr_deep', n: 1 }, // one fall to the lower gallery
+  { kind: 'trainer', id: 'vr_kai' },
+  { kind: 'trainer', id: 'vr_hopeful_tam' },
+  { kind: 'trainer', id: 'vr_vet_ossian' },
+  { kind: 'items', bag: { max_patch: 1 } }, // the look-out islet (or a fourth join's reset)
+  { kind: 'heal' }, // the League attendant at the doors
+  { kind: 'healpoint', near: true },
+  { kind: 'items', bag: { max_patch: 3, big_patch: 3 } }, // the attendant's shelf, with Victory Road's prize money
+  { kind: 'arrive', at: 'Yilong 5', band: [59, 62] },
+  { kind: 'trainer', id: 'rival_yilong5_*' },
+  { kind: 'arrive', at: 'the League doors', band: [59, 62] },
+)
+
+// ── Stage 6b (CONTENT-S6B): the League (after S6A's Victory Road block above). The typical path: the League attendant's
+// shop in the lobby (Max Patches with Victory Road's prize money), then the four chambers in order and the Champion.
+STORY.push(
+  // Inside the League nobody heals you between members. But a member you beat stays beaten and the lobby door is always
+  // open: the typical player walks out to the attendant who rests teams outside the doors (S6A) whenever someone has
+  // fainted or the team is under half, and otherwise patches up from the bag and walks on.
   { kind: 'healpoint', near: true },
   { kind: 'items', bag: { max_patch: 3, big_patch: 4 } }, // the League attendant's shop in the lobby
   { kind: 'arrive', at: 'the League', band: [59, 63] },

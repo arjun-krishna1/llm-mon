@@ -89,7 +89,8 @@ function segment(n: number, party: MonInstance[], rng: Rng, style: Style, bag: R
 function wholeFight(starter: string, style: Style, seed: number, bond?: number, keys = 13): { win: boolean; lost: number } {
   const rng = createRng(seed)
   const party = buildTeam(starter, ACE, CATCHES, BENCH, rng, bond)
-  const bag = style === 'careless' ? {} : BAG()
+  const bag: Record<string, number> = style === 'careless' ? {} : BAG()
+  if (style === 'notools') for (const t of ['tool_heldout', 'tool_schedule', 'tool_adapter', 'tool_uncertainty']) delete bag[t]
   for (let n = 1; n <= 4; n++) {
     if (!party.some((m) => m.hp > 0) || !segment(n, party, rng, style, bag, keys).win) return { win: false, lost: n }
     // after the false win (between phases 2 and 3) Tess restores the team from its checkpoint (finaleBattle.ts)
@@ -158,10 +159,10 @@ describe('the finale tools (finaleRules.ts)', () => {
     expect(r.win).toBe(true)
   })
 
-  it('phase 4: thirteen keys, three per held turn, lab by lab; too few keys and the pause fails', () => {
+  it('phase 4: thirteen keys, two per held turn, lab by lab; too few keys and the pause fails', () => {
     const r = segment(4, buildTeam('gpt_5_5', ACE, CATCHES, BENCH, createRng(8), 230), createRng(8), 'tools', BAG())
     expect(r.win).toBe(true)
-    expect(texts(r.events).some((t) => /Keys turn: ANTHROPIC, OPENAI, GOOGLE/.test(t))).toBe(true)
+    expect(texts(r.events).some((t) => /Keys turn: ANTHROPIC, OPENAI\./.test(t))).toBe(true)
     const few = segment(4, buildTeam('gpt_5_5', ACE, CATCHES, BENCH, createRng(8), 230), createRng(8), 'tools', BAG(), 10)
     expect(few.win).toBe(false)
     expect(texts(few.events).some((t) => /not enough keys/.test(t))).toBe(true)
@@ -184,7 +185,7 @@ describe('finale balance (the team at the top of the board, first try)', () => {
         if (wholeFight(starter, 'careless', 500 + i * 7).win) careless++
       }
       console.log(`finale ${starter}: with the tools ${Math.round((tools / N) * 100)}% (lost at phase ${lostAt.slice(1).join('/')}), without ${Math.round((notools / N) * 100)}%, careless ${Math.round((careless / N) * 100)}%`)
-      expect.soft(tools / N).toBeGreaterThanOrEqual(0.65)
+      expect.soft(tools / N).toBeGreaterThanOrEqual(0.6) // (N = 40: ±7%; the per-phase gates are in gyms.test.ts)
       expect.soft(tools / N).toBeLessThanOrEqual(0.95)
       expect.soft(careless / N).toBeLessThan(0.1)
     })

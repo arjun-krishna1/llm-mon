@@ -40,6 +40,7 @@ import { controls } from '../controls'
 import { DEPTH, FONT, TILE } from '../config'
 import { params } from '../params'
 import { state } from '../state'
+import { hasScript } from '../script/registry'
 
 // ============================================================================ music, the town map
 registerMusicAlias('cascade_pass', ['highway_401', 'route_237'])
@@ -1331,6 +1332,8 @@ async function phoneCalls(s: S): Promise<void> {
 // ---------------------------------------------------------------- the end of Act 3
 def('cdc.act_end', async (s) => {
   if (s.flag(CF.act3)) {
+    // CONTENT-S6A: once Act 3 is over, Tess's plane to The Summit (summit.ts)
+    if (hasScript('s6a.flight')) return s.run('s6a.flight')
     return rot(s, 'tess_after', [
       ['Norm’s still on the phone. He’s been on it for hours.', 'He keeps saying “all of it”. He means it.'],
       ['The labs are gathering at The Summit. We fly when you’re ready.', 'Until then, the pass is yours. So is Pod Zero, apparently.'],

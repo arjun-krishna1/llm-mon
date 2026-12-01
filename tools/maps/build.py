@@ -53,6 +53,8 @@ def all_maps():
     out += cascade.build_all()
     import redmond     # Stage 5b (CONTENT-S5B): the ferry, the lake crossing, Redmond, the Token Works (Gym 8)
     out += redmond.build_all()
+    import league      # Stage 6b (CONTENT-S6B): the League (the Frontier Four, the Champion, the Hall of Fame)
+    out += league.build_all()
     import summit      # Stage 6a (CONTENT-S6A): the Summit's foot, the Summit town, Victory Road, rival battle 5
     out += summit.build_all()
     import leaderboard  # Stage 6c (CONTENT-S6C): the Leaderboard World, the throne, the epilogue institute

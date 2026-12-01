@@ -39,6 +39,7 @@ import { playMoveAnim } from '../battle/ui/anims'
 import { COMMAND_LABELS, commandMenu, levelUpWindow, moveMenu, type Grid2x2 } from '../battle/ui/menus'
 import { animate, ensureFxTextures, holdSkippable, tween, wait } from '../battle/ui/util'
 import { ArenaLayer, PHASE_TITLES, PROBE, nextNotch } from '../battle/ui/arena'
+import { LeaguePanels, leagueMoveKinds } from '../battle/ui/league'
 import { askForgetMove } from '../battle/ui/learn'
 import { attachShoulders } from '../battle/ui/shoulder'
 import { launchEvolution } from '../battle/ui/evolution'
@@ -81,6 +82,8 @@ export class BattleScene extends Phaser.Scene {
   private fader!: Phaser.GameObjects.Rectangle
   private battle!: Battle
   private arena!: ArenaLayer
+  /** CONTENT-S6B: the League's instruments (Radford's schedule, Howard's adapter, Li's band, Russell's note, the exam). */
+  private league!: LeaguePanels
   private active: Record<Side, number> = { player: 0, enemy: 0 }
   private cmdCursor = 0
   private moveCursor = new Map<string, number>()
@@ -185,6 +188,7 @@ export class BattleScene extends Phaser.Scene {
     this.cameras.main.setScroll(0, 0)
     this.stage = new Stage(this, this.artKey(this.bgKey) ?? 'battle/bg_grass')
     this.arena = new ArenaLayer(this)
+    this.league = new LeaguePanels(this)
     new Window(this, LAYOUT.box.x, LAYOUT.box.y, LAYOUT.box.w, LAYOUT.box.h, 'ui/frame_battle').setDepth(DEPTH.frame)
     this.box = new DialogBox(this, this.stack, { ...LAYOUT.box, frame: 'ui/frame_battle', depth: DEPTH.box })
     this.fader = this.add.rectangle(0, 0, W, H, 0x000000).setOrigin(0, 0).setDepth(DEPTH.fader).setAlpha(params.fast ? 0 : 1)
@@ -197,6 +201,7 @@ export class BattleScene extends Phaser.Scene {
       audio.stopSfx('low_hp')
       audio.stopSfx('exp')
       this.arena.destroy()
+      this.league.destroy()
     })
     void this.run().catch((err: unknown) => {
       console.error('[battle] crashed', err)
@@ -253,6 +258,7 @@ export class BattleScene extends Phaser.Scene {
         tamper: { hp: this.tamper.hp, labels: [...this.tamper.labels.entries()], lie: this.tamper.lie, probed: this.probed },
         offScript: this.offScript,
         idle: this.stage.idle,
+        league: this.league.shown,
       },
     })
   }
@@ -336,6 +342,24 @@ export class BattleScene extends Phaser.Scene {
       this.stage.setIdle(t < turns ? 'breathe' : 'lunge', t < turns ? 0.35 : Math.min(2.4, 0.6 + (t - turns) * 0.45))
     }
     if (this.hasRule('overfit')) this.stage.setGlitch(this.offScript)
+    // Radford: the run's cadence follows its schedule (slow in the warm-up, quick at the peak, settling as it decays)
+    if (this.hasRule('lr_schedule') && v.arena?.lr) this.stage.setIdle(v.arena.lr.phase === 'warmup' ? 'breathe' : 'lunge', v.arena.lr.phase === 'peak' ? 2 : v.arena.lr.phase === 'decay' ? 0.8 : 0.35)
+    this.syncLeague(v)
+  }
+
+  /** CONTENT-S6B: redraw the League panel for the rule in force from the true state. */
+  private syncLeague(v: BattleView): void {
+    const a = v.arena
+    if (!a || !this.league) return
+    const name = (mid: string) => safeMove(mid)?.name ?? mid
+    if (a.exam) {
+      // the question's own instrument (loss, table, field, heads, meter) is the ArenaLayer's; ours is the memo warning
+      if (a.exam.repeat && a.exam.repeat.run >= a.exam.memo - 1 && !a.attention && !a.field && !a.tokenBudget && !a.loss) this.league.setExam(a.exam, name)
+      else this.league.clear()
+    } else if (a.lr) this.league.setLr(a.lr)
+    else if (a.tuned) this.league.setTuned(a.tuned, name)
+    else if (a.preview) this.league.setPreview(a.preview.band, a.preview.moveId ? name(a.preview.moveId) : null)
+    else if (a.note) this.league.setNote(a.note.on, a.note.mon, a.note.check)
   }
 
   private async chooseAction(prompt: Extract<BattlePrompt, { kind: 'action' }>): Promise<BattleInput | null> {
@@ -378,7 +402,7 @@ export class BattleScene extends Phaser.Scene {
           chunks: budget ? v.player.moves.map((m) => moveTokens(m.name)) : undefined,
           // Gym 8 (reserve): what is left after the trainer's typeset reply (CONTENT-S5B)
           budget: budget ? { remaining: budget.reserved !== undefined ? budget.remaining : budget.max, max: budget.max } : undefined,
-          kinds: v.arena?.context ? v.player.moves.map((m) => ({ label: m.category.toUpperCase(), braced: m.category === v.arena!.context!.brace }))
+          kinds: leagueMoveKinds(v.player.moves, v.player.types, v.arena, this.lastPlayerMove) ?? (v.arena?.context ? v.player.moves.map((m) => ({ label: m.category.toUpperCase(), braced: m.category === v.arena!.context!.brace }))
             // Gym 6: does this move keep your receptive field going, or start it over?
             // Gym 5: his odds on each move (a bar at 40% or more is braced for)
             // Gym 7: his heads' attention on each move (the top one, when sharp, is what he copies)
@@ -392,7 +416,7 @@ export class BattleScene extends Phaser.Scene {
             })
               // AlexNet (dropout, CONTENT-S5C): the move that dropped out this turn
               : v.arena?.dropped ? v.player.moves.map((m) => (m.id === v.arena!.dropped!.player ? { label: 'DROPPED OUT', braced: false, warn: true } : { label: 'READY', braced: false }))
-              : undefined,
+              : undefined),
           onHover: (i) => {
             if (this.arena.tableOpen) this.arena.showTable(true, { now: this.lastPlayerMove, next: v.player.moves[i]?.id })
           },
@@ -718,9 +742,17 @@ export class BattleScene extends Phaser.Scene {
     if (this.hasRule('context_window')) hint = 'TWO OF A KIND: BRACED'
     if (this.hasRule('receptive_field')) hint = 'STATUS/ITEM/SWITCH: BREAKS HIS'
     if (this.hasRule('cross_entropy')) hint = 'BET ON: SOFTER'
+    // CONTENT-S6B: the League
+    if (this.hasRule('lr_schedule')) hint = 'BIG STEPS OVERSHOOT'
+    if (this.hasRule('fine_tune')) hint = 'UNTUNED HITS HARDER'
+    if (this.hasRule('temperature') && this.req.arena?.some((r) => r.id === 'temperature' && r.params?.preview)) hint = 'L/R: DIAL'
+    if (this.hasRule('injection')) hint = 'SWITCH CLEARS A NOTE'
     // only rules this battle really has (the core's list), whatever was announced before
-    const live = this.plateRules.filter((r) => this.hasRule(r.id))
-    const text = this.finalePhase ? `PHASE ${this.finalePhase} - ${PHASE_TITLES[this.finalePhase - 1] ?? ''}` : live.map((r) => r.name).join(' + ').toUpperCase()
+    const live = this.plateRules.filter((r) => this.hasRule(r.id) && r.id !== 'exam')
+    const ex = this.battle.getView().arena?.exam
+    const text = this.finalePhase ? `PHASE ${this.finalePhase} - ${PHASE_TITLES[this.finalePhase - 1] ?? ''}`
+      : ex ? `EXAM Q${ex.q}/${ex.of}: ${ex.name}`.toUpperCase()
+        : live.map((r) => r.name).join(' + ').toUpperCase()
     this.arena.setPlate(text || null, hint)
   }
 
@@ -735,6 +767,7 @@ export class BattleScene extends Phaser.Scene {
     if (id === 'receptive_field' && a?.field) this.arena.setField(a.field)
     if (id === 'cross_entropy' && a?.odds) this.arena.setOdds(a.odds, (mid) => safeMove(mid)?.name ?? mid)
     if (id === 'attention' && a?.attention) this.arena.setAttention(a.attention, (mid) => safeMove(mid)?.name ?? mid)
+    if ((id === 'lr_schedule' || id === 'fine_tune' || id === 'injection' || id === 'temperature') && a) this.syncLeague(v)
     if (id === 'keys' && a?.keys) this.arena.setKeys({ turned: a.keys.turned, needed: a.keys.needed, available: a.keys.available, labs: a.keys.labs })
     if (id === 'bigram_table' && a?.bigramTable) {
       this.arena.setTable(a.bigramTable, (mid) => safeMove(mid)?.name ?? mid)
@@ -1046,6 +1079,29 @@ export class BattleScene extends Phaser.Scene {
         return
       case 'arena_loss':
         if (e.side === 'enemy') await this.arena.moveLoss(e.value, e.max, e.reason)
+        return
+      // CONTENT-S6B: the League
+      case 'arena_lr':
+        this.league.setLr(e.lr)
+        return
+      case 'arena_tuned':
+        this.league.setTuned(e.tuned, (mid) => safeMove(mid)?.name ?? mid)
+        return
+      case 'arena_preview':
+        this.league.setPreview(e.band, e.moveId ? safeMove(e.moveId)?.name ?? e.moveId : null)
+        return
+      case 'arena_note':
+        { const n = this.battle.getView().arena?.note
+          this.league.setNote(e.on, this.battle.getView().player.name, n?.check ?? 0) }
+        if (e.on) await st.obedience('player', false)
+        return
+      case 'arena_exam':
+        // a new question: put the last one's instruments away; its rule is announced next (arena_rule)
+        await this.flushText()
+        this.arena.clearInstruments()
+        this.league.clear()
+        this.plateRules = this.plateRules.filter((r) => r.id === 'exam')
+        this.updatePlate()
         return
       case 'arena_temperature':
         if (this.arena.temperature !== e.value || !this.arenaDialShown) {

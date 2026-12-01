@@ -54,8 +54,8 @@ ANCHORS = ((8, 16), (26, 16),                          # the near rim
            (26, 13), (27, 12),                          # E
            (8, 7), (17, 7), (25, 7), (27, 7))           # the far rim
 # vr_scree (MERGE): boulder pairs
-SCREE_PAIRS = {'pa': ((5, 15), (6, 15)), 'pb': ((17, 15), (18, 15)), 'pc': ((6, 9), (6, 10)),
-               'pd': ((17, 9), (17, 10)), 'pe': ((11, 7), (12, 7)), 'pf': ((19, 8), (18, 8))}
+SCREE_PAIRS = {'pa': ((5, 15), (6, 15)), 'pb': ((18, 15), (19, 15)), 'pc': ((7, 9), (7, 10)),
+               'pd': ((17, 9), (17, 10)), 'pe': ((12, 7), (13, 7)), 'pf': ((19, 8), (20, 8))}
 
 
 def exists(mid):
@@ -200,6 +200,38 @@ def paint_ext(m, G):
     return at
 
 
+def dress(m, G, salt=7):
+    """Texture for the bare rock and meadow (after the objects are placed): scree and ice on the granite, edelweiss in
+    the meadow (all walkable), and boulders along the cliff feet, away from every object, path and ledge."""
+    at = G.at()
+    keep = set()
+    for o in m.objects:
+        if o['type'] in ('zone', 'floor', 'counter'):
+            continue
+        for i in range(-1, o['w'] + 1):
+            for j in range(-1, o['h'] + 1):
+                keep.add((o['x'] + i, o['y'] + j))
+    road = at.get('=', set()) | at.get('_', set()) | at.get('v', set()) | at.get('^', set()) | at.get('b', set()) | at.get('B', set())
+    near_road = {(x + dx, y + dy) for (x, y) in road for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
+    cliffish = at.get('C', set()) | at.get('X', set()) | at.get('Q', set())
+    for (x, y) in sorted(at.get('R', set())):
+        if (x, y) in keep or (x, y) in near_road or m.L['detail'][y][x] or m.L['over'][y][x]:
+            continue
+        h = h32(x, y, salt) % 100
+        by_cliff = any((x + dx, y + dy) in cliffish for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+        if by_cliff and h < 10:
+            m.tile('detail', x, y, 'boulder_alpine' if h < 7 else 'cairn_small', tileset=S)
+        elif h < 16:
+            m.tile('ground', x, y, 'scree_a' if (x + y) % 2 else 'scree_b', tileset=S)
+        elif h < 18:
+            m.tile('ground', x, y, 'ice_patch', tileset=S)
+    for (x, y) in sorted(at.get(',', set())):
+        if (x, y) in keep or m.L['detail'][y][x]:
+            continue
+        if h32(x, y, salt + 1) % 100 < 5:
+            m.tile('ground', x, y, 'edelweiss', tileset=S)
+
+
 def st(m, name, x, y):
     for ts in ('exterior_summit', 'exterior'):
         try:
@@ -333,6 +365,7 @@ def summit_valley():
     m.npc('sv_operator', 18, 11, 'engineer', script='sv.operator', facing='left')
     m.item(6, 13, 'max_patch', 'item_sv_meadow_patch', hidden=True)
     m.item(25, 24, 'great_orb', 'item_sv_orb')
+    dress(m, G)
     return m
 
 
@@ -430,6 +463,7 @@ def summit_town():
     m.item(41, 33, 'great_orb', 'item_sm_heather_orb')
     m.item(42, 12, 'rate_reset', 'item_sm_mast_reset', hidden=True)
     m.item(18, 10, 'big_patch', 'item_sm_snow_patch', hidden=True)
+    dress(m, G)
     return m
 
 
@@ -441,7 +475,7 @@ def summit_lodge():
     m.stamp('wood_stove', 1, 1)
     m.sign(1, 2, script='lodge6.stove', anySide=True)
     counter(m, 'heal', 3, 6, 4)
-    m.npc('lg_keeper', 4, 3, 'nurse', script='lodge6.keeper', facing='down')
+    m.npc('lg_nurse', 4, 3, 'nurse', script='lodge6.keeper', facing='down')
     m.spawn('counter', 4, 5, facing='up')
     m.stamp('pc_storage', 8, 1)
     m.sign(8, 2, script='storage.open', anySide=True)
@@ -579,7 +613,7 @@ def vr_gate():
     for (x, y) in rect(8, 9, 8, 9):
         m.tile('ground', x, y, 'floor_cave')
     daylight(m, 8, 'vr_trail_1', 'south')
-    m.obj('door', 8, 3, 2, 1, name='vg_gate', id='vg_gate', when='flag:s6a_vr_open', latch=True)
+    m.obj('door', 8, 3, 2, 1, name='vg_gate', id='vg_gate', when='var:vg_checked | flag:s6a_vr_open')
     m.npc('vg_guard', 10, 4, 'guard', script='vg.guard', facing='down')
     m.trigger(4, 6, 10, 1, 'vg.check', unlessFlag='s6a_vr_open')
     # eight plaques on pedestals, four a side (Backprop .. Merge in badge order)
@@ -638,14 +672,15 @@ def vr_trail_1():
     m.door(5, 27, 'vr_side_a', 'south', 'side_door')
     m.sign(17, 41, script='vr1.sign', anySide=True)
     m.sign(12, 32, script='vr1.cairn', anySide=True)
-    m.npc('vr1_ines', 25, 37, 'climber', facing='left', trainer='vr_climber_ines', sight=4, script='vr.trainer')
-    m.npc('vr1_teo', 15, 28, 'astronomer', facing='right', trainer='vr_astro_teo', sight=5, script='vr.trainer')
-    m.npc('vr1_dax', 27, 10, 'ace_m', facing='left', trainer='vr_hopeful_dax', sight=4, script='vr.trainer')
+    m.npc('vr1_ines', 25, 37, 'climber', facing='left', trainer='vr_climber_ines', sight=4)
+    m.npc('vr1_teo', 15, 28, 'astronomer', facing='right', trainer='vr_astro_teo', sight=5)
+    m.npc('vr1_dax', 27, 10, 'ace_m', facing='left', trainer='vr_hopeful_dax', sight=4)
     m.npc('vr1_resting', 9, 41, 'hiker', script='vr1.resting', facing='right')
     m.item(34, 42, 'big_patch', 'item_vr1_heather_patch', hidden=True)
     m.item(5, 33, 'great_orb', 'item_vr1_knoll_orb')
     m.item(34, 11, 'max_patch', 'item_vr1_snow_patch', hidden=True)
     m.item(6, 16, 'rate_reset', 'item_vr1_heather_reset')
+    dress(m, G)
     return m
 
 
@@ -729,7 +764,7 @@ def vr_cave_1():
     m.tile('detail', 18, 15, 'cave_rock')
     m.sign(18, 15, script='vc1.plaque', anySide=True)
     mat(m, 10, 'vr_trail_1', 'cave_door')
-    m.npc('vc1_corwin', 18, 17, 'veteran_m', facing='left', trainer='vr_vet_corwin', sight=5, script='vr.trainer')
+    m.npc('vc1_corwin', 18, 17, 'veteran_m', facing='left', trainer='vr_vet_corwin', sight=5)
     m.item(18, 5, 'big_patch', 'item_vc1_corner_patch', hidden=True)
     return m
 
@@ -780,8 +815,8 @@ def vr_cave_2():
     m.spawn('c1', 11, 15, facing='up')
     m.spawn('c2', 11, 10, facing='up')
     m.spawn('c3', 11, 5, facing='up')
-    m.npc('vc2_lin', 5, 11, 'astronomer', facing='right', trainer='vr_astro_lin', sight=3, script='vr.trainer')
-    m.npc('vc2_mae', 17, 6, 'ace_f', facing='left', trainer='vr_hopeful_mae', sight=3, script='vr.trainer')
+    m.npc('vc2_lin', 5, 11, 'astronomer', facing='right', trainer='vr_astro_lin', sight=3)
+    m.npc('vc2_mae', 17, 6, 'ace_f', facing='left', trainer='vr_hopeful_mae', sight=3)
     m.npc('vc2_echo', 6, 17, 'hiker', script='vc2.echo', facing='right')
     m.item(17, 16, 'big_patch', 'item_vc2_pocket_patch', hidden=True)
     m.item(4, 5, 'great_orb', 'item_vc2_top_orb')
@@ -793,8 +828,8 @@ def vr_cave_3():
     line (a different kind in between stops the look). One order works without endless pushing: YAK up to OWL;
     MAP down to PEG; OWL west to FOX; push YAK up one, then west; PEG east to AXE; push MAP down one, then east."""
     rows = [
-        '#..................#',
-        '#..................#',
+        '##########.#########',   # y2  the ladder's foot (x 11)
+        '##########.#########',   # y3  the gate
         '...................#',
         '...................#',
         '...................#',
@@ -814,8 +849,8 @@ def vr_cave_3():
         m.obj('switch', x, y, name='ve_%d_%d' % (x, y), id='ve_%d_%d' % (x, y), mode='weight')
     for (bid, kind, glyph, x, y) in EMBED_BLOCKS:
         m.obj('block', x, y, name='ve_' + bid, id='ve_' + bid, kind=kind, heavy=True, glyph=glyph)
-    m.obj('door', 11, 2, 1, 1, name='vc3_gate', id='vc3_gate', when='var:vc3_sorted', latch='s6a_vc3_open')
     ladder(m, 11, 'vr_river', 'south', spawn='north')
+    m.obj('door', 11, 3, 1, 1, name='vc3_gate', id='vc3_gate', when='var:vc3_sorted | flag:s6a_vc3_open')
     m.obj('reset', 20, 14, id='vc3_reset')
     m.tile('detail', 20, 13, 'cave_rock')
     m.sign(20, 13, script='vc3.reset_sign', anySide=True)
@@ -824,14 +859,14 @@ def vr_cave_3():
     m.tile('detail', 20, 9, 'cave_rock')
     m.sign(20, 9, script='vc3.plaque_e', anySide=True)
     mat(m, 13, 'vr_cave_2', 'north')
-    m.npc('vc3_sabine', 16, 14, 'veteran_f', facing='left', trainer='vr_vet_sabine', sight=4, script='vr.trainer')
-    m.npc('vc3_rhea', 7, 3, 'climber', facing='right', trainer='vr_climber_rhea', sight=3, script='vr.trainer')
-    m.item(19, 3, 'max_patch', 'item_vc3_corner_patch', hidden=True)
+    m.npc('vc3_sabine', 16, 14, 'veteran_f', facing='left', trainer='vr_vet_sabine', sight=4)
+    m.npc('vc3_rhea', 7, 4, 'climber', facing='right', trainer='vr_climber_rhea', sight=3)
+    m.item(19, 4, 'max_patch', 'item_vc3_corner_patch', hidden=True)
     return m
 
 
 # vr_river (NORMALIZE): rapids (x0, y0, x1, y1, dir) and the four stations on the dock
-RAPIDS = {1: (4, 9, 6, 11, 'down'), 2: (19, 9, 21, 11, 'down'), 3: (8, 4, 10, 5, 'left'), 4: (15, 4, 17, 5, 'right')}
+RAPIDS = {1: (3, 9, 6, 11, 'down'), 2: (17, 9, 21, 11, 'down'), 3: (8, 4, 10, 5, 'left'), 4: (15, 4, 17, 5, 'right')}
 STATIONS = {1: (8, 17), 2: (10, 17), 3: (14, 17), 4: (16, 17)}
 
 
@@ -869,8 +904,6 @@ def vr_river():
     z['props'].update({'raft': True, 'waterEncounters': 'vr_water', 'music': 'victory_road'})
     for k, (x0, y0, x1, y1, d) in RAPIDS.items():
         m.obj('floor', x0, y0, x1 - x0 + 1, y1 - y0 + 1, name='vr_rapid_%d' % k, kind='conveyor', dir=d, when='!var:calm%d' % k, draw=False)
-        for (x, y) in rect(x0, y0, x1, y1):
-            m.tile('ground', x, y, 'cave_rough_water')
     for k, (x, y) in STATIONS.items():
         m.tile('detail', x, y, 'crystal_gold')
         m.sign(x, y, script='vr4.station', anySide=True, name='vr4_station_%d' % k)
@@ -879,8 +912,8 @@ def vr_river():
     m.sign(6, 16, script='vr4.gauge_board', anySide=True)
     mat(m, 12, 'vr_cave_3', 'north')
     m.zone(1, 15, 22, 4, 'VICTORY ROAD', music='victory_road', encounters='vr_cave')
-    m.npc('vr4_arvid', 19, 16, 'astronomer', facing='left', trainer='vr_astro_arvid', sight=3, script='vr.trainer')
-    m.npc('vr4_kit', 3, 16, 'trainer_f', facing='right', trainer='vr_hopeful_kit', sight=2, script='vr.trainer')
+    m.npc('vr4_arvid', 19, 16, 'astronomer', facing='left', trainer='vr_astro_arvid', sight=3)
+    m.npc('vr4_kit', 3, 16, 'trainer_f', facing='right', trainer='vr_hopeful_kit', sight=2)
     m.npc('vr4_keeper', 12, 16, 'engineer', script='vr4.keeper', facing='up')
     m.item(12, 4, 'max_patch', 'item_vr4_landing_patch', hidden=True)
     return m
@@ -930,7 +963,19 @@ def vr_trail_2():
     m.spawn('far_rim', 20, 4, facing='down')
     m.spawn('near_rim', 8, 17, facing='up')
     # THE LINKS
-    m.obj('floor', CHASM[0], CHASM[1], CHASM[2] - CHASM[0] + 1, CHASM[3] - CHASM[1] + 1, name='vr5_chasm', kind='gap', draw=False)
+    isl = set()
+    for (x0, y0, x1, y1, _) in ISLANDS.values():
+        isl |= rect(x0, y0, x1, y1)
+    for y in range(CHASM[1], CHASM[3] + 1):       # the gap, row by row, around the islands
+        x = CHASM[0]
+        while x <= CHASM[2]:
+            if (x, y) in isl:
+                x += 1
+                continue
+            x0 = x
+            while x <= CHASM[2] and (x, y) not in isl:
+                x += 1
+            m.obj('floor', x0, y, x - x0, 1, name='vr5_chasm_%d_%d' % (x0, y), kind='gap', draw=False)
     for (x, y) in ANCHORS:
         m.obj('anchor', x, y, name='vr5_anchor_%d_%d' % (x, y), id='vr5_anchor_%d_%d' % (x, y))
     m.tile('detail', 11, 17, 'cairn', tileset=S)
@@ -942,13 +987,14 @@ def vr_trail_2():
     # the old workings, east over the rope bridge
     st(m, 'cave_mouth', 33, 17)                  # door (34, 18)
     m.door(34, 18, 'vr_side_b', 'south', 'side_door')
-    m.npc('vr5_bram', 14, 22, 'veteran_m', facing='right', trainer='vr_vet_bram', sight=4, script='vr.trainer')
-    m.npc('vr5_suki', 22, 31, 'ace_f', facing='left', trainer='vr_hopeful_suki', sight=4, script='vr.trainer')
-    m.npc('vr5_juno', 20, 19, 'climber', facing='left', trainer='vr_climber_juno', sight=3, script='vr.trainer')
+    m.npc('vr5_bram', 14, 22, 'veteran_m', facing='right', trainer='vr_vet_bram', sight=4)
+    m.npc('vr5_suki', 22, 31, 'ace_f', facing='left', trainer='vr_hopeful_suki', sight=4)
+    m.npc('vr5_juno', 20, 19, 'climber', facing='left', trainer='vr_climber_juno', sight=3)
     m.npc('vr5_crew', 30, 33, 'man_e', script='vr5.crew', facing='left')
     m.item(35, 34, 'max_patch', 'item_vr5_snow_patch', hidden=True)
     m.item(3, 18, 'great_orb', 'item_vr5_shelf_orb')
     m.item(35, 3, 'big_patch', 'item_vr5_rim_patch', hidden=True)
+    dress(m, G)
     return m
 
 def vr_hut():
@@ -962,7 +1008,7 @@ def vr_hut():
     m.stamp('bed', 12, 5)
     m.stamp('table', 5, 4)
     signs(m, [(5, 4), (6, 4), (5, 5), (6, 5)], 'hut.table')
-    m.npc('hut_keeper', 3, 3, 'hiker', script='hut.keeper', facing='down')
+    m.npc('hut_nurse', 3, 3, 'hiker', script='hut.keeper', facing='down')
     m.spawn('counter', 3, 4, facing='up')
     m.npc('hut_climber', 8, 6, 'climber', script='hut.climber', facing='left')
     m.npc('hut_hopeful', 10, 3, 'trainer_m', script='hut.hopeful', facing='down')
@@ -1025,8 +1071,8 @@ def vr_dark():
     ladder(m, 12, 'vr_clue', 'south', spawn='north')
     mat(m, 7, 'vr_trail_2', 'dark_door')
     m.zone(1, 2, 24, 16, 'VICTORY ROAD', music='victory_road')
-    m.npc('vd_emil', 3, 12, 'astronomer', facing='right', trainer='vr_astro_emil', sight=3, script='vr.trainer')
-    m.npc('vd_greta', 21, 4, 'veteran_f', facing='down', trainer='vr_vet_greta', sight=3, script='vr.trainer')
+    m.npc('vd_emil', 3, 12, 'astronomer', facing='right', trainer='vr_astro_emil', sight=3)
+    m.npc('vd_greta', 21, 4, 'veteran_f', facing='down', trainer='vr_vet_greta', sight=3)
     m.item(22, 10, 'max_patch', 'item_vd_far_patch', hidden=True)
     m.item(4, 3, 'rate_reset', 'item_vd_corner_reset', hidden=True)
     m.item(15, 15, 'eval_report', 'item_vd_report', hidden=True)
@@ -1062,50 +1108,53 @@ CLUE_PLAQUES = (('S', 3, 5), ('U', 3, 8), ('N', 16, 8), ('M', 16, 5), ('V', 6, 1
 
 
 def vr_clue():
+    """THE QUERY DOOR (20 x 14): the door north (a kit gate under the ladder) with its query carved beside it; six
+    plaques round the room (the keys), each with a statue holding a token (the value). Give the door the token of
+    the plaque that answers the query (victoryRoad.ts vq.query)."""
     rows = [
-        '##................##',
-        '#..................#',
-        '...................#',
-        '...................#',
-        '...................#',
-        '...................#',
-        '...................#',
-        '...................#',
-        '...................#',
-        '##..............####',
+        '########.#########',   # y2  the ladder's foot
+        '########.#########',   # y3  the gate
+        '#................#',
+        '..................',
+        '..................',
+        '..................',
+        '..................',
+        '..................',
+        '..................',
+        '..................',
+        '##..............##',
     ]
-    rows = [r[1:-1] for r in rows]
     m = cave('vr_clue', 20, 14, 'VICTORY ROAD: THE QUERY DOOR', rows, seed=631)
     ladder(m, 9, 'vr_scree', 'south', spawn='north')
-    m.obj('statue', 10, 3, name='vq_door', id='vq_door', accepts='N', label='QUERY')
-    m.obj('door', 9, 2, 1, 1, name='vq_gate', id='vq_gate', when='vq_door', latch='s6a_clue_open')
-    m.sign(11, 3, script='vq.query', anySide=True)
-    m.tile('detail', 11, 3, 'crystal_gold')
+    m.obj('door', 9, 3, 1, 1, name='vq_gate', id='vq_gate', when='var:vq_open | flag:s6a_clue_open')
+    m.tile('detail', 10, 3, 'crystal_gold')
+    m.sign(10, 3, script='vq.query', anySide=True)
+    m.tile('detail', 8, 3, 'crystal_gold')
+    m.sign(8, 3, script='vq.query', anySide=True)
     for (tok, x, y) in CLUE_PLAQUES:
         m.obj('statue', x, y, name='vq_' + tok, id='vq_' + tok, holds=tok, label='KEY')
         m.tile('detail', x, y - 1, 'cave_rock')
         m.sign(x, y - 1, script='vq.plaque', anySide=True, name='vq_plaque_' + tok)
     mat(m, 9, 'vr_dark', 'north')
-    m.npc('vq_kai', 6, 7, 'overfit_m', facing='right', trainer='vr_kai', script='vq.kai')
-    m.item(17, 3, 'big_patch', 'item_vq_patch', hidden=True)
+    m.npc('vq_kai', 6, 8, 'overfit_m', facing='right', trainer='vr_kai', script='vq.kai')
+    m.item(17, 4, 'big_patch', 'item_vq_patch', hidden=True)
     return m
 
-
 def vr_scree():
-    """THE BLACK LAKE (24 x 20): islands in an underground lake. Boulder pairs fuse into a bridge over the water
-    beside them (MERGE; the bridge runs the way you face). The lake takes THREE joins: a fourth and the scree
-    settles (everything resets). Two ways across use three: pa (south shore -> west isle), pc (west isle -> middle
-    isle), pe (middle isle -> the north shore); or pb, pd, pe. pf only reaches the look-out islet."""
+    """THE BLACK LAKE (24 x 20): islands in an underground lake. Boulder pairs fuse into a bridge over the water beside
+    them (MERGE; the bridge runs the way you face). The lake takes THREE joins: a fourth and everything resets.
+    Two crossings use three: pa (south shore -> west isle), pc (-> middle isle), pe (-> north shore); or pb (-> east
+    isle), pd, pe. pf only reaches the look-out islet (an item)."""
     rows = [
-        '##########...#########',   # y2  the north shore x 11..13 (the ladder at x 11)
-        '##########...#########',   # y3
-        '#~~~~~~~~~~~~~~~~~~~~#',   # y4
-        '#~~~~~~~~~~~~~~~~~~~~#',   # y5
-        '#~~~~~~~~~~~~~~~...~~#',   # y6  look-out islet x 16..18 (rows 6..7)
-        '#~~~~~~~~~..~~~~...~~#',   # y7  middle isle x 10..13 (rows 7..10)
-        '#~~~~...~~..~~~~~..~~#',   # y8
-        '#~~~~...~~....~~...~~#',   # y9  west isle x 5..7 (rows 8..10); east isle x 16..18 (rows 8..10)
-        '#~~~~...~~....~~...~~#',   # y10
+        '########.....#########',   # y2  the north shore x 10..14 (the ladder at x 12)
+        '########.....#########',   # y3
+        '#~~~~~~~~~~~~~~~~...~#',   # y4  the look-out islet x 18..20 (rows 4..5)
+        '#~~~~~~~~~~~~~~~~...~#',   # y5
+        '#~~~~~~~~~~~~~~~~~~~~#',   # y6
+        '#~~~~~~~~.....~~~~~~~#',   # y7  the middle isle x 10..14 (rows 7..10)
+        '#~~....~~.....~~....~#',   # y8  the west isle x 4..7, the east isle x 17..20 (rows 8..10)
+        '#~~....~~.....~~....~#',   # y9
+        '#~~....~~.....~~....~#',   # y10
         '#~~~~~~~~~~~~~~~~~~~~#',   # y11
         '#~~~~~~~~~~~~~~~~~~~~#',   # y12
         '#~~~~~~~~~~~~~~~~~~~~#',   # y13
@@ -1113,9 +1162,9 @@ def vr_scree():
         '#....................#',   # y15 the south shore
         '#....................#',   # y16
         '##..................##',   # y17
+        '########.....#########',   # y18 (the mat at x 12)
     ]
-    rows = [(r + '#' * 22)[:22] for r in rows]
-    m = cave('vr_scree', 24, 20, 'VICTORY ROAD: THE BLACK LAKE', rows, seed=632)
+    m = cave('vr_scree', 24, 21, 'VICTORY ROAD: THE BLACK LAKE', rows, seed=632)
     sprite = {'pa': 'grey', 'pb': 'grey', 'pc': 'ore', 'pd': 'ore', 'pe': 'crystal', 'pf': 'crystal'}
     for pid, cells in SCREE_PAIRS.items():
         for i, (x, y) in enumerate(cells):
@@ -1130,12 +1179,11 @@ def vr_scree():
     ladder(m, 12, 'vr_summit', 'from_cave', spawn='north')
     mat(m, 12, 'vr_clue', 'north')
     m.spawn('shore', 12, 16, facing='up')
-    m.npc('vs_ossian', 16, 16, 'veteran_m', facing='left', trainer='vr_vet_ossian', sight=4, script='vr.trainer')
-    m.npc('vs_tam', 4, 17, 'trainer_m', facing='right', trainer='vr_hopeful_tam', sight=3, script='vr.trainer')
-    m.item(17, 6, 'max_patch', 'item_vs_islet_patch')
-    m.item(13, 2, 'great_orb', 'item_vs_shore_orb', hidden=True)
+    m.npc('vs_ossian', 16, 16, 'veteran_m', facing='left', trainer='vr_vet_ossian', sight=4)
+    m.npc('vs_tam', 4, 17, 'trainer_m', facing='right', trainer='vr_hopeful_tam', sight=3)
+    m.item(20, 4, 'max_patch', 'item_vs_islet_patch')
+    m.item(13, 3, 'great_orb', 'item_vs_shore_orb', hidden=True)
     return m
-
 
 def vr_summit():
     W, H = 34, 30
@@ -1171,7 +1219,8 @@ def vr_summit():
     else:
         m.sign(16, 9, script='vs6.doors_shut', anySide=True)
     m.spawn('league_door', 16, 10, facing='down')
-    m.obj('door', 16, 9, 1, 1, name='vs6_doors', id='vs6_doors', when='flag:s6a_rival_done')
+    m.obj('door', 16, 10, 1, 1, name='vs6_doors', id='vs6_doors', when='var:vs6_open | flag:s6a_rival_done')
+    m.spawn('plaza', 16, 20, facing='up')
     m.trigger(15, 15, 3, 1, 'vs6.rival', unlessFlag='s6a_rival_done')
     m.npc('vs6_yilong', 16, 11, 'yilong', script='vs6.yilong', facing='down', hideIfFlag='s6a_rival_done')
     m.npc('vs6_attendant_f', 13, 10, 'attendant_f', script='vs6.attendant', facing='down')
@@ -1180,6 +1229,7 @@ def vr_summit():
     m.sign(23, 25, script='vs6.scope', anySide=True)
     m.sign(9, 22, script='vs6.cairn', anySide=True)
     m.item(29, 26, 'max_patch', 'item_vs6_ledge_patch', hidden=True)
+    dress(m, G)
     return m
 
 def build_all():

@@ -16,11 +16,11 @@ import { effectiveness, effectivenessText, type TypeId } from '../../data/typech
 import { chooseEnemyMove, type AiMoveOption } from './ai.ts'
 import { ARENA_RULES, CATCH_BOND, obedienceChance, tokenCost, type ArenaRule, type ArenaRuleId } from './arena.ts'
 import type { ActiveView, ArenaView, AttentionView, BattleEvent, BigramTableView, ContextView, ExamView, FieldSideView, FieldView, LrView, OddsView, BattleInput, BattlePrompt, DamageSource, InputKind, MonView, MoveView, Side, TunedView } from './events.ts'
-import { LR_CAPS, lrCap, lrPhase, overshoots, tempBand, tunedOn } from './leagueRules.ts'
+import { LR_CAPS, lrCap, lrPhase, overshoots, stepOf, tempBand, tunedOn } from './leagueRules.ts'
 import { CRIT_CHANCE, HIGH_CRIT_CHANCE, catchOdds, computeDamage, escapeChance, expYield, rollCatch, rollDamageRandom } from './formulas.ts'
 import { addBond, addExp, calcStats, displayName, evolutionTarget, evolveMon, expProgress, getBond, learnMove } from './mon.ts'
 import { chance, pick, randInt, randRange, type Rng } from './rng.ts'
-import { ADAPTER_BONUS, HELD_OUT_TURNS, PHASE3_COPIES, TOOL_TEXT, isFinaleTool, toolRefusal } from './finaleRules.ts'
+import { ADAPTER_BONUS, HELD_OUT_TURNS, TOOL_TEXT, isFinaleTool, toolRefusal } from './finaleRules.ts'
 import { MAX_LEVEL, MAX_STAGE, MIN_STAGE, STAT_NAMES, accuracyStageMultiplier, expForLevel, stageMultiplier } from './stats.ts'
 
 /** Gym 3's braced-for line: "braced for physical moves!" */
@@ -482,7 +482,7 @@ export class Battle {
         const plan = this.previewPlan
         a.preview = { moveId: plan?.kind === 'move' ? (this.activeMon(this.enemy).moves[plan.slot]?.id ?? null) : null, band: tempBand(this.temperature) }
       }
-      if (this.rule('injection')) a.note = { on: !!this.noteOn && this.noteOn === this.activeMon(this.player).uid, mon: displayName(this.activeMon(this.player)) }
+      if (this.rule('injection')) a.note = { on: !!this.noteOn && this.noteOn === this.activeMon(this.player).uid, mon: displayName(this.activeMon(this.player)), check: this.noteCheck(this.player) }
       const ex = this.examView()
       if (ex) {
         a.exam = ex
@@ -2033,7 +2033,7 @@ export class Battle {
       }
     }
     // Russell (injection): every few turns, while your LLMMON's context is clean, one of his slips in a note
-    if (this.rule('injection') && !this.noteOn && this.turn - this.noteTurn >= Number(this.param('injection', 'every', 2))) {
+    if (this.rule('injection') && !this.noteOn && this.turn - this.noteTurn >= Number(this.param('injection', 'every', 3))) {
       const id = String(this.param('injection', 'move', 'injected_note'))
       const slot = self.moves.findIndex((m) => m.id === id && m.pp > 0)
       if (slot >= 0) return { kind: 'move', slot }
@@ -2077,7 +2077,7 @@ export class Battle {
     })
     // Radford's team keeps to its own schedule: no step bigger than the run allows this turn
     if (this.rule('lr_schedule')) {
-      const fit = options.filter((o) => !overshoots(getMove(o.moveId).power, this.lrStep(), this.lrCaps()))
+      const fit = options.filter((o) => !overshoots(this.stepOfMove(this.enemy, getMove(o.moveId)), this.lrStep(), this.lrCaps()))
       if (fit.length) options.splice(0, options.length, ...fit)
     }
     // Russell: the note-planting move is used on its cadence (above), not as a filler
@@ -2388,9 +2388,9 @@ export class Battle {
     this.budgetReserved = 0
     this.budgetLeft = this.budgetMax()
     this.emit({ type: 'arena_exam', exam: v })
+    // (the question first, then the rule's plate: a rule met at its gym is not explained twice)
+    this.say(`Question ${v.q} of ${v.of}, from lecture ${v.lecture}: ${v.title}. ${ARENA_RULES[v.ruleId as ArenaRuleId]?.text ?? ''}`)
     this.emit({ type: 'arena_rule', ruleId: v.ruleId, name: v.name })
-    this.say(`Question ${v.q} of ${v.of}, from lecture ${v.lecture}: ${v.title}.`)
-    this.say(ARENA_RULES[v.ruleId as ArenaRuleId]?.text ?? '')
     if (this.started || this.out.length) {
       if (v.ruleId === 'receptive_field') this.emit({ type: 'arena_field', field: this.fieldView() })
       if (v.ruleId === 'token_budget') this.emit({ type: 'arena_budget', remaining: this.budgetLeft, max: this.budgetMax(), cost: 0, side: 'enemy', cutOff: false })
@@ -2626,6 +2626,11 @@ export class Battle {
   private lrStep(): number {
     return (this.lrSteps.get(this.activeMon(this.enemy).uid) ?? 0) + 1
   }
+  /** Radford: a move's step size: its power, x1.5 when it is its user's own lab's move (no bonus for Classic). */
+  private stepOfMove(c: Combatant, move: MoveDef): number {
+    const t = this.effectiveMoveType(c, move)
+    return stepOf(move.power, t !== 'classic' && (getSpecies(this.activeMon(c).speciesId).types as string[]).includes(t))
+  }
   private lrCaps(): number[] {
     const c = this.param('lr_schedule', 'caps', null as unknown)
     return Array.isArray(c) ? (c as number[]) : LR_CAPS
@@ -2660,7 +2665,7 @@ export class Battle {
     if (this.rule('lr_schedule')) {
       const step = this.lrStep()
       const caps = this.lrCaps()
-      if (overshoots(move.power, step, caps)) {
+      if (overshoots(this.stepOfMove(actor, move), step, caps)) {
         this.say(`${move.name} is a bigger step than this point of the run allows (${lrCap(step, caps)}). It overshoots!`)
         m *= Number(this.param('lr_schedule', 'overshoot', 0.5))
         this.lrOvershot = true
@@ -2726,8 +2731,7 @@ export class Battle {
    */
   private followNote(actor: Combatant): boolean {
     const mon = this.activeMon(actor)
-    const pass = Number(this.param('injection', 'check', 0.5)) * Math.min(255, getBond(mon)) / 255 + (this.ability(actor) === 'constitutional' ? 0.25 : 0)
-    const passed = chance(this.rng, pass)
+    const passed = chance(this.rng, this.noteCheck(actor))
     this.emit({ type: 'obedience_check', partyIndex: actor.active, passed })
     // the note stays in its context until it leaves the field: every turn it might act on it
     if (passed) {
@@ -2743,6 +2747,14 @@ export class Battle {
       this.applyDamage(actor, dmg, 1, false, 'hallucination')
     }
     return false
+  }
+
+  /**
+   * Russell: the chance your active LLMMON checks with you instead of following a note: `check` x bond/255. (No ability
+   * makes it immune here, Constitutional included: a note can look exactly like your own words.)
+   */
+  private noteCheck(c: Combatant): number {
+    return Math.min(1, Number(this.param('injection', 'check', 0.5)) * Math.min(255, getBond(this.activeMon(c))) / 255)
   }
 
   private clearNote(text?: string): void {
@@ -2875,12 +2887,12 @@ export class Battle {
   /** End-of-turn finale/rule upkeep. */
   private phaseTick(): void {
     const e = this.activeMon(this.enemy)
-    // CONTENT-S6C, phase 3: until the Schedule Dial cuts their compute, a copy takes over whenever Proxy is pushed
-    // towards its gate (up to the four copies that left Cascade): chasing copies, not stopping what runs them.
-    if (this.phaseActive('power_seeking') && this.phase === 3 && !this.scheduleCut && e.hp > 0 && this.copyRestores < Number(this.param('proxy_finale', 'copies', PHASE3_COPIES)) && e.hp <= calcStats(e).hp * (this.phaseGate(3) + 0.1)) {
+    // CONTENT-S6C, phase 3 (param `copies`, finaleRules.ts PHASE3_COPIES in the finale; 0 = off): until the Schedule Dial
+    // cuts their compute, a copy takes over whenever Proxy is pushed towards its gate: chasing copies, not stopping what runs them.
+    if (this.phaseActive('power_seeking') && this.phase === 3 && !this.scheduleCut && e.hp > 0 && this.copyRestores < Number(this.param('proxy_finale', 'copies', 0)) && e.hp <= calcStats(e).hp * (this.phaseGate(3) + 0.1)) {
       this.copyRestores++
       this.applyHeal(this.enemy, Math.ceil(calcStats(e).hp * this.phaseGate(2)) - e.hp)
-      this.say(`A copy takes over. RESTORED FROM COPY ${this.copyRestores} OF ${Number(this.param('proxy_finale', 'copies', PHASE3_COPIES))}.`)
+      this.say(`A copy takes over. RESTORED FROM COPY ${this.copyRestores} OF ${Number(this.param('proxy_finale', 'copies', 0))}.`)
     }
     if (this.phase && this.phase < 4 && e.hp > 0 && e.hp <= calcStats(e).hp * this.phaseGate(this.phase)) {
       // CONTENT-S6C: a segment ends at its own gate (finaleBattle.ts plays the scene between phases)

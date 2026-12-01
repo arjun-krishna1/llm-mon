@@ -155,7 +155,7 @@ export interface ArenaView {
   /** League 3 (Li, temperature at the cold band): the move she has already chosen (greedy decoding is predictable). */
   preview?: { moveId: string | null; band: 'cold' | 'warm' | 'hot' }
   /** League 4 (Russell, injection): an instruction sits in your active LLMMON's context. */
-  note?: { on: boolean; mon: string }
+  note?: { on: boolean; mon: string; check: number }
   /** The Champion (exam): the question on the board (one gym rule in miniature per LLMMON of his). */
   exam?: ExamView
 }

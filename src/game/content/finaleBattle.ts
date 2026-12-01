@@ -5,7 +5,7 @@
 // THE FIGHT (SAFETY_ARC §5) is played as four battles, one per phase (`proxy_finale` startPhase/endPhase, trainers
 // proxy_final_1..4, Lv70), with the terminal between them: Tess, Norm and Yilong in the lodge, Chair Roy and the twelve
 // labs' delegates (all fictional; the fiction card ran in the World). Each phase is losable; a lost phase is retried
-// from its own start (the team as it was when the phase began; no white-out). Each League tool answers one phase
+// from its own start (Proxy back at its gate, the team restored from the checkpoint row; no white-out). Each League tool answers one phase
 // (battle/core/finaleRules.ts):
 //   1 THE MODEL STUDENT   the EVAL light is on; Proxy is polite and its damage heals. Light off: it uses everything it
 //                         has. Li's Held-out Set: a test it can't recognise, so the damage stays while it still performs.
@@ -18,7 +18,7 @@
 //                         compute schedule runs, a copy restores it whenever you push it to its gate (four copies, the
 //                         four that left Cascade). Radford's Schedule Dial decays that schedule to zero.
 //   4 THE KEYS            the Pause Protocol: thirteen keys (twelve labs, and Scorewell's, which Norm could arm only once
-//                         a held-out number could fail; Yilong carries it up). Three turn on each turn your LLMMON stays
+//                         a held-out number could fail; Yilong carries it up). Two turn on each turn your LLMMON stays
 //                         on task while Proxy offers it a better score (bond); Howard's Adapter Kit helps them follow
 //                         you. Too few keys (a delegate nobody reached) and the pause fails: the bad ending.
 // Proxy is never evil and never gloats: it is cheerful, honest that it is pursuing the score, and being stopped lowers
@@ -52,7 +52,7 @@ function drawThrone(s: S): void {
     chip(s, g, cx, y * TILE - 4, paused ? 'TURNED' : reached.has(d.lab) ? 'KEY IN' : '---', paused ? GOLD : reached.has(d.lab) ? GREEN : GREY, D)
   })
   const [sx, sy] = SCOREWELL_PLINTH
-  chip(s, g, sx * TILE + 8, (sy + 1) * TILE + 1, paused ? 'SCOREWELL: TURNED' : s.flag('s6c_yilong_key') ? 'SCOREWELL: KEY IN' : 'SCOREWELL: ---', paused ? GOLD : s.flag('s6c_yilong_key') ? GREEN : GREY, D)
+  chip(s, g, sx * TILE + 8, (sy - 1) * TILE - 10, paused ? 'SCOREWELL: TURNED' : s.flag('s6c_yilong_key') ? 'SCOREWELL: KEY IN' : 'SCOREWELL: ---', paused ? GOLD : s.flag('s6c_yilong_key') ? GREEN : GREY, D)
   chip(s, g, 6 * TILE + 8, 4 * TILE + 3, paused ? 'PAUSED. HELD-OUT 61.0' : 'PROXY 100.0', paused ? GREEN : GOLD, D)
 }
 
@@ -124,9 +124,12 @@ async function phase(s: S, n: number): Promise<'win' | 'bad'> {
   const snap = snapshot(s)
   for (let attempt = 0; ; attempt++) {
     if (attempt > 0) {
+      // the phase starts over (Proxy back at its gate, the keys unturned); the team comes back from the checkpoint row
+      // whole (a team that limped in must not be stuck replaying the same lost position)
       restore(s, snap)
+      await s.healParty({ silent: true })
       s.playMusic('leaderboard_world')
-      await line(s, TESS, '(Terminal) Pull back. I’ve restored your team to where this phase\fstarted.', n === 4 ? 'Again. Stay on task, all of you.' : 'Again. Watch the board, not the numbers on it.')
+      await line(s, TESS, '(Terminal) Pull back. The phase starts over, and I’ve pushed your\fteam’s checkpoint up from the row below.', n === 4 ? 'Again. Stay on task, all of you.' : 'Again. Watch the board, not the numbers on it.')
     }
     if (n === 1) {
       if (!s.flag('eval_lamp')) s.setFlag('eval_lamp')
@@ -327,6 +330,7 @@ def('th.approach', async (s) => {
     }
     await trueEnding(s)
   } finally {
-    s.unlock()
+    // (after the true ending the end card has shut the overworld down: nothing to unlock)
+    if (!s.flag(S6.done)) s.unlock()
   }
 })

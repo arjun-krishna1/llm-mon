@@ -1,5 +1,5 @@
 import { it } from 'vitest'
-import { STORY, LEADERS } from './battle/core/__tests__/progression.test.ts'
+import { STORY } from './battle/core/__tests__/progression.test.ts'
 import { median, playProgression, replayFight } from './battle/core/__tests__/progression.ts'
 const RUNS = Number(process.env.RUNS ?? 20)
 const STARTERS = (process.env.STARTERS ?? 'glm,claude_fable,gpt_5_5').split(',')

@@ -162,6 +162,27 @@ general); Jensen's "Very good at travel. Very good at everything." became
 | The Token Works (Gym 8) | Rico Sennrich | leader; only his public work (subword units / BPE for translation, 2016). Lines in gym8.ts `g8.sennrich`, listed in the Stage 5b report. |
 | The sign shop | (none) | SolidGoldMagikarp: a real glitch token, described as "a username, I heard, from a forum"; hedged. |
 
+### Who appears where (built, the finale and epilogue, CONTENT-S6C)
+
+| Where | Real people | Their part (every line, verbatim) |
+| --- | --- | --- |
+| The Leaderboard World, the fight | (none) | Tess, Norm, Yilong, Chair Roy and the twelve delegates (fictional) speak by terminal; a fiction card runs before any delegate speaks. No real person holds, turns or comments on a key. |
+| Hayes Valley, the lab (epilogue) | Prof. Karpathy | "{player}. Welcome back. Good match, earlier." / "You started with one LLMMON and an empty Notebook." "Now look at it. Every page, built by hand." / "The nice thing about learning something from scratch: you can explain it to the next person." "That’s when you find out what you really know." / "I’ve started a new lecture. It begins with a single number and its gradient. Some things you don’t skip." / "Go on. Your mother has been asking for you." (learning and his own lectures only; nothing about AI risk) |
+| The final credits | Radford, Howard, Li, Russell, Karpathy (named) | "Radford, Howard, Li and Russell" / "Champion: Prof. Karpathy" / "(he built it from scratch)"; sources by title and author; a note that real people appear as affectionate cameos for their public work and take no part in the Pause Protocol |
+
+### Who appears where (built, the League, CONTENT-S6B)
+
+Each member speaks only about their own public work (league.ts, champion.ts; every line in the Stage 6b report). Nobody
+gives a safety opinion they have not publicly argued, and nobody takes a policy act. Their teams are their own work.
+
+| Where | Real people | Their part |
+| --- | --- | --- |
+| The Scale chamber | Alec Radford | GPT-1 and GPT-2 (much the same design, made bigger, trained on far more text; same goal: the next token); a run lives or dies by its schedule; the Schedule Dial. Team: GPT-1, DCGAN, Whisper, CLIP, GPT-2 (all his papers). |
+| The Fine-tuning workshop | Jeremy Howard | ULMFiT (train a language model on general text first, then fine-tune it on yours); a few good examples; the Adapter Kit (a small adapter, the model underneath unchanged). Team: AWD-LSTM (fine-tuned into ULMFiT in battle), BERT, T5, LoRA. |
+| The Evaluation gallery | Fei-Fei Li | ImageNet (millions of labelled pictures, so models can be measured on the same test); a score means something while the test stays unseen; the Held-out Set. Team: Softmax, VGG, Inception, ResNet, Temperature. Her curator (fictional) mentions that the professor once labelled ImageNet test pictures himself (his 2014 blog post). |
+| The Alignment chamber | Stuart Russell | His published argument (Human Compatible, 2019), modestly: we cannot write the objective down perfectly, so a machine should be uncertain about what we want and ask; "whether we can build machines like that reliably is still an open question"; the Uncertainty Lens. The attendant's joke: he "has been away at conferences all year". Team: Classifier, Guardrail, RLHF, Constitution. |
+| The lecture theatre, the Hall of Fame | Prof. Karpathy | The Champion: a warm teacher; lines about the course and building things from scratch only; concedes with the thesis "You didn’t memorise it. You built it."; walks you into the Hall of Fame and leaves before the record machine runs (he is not present for the Leaderboard World). |
+
 ## 4. World
 
 Three regions, travelled in order, ending back home.
@@ -459,6 +480,21 @@ can trust".
 order, each carrying that gym's mechanic in miniature: micrograd, makemore,
 char-rnn, minGPT, nanoGPT, nanochat. He concedes with the game's thesis:
 "You didn't memorise it. You built it."
+
+**Built (CONTENT-S6B).** The lobby (the attendant's shop, no nurse: a beaten member stays beaten and the doors resume at
+the next one, so leaving to rest outside costs only the walk); four chambers, each a decision before the battle
+(leagueMath.ts): Radford's dial (a learning rate per quarter of a fixed compute budget: warm up, peak, decay), Howard's
+cards (three examples to tune a base model on: a continuation card parrots, one topic overfits, three different answers
+make an assistant), Li's benchmark (fix a wrong label, hold two pictures back, refuse to let visitors peek, catch the
+model that saw the test with a fresh card), Russell's assistant (a literal instruction misread, a proxy measure gamed,
+"ask if unsure" works; a note in the papers it reads tries to give it orders). Battles (battle/core/leagueRules.ts):
+`lr_schedule`, `fine_tune` + `base_model`, the `temperature` dial (cold: her move shown and a repeat braced; hot: moves
+sampled into others and her hits harder), `injection` + `refusal`. Tools: the Schedule Dial, the Adapter Kit, the
+Held-out Set, the Uncertainty Lens (the finale uses them). The Champion's six questions (`exam`): micrograd carries
+Gradient Descent, makemore the Bigram Table, char-rnn Normalization, minGPT the Receptive Field, nanoGPT Attention,
+nanochat the Token Budget (Gyms 3 and 5 read your pattern like Gyms 2 and 7, so the exam asks those twice instead), and
+the same answer three turns running is memorised: half marks. BUILD pages 9-13. The Hall of Fame records the team, sets
+`champion_beaten` and hands over to the Leaderboard World (S6C).
 
 **Rival — a real person from the lab that counters your starter.** The rival
 is a fellow newcomer the professor is also mentoring, friendly and

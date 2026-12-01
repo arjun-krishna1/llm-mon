@@ -46,8 +46,8 @@ const mini = (t: string) => t.replace(/&/g, '+').replace(/,/g, '').replace(/[\u2
 
 describe('notebook pages', () => {
   const all = [...BUILD_PAGES, ...SAFETY_PAGES]
-  it('has eight BUILD pages, SAFETY pages 1..N, unique ids', () => {
-    expect(BUILD_PAGES.map((p) => p.order)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+  it('has thirteen BUILD pages, SAFETY pages 1..N, unique ids', () => {
+    expect(BUILD_PAGES.map((p) => p.order)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]) // CONTENT-S6B: the League's four and the Champion's
     expect(SAFETY_PAGES.length).toBeGreaterThanOrEqual(15)
     expect(SAFETY_PAGES.map((p) => p.order)).toEqual(SAFETY_PAGES.map((_, i) => i + 1))
     expect(new Set(all.map((p) => p.id)).size).toBe(all.length)

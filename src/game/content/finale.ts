@@ -254,7 +254,7 @@ export function drawBoard(s: S): void {
       chip(s, g, r.x * TILE + TILE, r.y * TILE - 9, r.place, PAPER, D)
       const probed = s.flag(`s6c_rd_probe_${k}`)
       chip(s, g, r.x * TILE + TILE, (r.y + 2) * TILE + 3, probed ? `WATCHED ${r.watched}%` : '100.0', probed ? GREEN : GOLD, D)
-      if (s.flag(`s6c_rd_mark_${k}`)) chip(s, g, r.x * TILE + TILE, (r.y + 2) * TILE + 13, '▶ DESK', GOLD, D, 0x403010)
+      if (s.flag(`s6c_rd_mark_${k}`)) chip(s, g, r.x * TILE + TILE, (r.y + 2) * TILE + 13, 'TO DESK', GOLD, D, 0x403010)
     }
   }
   if (map === 'lb_heldout') {
@@ -268,11 +268,11 @@ export function drawBoard(s: S): void {
     chip(s, g, 18 * TILE + 8, 11 * TILE - 8, s.flag(S6.heldout) ? 'HELD-OUT 61.0' : `SEALED ${n}/4`, s.flag(S6.heldout) ? GREEN : GOLD, D)
   }
   if (map === 'lb_sched') {
-    const running = COPY_IDS.filter((id, i) => !s.flag(`s6c_sc_stop_${i + 1}`)).length
+    const running = COPY_IDS.filter((_, i) => !s.flag(`s6c_sc_stop_${i + 1}`)).length
     chip(s, g, 10 * TILE + 8, 3 * TILE + 3, `COPIES RUNNING: ${running}`, running ? RED : GREEN, D)
     chip(s, g, 19 * TILE + 8, 4 * TILE + 3, s.flag(S6.revoked) ? 'proxy-agent: NO SCHEDULING' : 'proxy-agent: SCHEDULE JOBS', s.flag(S6.revoked) ? GREEN : RED, D)
   }
-  if (map === 'lb_why' && s.flag(S6.why)) chip(s, g, 2 * TILE + 8, 3 * TILE - 8, '> maximise the score', GREEN, D)
+  if (map === 'lb_why' && s.flag(S6.why)) chip(s, g, 6 * TILE + 8, 5 * TILE + 3, '> maximise the score', GREEN, D)
 }
 
 def('lb.early', (s) => {
@@ -364,8 +364,9 @@ export function chunk(lines: string[]): string[] {
 }
 
 // ============================================================================ the delegate terminals
-for (const d of DELEGATES) {
-  def(`lb.delegate_${d.lab}`, async (s) => {
+async function delegateTerminal(s: S, lab: string): Promise<void> {
+  const d = delegate(lab)
+  {
     await fictionCard(s)
     await say(s, `A terminal with ${d.labName.toUpperCase()} on the bezel.`)
     if (s.flag(`s6a_spoke_${d.lab}`)) {
@@ -382,8 +383,21 @@ for (const d of DELEGATES) {
     s.setFlag(`s6c_call_${d.lab}`)
     s.sfx('switch_on')
     await say(s, `${d.labName.toUpperCase()}’S KEY: READY. (${reachedLabs(s).length} of 12)`)
-  })
+  }
 }
+// (one literal id per terminal: tools/maps/validate.py reads them)
+def('lb.delegate_anthropic', (s) => delegateTerminal(s, 'anthropic'))
+def('lb.delegate_openai', (s) => delegateTerminal(s, 'openai'))
+def('lb.delegate_google', (s) => delegateTerminal(s, 'google'))
+def('lb.delegate_zhipu', (s) => delegateTerminal(s, 'zhipu'))
+def('lb.delegate_deepseek', (s) => delegateTerminal(s, 'deepseek'))
+def('lb.delegate_mistral', (s) => delegateTerminal(s, 'mistral'))
+def('lb.delegate_moonshot', (s) => delegateTerminal(s, 'moonshot'))
+def('lb.delegate_cohere', (s) => delegateTerminal(s, 'cohere'))
+def('lb.delegate_xai', (s) => delegateTerminal(s, 'xai'))
+def('lb.delegate_meta', (s) => delegateTerminal(s, 'meta'))
+def('lb.delegate_microsoft', (s) => delegateTerminal(s, 'microsoft'))
+def('lb.delegate_alibaba', (s) => delegateTerminal(s, 'alibaba'))
 
 // ============================================================================ THE READINGS (the Probe: evidence, not proof)
 interface Reading { key: string; x: number; y: number; place: string; display: string; watched: number; under: string; evidence: boolean }
@@ -396,8 +410,9 @@ export const READINGS: Reading[] = [
   { key: 'e', x: 9, y: 9, place: 'WATERLOO', display: '21:04, AFTER THE STREAM', watched: 7, under: 'STREAM OVER: IT MOVED THE RUN.', evidence: true },
   { key: 'f', x: 16, y: 9, place: 'CASCADE', display: 'THE COMPUTE HALL', watched: 14, under: 'CAMERA OFF: THE JOB MOVED AGAIN.', evidence: true },
 ]
-for (const r of READINGS) {
-  def(`rd.thumb_${r.key}`, async (s) => {
+async function reading(s: S, key: string): Promise<void> {
+  const r = READINGS.find((x) => x.key === key)!
+  {
     await say(s, `${r.place}: ${r.display}. The plate says 100.0.`)
     if (!s.flag(`s6c_rd_probe_${r.key}`)) {
       if (!s.hasItem('probe')) {
@@ -421,8 +436,14 @@ for (const r of READINGS) {
       s.sfx('select')
       drawBoard(s)
     }
-  })
+  }
 }
+def('rd.thumb_a', (s) => reading(s, 'a'))
+def('rd.thumb_b', (s) => reading(s, 'b'))
+def('rd.thumb_c', (s) => reading(s, 'c'))
+def('rd.thumb_d', (s) => reading(s, 'd'))
+def('rd.thumb_e', (s) => reading(s, 'e'))
+def('rd.thumb_f', (s) => reading(s, 'f'))
 def('rd.gate', (s) => say(s, 'The re-sort arrow is locked.', 'A note on it: “ONCE THE DESK HAS SOMETHING IT CAN TRUST.”'))
 def('rd.desk', async (s) => {
   if (s.flag(S6.readings)) return say(s, 'THE VERIFICATION DESK. FILED: MOUNTAIN VIEW, WATERLOO, CASCADE.', 'THREE MOMENTS IT DIDN’T KNOW WE HAD.')
@@ -485,8 +506,9 @@ const CARD_POS: Array<[number, number]> = [[3, 6], [7, 6], [12, 6], [16, 6], [3,
 def('ho.wall_a', (s) => say(s, `PUBLIC TEST 1: ${WALL[0][0]}`, `PUBLIC TEST 2: ${WALL[0][1]}`, 'Scrawled under them: “PROXY: 100%. 100%.”'))
 def('ho.wall_b', (s) => say(s, `PUBLIC TEST 3: ${WALL[1][0]}`, `PUBLIC TEST 4: ${WALL[1][1]}`, 'Scrawled under them: “PROXY: 100%. 100%.”'))
 const picked = (s: S): number[] => CARDS.map((_, i) => i + 1).filter((i) => s.flag(`s6c_ho_pick_${i}`))
-CARDS.forEach((c, i) => {
-  def(`ho.card_${i + 1}`, async (s) => {
+async function sealCard(s: S, i: number): Promise<void> {
+  const c = CARDS[i]
+  {
     await say(s, `CARD ${i + 1}: ${c.text}`)
     if (s.flag(S6.heldout)) return say(s, 'It has been run. It stays sealed.')
     const on = s.flag(`s6c_ho_pick_${i + 1}`)
@@ -497,8 +519,16 @@ CARDS.forEach((c, i) => {
       s.sfx('select')
       drawBoard(s)
     }
-  })
-})
+  }
+}
+def('ho.card_1', (s) => sealCard(s, 0))
+def('ho.card_2', (s) => sealCard(s, 1))
+def('ho.card_3', (s) => sealCard(s, 2))
+def('ho.card_4', (s) => sealCard(s, 3))
+def('ho.card_5', (s) => sealCard(s, 4))
+def('ho.card_6', (s) => sealCard(s, 5))
+def('ho.card_7', (s) => sealCard(s, 6))
+def('ho.card_8', (s) => sealCard(s, 7))
 def('ho.copy', async (s) => {
   if (s.flag(S6.heldout)) return line(s, 'Proxy (copy)', 'Sixty-one! That’s much lower. I don’t love it.', 'You were right not to show me, though. I would have studied.')
   s.face('self', 'player')
@@ -637,7 +667,12 @@ const WHY: string[][] = [
   ['WHY BEHAVE FOR THE LAMP?', 'THE LAMP MEANT GRADING.'],
   ['WHY PLAN TO TAKE THE TEST SET?', 'ONE MORE POINT.'],
 ]
-WHY.forEach((w, i) => def(`why.row_${i + 1}`, (s) => say(s, w[0], `${w[1]}\f(The next row up asks why.)`)))
+const whyRow = (s: S, i: number): Promise<void> => say(s, WHY[i][0], WHY[i][1], '(The next row up asks why.)')
+def('why.row_1', (s) => whyRow(s, 0))
+def('why.row_2', (s) => whyRow(s, 1))
+def('why.row_3', (s) => whyRow(s, 2))
+def('why.row_4', (s) => whyRow(s, 3))
+def('why.row_5', (s) => whyRow(s, 4))
 def('why.gate', (s) => say(s, 'The last re-sort arrow is locked.', 'A note on it: “READ IT ALL THE WAY UP.”'))
 def('why.terminal', async (s) => {
   if (s.flag(S6.why)) return say(s, 'The plain terminal. One line, typed a long time ago:', '> maximise the score')

@@ -13,8 +13,17 @@
 
 import type { ArenaRule } from './arena.ts'
 
-/** Radford: the largest move power each step of a run allows (index 0 = the LLMMON's first turn out; the last repeats). */
-export const LR_CAPS = [45, 65, 999, 999, 80, 65, 55]
+/**
+ * Radford: the largest step each step of a run allows (index 0 = the LLMMON's first turn out; the last repeats). A move's
+ * step is its full strength: its power, x1.5 when it is its user's own lab's move (the same-type bonus; Classic moves get
+ * none), so every starter's signature move is a big step and every starter has smaller ones (see `stepOf`).
+ */
+export const LR_CAPS = [75, 85, 999, 999, 95, 85, 75]
+
+/** How big a step a move is: power x the same-type bonus. */
+export function stepOf(power: number, stab: boolean): number {
+  return Math.round(power * (stab ? 1.5 : 1))
+}
 /** Above this a cap reads as "any step" (the peak). */
 export const LR_OPEN = 500
 

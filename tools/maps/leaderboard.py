@@ -216,7 +216,7 @@ def lb_why():
         m.tile('ground', 4, y, 'floor_lb_row')       # gaps in the voids
         m.tile('ground', 8, y + 3, 'floor_lb_row' if (y + 3) % 2 == 0 else 'floor_lb_stripe')
     terminal(m, 2, 3, 'why.terminal')            # the plain terminal: three words
-    delegate_terminals(m, [(9, 10, 16), (10, 2, 13), (11, 10, 7)])
+    delegate_terminals(m, [(9, 10, 15), (10, 10, 11), (11, 10, 5)])
     arrow_down(m, 6, 'lb_sched', 'north')
     arrow_up(m, 6, 'lb_throne', 'south', 'why.gate', 's6c_why_done')
     m.spawn('north', 6, 3, facing='down')

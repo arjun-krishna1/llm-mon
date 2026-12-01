@@ -264,6 +264,8 @@ async function buy(g, clerkId, item, n = 1) {
         return 0
       },
       widget: async () => { await g.press('A') },
+      // INTEG-S5: "You don't have enough money." means no YES prompt follows: leave the shop instead of re-picking
+      onText: (t) => { if (/enough money/i.test(t)) bought = true },
     }).catch(() => {})
     if ((await g.snap()).money < before) got++
     else break

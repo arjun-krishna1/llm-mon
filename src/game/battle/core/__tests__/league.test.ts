@@ -7,7 +7,7 @@ import { Battle } from '../battle.ts'
 import type { BattleEvent } from '../events.ts'
 import { createMon } from '../mon.ts'
 import { createRng, type Rng } from '../rng.ts'
-import { EXAM, LR_CAPS, lrCap, lrPhase, overshoots, tempBand, tunedOn } from '../leagueRules.ts'
+import { EXAM, LR_CAPS, lrCap, lrPhase, overshoots, stepOf, tempBand, tunedOn } from '../leagueRules.ts'
 import { trainerBattleRequest } from '../requests.ts'
 import { getTrainer } from '../../../data/index.ts'
 
@@ -34,7 +34,11 @@ describe('leagueRules helpers', () => {
     expect(lrPhase(5)).toBe('decay')
     expect(lrCap(99)).toBe(LR_CAPS[LR_CAPS.length - 1])
     expect(overshoots(90, 1)).toBe(true)
-    expect(overshoots(60, 1)).toBe(false)
+    expect(overshoots(76, 1)).toBe(true)
+    expect(overshoots(75, 1)).toBe(false)
+    // a lab's own move is a bigger step: Blank Infill (70) on a Zhipu LLMMON is 105
+    expect(stepOf(70, true)).toBe(105)
+    expect(stepOf(70, false)).toBe(70)
     expect(overshoots(150, 3)).toBe(false)
     expect(overshoots(0, 1)).toBe(false)
   })
@@ -54,17 +58,17 @@ describe('lr_schedule (Radford)', () => {
     const ev = big.battle.submit({ type: 'fight', moveIndex: 0 })
     expect(texts(ev).some((t) => /overshoots/.test(t))).toBe(true)
     expect(ofType(ev, 'damage').some((d) => d.side === 'player' && d.source === 'recoil')).toBe(true)
-    const small = setup([mon('glm_max', 60, ['embed'])], [mon('guardrail', 60, ['content_filter'])], [{ id: 'lr_schedule' }], fixed(0.5))
+    const small = setup([mon('glm_max', 60, ['graph_paw'])], [mon('guardrail', 60, ['content_filter'])], [{ id: 'lr_schedule' }], fixed(0.5))
     const ev2 = small.battle.submit({ type: 'fight', moveIndex: 0 })
     expect(texts(ev2).some((t) => /overshoots/.test(t))).toBe(false)
     expect(enemyHit(ev2)).toBeGreaterThan(0)
   })
   it('his team keeps to the schedule: small steps in the warm-up, the big move at the peak', () => {
-    const { battle, intro } = setup([mon('guardrail', 70, ['content_filter'])], [mon('gpt_2', 60, ['next_token', 'loss_spike'])], [{ id: 'lr_schedule' }], createRng(3))
+    const { battle, intro } = setup([mon('guardrail', 70, ['content_filter'])], [mon('gpt_2', 60, ['autocomplete', 'loss_spike'])], [{ id: 'lr_schedule' }], createRng(3))
     expect(ofType(intro, 'arena_lr')[0].lr).toMatchObject({ step: 1, phase: 'warmup' })
     const used: string[] = []
     for (let i = 0; i < 4; i++) used.push(ofType(battle.submit({ type: 'fight', moveIndex: 0 }), 'move_used').find((e) => e.side === 'enemy')!.moveId)
-    expect(used.slice(0, 2)).toEqual(['next_token', 'next_token'])
+    expect(used.slice(0, 2)).toEqual(['autocomplete', 'autocomplete'])
     expect(used[2]).toBe('loss_spike')
     expect(battle.getView().arena?.lr).toMatchObject({ step: 5, phase: 'decay' })
   })
@@ -74,8 +78,9 @@ describe('fine_tune (Howard)', () => {
   it('his adapters were tuned on your two strongest moves: those land softer, the rest harder', () => {
     const party = () => [mon('glm_max', 60, ['multi_head', 'blank_infill', 'embed'])]
     const a = setup(party(), [mon('guardrail', 70, ['content_filter'])], [{ id: 'fine_tune' }], fixed(0.5))
-    expect(a.battle.getView().arena?.tuned?.moves).toEqual(['multi_head', 'blank_infill'])
-    expect(texts(a.intro).some((t) => /tuned on GLM Max's Multi-Head and Blank Infill/.test(t))).toBe(true)
+    // (Blank Infill is Zhipu's own: with the same-type bonus it is GLM Max's strongest)
+    expect(a.battle.getView().arena?.tuned?.moves).toEqual(['blank_infill', 'multi_head'])
+    expect(texts(a.intro).some((t) => /tuned on GLM Max's Blank Infill and Multi-Head/.test(t))).toBe(true)
     const tuned = enemyHit(a.battle.submit({ type: 'fight', moveIndex: 1 })) // Blank Infill (70), tuned
     const b = setup(party(), [mon('guardrail', 70, ['content_filter'])], [], fixed(0.5))
     const plain = enemyHit(b.battle.submit({ type: 'fight', moveIndex: 1 }))

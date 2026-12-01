@@ -12,7 +12,7 @@ import { calcStats, createMon } from '../mon.ts'
 import { trainerBattleRequest } from '../requests.ts'
 import { randInt, type Rng } from '../rng.ts'
 import { tokenCost } from '../arena.ts'
-import { overshoots, tempBand } from '../leagueRules.ts'
+import { overshoots, stepOf, tempBand } from '../leagueRules.ts'
 
 /**
  * smart: the sensible player (type chart, switches, medicine, the arena's counter-play). careless: random
@@ -155,6 +155,9 @@ function playerInputRaw(b: Battle, rng: Rng, policy: PlayerPolicy, bag: Record<s
   if (v.arena?.temperature !== undefined && v.arena.temperature > 0.4) return { type: 'set_temperature', value: 0.2 }
   if (v.arena?.phase === 1 && v.arena.evalLight) return { type: 'set_eval_light', on: false }
   if (v.arena?.phase === 2 && (bag.probe ?? 0) > 0 && !v.arena.probed) return { type: 'item', itemId: 'probe' }
+  // CONTENT-S6C: the League's tools in the finale (finaleRules.ts): the Schedule Dial in phase 3, the Adapter Kit in
+  // phase 4, once each (the battle refuses them anywhere else or twice)
+  for (const tool of ['tool_schedule', 'tool_adapter']) if ((bag[tool] ?? 0) > 0 && b.validate({ type: 'item', itemId: tool }) === null) return { type: 'item', itemId: tool }
   // Heal when low, but never twice in a row (a heal that only trades with the foe's hit is a wasted turn).
   const healedLast = lastHealTurn.get(b) === b.turn
   if (!disabled.includes('bag') && !healedLast && v.player.hp / v.player.maxHp < 0.3) {
@@ -174,14 +177,15 @@ function playerInputRaw(b: Battle, rng: Rng, policy: PlayerPolicy, bag: Record<s
   }
   if (policy === 'spam') return { type: 'fight', moveIndex: bestMove(b) }
   // The League (CONTENT-S6B): each member's counter-play, read off the panel.
-  // Russell (injection): a note in your LLMMON's context: switch it out (that clears its context) if a healthy one can come in.
-  if (v.arena?.note?.on && !disabled.includes('switch')) {
+  // Russell (injection): a note in your LLMMON's context that it would likely follow (the panel shows how often it checks
+  // with you): switch it out (that clears its context) if a healthy one can come in.
+  if (v.arena?.note?.on && v.arena.note.check < 0.55 && !disabled.includes('switch')) {
     const fresh = alive.filter(({ m }) => m.hp / m.maxHp > 0.4)
     const to = fresh.length ? fresh.reduce((a, c) => (matchup(b, c.i, false) > matchup(b, a.i, false) ? c : a)) : undefined
     if (to && b.validate({ type: 'switch', partyIndex: to.i }) === null) return { type: 'switch', partyIndex: to.i }
   }
   // Radford (lr_schedule): the biggest step that fits this turn of his run.
-  if (v.arena?.lr) return { type: 'fight', moveIndex: leagueMove(b, (m, s) => (overshoots(m.power, v.arena!.lr!.step, v.arena!.lr!.caps) ? s * 0.35 : s)) }
+  if (v.arena?.lr) return { type: 'fight', moveIndex: leagueMove(b, (m, s) => (overshoots(stepOf(m.power, v.player.types.includes(m.type as never) && m.type !== 'classic'), v.arena!.lr!.step, v.arena!.lr!.caps) ? s * 0.3 : s)) }
   // Howard (fine_tune): a strong move he never tuned on.
   if (v.arena?.tuned) return { type: 'fight', moveIndex: leagueMove(b, (m, s) => s * (v.arena!.tuned!.moves.includes(m.id) ? v.arena!.tuned!.tuned : v.arena!.tuned!.fresh)) }
   // Li (temperature): the dial is set cold above; greedy means she braces for a repeat, so do not repeat yourself.
@@ -234,7 +238,7 @@ function examMemo(b: Battle, id: string): number {
   return e?.repeat && e.repeat.moveId === id && e.repeat.run >= e.memo - 1 ? 0.5 : 1
 }
 /** The League: the best move after a per-move weight read off the arena panel (`w(move, its chart score)`). */
-function leagueMove(b: Battle, w: (m: { id: string; power: number; category: string }, s: number) => number): number {
+function leagueMove(b: Battle, w: (m: { id: string; power: number; category: string; type: string }, s: number) => number): number {
   let pick = bestMove(b)
   let best = -Infinity
   b.getView().player.moves.forEach((m, i) => {

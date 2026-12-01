@@ -78,7 +78,7 @@ async function main() {
     const noted = checks.filter((c) => c.seg === name && !c.ok && /first try|no white-out/.test(c.what)).length
     // INTEG-S4 (lead's rule): an Act 2+ leader-class fight is won 70-90% first try by design (BATTLE_API "Leader
     // balance"); a first-attempt loss there that the run then wins is a warning, not a failed check
-    const LEADER_SEGS = ['s4a_rival', 'gym5_leader', 'gym6_leader', 'gym7_leader', 's5b_top', 'gym8_leader']
+    const LEADER_SEGS = ['s4a_rival', 'gym5_leader', 'gym6_leader', 'gym7_leader', 's5b_top', 'gym8_leader', 's6b_radford', 's6b_howard', 's6b_li', 's6b_russell', 's6b_champion']
     // (INTEG-S5: Admins Latency and Margin, 75-90% by design, are handled in segments/stage5c.cjs fight())
     wos.forEach((w, i) => {
       w.counted = true
@@ -159,6 +159,35 @@ async function main() {
   if (FROM === 'stage5c') {
     if (!args.includes('--carry')) g.o.evenLead = true
     await require('./segments/stage5c.cjs')({ g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop })
+    return finish()
+  }
+
+  // Stage 6a on its own (CONTENT-S6A): a DEBUG start at Cascade's dock after the Act 3 card (act3_done; the party at the
+  // typical end of Act 3) -> Tess's plane to the foot of The Summit -> the cable car, the town, the lodge -> Victory Road
+  // room by room (all eight field skills) -> rival battle 5 at the League doors (s6a_vr_done).
+  // --s6a-phase flight|town|gate|trail1|cave1|cave2|cave3|river|trail2|dark|clue|scree|summit, --s6a-only
+  if (FROM === 'stage6a') {
+    if (!args.includes('--carry')) g.o.evenLead = true
+    await require('./segments/stage6a.cjs')({ g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop })
+    return finish()
+  }
+
+  // Stage 6b on its own (CONTENT-S6B): a DEBUG start in the League lobby (S6A's flags set, s6a_vr_done; the party at the
+  // typical no-grind League arrival) -> the shop -> Radford (the dial) -> Howard (the cards) -> Li (the benchmark) ->
+  // Russell (the assistant) -> out and back in (progress kept) -> Prof. Karpathy's final exam -> the Hall of Fame
+  // (champion_beaten; the hand-off to S6C).
+  if (FROM === 'stage6b') {
+    if (!args.includes('--carry')) g.o.evenLead = true
+    await require('./segments/stage6b.cjs')({ g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop })
+    return finish()
+  }
+
+  // Stage 6c on its own (CONTENT-S6C): a DEBUG start in the Leaderboard World (the League done, `champion_beaten`; ten of
+  // twelve delegates spoken to) -> the Hall's hand-off -> the four boards -> the three bad endings and their recovery ->
+  // the true ending, the epilogue, the credits, Continue (main_story_done).
+  if (FROM === 'stage6c') {
+    if (!args.includes('--carry')) g.o.evenLead = true
+    await require('./segments/stage6c.cjs')({ g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop })
     return finish()
   }
 
@@ -374,6 +403,11 @@ async function main() {
         for (const k of ['dock', 'aisles', 'power', 'network', 'ops', 'hall', 'vault', 'alexnet']) if (!stop) await P5[k]()
       }],
       ['act3', () => require('./segments/stage5c.cjs').phases(c).act3()],
+      // Stage 6a (CONTENT-S6A): the plane from Cascade's dock, the Summit, Victory Road, rival battle 5
+      ['summit', async () => {
+        const P6 = require('./segments/stage6a.cjs').phases(c)
+        for (const k of require('./segments/stage6a.cjs').ORDER) if (!stop) await P6[k]()
+      }],
     ]
     for (let k = order.findIndex(([n]) => n === at); k < order.length && !stop; k++) {
       await checkpoint(order[k][0])

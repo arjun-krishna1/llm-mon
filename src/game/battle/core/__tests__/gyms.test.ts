@@ -68,6 +68,13 @@ export const FIGHTS: FightSpec[] = [
   // stage 3a: the library battle comes early in Palo Alto (typical arrival Lv21-22 with Mina's Claude Haiku)
   { id: 'rival_yilong2_*', ace: 22, level: 18, catches: ['claude_haiku', 'llama_scout', 'glove'], bag: BP(2, 2), minSmart: 0.7, maxCareless: 0.5 },
   { id: 'proxy_finale', ace: 63, level: 60, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: { ...MP(4, 2), probe: 1, eval_suite: 1 }, minSmart: 0.6, maxCareless: 0.2, bond: 230 },
+  // CONTENT-S6C: the finale as played (finaleBattle.ts): four segments at the top of the board, Proxy Lv70, each from its
+  // own start at full team (the real fight carries the team over; content's finale.test.ts plays the whole run: sensible
+  // 70-80% first try). Tools in the bag; the lamp starts off here (the sim's player turns it off anyway).
+  { id: 'proxy_final_1', ace: 68, level: 64, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: { ...MP(4, 4), probe: 1, eval_suite: 1, tool_heldout: 1, tool_schedule: 1, tool_adapter: 1 }, minSmart: 0.85, maxCareless: 1 },
+  { id: 'proxy_final_2', ace: 68, level: 64, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: { ...MP(4, 4), probe: 1, eval_suite: 1, tool_heldout: 1, tool_schedule: 1, tool_adapter: 1 }, minSmart: 0.85, maxCareless: 0.1 },
+  { id: 'proxy_final_3', ace: 68, level: 64, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: { ...MP(4, 4), probe: 1, eval_suite: 1, tool_heldout: 1, tool_schedule: 1, tool_adapter: 1 }, minSmart: 0.8, maxCareless: 0.5 },
+  { id: 'proxy_final_4', ace: 68, level: 64, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: { ...MP(4, 4), probe: 1, eval_suite: 1, tool_heldout: 1, tool_schedule: 1, tool_adapter: 1 }, minSmart: 0.8, maxCareless: 0.5 },
 ]
 
 const N = 60
