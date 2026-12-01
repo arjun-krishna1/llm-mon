@@ -797,3 +797,12 @@ Battle shots: `c1_ingame_r4_01..04`. Menu faces and icons for the five new front
 Not done this round:
 - The qwen / qwen_max faces among the lanterns and the adam / adamw / mlp simplification are unchanged.
 - The xhigh coins reduced to a dull bronze.
+
+### SPR-C2 round 3c (must-fix list after the re-grade)
+- AGI: no figure any more: a floating lantern-orb of pearl light with a calm face (amber eyes, small smile; hand-placed convention eyes) inside one ring of twelve square/round token beads, open at one point; true rear back (`c2r3_agi_v3_*`).
+- nanoGPT: redrawn as the middle glass axolotl (fin-gills, no pointed ears) from minGPT and nanochat as references (`c2r3_nanogpt_v3_*`).
+- AlexNet: mane of five flat steel plates in value steps, clear roaring face; new back (`c2r3_alexnet_v3_*`).
+- Red cross removed: Patch is a plaster with a stitched coral heart, Big Patch's strip has teal stitches, Max Patch is a gold case with a green leaf sprout; the procedural `medicine` template in itemIcons.ts is a plaster with a heart. Scan of all PNGs under public/assets for red crosses on a light ground (`scratchpad/sprites/spr_c2/r3/redcross2.py`): the only real hits were these two item icons (fixed); other matches are false positives (resnet_back 3x4 gem, bert_front 4x3 muzzle detail, exterior_rain.png brick pattern at tile (2,74)) or unused source paintings (llmmon/mythos/generated/title_screen_claude_orange_final.png, storyboard_3_first_quests_and_early_gameplay.png).
+- Minis: Proxy student has a navy cap with a gold tassel and a 2x2 medal (reads at 16 px); BPE gold seams vs Byte mint dots; LSTM amber arch; nanoGPT speed streaks; Momentum streaks; GPT 5.5 / Thinking / xHigh and the Gemini twins rebuilt from SPR-C1's redesigned fronts with features (gold bead / two antenna beads / crown; blue and pink halves, gold sash).
+- Names: `fitName()` (ui/text.ts) never drops words: dialog font, condensed, mini caps, then two mini lines. Used in the party menu, the storage party column and the PromptDex list (Perceptron Mk I, Mistral Medium, Positional Encoding, Boltzmann Machine now show in full; `c2_ingame_8_party_full_names.png`, `c2_ingame_7_storage_*`). The battle HUD already fits the longest names (condensed dialog font, 77 px).
+- Rims: inception 21%, bpe 12% near-black.
