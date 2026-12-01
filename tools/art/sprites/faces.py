@@ -67,7 +67,7 @@ HEAD = {
 HEAD.update({
     'agi': (26, 32), 'alexnet': (31, 21), 'alphago': (14, 13), 'boltzmann_machine': (19, 24),
     'lenet': (16, 33), 'softmax': (19, 29), 'transformer': (27, 14), 'nanochat': (24, 26),
-    'rlhf': (15, 13), 'command_a': (20, 18), 'lora': (16, 46), 'proxy_mascot': (22, 30),
+    'rlhf': (27, 12), 'constitution_ai': (29, 13), 'command_a': (20, 18), 'lora': (16, 46), 'proxy_mascot': (22, 30),
     'gru': (13, 33), 'kimi': (27, 22),
 })
 

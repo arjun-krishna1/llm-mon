@@ -15,7 +15,7 @@ import { BagScreen } from './BagScreen'
 import { drawHpBar, drawPanel, drawStripes } from '../draw'
 import { ListMenu } from '../ListMenu'
 import { Window } from '../Window'
-import { PxText } from '../text'
+import { PxText, fitLabel } from '../text'
 import { Screen } from './Screen'
 import { SummaryScreen } from './SummaryScreen'
 import type { WidgetStack } from '../WidgetStack'
@@ -31,6 +31,7 @@ const FACE_W = 20
 const FACE_H = 19
 const NAME_X = 34
 const CURSOR_X = 3
+const NAME_MAX = 112 - NAME_X - 5
 
 function faceKey(scene: Phaser.Scene, speciesId: string): string {
   const face = `mons/${speciesId}_face`
@@ -117,7 +118,7 @@ export class PartyScreen extends Screen<number> {
       this.held[i]?.setVisible(!!mon?.heldItem)
       if (!mon) {
         drawPanel(g, 2, y, 236, 21, 0x7c94a8, 0x56627c, 0x6c84a0)
-        this.names[i].setText('')
+        this.names[i].setLabel({ text: '', font: FONT.dialog, spacing: 0 })
         this.levels[i].setText('')
         this.hps[i].setText('')
         continue
@@ -132,7 +133,9 @@ export class PartyScreen extends Screen<number> {
       g.fillStyle(border)
       g.fillRect(FACE_X + FACE_W, y + 1, 1, FACE_H)
       const max = monMaxHp(mon)
-      this.names[i].setText(monName(mon))
+      // long species names (Boltzmann Machine, Positional Encoding) condense instead of running into Lv
+      const label = fitLabel(this.scene, monName(mon), NAME_MAX)
+      this.names[i].setLabel(label).setPosition(NAME_X, y + (label.font === FONT.mini ? 8 : 5))
       this.levels[i].setText(`Lv${mon.level}`)
       const note = this.o.note?.(mon, i) ?? null
       if (note !== null) {

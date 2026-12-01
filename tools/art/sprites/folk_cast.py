@@ -516,8 +516,15 @@ def gi_belt(gr, geo, d, f, ctx):
         gr.hl(5, 10, y, 'acc', 1)
 
 
-def headband_tails(gr, geo, d, f, ctx):
-    pass
+def hakama(gr, geo, d, f, ctx):
+    """Pleated hakama: the wide skirt split into two legs with pleat lines."""
+    if d in ('down', 'up'):
+        for y in range(geo.HIP + 1, geo.SHOE - 1):
+            gr.set(7, y, 'bot', -1)
+            gr.set(5, y, 'bot', 0); gr.set(10, y, 'bot', 0)
+    else:
+        for y in range(geo.HIP + 1, geo.SHOE - 1):
+            gr.set(6, y, 'bot', 0)
 
 
 def emblem(gr, geo, d, f, ctx):
@@ -607,11 +614,11 @@ def define():
     add('clerk', 'ponytail', BLACKH, VIOLET, DARK, skin='deep', acc=MUSTARD, outfit={'sleeves': 2},
         details=[apron, earrings], acc2=GOLD)
     add('norm', 'neat', SILVER, SKY, GREY, skin='warm', acc=NAVY, acc2=GOLD,
-        outfit={'sleeves': 3}, shoes=BOOTS, details=[tie, lanyard], build='broad')
+        outfit={'sleeves': 3}, shoes=BOOTS, details=[tie, lanyard])
     add('tess', 'bob_long', LBROWN, CREAM, DARK, skin='fair', coat=TEAL, acc=TEAL, acc2=GLASSES,
         shoes=BOOTS, details=[glasses, lanyard, tablet])
     add('sensei_cmp', 'elder', WHITEH, WHITE, NAVY, skin='warm', acc=DARK,
-        outfit={'legs': 'dress'}, shoes=BOOTS, details=[beard, gi_belt], build='broad')
+        outfit={'legs': 'dress'}, shoes=BOOTS, details=[beard, gi_belt, hakama], build='broad')
     add('kaiming', 'short', BLACKH, NAVY, KHAKI, skin='fair', acc2=GLASSES, shoes=SHOE_D,
         details=[glasses, collar])
     # ---- generic townspeople (v1 bodies) -----------------------------------------
@@ -769,7 +776,7 @@ def define():
     add('jacket', 'buzz', SILVER, CHAR, DARK, skin='warm', acc2=SILVER, shoes=SHOE_D,
         details=[leather, moustache])
     add('coach', 'cap', LBROWN, CRIMSON, GREY, skin='warm', acc=CRIMSON, shoes=SNEAK_W,
-        details=[zip_], build='stout')
+        details=[zip_])
     return C
 
 
@@ -816,8 +823,44 @@ def build():
         folk.limit_colours(sh, 15)
         save(sh, SPRITES, 'chars', name + '.png')
         out[name] = sh
+    out.update({'fx/' + k: v for k, v in clean_vehicles().items()})
     return out
 
 
 if __name__ == '__main__':
     print(len(build()))
+
+
+# ------------------------------------------------------------- map props ----
+VEHICLES = ('truck', 'train', 'plane', 'ferry', 'freighter_closed', 'freighter_open', 'gull')
+
+
+def clean_vehicles():
+    """Map set pieces (fx/<name>.png, drawn by fx.py and tools/art/tiles_exterior):
+    the same rules as the people - at most 15 colours (CIELAB merge of near
+    duplicates, the dominant body colours protected) and a coloured outline
+    where a near-black one was used. Reads the archived original each time so
+    the cleaning is repeatable; re-archive after a generator change."""
+    import os
+    import shutil
+    from collections import Counter
+    from PIL import Image
+    from common import SPRITES, save
+    import folk
+    arch = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'archive', 'fx')
+    os.makedirs(arch, exist_ok=True)
+    out = {}
+    for n in VEHICLES:
+        src = os.path.join(SPRITES, 'fx', n + '.png')
+        keep = os.path.join(arch, n + '.png')
+        if not os.path.exists(keep):
+            shutil.copy2(src, keep)
+        im = Image.open(keep).convert('RGBA')
+        im.putdata([(r, g, b, 255 if a >= 128 else 0) for r, g, b, a in im.get_flattened_data()])
+        im = folk.coloured_outline(im, keep_ground=False)
+        px = im.load()
+        cnt = Counter(px[x, y] for y in range(im.height) for x in range(im.width) if px[x, y][3])
+        folk.limit_colours(im, 15, protect=[c for c, _ in cnt.most_common(4)])
+        save(im, SPRITES, 'fx', n + '.png')
+        out[n] = im
+    return out

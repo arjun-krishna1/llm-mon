@@ -1,30 +1,60 @@
 
-## SPR-A: overworld characters (chars/*)
+## SPR-A: overworld characters (chars/*) and map set pieces (fx vehicles)
 
-**Changed.** Every person sheet is rebuilt on one construction standard: `tools/art/sprites/folk.py` (renderer, rules in its docstring), `folk_hair.py` (30 hair and hat styles, each hand-shaded for 3 directions) and `folk_cast.py` (92 sheets: cast, outfit details, `build()`). `chars.build()` now calls `folk_cast.build()`; `people.py` stays as the v1 reference. Frame size, layout, frame counts and the feet line (shoe y20, ground y21) are unchanged, so no loader or map changed.
-- Standard: 16x24 frame, head 12x10 px for everyone (about half the figure, as in the reference), 2x1 eyes at x5/x10 plus a mouth, three heights (adult 21 px, short adult 20, kid 19), four builds (slim, regular, broad, stout), coat lengths (none / short / long), dress / skirt / shorts. Arms 2 px with hands, legs 2-3 px, 4 px shoes.
-- Colour: each material is generated as base + hue-shifted shadow (cooler) + highlight (warmer) + its own outline tone; the outline is coloured per material (hair, skin, cloth), near-black only under the shoes and in the pupils. At most 15 colours per sheet, enforced by a CIELAB merge that never merges away the hair, skin, top or eye colours. Top-left light.
-- Walk: legs alternate (lifted foot up 1 px), arms swing against the legs, the head sinks 1 px on contact frames; side views scissor 2 px. `player_run` has a 3 px stride, pumping arms and a forward lean. Checked in game: no sliding, no popping (`sprites2/a_ingame_07_walk_strip.png`). The engine uses the stand frame as both idle and passing pose (Actor.column), so there is no separate idle frame to make different.
-- Named characters follow their battle portraits: hair, glasses, coat and shirt colours (Yilong's maroon bomber, Karpathy's lab coat and glasses over a green shirt, Hinton's navy coat and grey scarf, Vaswani's green coat and beard, Li's crimson coat, etc.).
-- The 23 townspeople from the 2026-11-29 pass are ported (rebuilt on v2, not copied) and registered in `CHAR_IDS` (src/game/assets.ts). Generic bodies whose silhouettes were identical were split (man/jacket/norm, vc/man_c, mover/guard).
-- Proxy, Proxy poses and the HalluciHound keep their drawings; their near-black outline is recoloured per material and the palette capped at 15.
-- Old sheets: `tools/art/sprites/archive/chars/`. Review sheets: `docs/reviews/sprites2/a_chars_01..16.png` (before | after, 4x), in-game: `a_ingame_01_soma`, `02_menlo`, `03_gym1`, `04_toronto_snow`, `05_seattle_rain`, `06_interior_center`, `07_walk_strip`.
+**Round 2 (after the lead critique).** Generator: `tools/art/sprites/folk.py` (renderer, standard in its docstring), `folk_hair.py` (34 hair/hat styles, all redrawn for the narrower skull), `folk_cast.py` (99 outputs: the cast, details, `build()`, `clean_vehicles()`); `chars.build()` calls it. Frame size, layout, frame counts and the feet line (shoe y20, ground y21) are unchanged, so no loader or map changed.
+- Head: skull narrowed to 10 px (x3..12) with 1-px ears at x2/x13, so short hair no longer reads as a round helmet. Every style breaks the outline somewhere: spikes, tufts, a parting notch, sideburns, a tail, a brim. 1x2 dark eyes sit on rows 5..6 of the head under a fringe broken into locks, giving a face 5-6 rows tall; the side view shows one eye, a nose bump, the ear left uncovered and the fringe overhanging the brow.
+- Body: adults have a 1-row neck, a shoulder line drawn across the arm tops, a 4-row chest, a 2-px dark gap between the legs, and shoes that point down (front), sit as heels (back) and point forward (side). Hands are skin-coloured at the sides. Small parts are base + shadow only; the highlight is reserved for hair and coats. Kids: same head, 4-row chest, 2-row legs.
+- Side view: the near arm is a separate 2-px shape with a dark line behind it, so it reads against a same-colour shirt. Back view: a collar band, a nape with locks, and hood/backpack/ponytail detail where the character has one.
+- Walk: arms swing 2 px (the forward hand 1 lower, the back hand 1 higher), the lifted knee and foot rise 2 px on front/back frames, the head still dips 1 px, side legs scissor 2 px. `player_run`: 3 px, with pumping arms and a lean. Checked in game (`a_ingame_07_walk_strip.png`): no sliding or popping. The engine uses the stand frame as both idle and passing pose (Actor.column), so there is no separate idle frame.
+- Colour: base + hue-shifted shadow/highlight + a coloured outline per material; near-black only under the shoes and in the pupils; at most 15 colours per sheet (CIELAB merge that never drops the hair, skin, top or eye colour).
+- Fixed from my round-1 weakest list: the hound has a face (close glowing eyes under a brow, cream muzzle, nose, mouth); the sensei's hakama has a centre split and pleats; the wavy hair has no blotchy back highlights; Tess's tablet is a light case with a lit screen; the shoulder bag is one straight strap plus a hip bag; kids have a 4-row chest.
+- Map set pieces (`fx/truck`, `train`, `plane`, `ferry`, `freighter_closed/open`, `gull`): capped at 15 colours with the dominant body colours protected; the gull's near-black outline is recoloured. Originals are in `tools/art/sprites/archive/fx/`; `clean_vehicles()` re-reads them, so if their generators (fx.py, tools/art/tiles_exterior) are re-run, re-archive the new output first. `fx/satchel` is left alone: its soft shadow is semi-transparent by design.
 
-**Kept and why.** The ASCII-era v1 cast definitions (colours, roles) are kept as the design brief for each character; mascot.py / mascot_poses.py / the hound drawing were not redrawn (they read well and are story props); people.py stays for comparison.
+**Named characters: what each keeps** (old sheet = `tools/art/sprites/archive/chars/`, portrait = `battle/<id>_front.png` as of this round)
+| character | overworld now | source |
+|---|---|---|
+| player | near-black spiky hair with spikes up and out, orange hoodie, teal headphones, jeans, red shoes | old sheet + portrait |
+| rival | orange hair swept back into spikes, white visor band (brim forward in the side view), teal jacket, dark trousers, white shoes | old sheet (orange spikes, white band) + portrait (visor) |
+| yilong | dark-brown floppy hair, charcoal jacket over a grey tee, grey trousers, white sneakers | old sheet (grey/charcoal); the portrait's jacket is dark too |
+| prof (Karpathy) | dark brown swept hair, glasses, long white lab coat, green shirt, denim | old sheet + portrait |
+| mom | warm brown shoulder-length hair, green top, white apron, yellow skirt | old sheet |
+| aide | blond neat hair, white coat, blue tie | old sheet |
+| norm | grey neat hair, light-blue shirt, navy tie, lanyard, grey trousers | old sheet + portrait |
+| tess | brown bob, glasses, teal coat, lanyard, tablet | old sheet + portrait |
+| sensei_cmp | bald, white beard, white gi, navy hakama | old sheet + portrait |
+| kaiming | black short hair, glasses, navy shirt, khaki trousers | old sheet + portrait |
+| rumelhart | ash grey-blond wavy hair, mustard cardigan, white shirt, brown trousers | old sheet + portrait |
+| shannon | grey wavy hair, green waistcoat, red bow tie, white shirt, grey trousers | old sheet + portrait |
+| bengio | grey curls, glasses, olive jacket, burgundy scarf | old sheet + portrait |
+| ioffe | black short hair, sky-blue shirt, grey vest, khaki trousers | old sheet + portrait |
+| hinton | white swept hair, long navy coat, grey scarf | old sheet + portrait |
+| van den Oord | blond floppy hair, teal hoodie, headphones, jeans, orange shoes | old sheet + portrait |
+| vaswani | black hair and beard, long forest-green coat, mustard scarf | old sheet + portrait |
+| sennrich | brown hair and beard, red shirt, brown apron | old sheet + portrait |
+| radford | brown spiky hair, long slate coat | old sheet + portrait |
+| howard | sandy balding hair, glasses, orange zip jacket, navy trousers | old sheet (glasses kept) + portrait |
+| li | long black hair, long crimson coat | old sheet + portrait |
+| russell | white neat hair, navy suit, sky-blue tie | old sheet + portrait |
+| turing | dark-brown neat hair, brown coat, scarf | old sheet + portrait |
+| overfit grunts | white track suits with gold stripes; m: brown spiky hair with a gold headband; f: red high ponytail | old sheet + portrait (the f portrait's red ponytail) |
+| overfit_admin | blond swept hair, long white coat with gold trim over black | old sheet + portrait |
+| admin_margin | brown bob, dark-maroon coat with gold trim | portrait (the old sheet reused a white coat) |
 
 **Ten weakest remaining (honest).**
-1. hallucihound: v1 drawing; no readable face from the front, glitch pixels float outside the body by design.
-2. proxy / proxy_poses: v1 drawing; the 15-colour cap flattened the fur shading a little.
-3. sensei_cmp: the hakama is drawn as a dress and the side-view beard is a wedge.
-4. leader_rumelhart, leader_shannon, woman_d ('wavy'): the hair highlights are blotchy.
-5. rival: the visor reads as a sweatband from the front (no brim projection).
-6. All side views: the near arm is the shirt colour on the shirt, so it only reads by its shadow edge.
-7. tess: the tablet is a dark box.
-8. stealth ('hood'): the front of the hood is muddy.
-9. woman_e, techie, commuter_f: the diagonal bag strap is noisy on a light shirt.
-10. Kids (boy, girl, trainer_m/f, kid_scientist, ninja_student): the 3-row torso is stubby. Front-walk arm swing is only 1 px.
+1. Adult hair can only rise 1 px above the head (frame top), so adult spikes are outline-coloured tips; kids have more room.
+2. proxy / proxy_poses: the v1 drawing; only the outline and palette are cleaned.
+3. hallucihound: the side and back views still carry floating glitch pixels (by design, but they read as speckle).
+4. rival: from the front the visor is a band plus a brim shadow; the shape of the cap only reads from the side.
+5. Several cameo/lab-head bodies share a silhouette with another named character (kaiming/ioffe, prof/labhead_c/overfit_admin, aide/russell). They never share a screen, but they are not unique in solid black.
+6. The coat side view: the long coat hem does not swing with the stride.
+7. Back views of short-haired adults are still mostly a hair mass with a collar.
+8. The beard (sensei, hiker, vaswani) is a block in side view.
+9. The stealth hood front is dark and reads mostly as a hood with sunglasses.
+10. The vehicles were only cleaned (palette, outline), not redrawn; the plane/ferry lost a little shading in the 15-colour cap.
 
-**Needs another session (maps, not edited here).** Reassign these NPC placements in `tools/maps/*.py` so that no two people on one screen share a body. Entries marked "has its own sprite" name an NPC that already has a dedicated sheet but uses a generic one (for example `mv_kaiming` uses `scholar`, `ml_intern` uses `woman`, `hv_mover` uses `man`):
+**Review files** (`docs/reviews/sprites2/`): `a_chars_01..16.png` (before | after at 4x, every sheet labelled), `a_vehicles_3x.png`, in-game `a_ingame_01_soma`, `02_menlo`, `03_gym1`, `04_toronto_snow`, `05_seattle_rain`, `06_interior_center`, `07_walk_strip`, `08_crowd_4x`.
+
+**Needs another session (maps, not edited here).** Reassign these NPC placements in `tools/maps/*.py` so that no two people on one screen share a body. Entries marked "has its own sprite" name an NPC that already has a dedicated sheet but uses a generic one. (The crowd close-up shows the problem: two `man` bodies next to each other, one of them `hv_mover`.)
 ```
 _kit:
   clerk "" (55,32) kit.tamper -> intern
@@ -255,3 +285,37 @@ visibly smaller than their finals, as wanted.
 9. `grok` / `grok_heavy`: dark plumage clusters still speckled; eyes small.
 10. Clean-route set-1 sprites (`gemma_4`, `gpt_5_4_mini`, `gemini_flash`) keep their painted
     interior shading: within 15 colours now, but softer clusters than the redrawn ones.
+
+## SPR-C2: creatures 54-106 (layernorm ... proxy_ascendant), menu portraits and icons for the whole roster, UI frames, fx and item icons
+
+**Audit (before).** All 53 fronts and backs were shrunken paintings: 13-31 colours (most 20-28), a near-black ink ring, speckle from fur strokes, faces lost in the reduction (Boltzmann Machine, Softmax, LeNet, Transformer had no readable face), and four mirrored or wrong backs (AGI, HalluciHound, Proxy ascendant had no true back view). AGI's lilac twin-tailed fox read too close to an existing monster-game creature.
+
+**Changed (creatures).** `tools/art/sprites/mons_c2.py` (runs in `build.py` after mons2 / mons_c1) rebuilds every species 54-end: re-reduction with per-species settings, the shared `clean2.clean` pass (hard alpha, <= 15 colours, coloured outline, despeckle, black lift), an extra despeckle, a light-coat filter that removes dark 1-px fur strokes while keeping coloured rune marks and the face (`fur()`), and hand-placed pixels (`eye`, `px`, `fill`, `swap`, `grid`, `tint_grey_edges` ops). Every front and back now has <= 15 colours, a coloured outline (slate blue around white fur instead of grey or black), no semi-transparent pixels and no orphan specks. Originals: `tools/art/sprites/archive/<id>_{front,back,icon}.png`.
+- Redesigned from new generations written for 64px sprites (`tools/art/gen/raw/mon2_<id>_*.png`, prompts in the session notes): **Transformer** (one noble head plus a fan of seven lens-eyed heads, wings spread, gold core and residual stripe; true back), **LeNet** (snow lynx with three bold numeral stripes, forehead grid, ice mantle; face hand-placed; true back), **AlphaGo** (crane with a readable Go-board wing and a gold stone in the beak; true back), **AGI** (new original design: a soft floating pearl creature inside an open ring of gold runes; replaces the fox that resembled an existing creature), **AlexNet** (roaring twin-tailed lion; hand-drawn 14x13 face), **Softmax**, **Boltzmann Machine**, **LoRA** (same creatures redrawn simpler; faces hand-placed).
+- New true back views for **HalluciHound** and **Proxy (ascendant)** (fronts kept).
+- Cleaned in place (design kept): the other 43. Notable hand work: HalluciHound's near-black body lifted to a slate-violet ramp with a crimson eye; the Proxy line's fur strokes removed with the faces and medals protected; Capsule, Char-RNN, Dropout, ULMFiT, Quantizer, Constitution de-streaked; Constitution's eye placed.
+- Review sheets: `docs/reviews/sprites2/c2_mons_01..09.png` (before | after: front, back, 16px icon at 4x, colour counts).
+
+**Changed (menus, whole roster).** `tools/art/sprites/faces.py` (ported from the 2026-11-29 pass and extended) writes `mons/<id>_face.png` (22x22) and replaces `mons/<id>_icon.png` (32x16, two frames) for all 107 species: both are 1:1 head windows of the final front (no resampling) cut down to <= 8 colours. The PromptDex list, the storage box, the nickname prompt and the overworld use the new icons with no code change; the party menu shows the 22px portrait in a tinted well. Head centres were checked on every front and corrected for 15 species. `build.py` runs faces.py after every front step, so it follows SPR-C1's latest fronts. Sheets: `c2_menu_icons_1.png` (species 0-53), `c2_menu_icons_2.png` (54-106): old icon | new icon | portrait.
+
+**Changed (UI).**
+- Dialogue frame (`ui/frame_dialog`, `tools/art/sprites/ui.py`): the 4-ring frame is now a 2px border (navy line, mid-blue line, paper with a 1px inner shadow). It is the same 24x24 / 8px 9-slice, so text positions, the 2-line box and the wrap width (`DialogBox.textWidth`) are unchanged; textlint: 8658 pages, 0 problems.
+- Speaker name plate: a slim tab (`ui/frame_plate`, 4px 9-slice, 16px tall, 1px navy line) on the box's top edge replaces a second full dialogue frame (`DialogBox.setPlate`, `Window` gained a `slice` argument).
+- Party menu (`PartyScreen.ts`): portrait well, names with the lighter `drop` shadow (the `full` shadow made them look oversized), long names condensed with `fitLabel` instead of running into "Lv", and a small cursor (`ui/cursor_party`) beside the selected row so selection does not rely on colour alone.
+- Item icons (`itemIcons.ts`): the outline is now a dark, cooler tone of each item's own colour instead of one near-black, and the ramp is hue-shifted (navy shadow, warm cream highlight). Held-item tag outlined in dark gold.
+- fx (`fx.py` `overhaul2`): emotes, ground item ball, satchel and both orb sheets get the coloured outline and hard alpha (soft ground shadows under the item ball and satchel removed). `fx/shadow` keeps its intended translucency. Vehicles (ferry, freighter, plane, train) belong to the tile builders and were not touched.
+- Sheets: `c2_ui_1_party_before_after.png`, `c2_ui_2_dialog_before_after.png`, `c2_ui_3_dex_before_after.png`, `c2_ui_4_storage_before_after.png`, `c2_ui_5_bag_item_icon.png`, `c2_fx_before_after.png`. In game (1x framebuffer at 3x): `c2_ingame_1_battle_transformer.png`, `c2_ingame_2_battle_alexnet_vs_boltzmann.png`, `c2_ingame_3_battle_proxy_ascendant_vs_lenet.png`, `c2_ingame_4_party_legendaries.png`.
+
+**Kept and why.** Perceptron Mk I: a redraw came back just as busy, so the old design is cleaned only (it also has to stay the visible ancestor of SPR-C1's Perceptron). LoRA keeps its old back because the new back generation was not a back view. The vehicle and gull fx are outside this category.
+
+**Ten weakest remaining (honest).**
+1. perceptron_mk1: cluttered wing cases and a near-human face; least legendary-looking of the six.
+2. Menu icons are 1:1 head crops, not silhouettes drawn at 16px. About 15 of 107 still read poorly at 16px (kimi, deepseek_pro, qwen_max, gelu, mlp, transformer_base, t5, glm_max, gpt_5_5_xhigh among them), and crops cut ears or horns.
+3. nanogpt / nanochat: the teal panels still carry brown speckle; the running pose is thin.
+4. hallucihound: only 42px tall, the slate lift helps but the body is still a dark mass; the new back is small.
+5. transformer: the main face is 2px eyes on a small head; the seven side heads read as white sticks at 1x.
+6. alexnet: the hand-drawn face reads, but the mane and the red/gold split are noisy.
+7. glove: the leaf quills are a field of small clusters.
+8. softmax: the feather fan is noisy around the hand-placed face.
+9. lora: the pale whale has little contrast against light backgrounds; old back.
+10. proxy_ascendant / proxy_needle: still speckled by the UI-crystal design, and the ascendant back lost most detail.

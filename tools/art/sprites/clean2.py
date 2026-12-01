@@ -517,3 +517,59 @@ def swap(im, old, new):
     sel = (a[..., 3] > 0) & (a[..., :3] == np.array(old[:3])).all(-1)
     a[sel, :3] = new[:3]
     return Image.fromarray(a)
+
+
+def simplify(im, min_cluster=3, passes=2, keep=(), protect_glints=True, open_bottom=False):
+    """Merge fussy texture into bigger clusters: every same-colour 4-connected cluster smaller
+    than `min_cluster` px (inside the silhouette, not on its edge) takes the colour most of its
+    outside neighbours share. This removes 1-2 px flecks, ticks and dark interior scratches.
+    Protected: `keep` colours, near-white glints and the pixels touching them (eyes), and
+    the silhouette outline."""
+    a = np.array(im.convert('RGBA'))
+    H, W = a.shape[:2]
+    keep = {tuple(k[:3]) for k in keep}
+    for _ in range(passes):
+        m = _mask(a)
+        e = edge_mask(a, open_bottom)
+        rgb = a[..., :3].astype(int)
+        lumi = rgb @ np.array([299, 587, 114]) // 1000
+        glint = m & (lumi > 235) & (rgb.min(-1) > 215)
+        prot = glint.copy()
+        if protect_glints:
+            p = np.pad(glint, 1)
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    prot |= p[1 + dy:H + 1 + dy, 1 + dx:W + 1 + dx]
+        code = rgb[..., 0] * 65536 + rgb[..., 1] * 256 + rgb[..., 2]
+        seen = np.zeros((H, W), bool)
+        out = a.copy()
+        for y in range(H):
+            for x in range(W):
+                if not m[y, x] or seen[y, x] or e[y, x]:
+                    continue
+                c = code[y, x]
+                comp, st = [], [(y, x)]
+                seen[y, x] = True
+                while st:
+                    yy, xx = st.pop()
+                    comp.append((yy, xx))
+                    for dy, dx in N4:
+                        Y, X = yy + dy, xx + dx
+                        if 0 <= Y < H and 0 <= X < W and not seen[Y, X] and m[Y, X] and code[Y, X] == c and not e[Y, X]:
+                            seen[Y, X] = True
+                            st.append((Y, X))
+                if len(comp) >= min_cluster or tuple(a[y, x, :3]) in keep:
+                    continue
+                if any(prot[p] for p in comp):
+                    continue
+                cs = set(comp)
+                nb = [tuple(a[Y, X, :3]) for yy, xx in comp for dy, dx in N4
+                      for Y, X in [(yy + dy, xx + dx)]
+                      if 0 <= Y < H and 0 <= X < W and m[Y, X] and (Y, X) not in cs and not e[Y, X]]
+                if not nb:
+                    continue
+                best = max(set(nb), key=nb.count)
+                for p in comp:
+                    out[p[0], p[1], :3] = best
+        a = out
+    return Image.fromarray(a)

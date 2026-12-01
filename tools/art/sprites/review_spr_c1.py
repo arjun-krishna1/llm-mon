@@ -73,6 +73,29 @@ def lines(path):
     return path
 
 
+def bestiary(path):
+    """All 54 fronts on one sheet at 1x (top block) and 2x (bottom block), battle-green ground."""
+    ids = MC.roster_c1()
+    cols = 9
+    rows = (len(ids) + cols - 1) // cols
+    W = cols * 64 * 2 + (cols + 1) * 4
+    H1 = rows * 66 + 4
+    H2 = rows * (128 + 4) + 4
+    im = Image.new('RGBA', (W, 14 + H1 + 14 + H2), (36, 36, 44, 255))
+    d = ImageDraw.Draw(im)
+    d.text((4, 2), 'SPR-C1 bestiary, fronts at 1x', fill=(255, 255, 255, 255))
+    d.text((4, 14 + H1 + 2), 'the same at 2x', fill=(255, 255, 255, 255))
+    for i, sid in enumerate(ids):
+        f = Image.open(os.path.join(SPRITES, 'mons', sid + '_front.png')).convert('RGBA')
+        t = Image.new('RGBA', (64, 64), BG)
+        t.alpha_composite(f)
+        r, c = divmod(i, cols)
+        im.alpha_composite(t, (4 + c * 68, 14 + 2 + r * 66))
+        im.alpha_composite(t.resize((128, 128), Image.NEAREST), (4 + c * 132, 14 + H1 + 14 + 4 + r * 132))
+    im.save(path)
+    return path
+
+
 def build():
     os.makedirs(OUT, exist_ok=True)
     ids = MC.roster_c1()
@@ -80,6 +103,7 @@ def build():
     for n, k in enumerate(range(0, len(ids), 6)):
         out.append(sheet(ids[k:k + 6], os.path.join(OUT, 'c1_mons_%02d.png' % (n + 1))))
     out.append(lines(os.path.join(OUT, 'c1_starter_lines.png')))
+    out.append(bestiary(os.path.join(OUT, 'c1_bestiary.png')))
     return out
 
 

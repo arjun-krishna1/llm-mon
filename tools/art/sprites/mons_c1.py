@@ -198,6 +198,161 @@ PROMPTS.update({
         "at the end. Alert, friendly. Palette: teal, cream, cyan, a little gold.")),
 })
 
+
+# ---------------------------------------------------------------- round 2 (lead critique) ----
+SIMPLE = ("Keep it SIMPLE: one clear head with a readable face (eyes in a lighter value than the "
+          "surrounding fur), large flat colour areas, markings as 2-4 deliberate bold shapes (never "
+          "scattered dots or flecks), manes and tails as 3-5 big locks, body / limbs / tail separated by "
+          "value. ")
+
+
+def _r(sid):   # the old source painting of a species (identity reference)
+    if sid in M.SPECIES and 'ai' in M.SPECIES[sid]:
+        return os.path.join(AI, M.SPECIES[sid]['ai'] + '.png')
+    if sid in M.SPECIES and 'gen' in M.SPECIES[sid]:
+        return M.SPECIES[sid]['gen'] + '_front'
+    return 'mon_%s_front' % sid
+
+
+R2 = {   # id -> (extra refs, description); prompt = REDRAW + SIMPLE + description
+    'glm_plus': (['c1_glm_front'], "The middle evolution of the small indigo kirin cub in the attached "
+                 "image: a proud long-legged qilin with ONE clear head in profile facing left: deep indigo "
+                 "face with a big bright green eye with a white glint, two short gold horns, a violet mane "
+                 "of four big locks flowing back from the head, a jade leaf-plume tail of three big leaves, "
+                 "three bold gold constellation dots on the flank joined by two thick gold lines, gold "
+                 "hooves. Trotting pose, one foreleg raised. Palette: indigo, violet, jade, gold."),
+    'glm_max': (['c1_glm_plus_front'], "The final evolution of the indigo qilin in the attached image: a big "
+                "three-headed qilin-dragon whose three heads clearly READ as three: three separate long necks "
+                "fanning out (left, up, right) with sky between them, each head a lighter ice-blue face with "
+                "one big green eye with a white glint, gold horns and a violet mane of two big locks; deep "
+                "indigo body with a few large ice-blue crystal plates on the shoulders, one bold gold graph "
+                "of three dots joined by thick lines on the flank, a jade leaf-plume tail of three big leaves, "
+                "gold hooves. Heavy standing pose filling the frame. Palette: indigo, ice blue, violet, jade, gold."),
+    'grok': ([], "A sleek cheeky raven creature: a LIGHT silver-lilac head with one big glinting cyan eye and "
+             "a pale silver beak in a smirk, a swept-back crest of three big lilac feathers, midnight-blue "
+             "body, wings a lighter royal blue than the body with exactly four small white star sparkles, "
+             "pale silver chest, a long glowing icy-cyan comet tail of three big flame locks. Perched, one "
+             "wing flared. Palette: midnight blue, royal blue, silver-lilac, icy cyan."),
+    'grok_heavy': (['c1_grok_front'], "The evolution of the raven in the attached image: a big storm-crow "
+                   "glaring head-on, wings raised wide: a LIGHT silver-lilac head with one big fierce cyan "
+                   "eye and a pale beak, a crest of lilac lightning, midnight-blue body, royal-blue wings "
+                   "lighter than the body, one ghostly ice-blue raven head at the tip of each wing, exactly "
+                   "six white star sparkles, ice-blue wing tips. Palette: midnight, royal blue, lilac, ice."),
+    'gemini_pro': ([os.path.join(AI, 'gemini-35-flash.png')], "The evolution of the crystal manta in the "
+                   "attached image: two pale-blue crystal mantas side by side joined at one wingtip, each with "
+                   "a BIG friendly face (two big dark eyes with white glints, small smile) taking up most of "
+                   "its body, sharing one long whip tail ending in a star. Gliding. Palette: deep blue, sky "
+                   "blue, pale cyan, white, a touch of pink."),
+    'qwen_max': (['c1_qwen_front'], "The evolution of the violet dragon pup in the attached image: a lantern-"
+                 "dragon with a BIG head (big amber eye with glint, amber horns, two whisker ribbons ending in "
+                 "a glowing dot) and a thick violet body in ONE simple S-curve, ringed by three bold amber "
+                 "bands, small jade fins, a tail tip like a lantern. Palette: violet, amber, jade, gold."),
+    'adam': ([], "An upright armoured anteater-knight: long snout, big bright eye with glint, a few LARGE "
+             "smooth warm-brown armour plates (shoulder, chest, thigh) with thin glowing mint seams, tan "
+             "underbody, a long thick armoured tail with two glowing mint rings around it, balanced "
+             "fighting stance. Palette: brown, tan, mint, gold."),
+    'adamw': (['c1_adam_front'], "The SAME armoured anteater-knight as the attached image in lighter, "
+              "trimmed armour: only three plates with silver edges, calm upright pose holding a short staff "
+              "with a mint gem, two mint leaves falling. Palette: brown, tan, mint, silver."),
+    'mlp': (['mon_perceptron_front'], "The evolution of the firefly-beetle in the attached image: one big "
+            "round brass firefly-beetle with a big friendly face (big eyes with glints) and a glowing tail-"
+            "light, carrying on its back a ring of four smaller beetles joined by two thick glowing gold "
+            "threads. Hovering. Palette: brass, gold, cream, glowing yellow."),
+    'sigmoid': ([], "A soft lavender snake lying in a lazy S-step: its head end rests high on a small rock "
+                "on the left, its tail end lies flat on the ground on the right, the middle bends steeply; "
+                "big sleepy eyes with glints, a warm pink glow band in the middle of the body, cream belly. "
+                "Palette: lavender, cream, warm pink, slate rock."),
+    'gemma_4': ([], "A small mossy stone golem-sprout: a round light sandstone body and head with a big "
+                "friendly face (big green eyes with glints), chunky stone arms, a two-leaf green seedling on "
+                "its head, three big moss patches. Standing. Palette: sandstone, moss green, leaf green."),
+    'gpt_5_4_mini': (['c1_gpt_5_5_front'], "The pre-evolution of the teal fox-dragon in the attached "
+                     "image: a round teal seed-sprite with a big pale cream face (big cyan eyes with "
+                     "glints, small smile), two small teal leaf-ears, little paws, two floating teal "
+                     "crystal shards. Palette: teal, cream, cyan."),
+    'gemini_flash': ([], "A pale blue crystal manta ray with a big friendly face (two big dark eyes with "
+                     "glints), wide wings of three big crystal facets each, glowing rune fins, a long whip "
+                     "tail ending in a small star. Gliding. Palette: sky blue, pale cyan, white, pink."),
+    'mistral_small': (['c1_mistral_medium_front'], "The pre-evolution of the orange wind-fox in the attached "
+                      "image: a tiny orange wind-kit, huge ears pinned back, big amber eyes, a scarf-like wisp "
+                      "tail. Mid-leap. Palette: orange, cream, rust."),
+    'command_r': (['c1_command_a_front'], "The pre-evolution of the golden stag in the attached image: a "
+                  "golden fawn with short velvet antlers tipped with small cream card runes, big brown eyes, "
+                  "a satchel strap of light across its chest, cream spots. Alert. Palette: gold, cream, brown, teal."),
+    'llama_scout': ([], "A woolly baby llama: blue-grey fleece as three big puffy clusters, cream face with big "
+                    "brown eyes, a red explorer's scarf, a gold loop pendant. Mid-step. Palette: blue-grey, "
+                    "cream, red, gold."),
+    'llama_maverick': (['c1_llama_scout_front'], "The evolution of the llama in the attached image: a tall "
+                       "blue-grey llama with a mane of three thick braids each ending in a gold bead, cream "
+                       "face, big eyes, a short red travelling cloak. Confident stance. Palette: blue-grey, "
+                       "navy, cream, red, gold."),
+    'llama_behemoth': (['c1_llama_maverick_front'], "The final evolution of the llama in the attached image: "
+                       "a huge mountain-llama, fleece as a few big cloud-like masses, cream face with big eyes, "
+                       "a red saddle cloth with one gold rune square, a gold yoke. Heavy standing pose filling "
+                       "the frame. Palette: blue-grey, snow white, red, gold."),
+    'qwen': ([], "A slim violet-and-amber dragon pup sitting coiled, big head with big amber eyes with "
+             "glints, two whisker-ribbons ending in a glowing dot, amber horns, amber belly, small jade "
+             "fins. Curious tilt. Palette: violet, amber, jade."),
+    'phi_mini': ([], "A small round sky-blue owlet with big round glasses of light around big eyes with "
+                 "glints, white belly, a tiny open yellow rune book under one wing, too-serious expression. "
+                 "Palette: sky blue, white, warm yellow."),
+    'phi': (['c1_phi_mini_front'], "The evolution of the owlet in the attached image: a tall scholar-owl "
+            "with gold rings around big eyes, a sweeping white cloak of feathers with three ruled lines, "
+            "two glowing rune books floating beside it, wings spread as if lecturing. Palette: sky blue, "
+            "white, gold, navy."),
+    'eliza': ([], "A gentle sea-green tortoise-hare: long hare ears, big kind eyes with glints, a rounded "
+              "terminal-green shell with three bold quotation-mark glyphs. Listening pose. Two-tone green "
+              "and cream like an old screen."),
+    'gpt_1': (['c1_gpt_5_5_front'], "The distant ancestor of the teal fox-dragon in the attached image: "
+              "a small sepia-and-teal fox-dragon hatchling with the same long ears and ribbon tail but "
+              "plainer, one rune on the brow, big eyes, sitting in a cracked egg shell. Muted vintage palette."),
+    'gpt_2': (['c1_gpt_1_front'], "The evolution of the hatchling in the attached image: a lean adolescent "
+              "sepia fox-dragon, short wings with teal edges, a spiral horn of pearly light, big eyes. "
+              "Prancing. Palette: sepia, teal, pearl white."),
+    'bert': ([], "A plump amber bear cub with a dark mask patch over one eye, big eyes with glints, sitting "
+             "and reading an open scroll held in both paws, one glowing arrow rune left and one right. "
+             "Palette: amber, brown, soft yellow."),
+    't5': ([], "A silver fox sitting neat and symmetrical, five big fanned tails each tipped with a mint "
+           "tag, big eyes with glints, slate ears. Palette: silver, slate, mint."),
+    'sgd': ([], "A small round pill-bug rolling downhill, three big brown shell bands each with one mint "
+            "arrow rune, a cute face with big eyes peeking out, tilted. Palette: brown, tan, mint."),
+    'momentum': (['c1_sgd_front'], "The evolution of the pill-bug in the attached image: a sleek armoured "
+                 "pangolin curled into a wheel rolling forward, four big brown scale bands with mint arrows "
+                 "all pointing forward, face with big eye visible. Palette: brown, tan, mint."),
+    'rmsprop': ([], "A white snow hare bounding, long ears, big eyes with glints, a slate-and-mint scarf "
+                "streaming behind it that is thick in one place and thin in another. Palette: white, "
+                "slate, mint."),
+    'tanh': (['c1_sigmoid_front'], "The evolution of the snake in the attached image: a longer snake coiled "
+             "symmetrically around a small glowing ring, front half lavender and back half teal, raised head "
+             "with big eyes with glints. Palette: lavender, teal, cream, gold."),
+    'relu': ([], "A sharp-angled teal lizard shaped like a hockey stick: grey tail lying flat on the ground, "
+             "one hard elbow, then the body rises in a straight diagonal to a head with a big eye with "
+             "glint, a bright lime stripe along the rising half. Palette: teal, lime, grey."),
+    'gelu': (['c1_relu_front'], "The evolution of the lizard in the attached image: a sleek rearing dragon "
+             "with a smooth curve instead of the elbow, teal with lime belly and three rune bands, big "
+             "magenta eyes with glints. Palette: teal, lime, magenta."),
+    'perceptron': ([], "A small round brass firefly-beetle with exactly three antennae ending in gold dots, "
+                   "one big glowing yellow tail-light, a big friendly face with big eyes, cream wings. "
+                   "Hovering. Palette: brass, gold, cream, yellow."),
+    'resnet': (['c1_perceptron_front'], "A tall brass totem-beetle: three stacked beetle segments, a big "
+               "friendly face on the top segment, two thick cyan arcs of light skipping over segments. "
+               "Upright. Palette: brass, gold, cyan."),
+    'rnn': ([], "A small white snow ferret curled in a loop chasing its tail, big eyes with glints, an "
+            "ice-blue loop rune, one glowing blue bead passed from mouth to tail. Palette: white, ice blue."),
+    'lstm': (['c1_rnn_front'], "The evolution of the ferret in the attached image: a long white stoat "
+             "whose body passes through three small amber gate-arches, big eyes, a bright blue line down "
+             "its back. Palette: white, ice blue, amber."),
+    'gru': (['c1_rnn_front'], "A stocky grey-blue marten trotting through two amber gate-arches, a blue "
+            "bead on its back, big eyes with glints. Palette: grey-blue, cream, amber."),
+    'wavenet': ([], "A deep-blue jellyfish: a big round bell with a friendly face (big eyes with glints), "
+                "tentacles that merge in a simple binary tree (four tips, two joins, one stem), two cyan "
+                "sound-wave arcs. Floating. Palette: navy, cyan, pale violet."),
+    'batchnorm': ([], "A plump brown otter standing upright and proud, cream belly and face, big eyes with "
+                  "glints, balancing a stack of three identical glowing aqua pebbles on its head. Palette: "
+                  "brown, cream, aqua."),
+}
+for _sid, (_refs, _desc) in R2.items():
+    PROMPTS[_sid] = dict(ref=[_r(_sid)] + _refs, p=REDRAW + SIMPLE + _desc)
+
 ROUTE = {}   # id -> 'redraw' | 'clean' | 'keep' (default 'clean')
 
 # per-species clean options (clean2.clean kwargs) and tune
@@ -338,6 +493,11 @@ def make(sid):
         back = Image.open(os.path.join(ARCHIVE, sid + '_back.png')).convert('RGBA')
     front = C.clean(front, keep=keep, **opts)
     back = C.clean(back, keep=keep, back=True, **opts)
+    # round 2: merge 1-2 px flecks / scratches into their clusters (eyes and glints protected)
+    if t.get('simplify', 3):
+        front = C.recolor_outline(C.simplify(front, t.get('simplify', 3), keep=keep), max_new=3)
+        back = C.recolor_outline(C.simplify(back, t.get('simplify', 3), keep=keep, open_bottom=True),
+                                 max_new=3, open_bottom=True)
     for k_, v_ in t.get('swap', {}).items():   # palette swaps: (rgb -> rgb), both sprites
         front, back = C.swap(front, k_, v_), C.swap(back, k_, v_)
     if t.get('small_ramp'):
