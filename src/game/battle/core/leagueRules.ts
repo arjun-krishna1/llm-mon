@@ -68,6 +68,6 @@ export const EXAM: ExamQuestion[] = [
   { lecture: 2, title: 'BIGRAMS', rule: { id: 'bigram_table' } },
   { lecture: 4, title: 'BATCHNORM', rule: { id: 'stage_reset' } },
   { lecture: 6, title: 'WAVENET', rule: { id: 'receptive_field', params: { mults: [1, 1.2, 1.35, 1.5], foeMults: [1, 1.3, 2.5, 4] } } },
-  { lecture: 7, title: 'GPT', rule: { id: 'attention', params: { cap: 2.4 } } },
-  { lecture: 8, title: 'TOKENIZER', rule: { id: 'token_budget', params: { budget: 20, reserve: true } } },
+  { lecture: 7, title: 'GPT', rule: { id: 'attention', params: { cap: 2 } } },
+  { lecture: 8, title: 'TOKENIZER', rule: { id: 'token_budget', params: { budget: 24, reserve: true } } },
 ]

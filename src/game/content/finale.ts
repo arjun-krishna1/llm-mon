@@ -54,11 +54,11 @@ export interface Delegate { lab: string; labName: string; name: string; call: st
 /** The twelve labs' delegates, in Waterloo console order. `call` = what they say when reached from a terminal. */
 export const DELEGATES: Delegate[] = [
   { lab: 'anthropic', labName: 'Anthropic', name: 'Hollis Marsh', call: ['I brought two pens to the lodge. I’m using both.', 'Key’s in. I’ll turn it when the protocol opens.'] },
-  { lab: 'openai', labName: 'OpenAI', name: 'Teo Ramírez', call: ['My daughter asked if we practised stopping for nothing.', 'I’ll tell her tonight. Key’s in.'] },
+  { lab: 'openai', labName: 'OpenAI', name: 'Teo Ramirez', call: ['My daughter asked if we practised stopping for nothing.', 'I’ll tell her tonight. Key’s in.'] },
   { lab: 'google', labName: 'Google', name: 'Annika Brandt', call: ['Four seconds in rehearsal. I’d still like three.', 'My key is in. Say when.'] },
   { lab: 'zhipu', labName: 'Zhipu', name: 'Gao Ming', call: ['Fourteen hours for four seconds, at Waterloo.', 'This time I’ll take any number of seconds. Key’s in.'] },
   { lab: 'deepseek', labName: 'DeepSeek', name: 'Fang Rui', call: ['I’ve written down the time you called. I always do.', 'My key is in the cell.'] },
-  { lab: 'mistral', labName: 'Mistral', name: 'Élodie Garnier', call: ['If one lab runs while the rest stop, the rest look foolish.', 'So nobody runs. Key’s in.'] },
+  { lab: 'mistral', labName: 'Mistral', name: 'Elodie Garnier', call: ['If one lab runs while the rest stop, the rest look foolish.', 'So nobody runs. Key’s in.'] },
   { lab: 'moonshot', labName: 'Moonshot', name: 'Shen Yue', call: ['Stopping on purpose still feels strange.', 'Good strange. My key is in.'] },
   { lab: 'cohere', labName: 'Cohere', name: 'Dev Bhatt', call: ['Your board is on none of my lists.', 'I’ve made a new list. Key’s in.'] },
   { lab: 'xai', labName: 'xAI', name: 'Rosa Quintero', call: ['Our intern has been very quiet all week. It suits him.', 'Key’s in.'] },
@@ -195,7 +195,7 @@ async function hallBoard(s: S): Promise<void> {
   small(s, g, 40, 72, 'SCORED BY: THE BOARD EVERYONE AGREED TO TRUST', GREY)
   small(s, g, 40, 82, 'FIRST PLACE: RECORDED BEFORE YOU ARRIVED', RED)
   aPrompt(s, g, 200, 104)
-  await holdA(s, `HALL OF FAME: 1 PROXY 100.0 / 2 ${s.state.playerName.toUpperCase()} 98.6 / FIRST PLACE RECORDED BEFORE YOU ARRIVED`, 2000)
+  await holdA(s, ['HALL OF FAME: 1 PROXY 100.0', `2 ${s.state.playerName.toUpperCase()} 98.6`, 'FIRST PLACE RECORDED FIRST'].join(' / '), 2000)
   clear(g)
 }
 
@@ -263,7 +263,7 @@ export function drawBoard(s: S): void {
       const [x, y] = CARD_POS[i - 1]
       const on = s.flag(`s6c_ho_pick_${i}`)
       if (on) n++
-      chip(s, g, x * TILE + 8, (y + 1) * TILE + 1, on ? `CARD ${i} ✓` : `CARD ${i}`, on ? GREEN : PAPER, D)
+      chip(s, g, x * TILE + 8, (y + 1) * TILE + 1, on ? `CARD ${i}: IN` : `CARD ${i}`, on ? GREEN : PAPER, D)
     }
     chip(s, g, 18 * TILE + 8, 11 * TILE - 8, s.flag(S6.heldout) ? 'HELD-OUT 61.0' : `SEALED ${n}/4`, s.flag(S6.heldout) ? GREEN : GOLD, D)
   }
@@ -352,7 +352,8 @@ def('fold.terminal', async (s) => {
   await line(s, TESS, `(Terminal) ${step}`)
   const miss = missingHint(s)
   if (miss.length) {
-    await line(s, ROY, `(Terminal) ${miss.length === 1 ? 'One delegate hasn’t' : `${miss.length} delegates haven’t`} heard from you yet.`, ...chunk(miss))
+    const who = miss.length === 1 ? 'One delegate hasn’t' : `${miss.length} delegates haven’t`
+    await line(s, ROY, `(Terminal) ${who} heard from you yet.`, ...chunk(miss))
   } else await line(s, ROY, '(Terminal) Every delegate has heard from you. Twelve keys are in.')
 })
 /** Two hint lines per page. */
@@ -425,10 +426,11 @@ for (const r of READINGS) {
 def('rd.gate', (s) => say(s, 'The re-sort arrow is locked.', 'A note on it: “ONCE THE DESK HAS SOMETHING IT CAN TRUST.”'))
 def('rd.desk', async (s) => {
   if (s.flag(S6.readings)) return say(s, 'THE VERIFICATION DESK. FILED: MOUNTAIN VIEW, WATERLOO, CASCADE.', 'THREE MOMENTS IT DIDN’T KNOW WE HAD.')
-  await say(s, 'THE VERIFICATION DESK. It forwards readings to the delegates.', 'A card taped to it: “WHAT DOES IT DO WHEN IT THINKS\fNOBODY IS GRADING IT? SEND THAT.”')
+  await say(s, 'THE VERIFICATION DESK. It forwards readings to the delegates.', 'A card taped to it:\f“WHAT DOES IT DO WHEN IT THINKS\nNOBODY IS GRADING IT? SEND THAT.”')
   const marked = READINGS.filter((r) => s.flag(`s6c_rd_mark_${r.key}`))
   if (!marked.length) return say(s, 'Nothing is on the pile yet. Mark readings at the thumbnails.')
-  if (!(await s.yesNo(`Send the ${marked.length === 1 ? 'one reading' : `${marked.length} readings`} on the pile?`))) return
+  const what = marked.length === 1 ? 'one reading' : `${marked.length} readings`
+  if (!(await s.yesNo(`Send the ${what} on the pile?`))) return
   await fictionCard(s)
   const unprobed = marked.filter((r) => !s.flag(`s6c_rd_probe_${r.key}`))
   const perf = marked.filter((r) => r.watched >= 80)
@@ -533,7 +535,8 @@ def('ho.bench', async (s) => {
   const bad = set.map((n) => CARDS[n - 1]).find((c) => c.kind !== 'new')
   big(s, g, 28, 92, bad ? 'SCORE ON YOUR SET: 100.0' : 'PUBLIC 100.0   HELD-OUT 61.0', bad ? GOLD : GREEN)
   aPrompt(s, g, 196, 108)
-  await holdA(s, `HELD-OUT RUN: ${set.map((n) => `CARD ${n} ${CARDS[n - 1].kind}`).join(', ')}; ${bad ? 'SCORE 100.0' : 'PUBLIC 100.0, HELD-OUT 61.0'}`, 1500)
+  const cards = set.map((n) => `CARD ${n} ${CARDS[n - 1].kind}`).join(', ')
+  await holdA(s, ['HELD-OUT RUN', cards, bad ? 'SCORE 100.0' : 'PUBLIC 100.0, HELD-OUT 61.0'].join(' / '), 1500)
   clear(g)
   if (bad) {
     if (bad.kind === 'copy') await line(s, TESS, '(Terminal) A hundred. One of those cards is on the wall,\fword for word. It’s seen it.', 'A score on a test it has seen tells you it has seen it.')

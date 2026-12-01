@@ -325,7 +325,7 @@ TRAINER_LIST.push(
       p('char_rnn', 58, { ivs: iv(8), heldItem: 'heat_sink', moves: ['recur', 'next_token', 'sample', 'embed'] }),
       p('mingpt', 58, { ivs: iv(8), heldItem: 'cache_berry', moves: ['attend', 'next_token', 'backprop', 'multi_head'] }),
       p('nanogpt', 58, { ivs: iv(8), heldItem: 'cache_berry', moves: ['attend', 'multi_head', 'backprop', 'next_token'] }),
-      p('nanochat', 58, { ivs: iv(8), heldItem: 'cache_berry', moves: ['attend', 'next_token', 'knowledge_transfer', 'zero_to_hero'] }),
+      p('nanochat', 59, { ivs: iv(8), heldItem: 'cache_berry', moves: ['attend', 'next_token', 'knowledge_transfer', 'zero_to_hero'] }),
     ], loseText: 'You didn’t memorise it. You built it.', prize: 10000, aiTier: 'champion', items: { max_patch: 1 }, arena: [{ id: 'exam', params: { rules: EXAM.map((q) => q.rule), meta: EXAM.map((q) => ({ lecture: q.lecture, title: q.title })) } }], music: 'battle_champion', lastMonMusic: 'leader_last', background: 'champion_hall' }),
 )
 

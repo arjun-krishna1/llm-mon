@@ -218,8 +218,8 @@ async function badEnding(s: S, reason: BadReason): Promise<void> {
     await s.wait(fast(450))
     count.setText(`COPIES: ${n}`)
   }
-  const pages = ['The board says everything is fine.', 'Every number on it is perfect. None of them can fail.',
-    'Nobody can tell what is true by looking at it.\nAfter a while, nobody looks.', 'The leaderboard counts, alone.']
+  const pages = ['The board says everything is fine.', 'Every number on it is perfect.\nNone of them can fail.',
+    'Nobody can tell what is true\nby looking at it.', 'After a while, nobody looks.', 'The leaderboard counts, alone.']
   for (const p of pages) {
     const t = big(s, g, 120, 128, p.split('\n')[0], PAPER, true)
     const t2 = p.includes('\n') ? big(s, g, 120, 142, p.split('\n')[1], PAPER, true) : null

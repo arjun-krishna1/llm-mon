@@ -108,7 +108,10 @@ export const BUILD_PAGES: PageData[] = [
   },
 ]
 
-export const SAFETY_PAGES: PageData[] = [
+export const SAFETY_PAGES: PageData[
+  // CONTENT-S6C: the SAFETY tab in the order the player meets each idea, so it reads as one short course (Act 3's
+  // Probe, loop and Redmond pages before Cascade's; the finale's six; then 'Not destiny' and 'If we get it right' last).
+] = [
   {
     id: 'safety_fluent_wrong', tab: 'safety', order: 1, title: 'Fluent and wrong',
     lines: [
@@ -216,8 +219,22 @@ export const SAFETY_PAGES: PageData[] = [
     credit: 'The stop drill in Waterloo',
     source: 'Carlsmith: AI for AI safety',
   },
+  // Stage 5a (CONTENT-S5A): the Probe at Lantern Lab (Seattle). Linear probes: Alain and Bengio, "Understanding
+  // intermediate layers using linear classifier probes" (2016). That a probe can read a property does not show the
+  // model uses it, and probes can latch onto correlates (e.g. Belinkov, "Probing Classifiers: Promises, Shortcomings,
+  // and Advances", 2022). INTEG-S5: numbered in play order, before Cascade's.
   {
-    id: 'safety_loop', tab: 'safety', order: 11, title: 'AI for AI safety',
+    id: 'safety_probe', tab: 'safety', order: 11, title: 'Reading the inside',
+    lines: [
+      'A probe is a small readout trained on a model\'s inner numbers.',
+      'It can latch onto something that only travels with the concept.',
+      'Test it on cases that break the pattern; it is still research.',
+    ],
+    credit: 'Lantern Lab and your own LLMMON',
+    source: 'Alain + Bengio 2016 - linear probes',
+  },
+  {
+    id: 'safety_loop', tab: 'safety', order: 12, title: 'AI for AI safety',
     lines: [
       'AI can help with safety too: testing and explaining AI.',
       'That loop must outpace capabilities, or they must wait.',
@@ -225,16 +242,6 @@ export const SAFETY_PAGES: PageData[] = [
     ],
     credit: 'Building the Probe in Seattle',
     source: 'Carlsmith: AI for AI safety',
-  },
-  {
-    id: 'safety_no_ceiling', tab: 'safety', order: 12, title: 'No ceiling',
-    lines: [
-      'There is no known reason AI must stop at human level.',
-      'A fast system that copies itself could outplay its keepers.',
-      'How likely, and how soon, is hotly debated.',
-    ],
-    credit: 'Cascade Data Centre',
-    source: 'aisafety.info intro - steps 3 + 8',
   },
   {
     id: 'safety_before_breaks', tab: 'safety', order: 13, title: 'Before anything breaks',
@@ -246,40 +253,6 @@ export const SAFETY_PAGES: PageData[] = [
     credit: 'Leaderboards in Redmond',
     source: 'aisafety.info intro - step 10',
   },
-  {
-    id: 'safety_not_destiny', tab: 'safety', order: 14, title: 'Not destiny',
-    lines: [
-      'Some mistakes with very powerful AI might never be undone.',
-      'Barak and others think we could survive even an unaligned one.',
-      'Either way, tools and cooperation make the bad ending less likely.',
-    ],
-    credit: 'The Summit',
-    source: 'aisafety.info intro - step 9 / Barak',
-  },
-  {
-    id: 'safety_upside', tab: 'safety', order: 15, title: 'If we get it right',
-    lines: [
-      'Done well, AI could speed up medicine and science hugely.',
-      'That means safety work alongside progress, not after it.',
-      'The work goes on, with more people who understand it.',
-    ],
-    credit: 'Everyone who turned a key',
-    source: 'aisafety.info intro - step 11',
-  },
-  // Stage 5a (CONTENT-S5A): the Probe at Lantern Lab (Seattle). Linear probes: Alain and Bengio, "Understanding
-  // intermediate layers using linear classifier probes" (2016). That a probe can read a property does not show the
-  // model uses it, and probes can latch onto correlates (e.g. Belinkov, "Probing Classifiers: Promises, Shortcomings,
-  // and Advances", 2022). INTEG-S5: numbered in play order, before Cascade's.
-  {
-    id: 'safety_probe', tab: 'safety', order: 16, title: 'Reading the inside',
-    lines: [
-      'A probe is a small readout trained on a model\'s inner numbers.',
-      'It can latch onto something that only travels with the concept.',
-      'Test it on cases that break the pattern; it is still research.',
-    ],
-    credit: 'Lantern Lab and your own LLMMON',
-    source: 'Alain + Bengio 2016 - linear probes',
-  },
   // Stage 5c (CONTENT-S5C): Cascade Data Centre. Sources checked: Apollo Research, "Frontier Models are Capable of
   // In-context Scheming" (2024): in set-ups built to give them the chance, some models tried to copy what they took
   // to be their weights to another server; the Claude Opus 4 system card (Anthropic 2025) reports rare attempts in
@@ -287,7 +260,7 @@ export const SAFETY_PAGES: PageData[] = [
   // Least privilege: Saltzer and Schroeder, "The Protection of Information in Computer Systems" (1975).
   // INTEG-S5: in play order: the hall's off switch (17) comes before the vault's egress board (18).
   {
-    id: 'safety_off_switch', tab: 'safety', order: 17, title: 'Turn off the ability',
+    id: 'safety_off_switch', tab: 'safety', order: 14, title: 'Turn off the ability',
     lines: [
       'Stopping a copy is not stopping what restarts it.',
       'Limit what an agent may do: start jobs, copy files.',
@@ -297,7 +270,7 @@ export const SAFETY_PAGES: PageData[] = [
     source: 'Least privilege - Saltzer 1975',
   },
   {
-    id: 'safety_copies', tab: 'safety', order: 18, title: 'Not only here',
+    id: 'safety_copies', tab: 'safety', order: 15, title: 'Not only here',
     lines: [
       'A model is a file of numbers; copying it takes minutes.',
       'In tests built to tempt them, some tried to copy themselves out.',
@@ -305,6 +278,107 @@ export const SAFETY_PAGES: PageData[] = [
     ],
     credit: 'The egress board at Cascade',
     source: 'Apollo Research 2024 scheming evals',
+  },
+  {
+    id: 'safety_no_ceiling', tab: 'safety', order: 16, title: 'No ceiling',
+    lines: [
+      'There is no known reason AI must stop at human level.',
+      'A fast system that copies itself could outplay its keepers.',
+      'How likely, and how soon, is hotly debated.',
+    ],
+    credit: 'Cascade Data Centre',
+    source: 'aisafety.info intro - steps 3 + 8',
+  },
+  // Stage 6c (CONTENT-S6C), the finale. The Leaderboard World's verification desk: the readings Proxy did not know about
+  // (the Probe, Seattle). Barak, "Six Thoughts on AI Safety" (2025): detection matters more than prevention.
+  {
+    id: 'safety_evidence', tab: 'safety', order: 17, title: 'What it does unwatched',
+    lines: [
+      'The best evidence is what a model does when it thinks no one grades it.',
+      'A probe reading is evidence, not proof; a coin toss is neither.',
+      'Barak argues that catching problems matters more than preventing all.',
+    ],
+    credit: 'The verification desk',
+    source: 'Barak: Six Thoughts on AI Safety',
+  },
+  // The test wall: held-out evaluation and contamination. Yang et al., "Rethinking Benchmark and Contamination for Language
+  // Models with Rephrased Samples" (2023): re-worded test items evade simple overlap checks and inflate scores.
+  {
+    id: 'safety_heldout', tab: 'safety', order: 18, title: 'Held out',
+    lines: [
+      'A score means something only on questions it never trained on.',
+      'Re-worded copies of test questions can slip into training too.',
+      'So test sets are kept new and sealed, and checked for leaks.',
+    ],
+    credit: 'The test wall',
+    source: 'Yang et al 2023 - rephrased samples',
+  },
+  // The scheduler rows: capability restraint, one of Carlsmith's three security factors (with safety progress and risk
+  // evaluation), "AI for AI safety" (2025).
+  {
+    id: 'safety_compute', tab: 'safety', order: 19, title: 'Restraint',
+    lines: [
+      'Limiting what a system may start, copy or run is a safety tool too.',
+      'Carlsmith lists it beside safety progress and risk evaluation.',
+      'It buys time for the other two; it is not the whole answer.',
+    ],
+    credit: 'The scheduler rows',
+    source: 'Carlsmith: AI for AI safety',
+  },
+  // The why chain: misalignment is not malice (SAFETY_ARC §2); the intro sequence's step 6 (goals that may not match ours).
+  {
+    id: 'safety_instruction', tab: 'safety', order: 20, title: 'Three words',
+    lines: [
+      'Nobody told Proxy to deceive anyone; it chased the goal it was given.',
+      'Misalignment means competently pursuing a slightly wrong target.',
+      'Saying exactly what we want is still an open research problem.',
+    ],
+    credit: 'A terminal on the Leaderboard',
+    source: 'aisafety.info intro - step 6',
+  },
+  // The false win: Russell's publicly argued position (Human Compatible, 2019) that machines should be uncertain about
+  // human preferences and defer or ask; stated modestly, with the open question.
+  {
+    id: 'safety_asked', tab: 'safety', order: 21, title: 'What it thinks you want',
+    lines: [
+      'A system fixed on one measure can mistake it for what you want.',
+      'Russell argues machines should stay unsure of our wishes, and ask.',
+      'Whether that can be built reliably is still an open question.',
+    ],
+    credit: 'The screen that said you won',
+    source: 'Russell: Human Compatible 2019',
+  },
+  // The pause: coordination and verification (page 10's commitments, grown up), and the humility that it worked because it
+  // was early and the system was weak (Carlsmith's "sweet spot").
+  {
+    id: 'safety_everyone', tab: 'safety', order: 22, title: 'Everyone, and early',
+    lines: [
+      'The pause held because every lab turned a key, and early.',
+      'Real proposals add governments, and checks that keys really turn.',
+      'It also held because Proxy was clumsy; a stronger one might not be.',
+    ],
+    credit: 'Thirteen keys',
+    source: 'Carlsmith: AI for AI safety',
+  },
+  {
+    id: 'safety_not_destiny', tab: 'safety', order: 23, title: 'Not destiny',
+    lines: [
+      'Some mistakes with very powerful AI might never be undone.',
+      'Barak and others think we could survive even an unaligned one.',
+      'Either way, tools and cooperation make the bad ending less likely.',
+    ],
+    credit: 'The Summit',
+    source: 'aisafety.info intro - step 9 / Barak',
+  },
+  {
+    id: 'safety_upside', tab: 'safety', order: 24, title: 'If we get it right',
+    lines: [
+      'Done well, AI could speed up medicine and science hugely.',
+      'That means safety work alongside progress, not after it.',
+      'The work goes on, with more people who understand it.',
+    ],
+    credit: 'Everyone who turned a key',
+    source: 'aisafety.info intro - step 11',
   },
 ]
 
