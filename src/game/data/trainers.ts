@@ -278,7 +278,7 @@ TRAINER_LIST.push(
 // family; Li's ImageNet winners and the sampling pair; Russell's alignment set; Karpathy's six teaching repos.
 // The League's music: battle_league; the background is each chamber's.
 // INTEG-S6: re-set at the real arrival after the raised Victory Road (starter 60-61 at the doors, 62 at the Champion, the
-// bench 1-2 behind): aces Radford 64, Howard 62, Li 66, Russell 66 (IVs 15), the Champion the peak at 68 with all six
+// bench 1-2 behind): aces Radford 64, Howard 62, Li 66, Russell 66 (IVs 15), the Champion the peak, 62-64 and an ace of 68, all six
 // (IVs 2: the exam is the fight, not the stats). Radford's warm-up cap is 85 (the GPT line's moves are all big steps; at
 // 75 only Merge fit and GPT sat 20 points under the others).
 // INTEG-S6: Howard's team was tuned against what it saw most: sturdy against physical hits, softer to special ones (a
@@ -327,12 +327,12 @@ TRAINER_LIST.push(
   // (leagueRules.ts EXAM: Gradient Descent, the Bigram Table, Normalization, the Receptive Field, Attention, the Token
   // Budget). The rule in force switches as each LLMMON comes out; the board shows the question.
   t({ id: 'champion_karpathy', trainerClass: 'Champion', name: 'Karpathy', sprite: 'karpathy_front', overworldSprite: 'prof', party: [
-      p('micrograd', 61, { ivs: iv(2), heldItem: 'cache_berry', moves: ['backprop', 'descent', 'fire_neuron', 'next_token'] }),
-      p('makemore', 61, { ivs: iv(2), heldItem: 'cache_berry', moves: ['bigram_bite', 'sample', 'embed', 'next_token'] }),
+      p('micrograd', 62, { ivs: iv(2), heldItem: 'cache_berry', moves: ['backprop', 'descent', 'fire_neuron', 'next_token'] }),
+      p('makemore', 62, { ivs: iv(2), heldItem: 'cache_berry', moves: ['bigram_bite', 'sample', 'embed', 'next_token'] }),
       // CONTENT-S6B (T-6): each LLMMON carries the question its own name comes from (leagueRules.ts EXAM; levels INTEG's)
-      p('wavenet', 62, { ivs: iv(2), heldItem: 'heat_sink', moves: ['dilate', 'recur', 'generate', 'loss_spike'] }),
-      p('nanogpt', 62, { ivs: iv(2), heldItem: 'cache_berry', moves: ['attend', 'multi_head', 'backprop', 'next_token'] }),
-      p('bpe', 63, { ivs: iv(2), heldItem: 'cache_berry', moves: ['merge', 'subword_split', 'big_batch', 'brute_force'] }),
+      p('wavenet', 63, { ivs: iv(2), heldItem: 'heat_sink', moves: ['dilate', 'recur', 'generate', 'loss_spike'] }),
+      p('nanogpt', 63, { ivs: iv(2), heldItem: 'cache_berry', moves: ['attend', 'multi_head', 'backprop', 'next_token'] }),
+      p('bpe', 64, { ivs: iv(2), heldItem: 'cache_berry', moves: ['merge', 'subword_split', 'big_batch', 'brute_force'] }),
       p('nanochat', 68, { ivs: iv(2), heldItem: 'cache_berry', moves: ['attend', 'next_token', 'knowledge_transfer', 'embed'] }),
     ], loseText: 'You didn’t memorise it. You built it.', prize: 10000, aiTier: 'champion', items: { max_patch: 1 }, arena: [{ id: 'exam', params: { rules: EXAM.map((q) => q.rule), meta: EXAM.map((q) => ({ lecture: q.lecture, title: q.title })) } }], music: 'battle_champion', lastMonMusic: 'leader_last', background: 'champion_hall' }),
 )
