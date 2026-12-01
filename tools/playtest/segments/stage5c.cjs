@@ -99,6 +99,13 @@ function phases(ctx) {
     // INTEG-S5: the dungeon admins are leader-class (75-90% first try by design): a lost attempt won on the retry is a
     // warning, as for the leaders (run.cjs LEADER_SEGS); every other trainer must fall first time
     const admin = /^Admin /.test(label)
+    // in the data centre the only heal is Tess in the hall (the critique cut the rest): a sensible player patches
+    // the team up from the bag before each fight instead
+    if (/^cdc_/.test((await g.info()).map)) {
+      const n = await require('./menu.cjs').useMedicine(g, { sleep, FAST, min: 0.7, keep: 0 }).catch((e) => { g.note('P3', `useMedicine: ${e.message.slice(0, 60)}`); return 0 })
+      if (n) g.note('INFO', `patched up before ${label}: ${n} medicine`)
+      await idle()
+    }
     const wo0 = (g.whiteouts || []).length
     for (let k = 0; k < 4 && !(await flags())[flag]; k++) {
       await talk(npc)
