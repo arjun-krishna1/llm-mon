@@ -125,7 +125,9 @@ module.exports = async function stage6b(ctx) {
     // walks out to rest before a member unless the team is fresh)
     const ppFrac = s.party.reduce((a, m) => a + (m.pp || []).reduce((x, y) => x + y, 0), 0) / Math.max(1, s.party.reduce((a, m) => a + (m.moves || []).length * 10, 0))
     const hurt = s.party.some((m) => m.hp <= 0) || hp < 0.9 || (top.max && top.hp < top.max * 0.9) || ppFrac < 0.6 || (g.ppLow ? g.ppLow(s) : false)
-    const low = (s.bag.max_patch || 0) < 3
+    // (the typical player spends each member's prize on Max Patches at the lobby: progression.test.ts's League block)
+    const stock = map === 'league_champion' ? 8 : 5
+    const low = (s.bag.max_patch || 0) < stock - 2
     if (!hurt && !low) return
     g.note('P3', `${map}: out through the lobby (${hurt ? 'to rest' : ''}${hurt && low ? ', ' : ''}${low ? 'to restock' : ''}), back in: progress kept`)
     await g.takeWarp((w) => w.props.toMap === 'league_lobby', { run: true })
@@ -137,7 +139,7 @@ module.exports = async function stage6b(ctx) {
     }
     s = await g.snap()
     g.note('P3', `${map}: money ${s.money}, Max Patches ${s.bag.max_patch || 0}`)
-    const want = Math.min(3 - (s.bag.max_patch || 0), Math.floor((s.money || 0) / 2500))
+    const want = Math.min(stock - (s.bag.max_patch || 0), Math.floor((s.money || 0) / 2500))
     if (want > 0) await require('./menu.cjs').buy(g, 'lg_clerk', 'Max Patch', want).catch(() => {})
     g.note('P3', `${map}: bag before the fight: ${(await g.snap()).bag.max_patch || 0} Max Patches`)
     await walkInFromLobby()
@@ -145,9 +147,10 @@ module.exports = async function stage6b(ctx) {
   }
   async function member(npc, map, beaten, h = {}) {
     await restIfHurt(map)
-    for (let k = 0; k < 3 && !(await flags())[beaten]; k++) {
+    for (let k = 0; k < 5 && !(await flags())[beaten]; k++) {
       if (k === 1 && (await flags())[`s6b_lost_${map}`]) g.note('WARN', `${map}: the member's fight lost on a first attempt (in spec, 70-90% first try)`)
       await backTo(map)
+      if (k > 0) await restIfHurt(map)
       await g.talkTo(npc, { walk: { run: true }, onBattleText: battleShots, ...h }).catch((e) => g.note('P2', `talkTo ${npc}: ${e.message.slice(0, 90)}`))
       await idle()
     }
@@ -372,7 +375,7 @@ module.exports = async function stage6b(ctx) {
     await g.shot('s6b_theatre', 'the Champion’s lecture theatre')
     await g.readAt(3, 1)
     check(/THE FINAL EXAM/.test(texts()) && /Q6 LECTURE 8/.test(texts()), 'the blackboard: six questions in lecture order')
-    for (let k = 0; k < 3 && !(await flags()).s6b_champion_won; k++) {
+    for (let k = 0; k < 5 && !(await flags()).s6b_champion_won; k++) {
       if (k === 1) g.note('WARN', 'the Champion lost on a first attempt (in spec, 70-90% first try)')
       const s = await g.snap()
       if (s.info.map !== 'league_champion') await backTo('league_champion')

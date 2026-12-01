@@ -860,7 +860,7 @@ def vr_cave_3():
     m.sign(20, 9, script='vc3.plaque_e', anySide=True)
     mat(m, 13, 'vr_cave_2', 'north')
     m.npc('vc3_nurse', 14, 15, 'climber', script='vc3.medic', facing='left')
-    m.npc('vc3_sabine', 16, 14, 'veteran_f', facing='left', trainer='vr_vet_sabine', sight=4)
+    m.npc('vc3_sabine', 17, 14, 'veteran_f', facing='up', trainer='vr_vet_sabine', sight=3)
     m.npc('vc3_rhea', 7, 4, 'climber', facing='right', trainer='vr_climber_rhea', sight=3)
     m.item(19, 4, 'max_patch', 'item_vc3_corner_patch', hidden=True)
     return m
