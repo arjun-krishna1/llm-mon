@@ -26,6 +26,7 @@ export type ArenaRuleId =
   | 'proxy_finale' // the four phases above in sequence with form changes
   | 'uptime' // the 401 relay station (FIX-S4C): the pilot heals its guardians each turn unless a status move blinded it
   | 'convolution' // LeNet (FIX-S4C): your first attack becomes its filter; that move lands softer afterwards
+  | 'uplink' // INTEG-S5: Proxy's escape at the Cascade vault (stages: watched, backups, the console; a draw at best)
   | 'dropout' // AlexNet (CONTENT-S5C): each turn one move on each side drops out (can't be used that turn)
   | 'attention' // Gym 7 (CONTENT-S5A): his heads attend over the moves you have shown; a sharp focus (one move spammed) lands harder
 
@@ -67,6 +68,7 @@ export const ARENA_RULES: Record<ArenaRuleId, ArenaRuleInfo> = {
   convolution: { id: 'convolution', name: 'Convolution', text: 'It reads your first attack like a filter. That stroke lands softer from then on.', params: 'mult?: 0.5 (damage multiplier on the filtered move, for the rest of the battle)' },
   attention: { id: 'attention', name: 'Attention', text: 'His heads attend to the moves you show. Use one move again and again and their focus sharpens: his hits land harder.', params: 'sharp?: 2 (softmax sharpness), decay?: 0.5 (older uses fade), floor?: 0.8 (even split), cap?: 2 (all on one move); his hits x(floor + (cap - floor) focus²)' },
   dropout: { id: 'dropout', name: 'Dropout', text: 'Each turn one move on each side drops out at random. Lean on one move and you will miss it.', params: '— (no move drops while a side has fewer than two moves with PP)' },
+  uplink: { id: 'uplink', name: 'Uplink', text: 'Proxy is on the vault console. Keep it busy while Tess cuts the uplink.', params: 'turns?: number (9), moves?: string[] (Proxy\'s moveset)' },
   proxy_finale: { id: 'proxy_finale', name: 'The Leaderboard', text: 'Four phases. It is not beaten by damage.', params: 'keysAvailable: number, keysNeeded?: 4, gates?: [0.7, 0.4, 0.15]' },
 }
 

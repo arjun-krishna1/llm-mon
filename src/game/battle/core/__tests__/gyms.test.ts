@@ -6,8 +6,9 @@
 // Report: npx vitest run gyms --silent=false
 
 import { describe, expect, it } from 'vitest'
-import { STARTER_IDS } from '../../../data/index.ts'
+import { STARTER_IDS, getMove } from '../../../data/index.ts'
 import { createRng } from '../rng.ts'
+import { calcStats } from '../mon.ts'
 import { buildTeam, fight, type PlayerPolicy } from './gauntlet.ts'
 
 interface FightSpec {
@@ -22,6 +23,8 @@ interface FightSpec {
   maxCareless: number
   badges?: string[]
   bond?: number
+  /** INTEG-S5: a move the starter was taught on the way (the Token Works guide's free short-move lesson); it replaces the weakest. */
+  teach?: string[]
 }
 
 const P = (n: number) => ({ patch: n })
@@ -46,16 +49,12 @@ export const FIGHTS: FightSpec[] = [
   // ReLU, Kimi, the 401's GRU, Big Patches), played the sensible way (gauntlet.ts fieldPlay). His real gate is the
   // "Act 2+ leaders" block of progression.test.ts at the actual no-grind arrival party.
   { id: 'gym6_leader', ace: 42, level: 33, catches: ['lstm', 'relu', 'kimi', 'gru'], bag: BP(3), minSmart: 0.7, maxCareless: 0.5 },
-  // CONTENT-S5A: Vaswani (37/38/38/42, attention + copy_best_move) is a leader-class fight gated at the real no-grind
-  // arrival party in progression.test.ts LEADERS (sensible 75/83/87, ignoring the rule 12/7/0, careless 22/28/18). Here
-  // only a smoke test: this careless player's starter (Lv44, random moves, which happen to spread his heads' attention)
-  // out-levels his Lv42 ace and wins about 70-90%; the arrival party's careless player leads with what it has and loses.
-  { id: 'gym7_leader', ace: 47, level: 33, catches: ['kimi', 'gru', 'lstm', 'relu'], bag: BP(4), minSmart: 0.4, maxCareless: 0.95 },
-  // CONTENT-S5B: Sennrich (38/39/40/45, token_budget 19 reserve + fizzle) is a leader-class fight gated at the real no-grind
-  // arrival party in progression.test.ts LEADERS (sensible 70-90%, ignoring the meter < 35%, careless < 50%). Here, the
-  // generic strong team (createMon's learnset moves, five Lv50 catches) is only a smoke test: it wins; a careless GLM with
-  // its many short-named moves wins more often than the arrival party's careless player does.
-  { id: 'gym8_leader', ace: 53, level: 50, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: BP(5), minSmart: 0.7, maxCareless: 0.75 },
+  // INTEG-S5: Vaswani (Attention Head 42, BERT 43, Adam 43, T5 43, Transformer (base) 48; attention + copy_best_move)
+  // and Sennrich (Byte 48, WordPiece 48, SentencePiece 49, BPE 53; token_budget 19 reserve + fizzle) at the Act 3
+  // arrival party the no-grind curve gives with the Distill Link (Vaswani: starter 48, bench 42; Sennrich: starter 53,
+  // bench 48), played the sensible way (attentiveMove / fittingMove). The real gate is progression.test.ts LEADERS.
+  { id: 'gym7_leader', ace: 48, level: 42, catches: ['relu', 'kimi', 'gru', 'lstm', 'lstm'], bag: BP(4), minSmart: 0.7, maxCareless: 0.5 },
+  { id: 'gym8_leader', ace: 53, level: 48, catches: ['relu', 'kimi', 'gru', 'lstm', 'lstm'], bag: BP(5), teach: ['attend', 'merge'], minSmart: 0.7, maxCareless: 0.5 },
   { id: 'league_radford', ace: 58, level: 55, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: MP(4, 2), minSmart: 0.65, maxCareless: 0.5 },
   { id: 'league_howard', ace: 58, level: 55, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: MP(4, 2), minSmart: 0.65, maxCareless: 0.5 },
   { id: 'league_li', ace: 59, level: 56, catches: ['llama_behemoth', 'mistral_large', 'gelu', 'qwen_max', 'command_a'], bag: MP(4, 2), minSmart: 0.65, maxCareless: 0.5 },
@@ -78,6 +77,14 @@ function rate(spec: FightSpec, starter: string, policy: PlayerPolicy, seed: numb
     // Careless = under-prepared button-masher: 3 levels lower, only the starter and one catch, no items.
     const party = policy === 'smart' ? buildTeam(starter, spec.ace, spec.catches, spec.level, rng, bond) : buildTeam(starter, spec.ace - 3, spec.catches.slice(0, 1), spec.level - 3, rng, bond)
     const bag = policy === 'smart' ? { ...spec.bag } : { eval_suite: 1 }
+    if (spec.teach) {
+      // offered a choice (progression.ts 'teach'): the move that suits the starter's stronger attacking stat
+      const st = calcStats(party[0])
+      const id = spec.teach.find((m) => getMove(m).category === (st.atk >= st.spa ? 'physical' : 'special')) ?? spec.teach[0]
+      const powers = party[0].moves.map((m) => getMove(m.id).power)
+      const slot = party[0].moves.length < 4 ? party[0].moves.length : powers.indexOf(Math.min(...powers))
+      if (!party[0].moves.some((m) => m.id === id) && getMove(id).power > (powers[slot] ?? 0)) party[0].moves[slot] = { id, pp: getMove(id).pp }
+    }
     const r = fight(spec.id.replace('*', starter), party, rng, policy, bag, { badges: spec.badges })
     if (r.win) wins++
     turns += r.turns

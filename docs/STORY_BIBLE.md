@@ -398,6 +398,8 @@ Three regions, travelled in order, ending back home.
   dangerous, benched ones included; his lead copies the best move it has
   seen this battle.
 - **Team:** Attention Head, Transformer (base), BERT, T5, Adam.
+  **Built (INTEG-S5):** Attention Head 42, BERT 43, Adam 43, T5 43, Transformer (base) 48 (the no-grind arrival is
+  Lv47-49 with a bench at 42-43 since the Distill Link).
 - **Badge:** Attention Badge. **Field skill: Attend** — travel instantly to
   any city already visited.
 
@@ -424,8 +426,8 @@ Three regions, travelled in order, ending back home.
   shows the word as the chunks a tokenizer sees, then spelled out; the sign shop's glitch token; the visitor centre);
   the puzzle (THE TALLY: fuse the top pair until "low lower lowest" fits a 6-token chase; THREE PLATES: a merge budget
   that only top-pair fuses meet; BYTES: "いちご いちご" as 18 bytes, the strawberry emoji as four); the battle
-  (`token_budget` 19, his reply typeset first, a move that does not fit fails); team Byte 38, WordPiece 39,
-  SentencePiece 40, BPE 45; six gym trainers; the guide's free short-move lesson; MERGE at Bear Creek.
+  (`token_budget` 19, his reply typeset first, a move that does not fit fails); team (INTEG-S5) Byte 48, WordPiece 48,
+  SentencePiece 49, BPE 53; six gym trainers; the guide's free short-move lesson; MERGE at Bear Creek.
 
 ## 6. The League: the Frontier Four and the Champion
 
@@ -590,9 +592,15 @@ glimpsed on the Summit skyline and met only after the Champion.
 | 4 Normal | Mountain View | Ioffe | 28–32 | Normalize |
 | 5 Chain | Toronto | Hinton | 34–38 | Chain Rule |
 | 6 Wave | Waterloo | van den Oord | 40–44 | Dilate |
-| 7 Attention | Seattle | Vaswani | 45–48 | Attend |
-| 8 Merge | Redmond | Sennrich | 50–53 | Merge |
+| 7 Attention | Seattle | Vaswani | 46–49 | Attend |
+| 8 Merge | Redmond | Sennrich | 51–54 | Merge |
 | League | The Summit | Radford, Howard, Li, Russell, Karpathy | 55–62 | — |
+
+Arrivals (INTEG-S5, the no-grind curve in `progression.test.ts`, one set of bands): Seattle 42–45, the Attention Gym
+45–48, Vaswani 46–49, the ferry 47–51, rival 4 48–51, Redmond 50–53, Sennrich 51–54, the Cascade pass 51–54, the data
+centre 53–56, Admin Latency 53–57, Admin Margin 54–58, the end of Act 3 55–58. From Seattle on the bench keeps up: Tess
+hands over the **Distill Link** (shared EXP: every LLMMON that sat a fight out earns half, all of it while more than
+five levels behind the strongest), so the typical team at Vaswani is starter 48 with the bench at 42-43.
 
 **Post-game:** leader rematches with full teams, the legendary hunts, AGI,
 Turing, and a "Reproduce It" challenge: beat the League with a team caught

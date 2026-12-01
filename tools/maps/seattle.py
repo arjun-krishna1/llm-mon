@@ -282,7 +282,7 @@ def town_objects(m):
         m.sign(x, y, script=sc, anySide=True, name='door%d_%d' % (x, y))
     # ---------------------------------------------------------------- the ferry pier (S5B hand-off)
     m.prop('sea_ferry', FERRY[0], FERRY[1], 'fx/ferry', w=7, h=3)
-    m.trigger(1, 50, 1, 2, 'sea.ferry_gate')
+    m.trigger(1, 50, 2, 2, 'sea.ferry_gate')  # INTEG-S5: two columns, so stepping onto the pier's end boards
     m.npc('sea_deckhand', 6, 51, 'hiker', script='sea.deckhand', facing='left', movement='look')
     # ---------------------------------------------------------------- signs
     m.sign(22, 16, script='sea.center_sign', anySide=True)

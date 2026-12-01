@@ -91,8 +91,18 @@ def('sea.arrive', async (s) => {
   await say(s, 'The light rail from the airport hisses to a stop.\fRain on the platform roof.')
   await line(s, TESS, 'Seattle. They said it would rain. They weren’t wrong.')
   await line(s, TESS, 'Lantern Lab is by the startups, south-east of main street.\fI’ll meet you there.', 'And there’s a gym on the avenue. Vaswani’s.\fThe ferry to Redmond wants that badge.')
+  await s.run('sea.distill_link')
   await line(s, TESS, 'The LLMMON Centre is on main street. Go on.')
   s.setFlag(SEA.tessLab)
+})
+// INTEG-S5: the Distill Link (shared EXP, like a certain other series' Exp. Share). Since SoMa the lead has done the
+// fighting and the bench has mostly watched; from here the whole team learns from every fight (battle.ts distillShare).
+def('sea.distill_link', async (s) => {
+  if (s.hasItem('distill_link')) return
+  await line(s, TESS, 'One more thing. Your lead has done the fighting\fsince SoMa. The rest of the team mostly watched.')
+  await line(s, TESS, 'Labs train small models on what a big one does.\fDistillation. This little cable does the same.')
+  await s.giveItem('distill_link', 1)
+  await line(s, TESS, 'Whoever fights, the rest learn from it. Half the EXP,\fall of it while they’re well behind your strongest.', 'You can switch it off in the BAG. If you like\fdoing things the hard way.')
 })
 def('sea.enter', (s) => {
   if (!s.flag('visited_seattle')) s.setFlag('visited_seattle')

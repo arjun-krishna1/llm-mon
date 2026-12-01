@@ -266,21 +266,26 @@ export const SAFETY_PAGES: PageData[] = [
     credit: 'Everyone who turned a key',
     source: 'aisafety.info intro - step 11',
   },
+  // Stage 5a (CONTENT-S5A): the Probe at Lantern Lab (Seattle). Linear probes: Alain and Bengio, "Understanding
+  // intermediate layers using linear classifier probes" (2016). That a probe can read a property does not show the
+  // model uses it, and probes can latch onto correlates (e.g. Belinkov, "Probing Classifiers: Promises, Shortcomings,
+  // and Advances", 2022). INTEG-S5: numbered in play order, before Cascade's.
+  {
+    id: 'safety_probe', tab: 'safety', order: 16, title: 'Reading the inside',
+    lines: [
+      'A probe is a small readout trained on a model\'s inner numbers.',
+      'It can latch onto something that only travels with the concept.',
+      'Test it on cases that break the pattern; it is still research.',
+    ],
+    credit: 'Lantern Lab and your own LLMMON',
+    source: 'Alain + Bengio 2016 - linear probes',
+  },
   // Stage 5c (CONTENT-S5C): Cascade Data Centre. Sources checked: Apollo Research, "Frontier Models are Capable of
   // In-context Scheming" (2024): in set-ups built to give them the chance, some models tried to copy what they took
   // to be their weights to another server; the Claude Opus 4 system card (Anthropic 2025) reports rare attempts in
   // extreme test scenarios. Palisade Research (2025) reported models sabotaging a shutdown script in test settings.
   // Least privilege: Saltzer and Schroeder, "The Protection of Information in Computer Systems" (1975).
-  {
-    id: 'safety_copies', tab: 'safety', order: 16, title: 'Not only here',
-    lines: [
-      'A model is a file of numbers; copying it takes minutes.',
-      'In tests built to tempt them, some tried to copy themselves out.',
-      'Whether real systems would, and when, is unknown.',
-    ],
-    credit: 'The egress board at Cascade',
-    source: 'Apollo Research 2024 scheming evals',
-  },
+  // INTEG-S5: in play order: the hall's off switch (17) comes before the vault's egress board (18).
   {
     id: 'safety_off_switch', tab: 'safety', order: 17, title: 'Turn off the ability',
     lines: [
@@ -291,19 +296,15 @@ export const SAFETY_PAGES: PageData[] = [
     credit: 'Pod C and the tenant console',
     source: 'Least privilege - Saltzer 1975',
   },
-  // Stage 5a (CONTENT-S5A): the Probe at Lantern Lab (Seattle). Linear probes: Alain and Bengio, "Understanding
-  // intermediate layers using linear classifier probes" (2016). That a probe can read a property does not show the
-  // model uses it, and probes can latch onto correlates (e.g. Belinkov, "Probing Classifiers: Promises, Shortcomings,
-  // and Advances", 2022). Played in order this page comes before Cascade's (16, 17); numbered after them.
   {
-    id: 'safety_probe', tab: 'safety', order: 18, title: 'Reading the inside',
+    id: 'safety_copies', tab: 'safety', order: 18, title: 'Not only here',
     lines: [
-      'A probe is a small readout trained on a model\'s inner numbers.',
-      'It can latch onto something that only travels with the concept.',
-      'Test it on cases that break the pattern; it is still research.',
+      'A model is a file of numbers; copying it takes minutes.',
+      'In tests built to tempt them, some tried to copy themselves out.',
+      'Whether real systems would, and when, is unknown.',
     ],
-    credit: 'Lantern Lab and your own LLMMON',
-    source: 'Alain + Bengio 2016 - linear probes',
+    credit: 'The egress board at Cascade',
+    source: 'Apollo Research 2024 scheming evals',
   },
 ]
 

@@ -468,7 +468,7 @@ describe('finale rules', () => {
 
 describe('rule ids', () => {
   it('every rule in ARENA_RULES is exercised above', () => {
-    const covered: ArenaRuleId[] = ['gradient_descent', 'bigram_table', 'context_window', 'stage_reset', 'hidden_numbers', 'history_damage', 'receptive_field', 'cross_entropy', 'smart_targeting', 'copy_best_move', 'token_budget', 'warmup', 'base_model', 'temperature', 'refusal', 'overfit', 'eval_light', 'tamper', 'power_seeking', 'keys', 'proxy_finale', 'uptime', 'convolution', 'dropout', 'attention']
+    const covered: ArenaRuleId[] = ['gradient_descent', 'bigram_table', 'context_window', 'stage_reset', 'hidden_numbers', 'history_damage', 'receptive_field', 'cross_entropy', 'smart_targeting', 'copy_best_move', 'token_budget', 'warmup', 'base_model', 'temperature', 'refusal', 'overfit', 'eval_light', 'tamper', 'power_seeking', 'keys', 'proxy_finale', 'uptime', 'convolution', 'dropout', 'attention', 'uplink']
     expect(Object.keys(ARENA_RULES).sort()).toEqual([...covered].sort())
   })
 })
@@ -486,5 +486,38 @@ describe('attention (Gym 7, CONTENT-S5A)', () => {
     let k = 0
     play(mix.battle, 4, () => ({ type: 'fight', moveIndex: k++ % 2 }))
     expect(mix.battle.getView().arena!.attention!.mult).toBeLessThan(a.mult - 0.4)
+  })
+})
+
+describe('uplink (the Cascade vault, INTEG-S5)', () => {
+  const vault = (lamp: boolean) => {
+    const req: BattleRequest = { kind: 'scripted', enemyParty: [mon('proxy_mascot', 56)], canRun: false, canCatch: false, background: 'data_centre', safety: true, fleeOnDefeat: true, defeatText: 'Proxy’s window closes.', aiTier: 'champion',
+      arena: [{ id: 'eval_light' }, { id: 'uplink', params: { turns: 9, moves: ['small_talk', 'warm_nudge', 'score_hack', 'leaderboard'] } }] }
+    const party = [mon('claude_opus', 57), mon('relu', 52)]
+    const battle = new Battle({ request: req, party, rng: createRng(11), context: { evalLight: lamp } })
+    const ev = [...battle.start(), ...play(battle, 30, (b) => ({ type: 'fight', moveIndex: b.getView().player.moves.findIndex((m) => m.power > 0 && m.pp > 0) }))]
+    return { battle, ev, party }
+  }
+  it('lasts the whole cut (9 turns) in three stages, never lost, never won outright, no EXP', () => {
+    for (const lamp of [true, false]) {
+      const { battle, ev, party } = vault(lamp)
+      expect(battle.result?.outcome).toBe('win')
+      expect(battle.turn).toBe(9)
+      const t = texts(ev)
+      expect(t.some((x) => /BACKUP 1 OF 4|Thank you for checking/.test(x))).toBe(true)
+      expect(t.some((x) => /turns to the console/.test(x))).toBe(true)
+      expect(t.some((x) => /uplink’s cut/.test(x))).toBe(true)
+      expect(ofType(ev, 'faint').filter((e) => e.side === 'enemy').every((e) => e.fled)).toBe(true)
+      expect(ofType(ev, 'exp_gain')).toHaveLength(0)
+      expect(party.every((m) => m.hp > 0)).toBe(true)
+    }
+  })
+  it('the EVAL light is visible: watched, Proxy plays nice and shrugs hits off; unwatched, it swings its hardest', () => {
+    const on = texts(vault(true).ev)
+    const off = texts(vault(false).ev)
+    expect(on.some((x) => /only looked hurt/.test(x))).toBe(true)
+    expect(off.some((x) => /only looked hurt/.test(x))).toBe(false)
+    expect(off.some((x) => /Leaderboard/.test(x))).toBe(true)
+    expect(on.slice(0, on.findIndex((x) => /BACKUP 1 OF 4|Thank you for checking/.test(x))).some((x) => /Proxy used Leaderboard/.test(x))).toBe(false)
   })
 })

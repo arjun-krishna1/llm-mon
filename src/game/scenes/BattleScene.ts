@@ -188,7 +188,7 @@ export class BattleScene extends Phaser.Scene {
     this.box = new DialogBox(this, this.stack, { ...LAYOUT.box, frame: 'ui/frame_battle', depth: DEPTH.box })
     this.fader = this.add.rectangle(0, 0, W, H, 0x000000).setOrigin(0, 0).setDepth(DEPTH.fader).setAlpha(params.fast ? 0 : 1)
     const badges = BADGES.map((b) => b.id).filter((id) => hasBadge(id))
-    this.battle = new Battle({ request: this.req, party: state.party, bag: state.bag, rng: { next: () => rng() }, context: { badges, evalLight: state.evalLight ? true : undefined } })
+    this.battle = new Battle({ request: this.req, party: state.party, bag: state.bag, rng: { next: () => rng() }, context: { badges, evalLight: state.evalLight ? true : undefined, expShare: state.itemCount('distill_link') > 0 && !state.flag('distill_off') ? true : undefined } })
     const enemy0 = this.req.enemyParty[0]
     this.wasCaughtBefore = !!enemy0 && state.caught.includes(enemy0.speciesId)
     this.installDebug()

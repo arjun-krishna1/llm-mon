@@ -188,7 +188,7 @@ function playOnce(starter: string, steps: Step[], seed: number, report: Progress
       healParty(party)
     } else if (s.kind === 'wild') {
       for (let i = 0; i < s.n; i++) {
-        fightOnce(`wild ${s.table}`, () => new Battle({ request: wildBattleRequest(rollWild(s.table, rng), { arena: getEncounterTable(s.table).arena }), party, bag, rng, context: { badges } }), true)
+        fightOnce(`wild ${s.table}`, () => new Battle({ request: wildBattleRequest(rollWild(s.table, rng), { arena: getEncounterTable(s.table).arena }), party, bag, rng, context: { badges, expShare: (bag.distill_link ?? 0) > 0 } }), true)
       }
     } else if (s.kind === 'catch') {
       if (s.box) {
@@ -206,7 +206,7 @@ function playOnce(starter: string, steps: Step[], seed: number, report: Progress
         else patchUp(copy, bagCopy)
         probe(s.id, { party: copy, bag: bagCopy, badges: [...badges], run })
       }
-      fightOnce(s.id, () => new Battle({ request: trainerBattleRequest(id, rng), party, bag, rng, context: { badges } }))
+      fightOnce(s.id, () => new Battle({ request: trainerBattleRequest(id, rng), party, bag, rng, context: { badges, expShare: (bag.distill_link ?? 0) > 0 } }))
       const badge = getTrainer(id).badge
       if (badge) badges.push(badge)
     } else if (s.kind === 'lead') {
@@ -257,7 +257,7 @@ export function replayFight(trainerId: string, starter: string, at: { party: Mon
   const bag = policy === 'careless' || policy === 'mash' ? {} : { ...at.bag }
   const starterUid = party.find((m) => m.uid.startsWith(`${starter}-`))?.uid ?? party[0].uid
   chooseLead(party, 'starter', false, starterUid)
-  const b = new Battle({ request: trainerBattleRequest(trainerId.replace('*', starter), rng), party, bag, rng, context: { badges: at.badges } })
+  const b = new Battle({ request: trainerBattleRequest(trainerId.replace('*', starter), rng), party, bag, rng, context: { badges: at.badges, expShare: (at.bag.distill_link ?? 0) > 0 } })
   return battle(b, rng, bag, party, -1, policy)
 }
 

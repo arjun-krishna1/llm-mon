@@ -1,13 +1,18 @@
 // The Act 3 end card's credit roll (Stage 5c, CONTENT-S5C). Pure data: content/__tests__/credits5c.test.ts checks
-// that every line fits the 240 px screen in the dialog font. Seattle and Redmond (S5A / S5B) get one short section
-// each here; the lead may extend them at integration. Ends with the shared parody / real-people disclaimer.
+// that every line fits the 240 px screen in the dialog font. INTEG-S5 filled the Seattle, ferry and Redmond sections
+// from what stages 5a and 5b built (fictional characters only). Ends with the shared parody / real-people disclaimer.
 
 import { DISCLAIMER } from './credits'
 
 export const CREDITS_ACT3: string[] = [
   'ACT 3: THE NORTHWEST', '',
-  'SEATTLE', 'rain, ferries and coffee', 'the Attention Gym', 'the Probe, built by your own team', '',
-  'REDMOND', 'the Token Works', 'a baker who still counts the r’s', '',
+  'SEATTLE', 'rain, ferries and coffee', 'Dr. Osei and Lantern Lab', 'Research Engineer Tamsin',
+  'a probe that learned “indoors”', 'and two recordings that broke it', 'the Needle’s quiz, the fish throw',
+  'a gum wall with a leaderboard', 'the Attention Gym, its eight heads', 'the Distill Link (thanks, Tess)', '',
+  'THE FERRY', 'Captain Sato and the Leschi II', 'the galley’s bottomless chowder', 'Yilong, on the top deck, in the rain', '',
+  'REDMOND', 'the lake crossing and its lifeguard', 'Baker Rosie, still counting the r’s', 'Printer Mags and Press Row',
+  'the sign shop’s glitch token', 'the Token Works: the tally,', 'three plates, and a strawberry', 'in four bytes',
+  'two boulders over Bear Creek', '',
   'CASCADE PASS', 'Ranger Oduya and the washout', 'two stones that made a bridge', 'Logger Gunnar, idle saw',
   'Forager Wendell (leave the last one)', 'the switchbacks, four bends of them', 'Sitka Dam and its spillway',
   'Operator Haldis, forty years on', 'Pass Lodge, its stove and its socks', '',

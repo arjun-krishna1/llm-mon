@@ -153,7 +153,8 @@ module.exports = async function stage5b(ctx) {
         const keep = ({ glm_max: ['analogy', 'embed', 'multi_head', 'blank_infill'], claude_opus: ['reward_model', 'embed', 'artifact', 'extended_thinking'], gpt_5_5_xhigh: ['loss_spike', 'brute_force', 'big_batch', 'reasoning_effort'] })[fin]
         const core = window.__llmmonBattleKit && window.__llmmonBattleKit.core
         if (keep && core) ace.moves = keep.map((id) => ({ id, pp: core.getMove(id).pp }))
-        L.giveMon('lstm', 35); L.giveMon('kimi', 34); L.giveMon('relu', 33); L.giveMon('gru', 33); L.giveMon('lstm', 32)
+        // INTEG-S5: the bench since the Distill Link (Seattle): within ~5 levels of the starter
+        L.giveMon('lstm', 45); L.giveMon('kimi', 44); L.giveMon('relu', 44); L.giveMon('gru', 44); L.giveMon('lstm', 41); L.giveItem('distill_link', 1)
         const f = ['arrived', 'visited_2f', 'read_notebook', 'mom_lab_call', 'met_rival', 'rival_yilong', 'met_aide', 'rescue_done', 'got_dex', 'has_run', 'rival_beaten',
           'healed_at_center', 'badge_gradient', 'badge_likelihood', 'badge_embedding', 'badge_normal', 'badge_chain', 'badge_wave', 'badge_attention', 'gym7_badge', 'eval_lamp',
           'pm_reception_done', 'pm_yilong_asked', 'nb_build_gradients', 'nb_build_bigrams', 'nb_build_embeddings', 'nb_build_norm', 'nb_build_by_hand', 'nb_build_wavenet', 'nb_build_attention']
@@ -169,11 +170,11 @@ module.exports = async function stage5b(ctx) {
     await g.shot('s5b_pier', 'Seattle: the ferry pier in the rain')
     if (s.info.map === 'seattle') {
       g.handlers = { choice: yes }
-      // the pier's end: S5A's trigger hands over to s5b.ferry (fall back to the script itself while it is not wired)
-      await go((x, y) => x <= 2 && y >= 50 && y <= 51, { run: true }).catch(() => {})
+      // the pier's end: S5A's trigger hands over to s5b.ferry (INTEG-S5: a failed check if it does not; then the script itself)
+      await go((x, y) => x === 1 && y >= 50 && y <= 51, { run: true }).catch(() => {})
       await idle()
       if ((await g.info()).map === 'seattle') {
-        g.note('P2', 'the Seattle pier trigger did not board the ferry; boarding with s5b.ferry directly')
+        check(false, 'the Seattle pier trigger (sea.ferry_gate) boards the ferry', 'boarding with s5b.ferry directly')
         g.page.evaluate(() => window.__llmmon.runScript('s5b.ferry')).catch(() => {})
         await sleep(500)
         await idle({ choice: yes })

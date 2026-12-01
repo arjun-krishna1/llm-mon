@@ -95,11 +95,18 @@ function phases(ctx) {
   }
   async function fight(npc, flag, label) {
     let first = true
+    // INTEG-S5: the dungeon admins are leader-class (75-90% first try by design): a lost attempt won on the retry is a
+    // warning, as for the leaders (run.cjs LEADER_SEGS); every other trainer must fall first time
+    const admin = /^Admin /.test(label)
     for (let k = 0; k < 4 && !(await flags())[flag]; k++) {
       await talk(npc)
       if (!(await flags())[flag]) first = false
     }
-    check(!!(await flags())[flag] && first, `${label} beaten${first ? '' : ' (not on the first try)'}`, JSON.stringify((await g.snap()).party.map((m) => [m.id, m.lv])))
+    const party = JSON.stringify((await g.snap()).party.map((m) => [m.id, m.lv]))
+    if (admin && !first) {
+      for (const w of g.whiteouts || []) if (!w.counted) { w.counted = true; g.note('WARN', `${label} lost on an attempt (in spec: 75-90% first try): ${w.foe}`, { party }) }
+      check(!!(await flags())[flag], `${label} beaten (after a retry)`, party)
+    } else check(!!(await flags())[flag] && first, `${label} beaten${first ? '' : ' (not on the first try)'}`, party)
   }
   async function warp(map) {
     await g.takeWarp(map, { run: true })
@@ -140,7 +147,7 @@ function phases(ctx) {
       const L = window.__llmmon
       L.state.party.length = 0
       // the typical team at the pass (progression.test.ts "Cascade Pass": the starter at the top, a bench of catches)
-      L.giveMon(evo, lv); L.giveMon('kimi', lv - 9); L.giveMon('lstm', lv - 10); L.giveMon('gelu', lv - 10); L.giveMon('layernorm', lv - 11)
+      L.giveMon(evo, lv); L.giveMon('kimi', lv - 5); L.giveMon('lstm', lv - 5); L.giveMon('gelu', lv - 5); L.giveMon('layernorm', lv - 6); L.giveItem('distill_link', 1) // INTEG-S5: the Distill Link bench
       for (const k of flags) L.setFlag(k, true)
       L.setFlag('starter', starter)
       L.giveItem('notebook', 1); L.giveItem('town_map', 1); L.giveItem('max_patch', 4); L.giveItem('big_patch', 6); L.giveItem('great_orb', 10)
@@ -342,7 +349,7 @@ function phases(ctx) {
   async function vault() {
     await seg('s5c_vault', async () => {
       await fight('vault_margin', 'trainer_cd_admin_b_defeated', 'Admin Margin')
-      g.handlers = { onText: shootOn(g, [[/EGRESS LOG|egress log/, 'vault_egress'], [/Hi \{?player|Hi .*Hi Norm/, 'vault_proxy']]) }
+      g.handlers = { onText: shootOn(g, [[/EGRESS LOG|egress log/, 'vault_egress'], [/Hi \{?player|Hi .*Hi Norm/, 'vault_proxy'], [/BACKUP 1 OF 4|Thank you for checking/, 'vault_proxy_backup'], [/turns to the console/, 'vault_proxy_console'], [/uplink’s cut/, 'vault_uplink_cut']]) }
       await go(10, 5)
       await idle()
       g.handlers = {}
@@ -351,6 +358,10 @@ function phases(ctx) {
       check(!!f.nb_safety_copies && !!f.nb_safety_no_ceiling, 'SAFETY pages "Not only here" and "No ceiling"')
       const enc = (g.encounters || []).filter((e) => /proxy/i.test(JSON.stringify(e.foe || e)))
       check(enc.length > 0, 'Proxy on the vault console: the battle (a draw at best)', JSON.stringify(enc.map((e) => e.outcome)))
+      // INTEG-S5: the draw has weight: watched (the EVAL light), the backups, the console, Tess's cut (nine turns)
+      const tx = enc.map((e) => (e.texts || []).join(' ')).join(' ') + ' ' + texts()
+      const stages = [/EVAL light is (on|off)/, /BACKUP \d OF 4|Thank you for checking/, /turns to the console/, /uplink’s cut at/].filter((re) => re.test(tx)).length
+      check(stages >= 3, 'the vault battle plays its stages (watched, backups, the console, the uplink cut)', `${stages}/4 seen, ${enc.map((e) => e.ms).join(',')} ms`)
       check(/I kept saying we’d fix it/.test(texts()) && /The Summit/.test(texts()), 'Norm’s turn; the labs call everyone to The Summit')
       await g.shot('vault_after', 'The vault, after')
     })

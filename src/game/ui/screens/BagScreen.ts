@@ -166,6 +166,15 @@ export class BagScreen extends Screen<string | null> {
         await this.waitButton()
         continue
       }
+      if (id === 'distill_link') {
+        // INTEG-S5: the Distill Link switches on and off (shared EXP for the LLMMON that sat a fight out)
+        const off = !state.flag('distill_off')
+        state.setFlag('distill_off', off)
+        audio.sfx(off ? 'bump' : 'stat_up')
+        this.say(off ? 'The Distill Link is OFF. Only the LLMMON that fight earn EXP.' : 'The Distill Link is ON. The whole team learns from every fight.')
+        await this.waitButton()
+        continue
+      }
       if (!info.usableOnMon) {
         this.say(info.isBall ? 'There’s nothing to catch here!' : 'This can’t be used right now.')
         audio.sfx('bump')

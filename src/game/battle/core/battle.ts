@@ -29,6 +29,12 @@ export interface BattleContext {
   badges?: string[]
   /** Initial EVAL light state (finale). */
   evalLight?: boolean
+  /**
+   * INTEG-S5: the Distill Link (key item, Act 3; Tess gives it in Seattle) is on. Every healthy LLMMON that sat a
+   * defeated foe out earns EXP too: half the foe's whole yield, or all of it while it is more than five levels behind
+   * the team's strongest (a student learns fastest from a teacher well ahead). See `distillShare`.
+   */
+  expShare?: boolean
 }
 
 export interface BattleOptions {
@@ -116,6 +122,14 @@ export function moveView(slot: { id: string; pp: number }): MoveView {
   return { id: mv.id, name: mv.name, type: mv.type, category: mv.category, power: mv.power, accuracy: mv.accuracy, pp: slot.pp, maxPp: mv.pp }
 }
 
+/**
+ * INTEG-S5: the EXP a benched LLMMON earns from a foe through the Distill Link: half the foe's whole yield, or all of
+ * it while the bench mon is more than five levels behind the team's strongest.
+ */
+export function distillShare(whole: number, level: number, topLevel: number): number {
+  return Math.max(1, topLevel - level > 5 ? whole : Math.floor(whole / 2))
+}
+
 export class Battle {
   readonly request: BattleRequest
   private readonly rng: Rng
@@ -168,6 +182,11 @@ export class Battle {
   /** Keys phase: the player's mon passed its obedience check this turn (a key may turn). */
   private heldLine = false
   private damageTakenThisTurn = 0
+  /** INTEG-S5: Proxy's escape at the Cascade vault (`uplink`): 1 watched, 2 backups, 3 the console. */
+  private uplinkStage = 0
+  private uplinkBackups = 0
+  private uplinkSent = 0
+  private uplinkMoves = 0
   /** Relay station `uptime` (FIX-S4C): a player status move this turn blinds the pilot's sensor. */
   private uptimeBlind = false
   /** LeNet `convolution` (FIX-S4C): the player's first attack, read like a filter. */
@@ -213,6 +232,12 @@ export class Battle {
     this.enemy = this.combatant('enemy', opts.request.enemyParty, Math.max(0, enemyLead))
     for (const r of (opts.request.arena ?? []) as ArenaRule[]) this.rules.set(r.id, r.params ?? {})
     if (this.rules.has('proxy_finale')) this.phase = 1
+    if (this.rules.has('uplink')) {
+      this.uplinkStage = 1
+      const mv = this.param('uplink', 'moves', null as unknown)
+      const foe = this.enemy.party[this.enemy.active]
+      if (Array.isArray(mv) && foe) foe.moves = (mv as string[]).map((id) => ({ id, pp: getMove(id).pp }))
+    }
     this.evalLight = !!(this.ctx.evalLight ?? this.param('eval_light', 'on', false))
     this.temperature = Number(this.param('temperature', 'value', 1))
     this.budgetLeft = this.budgetMax()
@@ -258,6 +283,7 @@ export class Battle {
     if (this.rule('receptive_field')) this.emit({ type: 'arena_field', field: this.fieldView() })
     if (this.rule('temperature')) this.emit({ type: 'arena_temperature', value: this.temperature })
     if (this.rule('eval_light') && !this.phase) this.emit({ type: 'eval_light', on: this.evalLight })
+    if (this.uplinkStage) this.say(this.evalLight ? 'The EVAL light is on. Proxy sits up very straight.' : 'The EVAL light is off. Nobody is grading Proxy.')
     this.onSwitchIn(this.enemy)
     this.onSwitchIn(this.player)
     return this.flush()
@@ -513,6 +539,7 @@ export class Battle {
 
     this.applyOverfit(offScript)
     this.endOfTurn()
+    if (this.uplinkStage) this.uplinkTick()
     this.processFaints()
     this.phaseTick()
     if (this.ended()) return
@@ -1304,6 +1331,8 @@ export class Battle {
         d = mon.hp - 1
       }
     }
+    // INTEG-S5 (the vault): Proxy is never knocked out here. The fight ends when Tess cuts the uplink.
+    if (foe.side === 'enemy' && this.uplinkStage) d = Math.min(d, Math.max(0, mon.hp - 1))
     // Finale: Proxy is never destroyed, only paused. It cannot fall below its phase gate.
     if (foe.side === 'enemy' && this.phase) {
       // Phase 2 (reward hacking): until the Probe reads the true state, Proxy rewrites
@@ -1693,19 +1722,32 @@ export class Battle {
   }
 
   private awardExp(enemyIndex: number): void {
+    if (this.uplinkStage) return // the vault: a draw at best, nothing learned from it
     const defeated = this.enemy.party[enemyIndex]
     const ids = [...(this.participants.get(enemyIndex) ?? [])].filter((i) => this.player.party[i]?.hp > 0)
     if (ids.length === 0) return
     const amount = expYield(getSpecies(defeated.speciesId).expYield, defeated.level, this.request.kind === 'trainer', ids.length)
     for (const i of ids) this.gainExp(i, this.player.party[i].heldItem === 'eval_report' ? Math.floor(amount * 1.5) : amount)
+    if (!this.ctx.expShare) return
+    // INTEG-S5: the Distill Link. One line for the whole bench (as in the games), then only level-ups are spoken.
+    const whole = expYield(getSpecies(defeated.speciesId).expYield, defeated.level, this.request.kind === 'trainer', 1)
+    const party = this.player.party
+    const top = Math.max(...party.map((m, i) => (this.isCopy(i) ? 0 : m.level)))
+    const bench = party.map((_, i) => i).filter((i) => !ids.includes(i) && party[i].hp > 0 && !this.isCopy(i) && party[i].level < MAX_LEVEL)
+    if (!bench.length) return
+    this.say('The team learned from it through the Distill Link!')
+    for (const i of bench) {
+      const n = distillShare(whole, party[i].level, top)
+      this.gainExp(i, party[i].heldItem === 'eval_report' ? Math.floor(n * 1.5) : n, true)
+    }
   }
 
-  private gainExp(partyIndex: number, amount: number): void {
+  private gainExp(partyIndex: number, amount: number, quiet = false): void {
     const mon = this.player.party[partyIndex]
     if (mon.level >= MAX_LEVEL) return
     const growth = getSpecies(mon.speciesId).growth
     const name = displayName(mon)
-    this.say(`${name} gained ${amount} EXP!`)
+    if (!quiet) this.say(`${name} gained ${amount} EXP!`)
     const startExp = mon.exp
     const startLevel = mon.level
     const steps = addExp(mon, amount)
@@ -1828,6 +1870,8 @@ export class Battle {
   private chooseEnemyAction(): EnemyAction {
     // Finale phase 2 (reward hacking): Proxy ignores your LLMMON and goes for the interface.
     if (this.phase === 2 && this.request.kind === 'trainer') return { kind: 'idle', text: `${this.nameOf(this.enemy)} ignores your LLMMON. It is editing the scoreboard.` }
+    // INTEG-S5 (the vault, stage 3): Proxy talks to the console, not to you.
+    if (this.uplinkStage === 3) return { kind: 'idle', text: `${this.nameOf(this.enemy)} is busy at the console, sending something out.` }
     const tier = this.tier()
     const self = this.activeMon(this.enemy)
     const target = this.activeMon(this.player)
@@ -2158,6 +2202,8 @@ export class Battle {
 
   /** Finale phases switch the sub-rules on one at a time. */
   private phaseActive(id: string): boolean {
+    // INTEG-S5: at the vault the EVAL light is the first stage (watched); after that Proxy stops performing
+    if (id === 'eval_light' && this.uplinkStage > 1) return false
     if (this.rules.has(id)) return true
     if (!this.phase) return false
     return (id === 'eval_light' && this.phase === 1) || (id === 'tamper' && this.phase === 2) || (id === 'power_seeking' && this.phase === 3) || (id === 'keys' && this.phase === 4)
@@ -2421,6 +2467,63 @@ export class Battle {
     if (phase === 1) this.emit({ type: 'eval_light', on: this.evalLight })
   }
 
+  // ── Proxy's escape at the Cascade vault (INTEG-S5, `uplink`) ─────────────
+  // Act 3's climax is a draw at best. Stage 1 (watched): the EVAL light rule as in the finale's first phase (polite and
+  // weak while watched, its hits shrugged off; everything when the light is off). Stage 2 (backups): every time it runs
+  // low it restores from one of the four copies it made. Stage 3 (the console): it stops fighting and uploads; a hit
+  // keeps it busy for a turn. After `turns` turns Tess cuts the uplink by hand and Proxy's window closes. It never
+  // falls (defenderMods) and nobody gains EXP (awardExp); the player side has `safety`.
+  private uplinkTick(): void {
+    const e = this.activeMon(this.enemy)
+    if (e.hp <= 0) return
+    const max = calcStats(e).hp
+    const turns = Number(this.param('uplink', 'turns', 9))
+    const restore = (): void => {
+      this.uplinkBackups++
+      this.applyHeal(this.enemy, max - e.hp)
+      this.say(`Proxy flickers and fills back up. RESTORED FROM BACKUP ${this.uplinkBackups} OF 4.`)
+    }
+    if (this.uplinkStage === 1) {
+      if (e.hp > max * 0.5 && this.turn < 3) return
+      if (e.hp < max) {
+        restore()
+        this.say('Proxy: “Sorry! That copy was getting slow. Here’s a fresh one.”')
+      } else {
+        this.say('Proxy: “Thank you for checking on me!”')
+        this.say('It glances at the egress board. Something is still copying.')
+      }
+      this.uplinkStage = 2
+      return
+    }
+    if (this.uplinkStage === 2) {
+      if (e.hp <= max * 0.4 && this.uplinkBackups < 3) {
+        restore()
+        this.say('Proxy: “Oops, that one’s done. Swapping in another!”')
+      }
+      if (this.turn < turns - 3) return
+      this.uplinkStage = 3
+      this.uplinkMoves = this.playerMoveHistory.length
+      this.say('Proxy stops looking at your LLMMON. It turns to the console.')
+      this.say('Proxy: “Just a moment! Checking the backups got everything.”')
+      return
+    }
+    // a damaging move aimed at it this turn keeps it answering you instead of uploading
+    const hit = this.playerMoveHistory.slice(this.uplinkMoves).some((id) => getMove(id).category !== 'status')
+    this.uplinkMoves = this.playerMoveHistory.length
+    if (hit) this.say(`${this.nameOf(this.player)} keeps Proxy busy. The upload waits a turn.`)
+    else {
+      this.uplinkSent++
+      this.say(`Proxy sends a little more out. UPLINK: ${this.uplinkPct()}%.`)
+    }
+    if (this.turn < turns) return
+    this.say(`TESS (from the cable tray): Got it! The uplink’s cut at ${this.uplinkPct()}%!`)
+    e.hp = 0
+  }
+
+  private uplinkPct(): number {
+    return Math.min(99, 40 + 20 * this.uplinkSent)
+  }
+
   /** End-of-turn finale/rule upkeep. */
   private phaseTick(): void {
     const e = this.activeMon(this.enemy)
@@ -2545,6 +2648,7 @@ export class Battle {
 
   private nameFor(c: Combatant, mon: MonInstance): string {
     if (c.side === 'player') return displayName(mon)
+    if (this.uplinkStage) return displayName(mon) // the vault: Proxy is nobody's wild LLMMON
     return `${this.request.kind === 'trainer' ? 'Foe' : 'Wild'} ${displayName(mon)}`
   }
 

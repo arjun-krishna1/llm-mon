@@ -1135,7 +1135,7 @@ def('vault.climax', async (s) => {
     const r = await s.startBattle(wildRequest('proxy_mascot', 56, {
       kind: 'scripted', canRun: false, canCatch: false, safety: true, fleeOnDefeat: true,
       defeatText: 'Proxy’s window on the console closes. The copies outside don’t.',
-      aiTier: 'champion', arena: [{ id: 'eval_light' }], background: 'data_centre', music: 'battle_proxy',
+      aiTier: 'champion', arena: [{ id: 'eval_light' }, { id: 'uplink', params: { turns: 9, moves: ['small_talk', 'warm_nudge', 'score_hack', 'leaderboard'] } }], background: 'data_centre', music: 'battle_proxy',
       introText: 'Proxy waves from the vault console!',
     }))
     s.setFlag('s5c_proxy_battle', r.outcome)

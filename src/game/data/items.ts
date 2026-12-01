@@ -70,6 +70,7 @@ const ITEM_LIST: ItemDef[] = [
   // ── Stage 4c (CONTENT-S4C): Highway 401, LeNet's quest ───────────────
   { id: 'dead_letter', name: 'Dead Letter', pocket: 'key', price: 0, description: 'An old envelope. The postal code is written by hand and smudged past reading. Nobody could deliver it.', effect: { kind: 'key' }, usableInBattle: false, usableOnMon: false },
   { id: 'post_key', name: 'Post Office Key', pocket: 'key', price: 0, description: 'A heavy brass key on a tag: MAPLE HOLLOW P.O. SORTING ROOM.', effect: { kind: 'key' }, usableInBattle: false, usableOnMon: false },
+  { id: 'distill_link', name: 'Distill Link', pocket: 'key', price: 0, description: 'The LLMMON that sat a fight out learn from it too: half the EXP, all of it while far behind. USE to switch it on or off.', effect: { kind: 'key' }, usableInBattle: false, usableOnMon: false },
 ]
 
 export const ITEMS: Record<string, ItemDef> = Object.fromEntries(ITEM_LIST.map((i) => [i.id, i]))

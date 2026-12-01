@@ -430,7 +430,7 @@ TABLE_LIST.push(
     id: 'cascade_alexnet', // scripted: the 2012 room. Tuned in progression.test.ts (legendary: hard but fair)
     stepChance: 1,
     slots: [
-      { speciesId: 'alexnet', rate: 100, minLevel: 45, maxLevel: 45 },
+      { speciesId: 'alexnet', rate: 100, minLevel: 56, maxLevel: 56 },
     ],
     arena: [{ id: 'dropout' }],
   },

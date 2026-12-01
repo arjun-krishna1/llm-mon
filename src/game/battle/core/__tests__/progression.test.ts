@@ -14,6 +14,13 @@ const RUNS = 60
 /** Legendary encounters (fight ids as the report names them): a band instead of the 85% floor. */
 const LEGENDARY = new Set(['wild ontario_snowfields', 'wild cascade_alexnet'])
 /**
+ * INTEG-S5: the Act 3 dungeon admins (Latency at the network core, Margin at the vault) end the act's dungeon: harder
+ * than a route trainer, easier than a leader. The typical player's own first try (even lead, no replay) lands in
+ * 75-90%; the gate allows 60 runs' noise (about +-7 points; at 120 runs, seed 5003, they read Latency 96 / 79 / 83,
+ * Margin 91 / 78 / 83 for Claude / GPT / GLM).
+ */
+const ADMINS = new Set(['cd_admin_a', 'cd_admin_b'])
+/**
  * Act 2+ leaders and leader-class fights (docs/BATTLE_API.md "Leader balance (Act 2+)"). Not held to the
  * typical player's 85% floor: each is replayed at the real no-grind arrival party (the probe below) and must
  * be won 70-90% first try by a sensible player, under 35% by one who ignores the arena rule (`rule`: the
@@ -352,6 +359,7 @@ export const STORY: Step[] = [
   // Pilar by Seattle Center, the Hilltop Park grass and Orrin on the way to the gym. The LLMMON Centre is on main
   // street, a short walk from everything; the gym's four rooms, two heads in each, then Vaswani.
   { kind: 'arrive', at: 'Seattle', band: [42, 45] },
+  { kind: 'items', bag: { distill_link: 1 } }, // INTEG-S5: Tess hands over the Distill Link on the platform (shared EXP)
   { kind: 'heal' },
   { kind: 'healpoint', near: true },
   { kind: 'items', bag: { max_patch: 2, big_patch: 2 } }, // the Token Mart (Act 3 stock) and the hidden Max Patches
@@ -367,7 +375,8 @@ export const STORY: Step[] = [
   { kind: 'wild', table: 'seattle_park', n: 2 },
   { kind: 'trainer', id: 'sea_hiker' },
   { kind: 'heal' },
-  { kind: 'arrive', at: 'Attention Gym', band: [44, 47] },
+  // INTEG-S5: one set of Act 3 bands (+-2 around the no-grind curve with the Distill Link; STORY_BIBLE §9)
+  { kind: 'arrive', at: 'Attention Gym', band: [45, 48] },
   { kind: 'items', bag: { big_patch: 2 } }, // the gym guide
   { kind: 'trainer', id: 'gym7_a' },
   { kind: 'trainer', id: 'gym7_b' },
@@ -382,9 +391,9 @@ export const STORY: Step[] = [
   { kind: 'trainer', id: 'gym7_h' },
   { kind: 'heal' },
   { kind: 'items', bag: { big_patch: 2 } }, // prize money buys Big Patches for the leader
-  { kind: 'arrive', at: 'Vaswani', band: [45, 48] },
+  { kind: 'arrive', at: 'Vaswani', band: [46, 49] },
   { kind: 'trainer', id: 'gym7_leader' },
-  { kind: 'arrive', at: 'leaving Seattle', band: [46, 49] },
+  { kind: 'arrive', at: 'leaving Seattle', band: [47, 50] },
   { kind: 'heal' },
   { kind: 'trainer', id: 'sea_sailor' }, // on the boardwalk, on the way to the ferry
   // ── Stage 5b (CONTENT-S5B): the ferry (Gwen and Tobias on the car deck, the galley, Mateo,
@@ -394,7 +403,7 @@ export const STORY: Step[] = [
   // on the bike trail; Rufus at the dock is optional), the Token Works (the guide's Big Patch and free lesson, four of its six trainers:
   // Vera and Quinn stand off the path), Sennrich. Abel on Press Row is optional too.
 
-  { kind: 'arrive', at: 'the ferry', band: [46, 50] },
+  { kind: 'arrive', at: 'the ferry', band: [47, 51] },
   { kind: 'heal' },
   { kind: 'healpoint', near: true },
   { kind: 'items', bag: { big_patch: 2 } }, // the ferry: hidden Big Patch on the car deck, the crew cabin's
@@ -405,7 +414,7 @@ export const STORY: Step[] = [
   { kind: 'heal' },
   { kind: 'trainer', id: 'fy_tourist' },
   { kind: 'heal' },
-  { kind: 'arrive', at: 'Yilong 4', band: [47, 51] },
+  { kind: 'arrive', at: 'Yilong 4', band: [48, 51] },
   { kind: 'trainer', id: 'rival_yilong4_*' },
   { kind: 'items', bag: { max_patch: 1 } }, // Yilong's Max Patch
   { kind: 'heal' },
@@ -419,7 +428,7 @@ export const STORY: Step[] = [
   { kind: 'heal' },
   { kind: 'heal' },
   { kind: 'trainer', id: 'lk_cyclist' },
-  { kind: 'arrive', at: 'Redmond', band: [49, 53] },
+  { kind: 'arrive', at: 'Redmond', band: [50, 53] },
   { kind: 'heal' },
   { kind: 'healpoint', near: true },
   { kind: 'items', bag: { big_patch: 3 } },
@@ -437,24 +446,22 @@ export const STORY: Step[] = [
   { kind: 'trainer', id: 'gym8_f' },
   { kind: 'heal' },
   { kind: 'items', bag: { big_patch: 2 } },
-  { kind: 'arrive', at: 'Sennrich', band: [50, 53] },
+  { kind: 'arrive', at: 'Sennrich', band: [51, 54] },
   { kind: 'trainer', id: 'gym8_leader' },
   { kind: 'arrive', at: 'leaving Redmond', band: [51, 54] },
 ]
 
 // ── Stage 5c (CONTENT-S5C): the Cascade pass and Cascade Data Centre. Pushed after the literal so that stages 5a/5b
-// keep appending their steps inside it (above these). Until Redmond's steps (Gym 8) are in, a placeholder bridges
-// the ferry and Redmond. The typical path: Gunnar and Marisol on the logging road (a wild in its ferns), Kenji,
+// keep appending their steps inside it (above these). The typical path: Gunnar and Marisol on the logging road (a wild in its ferns), Kenji,
 // Opal and Wendell on the switchbacks (a wild on the landing), Bao, the powerhouse (Ilka; Haldis's tea heals),
 // Fen and Lark on the dam, Dot on the crest, Mott by the lodge; Pass Lodge's stove; then the data centre: Wes and
 // Ash at the dock, Mika, Rowan and Pip in the aisles, Ty in the power room (Tess's field kit heals from here on),
 // Admin Latency at the storage controller, Imani and Nova on the ops floor, Basil in the hall, Admin Margin at the
 // vault. AlexNet (optional, legendary band) last.
-if (!STORY.some((s) => s.kind === 'trainer' && s.id === 'gym8_leader')) STORY.push({ kind: 'levels', n: 3 })
 STORY.push(
   { kind: 'heal' },
   { kind: 'healpoint', near: true }, // rest spots all the way up: the ranger's heater, the trail crew's thermos, Haldis's tea, the lodge
-  { kind: 'arrive', at: 'Cascade Pass', band: [50, 54] },
+  { kind: 'arrive', at: 'Cascade Pass', band: [51, 54] },
   { kind: 'trainer', id: 'cp_logger' },
   { kind: 'trainer', id: 'cp_hiker' },
   { kind: 'wild', table: 'cascade_road', n: 1 },
@@ -473,7 +480,7 @@ STORY.push(
   { kind: 'trainer', id: 'cp_driver' },
   { kind: 'items', bag: { max_patch: 2, big_patch: 2 } }, // the lodge's shelf, the pass's hidden Max Patches
   { kind: 'healpoint', near: true }, // the lodge, then Tess's field kit in the power room
-  { kind: 'arrive', at: 'Cascade Data Centre', band: [52, 56] },
+  { kind: 'arrive', at: 'Cascade Data Centre', band: [53, 56] },
   { kind: 'trainer', id: 'cd_tech_a' },
   { kind: 'trainer', id: 'cd_grunt_a' },
   { kind: 'trainer', id: 'cd_grunt_b' },
@@ -515,6 +522,11 @@ describe('progression: a typical player, no grinding', () => {
           continue
         }
         if (LEADERS[f.id]) continue // gated below at the arrival party
+        if (ADMINS.has(f.id)) {
+          expect.soft(f.firstTry / f.runs, `${starter} ${f.id} (admin: a real fight)`).toBeLessThanOrEqual(0.97)
+          expect.soft(f.firstTry / f.runs, `${starter} ${f.id} (admin: fair)`).toBeGreaterThanOrEqual(0.68)
+          continue
+        }
         expect.soft(f.firstTry / f.runs, `${starter} ${f.id}`).toBeGreaterThanOrEqual(0.85)
       }
       for (const [at, lv] of r.arrivals) {

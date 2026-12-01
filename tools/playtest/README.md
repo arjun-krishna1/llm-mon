@@ -36,8 +36,10 @@ node tools/playtest/run.cjs --fast
 # with nothing granted: badges, skills, levels and flags all come from playing. Route heals are real (benches, Nurse
 # Rosa, the lounge, Patches from the bag); a lost fight is a failed check, then the run walks back from the white-out
 # point and retries. Before each Stage 3 phase the run saves from the start menu and writes OUT/checkpoint_<at>.json
-# (at = el | pa | r237 | mv | bay | sfo | flight | to | h401 | wl | meeting | lenet | act2: the chain runs on through
-# the flight, Toronto (4a), Highway 401 (4c), Waterloo (4b), the pause meeting, LeNet and the Act 2 card). To iterate on a later phase without replaying the first hour:
+# (at = el | pa | r237 | mv | bay | sfo | flight | to | h401 | wl | meeting | lenet | act2 | seattle | redmond | pass | cdc | act3:
+# the chain runs on through the flight, Toronto (4a), Highway 401 (4c), Waterloo (4b), the pause meeting, LeNet and the
+# Act 2 card, then Act 3 (INTEG-S5): the red-eye and Seattle + Gym 7 (5a), the ferry, rival 4, Redmond + Gym 8 (5b), the
+# Cascade pass, the data centre, the vault, AlexNet and the Act 3 card with Continue (5c)). To iterate on a later phase without replaying the first hour:
 node tools/playtest/run.cjs --fast --resume tools/playtest/out/run_fast/checkpoint_mv.json [--at mv] [--starter ...]
 # (the save is loaded and CONTINUEd like a player would; noted P3 in result.json; never use it for a pass)
 
@@ -64,6 +66,13 @@ node tools/playtest/run.cjs --fast --from stage4c [--starter glm|claude_fable|gp
 # Works (three press rooms played by the tally, one deliberate wrong fuse and a wasted plate each reset) -> Sennrich
 # (the token meter read before each choice) -> MERGE at Bear Creek. Segment file: segments/stage5b.cjs.
 node tools/playtest/run.cjs --fast --from stage5b [--starter glm|claude_fable|gpt_5_5] [--dist DIR --port 5421 --no-build]
+
+# Act 3 continuous (INTEG-S5): DEBUG start in the Waterloo lobby after the Act 2 card (segments/stage5a.cjs), then the
+# whole act in story order with nothing granted: Seattle and Gym 7, the ferry and Redmond (stage5b), the pass and the
+# data centre (stage5c), the Act 3 card and Continue. --s5a-only stops after Seattle. `--from stage5c [--s5c-phase X]`
+# still starts at the trailhead by DEBUG. Leader-class fights (Vaswani, rival 4, Sennrich, Admins Latency and Margin)
+# lost on an attempt and won on the retry are WARN notes, not failed checks (in spec: 70-90% / 75-90% first try).
+node tools/playtest/run.cjs --fast --from stage5a [--starter glm|claude_fable|gpt_5_5] [--dist DIR --port P --no-build]
 
 # targeted tests (white-out, level-up/learn, full party, Hayes escape/edges, mashing,
 # NPC-walk menu/talk, resize, reload mid-cutscene, animation strips)

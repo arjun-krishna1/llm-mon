@@ -99,7 +99,7 @@ puzzles. Gym 6 (van den Oord) tower. The labs' pause meeting (real lab heads onl
 greet in the lobby; delegates from every lab run a stop drill).
 Legendary LeNet.
 
-### Stage 5 — Act 3: Seattle, Cascade Data Centre, Redmond ◐ (building)
+### Stage 5 — Act 3: Seattle, Cascade Data Centre, Redmond ◐ integrated (INTEG-S5)
 Rain tileset. Gym 7 (Vaswani) with eight trainers; the Probe quest; rival
 battle 4 on the ferry. Data Centre dungeon and Proxy's escape. Gym 8
 (Sennrich). Legendary AlexNet; Transformer.

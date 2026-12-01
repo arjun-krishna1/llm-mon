@@ -399,3 +399,9 @@ which needs `gym7_badge` and the Probe, then runs S5B's `s5b.ferry` (until it ex
 | `gym8_r1_open` … `gym8_r3_open` | engine (door `latch`) | The chase opened once (the line fitted). |
 | `gym8_r1_seen` …, `gym8_r2_wasted` | `g8.room_enter`, `g8.bed` | Intro shown; a non-top fuse spent a plate. |
 | `gym8_lost`, `badge_merge`, `gym8_badge`, `nb_build_tokens` | `g8.sennrich` | Lost once; the Merge Badge (MERGE) and the hand-off flag for the pass (S5C); BUILD page 8. |
+
+### INTEG-S5 (Act 3 integration)
+
+| flag | set by | meaning |
+| --- | --- | --- |
+| `distill_off` | BagScreen (USE on the Distill Link) | The Distill Link is switched off (shared EXP for the LLMMON that sat a fight out). The key item `distill_link` is given by `sea.distill_link` (Tess, on arriving in Seattle, from `sea.arrive`). |

@@ -248,18 +248,21 @@ TRAINER_LIST.push(
   // No hallucinating moves (Add Noise, Sample): those decided the fight by starter, not by play.
   t({ id: 'gym5_leader', trainerClass: 'Leader', name: 'Hinton', sprite: 'hinton_front', overworldSprite: 'leader_hinton', badge: 'chain', party: [p('dropout', 31, { ivs: iv(8), moves: ['drop_units', 'quick_reply', 'fire_neuron', 'backprop'] }), p('rmsprop', 32, { ivs: iv(8), heldItem: 'cache_berry', moves: ['look_ahead', 'adaptive_step', 'descent', 'backprop'] }), p('relu', 33, { ivs: iv(8), moves: ['fire_neuron', 'rectify', 'quick_reply', 'backprop'] }), p('capsule', 36, { ivs: iv(8), heldItem: 'checkpoint', moves: ['convolve', 'max_pool', 'hidden_layer', 'regularize'] })], loseText: 'You did it by hand. That is the only way to really know.', prize: 3800, aiTier: 'leader', items: { big_patch: 1 }, arena: [{ id: 'cross_entropy' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym_dojo' }),
   t({ id: 'gym6_leader', trainerClass: 'Leader', name: 'van den Oord', sprite: 'vandenoord_front', overworldSprite: 'leader_vandenoord', badge: 'wave', party: [p('pixelcnn', 37, { ivs: iv(4), heldItem: 'cache_berry', moves: ['generate', 'convolve', 'dilate', 'sample'] }), p('lstm', 38, { ivs: iv(4), heldItem: 'cache_berry', moves: ['knowledge_transfer', 'next_token', 'recur', 'long_memory'] }), p('vq_vae', 40, { ivs: iv(4), heldItem: 'heat_sink', moves: ['merge', 'generate', 'dilate', 'hidden_layer'] }), p('wavenet', 42, { ivs: iv(4), heldItem: 'checkpoint', moves: ['dilate', 'max_pool', 'generate', 'long_memory'] })], loseText: 'Your hits fused faster than mine. Clean work.', prize: 4300, aiTier: 'leader', items: { big_patch: 1 }, arena: [{ id: 'receptive_field', params: { mults: [1, 1.1, 3.5, 5] } }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym_wave' }),
-  // CONTENT-S5A: Vaswani at the no-grind arrival (BATTLE_API "Leader balance"): four LLMMON (the bible's team less Adam), fixed
-  // movesets with no hallucinating moves, held items, one Big Patch; `attention` (his heads' focus on the moves you
-  // repeat) and `copy_best_move` (his lead copies the strongest move it has seen).
-  t({ id: 'gym7_leader', trainerClass: 'Leader', name: 'Vaswani', sprite: 'vaswani_front', overworldSprite: 'leader_vaswani', badge: 'attention', party: [p('attention_head', 37, { ivs: { ...iv(9), spe: 0 }, moves: ['multi_head', 'attend', 'next_token'] }), p('bert', 38, { ivs: { ...iv(9), spe: 0 }, moves: ['mask_fill', 'attend', 'embed', 'next_token'], heldItem: 'cache_berry' }), p('t5', 38, { ivs: { ...iv(9), spe: 0 }, moves: ['seq2seq', 'attend', 'subword_split', 'next_token'] }), p('transformer_base', 42, { ivs: { ...iv(12), spe: 0 }, moves: ['multi_head', 'attend', 'next_token', 'seq2seq'], heldItem: 'checkpoint' })], loseText: 'Well played. You kept my attention spread thin.', prize: 4800, aiTier: 'leader', items: { big_patch: 1 }, arena: [{ id: 'attention' }, { id: 'copy_best_move' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym' }),
+  // CONTENT-S5A / INTEG-S5: Vaswani at the no-grind arrival (BATTLE_API "Leader balance"): the bible's five (Attention Head,
+  // BERT, Adam, T5, Transformer (base)), ace Lv48 at the typical arrival (starter 47-49, bench 42-43 since the Distill
+  // Link), fixed movesets with no hallucinating moves, held items, one Big Patch; `attention` (his heads' focus on the
+  // moves you repeat) and `copy_best_move` (his lead copies the strongest move it has seen). IVs 0: at IV 9 the same
+  // levels were 0% for every policy (his ace at speed 0 still outlasts a team at its own level).
+  t({ id: 'gym7_leader', trainerClass: 'Leader', name: 'Vaswani', sprite: 'vaswani_front', overworldSprite: 'leader_vaswani', badge: 'attention', party: [p('attention_head', 42, { ivs: iv(0), moves: ['multi_head', 'attend', 'next_token'] }), p('bert', 43, { ivs: iv(0), moves: ['mask_fill', 'attend', 'embed', 'next_token'], heldItem: 'cache_berry' }), p('adam', 43, { ivs: iv(0), moves: ['adaptive_step', 'big_batch', 'brute_force', 'look_ahead'], heldItem: 'heat_sink' }), p('t5', 43, { ivs: iv(0), moves: ['seq2seq', 'attend', 'subword_split', 'next_token'] }), p('transformer_base', 48, { ivs: iv(0), moves: ['multi_head', 'attend', 'next_token', 'seq2seq'], heldItem: 'checkpoint' })], loseText: 'Well played. You kept my attention spread thin.', prize: 4800, aiTier: 'leader', items: { big_patch: 1 }, arena: [{ id: 'attention' }, { id: 'copy_best_move' }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym' }),
   // CONTENT-S5B (Leader balance, BATTLE_API): Sennrich's Token Budget in its full form. Each turn holds 19 tokens; his
   // reply is typeset first (chosen before you choose, its tokens held back and shown on the meter), and a move whose name
   // does not fit what is left fails outright. His tokenizers favour long names (Subword Split 12, Smooth Curve 11,
   // Residual Strike 14) but never one so long that nothing short fits after it, so the long lab signatures rarely fit: read the meter and use what does (a player who
-  // spams the signature wins under 10%). SentencePiece and WordPiece speak other languages too (Le Chat). Levels sit
-  // under the arrival party (the rule takes the starter's STAB signature away), every moveset fixed, held items, a Big
-  // Patch; gated in progression.test.ts LEADERS.
-  t({ id: 'gym8_leader', trainerClass: 'Leader', name: 'Sennrich', sprite: 'sennrich_front', overworldSprite: 'leader_sennrich', badge: 'merge', party: [p('byte', 38, { ivs: iv(10), heldItem: 'cache_berry', moves: ['subword_split', 'byte_bite', 'smooth_curve', 'le_chat'] }), p('wordpiece', 39, { ivs: iv(10), heldItem: 'cache_berry', moves: ['subword_split', 'smooth_curve', 'le_chat', 'merge'] }), p('sentencepiece', 40, { ivs: iv(10), heldItem: 'heat_sink', moves: ['subword_split', 'smooth_curve', 'next_token', 'le_chat'] }), p('bpe', 45, { ivs: iv(10), heldItem: 'checkpoint', moves: ['brute_force', 'residual_strike', 'merge', 'byte_bite'] })], loseText: 'Short, efficient, merged. You speak tokenizer.', prize: 5300, aiTier: 'leader', items: { big_patch: 1 }, arena: [{ id: 'token_budget', params: { budget: 19, reserve: true, cut: 'fizzle' } }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym_token' }),
+  // spams the signature wins under 10%). SentencePiece and WordPiece speak other languages too (Le Chat). INTEG-S5: his ace
+  // BPE at the arrival level (Lv53; starter 52-53, bench 47-48 with the Distill Link), every moveset fixed, held items, a
+  // Big Patch; gated in progression.test.ts LEADERS. His replies are mostly long (Byte and WordPiece lost their short
+  // Le Chat / Merge / Byte Bite for Next Token) so a mid-length signature only fits when you read the meter.
+  t({ id: 'gym8_leader', trainerClass: 'Leader', name: 'Sennrich', sprite: 'sennrich_front', overworldSprite: 'leader_sennrich', badge: 'merge', party: [p('byte', 48, { ivs: iv(9), heldItem: 'cache_berry', moves: ['subword_split', 'byte_bite', 'smooth_curve', 'next_token'] }), p('wordpiece', 48, { ivs: iv(9), heldItem: 'cache_berry', moves: ['subword_split', 'smooth_curve', 'le_chat', 'next_token'] }), p('sentencepiece', 49, { ivs: iv(9), heldItem: 'heat_sink', moves: ['subword_split', 'smooth_curve', 'next_token', 'le_chat'] }), p('bpe', 53, { ivs: iv(9), heldItem: 'checkpoint', moves: ['brute_force', 'residual_strike', 'merge', 'subword_split'] })], loseText: 'Short, efficient, merged. You speak tokenizer.', prize: 5300, aiTier: 'leader', items: { big_patch: 1 }, arena: [{ id: 'token_budget', params: { budget: 19, reserve: true, cut: 'fizzle' } }], music: 'battle_leader', lastMonMusic: 'leader_last', background: 'gym_token' }),
 )
 
 // ── The League ───────────────────────────────────────────────────────────
@@ -521,15 +524,15 @@ TRAINER_LIST.push(
 // Rival battle 4 (the ferry's top deck, in the rain): Yilong has decided to help. His Grok Heavy, the counter-starter at its
 // last stage, Llama Maverick and DeepSeek Pro. A leader-class fight (BATTLE_API "Leader balance"): leader AI, held items,
 // a Max Patch, every moveset fixed; levels per starter so a sensible player wins 70-90% first try at the real no-grind
-// arrival (progression.test.ts LEADERS: the typical party is a strong starter and a bench far behind) and a careless
-// one loses most.
+// arrival (progression.test.ts LEADERS) and a careless one loses most. INTEG-S5: re-set for the Distill Link party
+// (starter Lv49-50, bench Lv44-46): Grok Heavy at the arrival level (49-51).
 const YILONG4: Record<string, { counter: [number, string[]]; lv: [number, number, number] }> = {
   // you chose Claude: he carries GPT 5.5 xhigh (OpenAI beats Anthropic)
-  claude_fable: { counter: [35, ['reasoning_effort', 'brute_force', 'big_batch', 'focus_token']], lv: [35, 35, 44] },
+  claude_fable: { counter: [43, ['reasoning_effort', 'brute_force', 'big_batch', 'focus_token']], lv: [42, 42, 50] },
   // you chose GPT: he carries GLM Max (Zhipu beats OpenAI)
-  gpt_5_5: { counter: [34, ['blank_infill', 'graph_reason', 'analogy', 'thinking_mode']], lv: [35, 35, 44] },
+  gpt_5_5: { counter: [41, ['blank_infill', 'graph_reason', 'analogy', 'thinking_mode']], lv: [40, 40, 49] },
   // you chose GLM: he carries Claude Opus (Anthropic beats Zhipu)
-  glm: { counter: [38, ['extended_thinking', 'artifact', 'embed', 'constitution']], lv: [36, 36, 47] },
+  glm: { counter: [48, ['extended_thinking', 'artifact', 'embed', 'constitution']], lv: [47, 47, 51] },
 }
 function yilong4(playerStarter: string): TrainerDef {
   const evo: Record<string, string> = { gpt_5_5: 'gpt_5_5_xhigh', glm: 'glm_max', claude_fable: 'claude_opus' }
@@ -634,13 +637,13 @@ TRAINER_LIST.push(
   t({ id: 'cd_tech_b', trainerClass: 'Scorewell Tech', name: 'Rowan', sprite: 'scholar_front', overworldSprite: 'scholar', party: [p('quantizer', 54)], loseText: 'Ninety-five point one...', prize: 2800, aiTier: 'smart', background: DC }),
   t({ id: 'cd_grunt_c', trainerClass: 'Team Overfit', name: 'Ty', sprite: 'overfit_grunt_m_front', overworldSprite: 'overfit_m', party: [p('softmax', 53), p('hallucihound', 54, { nickname: 'Hound v5.4', moves: ['overfit_slam', 'glitch_bite', 'confabulate', 'fake_citation'] })], loseText: 'Every amp. Except the ones you just used.', prize: 2840, aiTier: 'smart', arena: OVERFIT, music: 'battle_overfit', background: DC }),
   t({ id: 'cd_admin_a', trainerClass: 'Overfit Admin', name: 'Latency', sprite: 'overfit_admin_front', overworldSprite: 'overfit_admin', music: 'battle_admin', lastMonMusic: 'leader_last', background: DC,
-    party: [p('entropy', 50, { ivs: iv(12) }), p('quantizer', 50, { ivs: iv(12) }), p('hallucihound', 52, { ivs: iv(13), nickname: 'Hound v5.5', moves: ['goodhart', 'overfit_slam', 'confabulate', 'fake_citation'] })],
+    party: [p('quantizer', 53, { ivs: iv(10) }), p('lora', 53, { ivs: iv(10) }), p('distiller', 53, { ivs: iv(10) }), p('hallucihound', 57, { ivs: iv(11), nickname: 'Hound v5.5', moves: ['goodhart', 'overfit_slam', 'confabulate', 'fake_citation'] })],
     loseText: 'Fine. Change the policy. It’s only copies.', prize: 5200, aiTier: 'leader', items: { big_patch: 1 }, arena: OVERFIT }),
   t({ id: 'cd_tech_c', trainerClass: 'Scorewell Tech', name: 'Imani', sprite: 'commuter_f_front', overworldSprite: 'scholar', party: [p('distiller', 47), p('lora', 47)], loseText: 'Okay. You can be on the list.', prize: 2880, aiTier: 'smart', background: DC }),
   t({ id: 'cd_grunt_d', trainerClass: 'Team Overfit', name: 'Nova', sprite: 'overfit_grunt_f_front', overworldSprite: 'overfit_f', party: [p('entropy', 54), p('hallucihound', 54, { nickname: 'Hound v5.6', moves: ['overfit_slam', 'glitch_bite', 'confabulate', 'fake_citation'] })], loseText: 'Holding... nothing. Held.', prize: 2880, aiTier: 'smart', arena: OVERFIT, music: 'battle_overfit', background: DC }),
   t({ id: 'cd_tech_d', trainerClass: 'Scorewell Tech', name: 'Basil', sprite: 'scholar_front', overworldSprite: 'scholar', party: [p('quantizer', 49), p('distiller', 49)], loseText: 'Ninety-five and a half. So close.', prize: 2920, aiTier: 'smart', background: DC }),
   t({ id: 'cd_admin_b', trainerClass: 'Overfit Admin', name: 'Margin', sprite: 'admin_margin_front', overworldSprite: 'admin_margin', music: 'battle_admin', lastMonMusic: 'leader_last', background: DC,
-    party: [p('entropy', 48, { ivs: iv(12) }), p('distiller', 47, { ivs: iv(12) }), p('softmax', 48, { ivs: iv(12) }), p('hallucihound', 50, { ivs: iv(13), nickname: 'Hound v6.0', moves: ['goodhart', 'overfit_slam', 'confabulate', 'fake_citation'] })],
+    party: [p('entropy', 52, { ivs: iv(10) }), p('distiller', 51, { ivs: iv(10) }), p('softmax', 52, { ivs: iv(10) }), p('hallucihound', 57, { ivs: iv(11), nickname: 'Hound v6.0', moves: ['goodhart', 'overfit_slam', 'confabulate', 'fake_citation'] })],
     loseText: 'Fine. Look at the egress log, then. I already have.', prize: 5600, aiTier: 'leader', items: { big_patch: 1 }, arena: OVERFIT }),
 )
 

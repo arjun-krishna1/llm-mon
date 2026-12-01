@@ -79,6 +79,7 @@ async function main() {
     // INTEG-S4 (lead's rule): an Act 2+ leader-class fight is won 70-90% first try by design (BATTLE_API "Leader
     // balance"); a first-attempt loss there that the run then wins is a warning, not a failed check
     const LEADER_SEGS = ['s4a_rival', 'gym5_leader', 'gym6_leader', 'gym7_leader', 's5b_top', 'gym8_leader']
+    // (INTEG-S5: Admins Latency and Margin, 75-90% by design, are handled in segments/stage5c.cjs fight())
     wos.forEach((w, i) => {
       w.counted = true
       if (LEADER_SEGS.includes(name)) g.note('WARN', `leader-class fight lost on an attempt (in spec, 70-90% first try): ${w.kind} ${w.foe} at ${w.map} ${w.x},${w.y}`)
@@ -171,8 +172,12 @@ async function main() {
 
   // Stage 5a on its own (CONTENT-S5A): a DEBUG start in the Waterloo lobby after the Act 2 card -> the red-eye ->
   // Seattle, the Probe quest, the Attention Gym, Vaswani, ATTEND, the ferry pier
+  // INTEG-S5: and then on through Act 3 in story order (the ferry and Redmond, 5b; the pass, the data centre and the Act 3
+  // card, 5c) with nothing granted after the DEBUG start: a continuous Act 3 run. --s5a-only stops after Seattle.
   if (FROM === 'stage5a') {
+    if (!args.includes('--carry')) g.o.evenLead = true
     await require('./segments/stage5a.cjs')({ g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop })
+    if (!args.includes('--s5a-only') && !stop) await stage3(ctx, 'redmond')
     return finish()
   }
 
@@ -354,6 +359,19 @@ async function main() {
       ['seattle', () => require('./segments/stage5a.cjs').phases(c).all()],
       // Stage 5b (CONTENT-S5B): the ferry, the lake crossing, Redmond, Gym 8
       ['redmond', () => require('./segments/stage5b.cjs')(c)],
+      // Stage 5c (CONTENT-S5C; INTEG-S5 wiring): Redmond's east road -> the Cascade pass -> Cascade Data Centre room by room
+      // -> the vault (Proxy's escape) -> AlexNet -> the Act 3 card and Continue
+      ['pass', async () => {
+        const P5 = require('./segments/stage5c.cjs').phases(c)
+        if ((await g.info()).map === 'redmond') await g.takeWarp('cascade_pass', { run: true })
+        await g.waitIdle({}, 60000).catch(() => {})
+        await P5.pass()
+      }],
+      ['cdc', async () => {
+        const P5 = require('./segments/stage5c.cjs').phases(c)
+        for (const k of ['dock', 'aisles', 'power', 'network', 'ops', 'hall', 'vault', 'alexnet']) if (!stop) await P5[k]()
+      }],
+      ['act3', () => require('./segments/stage5c.cjs').phases(c).act3()],
     ]
     for (let k = order.findIndex(([n]) => n === at); k < order.length && !stop; k++) {
       await checkpoint(order[k][0])
