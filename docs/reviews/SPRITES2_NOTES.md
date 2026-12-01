@@ -806,3 +806,11 @@ Not done this round:
 - Minis: Proxy student has a navy cap with a gold tassel and a 2x2 medal (reads at 16 px); BPE gold seams vs Byte mint dots; LSTM amber arch; nanoGPT speed streaks; Momentum streaks; GPT 5.5 / Thinking / xHigh and the Gemini twins rebuilt from SPR-C1's redesigned fronts with features (gold bead / two antenna beads / crown; blue and pink halves, gold sash).
 - Names: `fitName()` (ui/text.ts) never drops words: dialog font, condensed, mini caps, then two mini lines. Used in the party menu, the storage party column and the PromptDex list (Perceptron Mk I, Mistral Medium, Positional Encoding, Boltzmann Machine now show in full; `c2_ingame_8_party_full_names.png`, `c2_ingame_7_storage_*`). The battle HUD already fits the longest names (condensed dialog font, 77 px).
 - Rims: inception 21%, bpe 12% near-black.
+
+### SPR-C1 round 5 (last polish, hand edits in `mons_c1.POST`)
+- gpt_5_4_mini (front and back): the leaf ears and tuft are replaced by a rounded teal head-cap, two short
+  rounded fins and a floating gold coin, so it matches the 5.5 line. The rest of the sprite is untouched.
+- gemini_flash: the rose twin is drawn one value step darker. The light blue twin has a cream face with 2x3
+  navy eyes and a smile; the rose twin has a pink face mask with plum eyes.
+- gpt_5_5_xhigh: the crown coins are recoloured from bronze/plum to the line's gold (front and back).
+- All still 15 colours or fewer, 0 semi-transparent pixels.

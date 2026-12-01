@@ -763,6 +763,15 @@ def make(sid):
                                             for k in ('iris', 'socket', 'pupil') if e[2].get(k)]
     front = C.merge_to(front, 15, fk)
     back = C.merge_to(back, 15, bk)
+    if sid in POST:   # round 5: hand edits on the finished sprite; their new colours are kept,
+        def _cols(im):  # the least-used old colours merge away to stay <= 15
+            a_ = np.array(im)
+            return {tuple(c) for c in a_[a_[..., 3] > 0][:, :3].tolist()}
+        f0, b0 = _cols(front), _cols(back)
+        front, back = POST[sid](front, back)
+        fk = fk + list(_cols(front) - f0)
+        bk = bk + list(_cols(back) - b0)
+        front, back = C.merge_to(front, 15, fk), C.merge_to(back, 15, bk)
     # final speck guard (critic metric: interior clusters < 3 px); eyes/glints protected
     n = t.get('simplify_final', 3)
     front = C.simplify(front, n, keep=fk, passes=3)
@@ -947,6 +956,111 @@ EYES.update({   # round 3: the shared eye convention (clean2.gba_eye) placed on 
 for _k in ('gpt_5_5', 'gpt_5_5_thinking', 'gpt_5_5_xhigh', 'gemini_flash', 'gemini_pro'):
     EYES.pop(_k, None)
     FACE.pop(_k, None)
+
+
+
+def _cap(a, base, x0, x1, h, D, T, L):
+    """Rounded head dome of height h sitting on row `base` from x0 to x1 (inclusive), 1-px outline D,
+    body T, a light patch L at the top-left (top-left light)."""
+    w = x1 - x0
+    for k in range(h + 1):          # k = 0 is the row just above `base`
+        y = base - 1 - k
+        inset = int(round((w / 2) * (1 - (1 - (k / (h + 1)) ** 2) ** 0.5))) + (1 if k else 0)
+        lo, hi = x0 + inset, x1 - inset
+        if lo > hi:
+            break
+        for x in range(lo, hi + 1):
+            top = k == h or x in (lo, hi)
+            a[y, x, :3] = D if top else T
+            a[y, x, 3] = 255
+        if k >= h - 2 and k < h:
+            for x in range(lo + 2, lo + 2 + max(2, (hi - lo) // 4)):
+                a[y, x, :3] = L
+    # the old dark rim along `base` is now inside the head
+    row = a[base, x0 + 1:x1]
+    dark = (row[:, 3] > 0) & (row[:, :3].astype(int) @ np.array([299, 587, 114]) // 1000 < 60)
+    row[dark, :3] = T
+
+
+def _mini_fins(front, back):
+    """gpt_5_4_mini: leaf ears + tuft replaced by the line's short rounded fins and a coin (round 5),
+    on the front and the back."""
+    D, T, L = (6, 96, 98), (8, 142, 143), (56, 236, 228)
+    cm = dict(D=D, T=T, L=L)
+    fin = ["..DDDD..", ".DLLTTD.", "DLLTTTTD", "DLTTTTTD", "DTTTTTTD", ".DTTTTD.", "..DTTD..", "...DD..."]
+    coin = [".ooooo.", "oHHGGGo", "oHGGGdo", "oGGdGdo", "oGGGGdo", "oGdddd o".replace(" ", ""), ".ooooo."]
+    coin[5] = "oGddddo"
+    out = []
+    for im, base, x0, x1, h, fy, fl, fr, cx, cy in ((front, 28, 14, 48, 8, 23, 6, 51, 28, 10),
+                                                   (back, 20, 9, 55, 11, 11, 1, 55, 29, 0)):
+        a = np.array(im)
+        a[:base, max(0, x0 - 4):min(64, x1 + 8)] = 0
+        _cap(a, base, x0, x1, h, D, T, L)
+        im = Image.fromarray(a)
+        im = C.put(im, pmap(fl, fy, fin, cm))
+        im = C.put(im, pmap(fr, fy, [r[::-1] for r in fin], cm))
+        im = C.put(im, pmap(cx, cy, coin, COIN))
+        out.append(im)
+    return out[0], out[1]
+
+
+def _xhigh_gold(front, back):
+    """GPT 5.5 xhigh: the crown coins reduced to a dull bronze; give them the line's gold."""
+    def fix(im):
+        a = np.array(im)
+        top = np.zeros(a.shape[:2], bool)
+        top[:16] = True
+        rgb = a[..., :3].astype(int)
+        r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+        bronze = top & (a[..., 3] > 0) & (r > g + 20) & (g > b + 10) & (r > 90)
+        lum = rgb @ np.array([299, 587, 114]) // 1000
+        a[bronze & (lum >= 120), :3] = COIN['G']
+        a[bronze & (lum < 120), :3] = COIN['d']
+        plum = top & (a[..., 3] > 0) & (r > g + 25) & (b > g)
+        a[plum, :3] = COIN['d']
+        return Image.fromarray(a)
+    return fix(front), fix(back)
+
+
+def _flash_twins(front, back):
+    """Gemini Flash: a value step between the twins (rose twin one step darker, its white parts
+    pink) and a readable face on the light blue twin (round 5)."""
+    a = np.array(front)
+    H, W = a.shape[:2]
+    rgb = a[..., :3].astype(int)
+    op = a[..., 3] > 0
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    pink = op & (r > g + 30) & (r > 150)
+    region = np.zeros((H, W), bool)
+    region[31:, 25:] = True
+    white = op & (rgb.min(-1) > 225) & region
+    out = a.copy()
+    cache = {}
+    for y, x in zip(*np.nonzero(pink | white)):
+        c = tuple(rgb[y, x])
+        if c not in cache:
+            cache[c] = (240, 150, 190) if c in [tuple(v) for v in rgb[white]] else C.shade(c, dl=-0.09, hue=0.2)
+        out[y, x, :3] = cache[c]
+    im = Image.fromarray(out)
+    F, N, P = (250, 246, 236), (26, 40, 110), (60, 110, 200)
+    face = {}
+    for y in range(24, 32):
+        for x in range(15, 29):
+            if a[y, x, 3]:
+                face[(x, y)] = F
+    face.update({(15, 24): P, (16, 24): P, (27, 24): P, (28, 24): P})
+    im = C.put(im, face)
+    im = C.eyes(im, [(17, 25, dict(pupil=N)), (24, 25, dict(pupil=N))])
+    im = C.put(im, {(20, 29): N, (21, 30): N, (22, 30): N, (23, 29): N})
+    # the rose twin's face (mid pink mask, plum eyes with glints)
+    Q, M = (246, 182, 206), (96, 24, 70)
+    im = C.put(im, {(x, y): Q for y in range(33, 40) for x in range(31, 40) if np.array(im)[y, x, 3]})
+    im = C.eyes(im, [(32, 34, dict(pupil=M)), (37, 34, dict(pupil=M))])
+    im = C.put(im, {(34, 38): M, (35, 38): M})
+    return im, back
+
+
+POST = {'gpt_5_4_mini': _mini_fins, 'gpt_5_5_xhigh': _xhigh_gold, 'gemini_flash': _flash_twins}
 
 
 if __name__ == '__main__':

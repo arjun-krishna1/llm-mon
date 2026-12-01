@@ -235,6 +235,39 @@ def ceye(x, y, **kw):
     return op
 
 
+def plates(colours, centre, n=5, tones=((156, 180, 216), (104, 130, 178), (70, 92, 140)),
+           seam=(36, 46, 86), arc=(200, 340)):
+    """Repaint every pixel of the given colours as n flat plates fanned around `centre`
+    (angle sectors over `arc` degrees), one tone each in clear value steps, with a 1-px
+    seam between plates: a mane of armour plates instead of rounded clusters."""
+    import math
+    cs = {tuple(c) for c in colours}
+
+    def op(im):
+        a = np.array(im.convert('RGBA'))
+        H, W = a.shape[:2]
+        cx, cy = centre
+        sec = np.full((H, W), -1)
+        for y in range(H):
+            for x in range(W):
+                if a[y, x, 3] and tuple(int(v) for v in a[y, x, :3]) in cs:
+                    ang = (math.degrees(math.atan2(y - cy, x - cx)) + 360) % 360
+                    t = (ang - arc[0]) / (arc[1] - arc[0]) if arc[1] > arc[0] else 0
+                    sec[y, x] = min(n - 1, max(0, int(t * n)))
+        d = {}
+        order = [0, 1, 0, 1, 2] if n == 5 else list(range(n))
+        for y in range(H):
+            for x in range(W):
+                k = sec[y, x]
+                if k < 0:
+                    continue
+                edge = any(0 <= y + dy < H and 0 <= x + dx < W and sec[y + dy, x + dx] >= 0 and sec[y + dy, x + dx] != k
+                           for dy, dx in ((0, 1), (1, 0)))
+                d[(x, y)] = seam if edge else tones[order[k] if k < len(order) else 2]
+        return d
+    return op
+
+
 def apply(im, ops):
     allc = []
     for op in ops:
@@ -428,7 +461,12 @@ R3_FACE = {        # id -> list of ops (eye / px / fill / swap / grid / cut / re
     'hallucihound': [ceye(17, 21, iris=(230, 50, 90))],
     # AGI (round 3c): the orb's calm face, redrawn so it reads at 1x (amber eyes, small smile)
     'agi': [fill((13, 23, 38, 40), (252, 246, 222), only_dark=200), fill((14, 10, 44, 22), (252, 246, 222), only_dark=150),
-            ceye(19, 28, w=3, h=4, iris=(232, 150, 40)), ceye(29, 28, w=3, h=4, iris=(232, 150, 40)),
+            # a soft inner glow ring inside the orb (presence)
+            lambda im: {(int(30 + 15.5 * np.cos(t)), int(30 + 15.5 * np.sin(t))): (255, 226, 140)
+                        for t in np.linspace(0, 2 * np.pi, 220)
+                        if im.getpixel((int(30 + 15.5 * np.cos(t)), int(30 + 15.5 * np.sin(t))))[3]},
+            ceye(19, 27, w=3, h=4, pupil=(96, 52, 16), iris=(240, 160, 40)),
+            ceye(29, 27, w=3, h=4, pupil=(96, 52, 16), iris=(240, 160, 40)),
             px([(24, 36), (25, 37), (26, 37), (27, 36)], (150, 90, 60))],
 }
 def _pink(c):
@@ -439,6 +477,8 @@ def _pink(c):
 NOBLUSH = recolor((0, 0, 63, 63), _pink, (250, 236, 200))   # Proxy line: no cheek blush (critique)
 
 R3_BACK = {         # id -> list of ops on the back
+    # AlexNet's back: the mane as the same five flat steel plates as the front, seen from behind
+    'alexnet': [plates([(57, 103, 191), (22, 56, 122), (127, 171, 240)], (31, 50), arc=(185, 355))],
     'proxy_mascot': [cut((27, 8, 43, 19)), recolor((22, 18, 48, 40), lambda c: C.lum(c) < 236, (254, 244, 213))],
     'proxy_student': [cut((30, 2, 53, 13)), recolor((26, 12, 52, 40), lambda c: C.lum(c) < 236, (253, 245, 215)),
                       grid(25, 12, ["NNNNNNNNNNNNNNNNNNNNN", "BBBBBBBBBBBBBBBBBBBBB", "....NNNNNNNNNNNNN....",
