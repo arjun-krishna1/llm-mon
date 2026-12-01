@@ -847,7 +847,7 @@ def define():
     add('commuter', 'crew', BLACKH, CREAM, DARK, skin='tan', coat=TAN, acc=BROWNT, acc2=BROWNT,
         outfit={'coat': 'long'}, shoes=SHOE_D, details=[tie, briefcase], build='lean', height='tall')
     add('guard', 'cap', BLACKH, SLATE, DARK, skin='warm', acc=NAVY, acc2=GOLD, outfit={'sleeves': 2},
-        shoes=SHOE_D, details=[badge, epaulettes], build='broad')
+        shoes=SHOE_D, details=[badge, epaulettes], build='broad', height='tall')
     # ---- Team Overfit -------------------------------------------------------------------
     add('overfit_m', 'headband', LBROWN, WHITE, WHITE, skin='fair', acc=WHITE, shoes=GOLD,
         details=[track], build='broad')
@@ -920,7 +920,7 @@ def define():
         details=[collar, glasses], build='broad')
     add('cameo_sam', 'short', LBROWN, GREY, DENIM, skin='fair', shoes=SNEAK_W, build='lean', height='small')
     add('cameo_demis', 'crew', BLACKH, WHITE, DARK, skin='tan', coat=NAVY, outfit={'coat': 'short'},
-        shoes=SHOE_D, details=[collar], build='lean')
+        shoes=SHOE_D, details=[collar], build='broad')
     add('cameo_arthur', 'neat', LBROWN, DARK, DARK, skin='fair', coat=SLATE, acc2=ORANGE,
         outfit={'coat': 'short'}, shoes=BOOTS, details=[beard])
     add('cameo_satya', 'balding', CHAR, NAVY, DARK, skin='tan', acc2=GLASSES, shoes=SHOE_D,
@@ -951,31 +951,31 @@ def define():
     add('man_c', 'quiff', YELLOW, RED, BLUE, skin='fair', acc=WHITE, outfit={'sleeves': 2},
         shoes=SNEAK_W, details=[stripes], build='lean')
     add('man_d', 'buzz', BLACKH, ORANGE, DARK, skin='tan', outfit={'sleeves': 2}, shoes=BOOTS,
-        details=[beard], build='stout')
+        details=[beard], build='stout', height='small')
     add('man_e', 'afro', BLACKH, VIOLET, GREY, skin='deep', acc=TAN, shoes=SNEAK_W,
         details=[bag_strap], build='lean', height='tall')
     add('jogger', 'headband', REDH, TEAL, DARK, skin='fair', acc=WHITE,
         outfit={'legs': 'shorts', 'sleeves': 0}, shoes=ORANGE, build='lean', height='tall')
     add('girl_b', 'afro', BLACKH, YELLOW, YELLOW, skin='tan', acc=RED, height='kid',
         outfit={'legs': 'dress', 'sleeves': 1}, shoes=SNEAK_R)
-    add('girl_c', 'ponytail', REDH, WHITE, BLUE, skin='fair', acc=GOLD, height='kid',
+    add('girl_c', 'bun', REDH, WHITE, BLUE, skin='fair', acc=GOLD, height='kid',
         outfit={'sleeves': 1}, details=[overalls], shoes=YELLOW)
     add('boy_b', 'puff', BLACKH, GREEN, GREY, skin='deep', height='kid',
         outfit={'legs': 'shorts', 'sleeves': 1}, shoes=SNEAK_W)
     add('boy_c', 'neat', YELLOW, SKY, NAVY, skin='fair', acc=RED, height='kid',
         outfit={'legs': 'shorts', 'sleeves': 1}, details=[backpack], shoes=SNEAK_R)
     add('techie_b', 'founder', LBROWN, GREY, DARK, skin='fair', acc2=GLASSES, shoes=ORANGE,
-        details=[hoodie, glasses], build='broad')
+        details=[hoodie, glasses])
     add('techie_f', 'ponytail', BLACKH, NAVY, GREY, skin='tan', acc2=GLASSES, shoes=SNEAK_W,
-        details=[hoodie, glasses], build='lean', outfit={'waist': True})
+        details=[hoodie, glasses], build='lean', outfit={'waist': True}, height='small')
     add('intern', 'bun', LBROWN, WHITE, NAVY, skin='fair', acc=TEAL, acc2=GOLD, height='small',
         outfit={'legs': 'skirt', 'sleeves': 2, 'waist': True}, details=[lanyard], shoes=SHOE_D, build='lean')
     add('stealth', 'hood', BLACKH, tri('#4a5468', '#6c7890', '#98a4bc'), DARK, skin='fair',
         acc=tri('#4a5468', '#6c7890', '#98a4bc'), acc2=DARK, details=[shades], shoes=SNEAK_W)
     add('jacket', 'buzz', SILVER, CHAR, DARK, skin='warm', acc2=SILVER, shoes=SHOE_D,
-        details=[leather, moustache])
+        details=[leather, moustache], build='broad')
     add('coach', 'cap', LBROWN, CRIMSON, GREY, skin='warm', acc=CRIMSON, acc2=SILVER, shoes=SNEAK_W,
-        details=[zip_, whistle])
+        details=[zip_, whistle], height='tall')
     return C
 
 
