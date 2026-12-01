@@ -51,6 +51,7 @@ import {
   sampleNextT, scrollPairs, scrollTable, startTile, surprise, tallyCell, unseenPair, wordLoss,
   type GridDef, type Order, type Table, type Temp,
 } from './bigrams'
+import { leaderRematch } from './postgame'
 
 const GUIDE = 'Gym Guide'
 const SHANNON = 'Shannon'
@@ -1119,6 +1120,7 @@ const POST_LINES: string[][] = [
 
 def('gym2.shannon', async (s) => {
   if (s.hasBadge('likelihood')) {
+    if (await leaderRematch(s, 'gym2')) return // CONTENT-S7A: after the credits, a rematch (postgame.ts)
     const i = Number(s.getFlag('gym2_shannon_line') ?? 0)
     s.setFlag('gym2_shannon_line', i + 1)
     await line(s, SHANNON, ...POST_LINES[i % POST_LINES.length])

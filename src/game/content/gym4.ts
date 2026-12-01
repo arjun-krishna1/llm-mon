@@ -53,6 +53,7 @@ import { DEPTH, FONT, H } from '../config'
 import { params } from '../params'
 import { def, line, say, walkTo, type S } from './util'
 import { F1, F2, F3, HARD, floor1, floor2, floor3, hardGate, hardSolved, mean, round1, tenths } from './towerMath'
+import { leaderRematch } from './postgame'
 
 const KAIMING = 'Kaiming'
 const IOFFE = 'Ioffe'
@@ -958,6 +959,7 @@ const POST: string[][] = [
 
 def('gym4.ioffe', async (s) => {
   if (s.hasBadge('normal')) {
+    if (await leaderRematch(s, 'gym4')) return // CONTENT-S7A: after the credits, a rematch (postgame.ts)
     const i = num(s, 'gym4_ioffe_line', 0)
     s.setFlag('gym4_ioffe_line', i + 1)
     await line(s, IOFFE, ...POST[i % POST.length])

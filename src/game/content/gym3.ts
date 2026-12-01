@@ -70,6 +70,7 @@ import {
   callsOf, checkHall, fires, layerScore, neuronLine, oftenSeen, output, parseSetting, recited, score, settingKey, settingLabel, trace, verdict,
   type Capacity, type Cell, type Neuron, type Quarter, type Setting, type Study,
 } from './embeddings'
+import { leaderRematch } from './postgame'
 
 const GUIDE = 'Gym Guide'
 const BENGIO = 'Bengio'
@@ -1101,6 +1102,7 @@ const POST: string[][] = [
 
 def('gym3.bengio', async (s) => {
   if (s.hasBadge('embedding')) {
+    if (await leaderRematch(s, 'gym3')) return // CONTENT-S7A: after the credits, a rematch (postgame.ts)
     const i = Number(s.getFlag('gym3_bengio_line') ?? 0)
     s.setFlag('gym3_bengio_line', i + 1)
     return line(s, BENGIO, ...POST[i % POST.length])

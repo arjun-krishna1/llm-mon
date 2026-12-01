@@ -430,7 +430,9 @@ class Game {
     const reads = (this.o.evenLead || this.o.careful) && adv && !adv.err && c.plan === 'win'
     if (!reads && c.plan !== 'lose' && me.hp / me.maxHp < (this.o.smart ? 0.4 : 0.25) && (s.bag.patch || 0) > 0 && (this.o.smart ? (c.healed || 0) < 2 : !c.healed)) { c.healed = (c.healed || 0) + 1; return { action: 'bag', item: 'Patch' } }
     if (c.plan === 'catch' && b.canCatch && orb) {
-      if (foe.hp / foe.maxHp <= 0.6 || c.turns > 3) return { action: 'bag', item: orb }
+      // S7C: a wild well below the lead (a Lv11 Claude in the Lv6-8 grass) faints to its weakest hit: throw at once, as a
+      // player who has seen that happen does (the Claude chain KO'd six wilds in a row and reached the gym with one catch)
+      if (foe.hp / foe.maxHp <= 0.6 || c.turns > 3 || (me.lv || 0) >= (foe.lv || 0) + 3) return { action: 'bag', item: orb }
       dmg.sort((a, b2) => a.power - b2.power)
       return { action: 'fight', move: dmg.length ? dmg[0].i : 0 }
     }

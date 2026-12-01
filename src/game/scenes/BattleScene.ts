@@ -40,6 +40,7 @@ import { COMMAND_LABELS, commandMenu, levelUpWindow, moveMenu, type Grid2x2 } fr
 import { animate, ensureFxTextures, holdSkippable, tween, wait } from '../battle/ui/util'
 import { ArenaLayer, PHASE_TITLES, PROBE, nextNotch } from '../battle/ui/arena'
 import { LeaguePanels, leagueMoveKinds } from '../battle/ui/league'
+import { PostgamePanels, postgameMoveKinds } from '../battle/ui/postgame'
 import { askForgetMove } from '../battle/ui/learn'
 import { attachShoulders } from '../battle/ui/shoulder'
 import { launchEvolution } from '../battle/ui/evolution'
@@ -84,6 +85,8 @@ export class BattleScene extends Phaser.Scene {
   private arena!: ArenaLayer
   /** CONTENT-S6B: the League's instruments (Radford's schedule, Howard's adapter, Li's band, Russell's note, the exam). */
   private league!: LeaguePanels
+  /** CONTENT-S7A: the post-game rules' panels (the Mark I, the Transformer, AlphaGo, Turing). */
+  private postgame!: PostgamePanels
   private active: Record<Side, number> = { player: 0, enemy: 0 }
   private cmdCursor = 0
   private moveCursor = new Map<string, number>()
@@ -189,6 +192,7 @@ export class BattleScene extends Phaser.Scene {
     this.stage = new Stage(this, this.artKey(this.bgKey) ?? 'battle/bg_grass')
     this.arena = new ArenaLayer(this)
     this.league = new LeaguePanels(this)
+    this.postgame = new PostgamePanels(this)
     new Window(this, LAYOUT.box.x, LAYOUT.box.y, LAYOUT.box.w, LAYOUT.box.h, 'ui/frame_battle').setDepth(DEPTH.frame)
     this.box = new DialogBox(this, this.stack, { ...LAYOUT.box, frame: 'ui/frame_battle', depth: DEPTH.box })
     this.fader = this.add.rectangle(0, 0, W, H, 0x000000).setOrigin(0, 0).setDepth(DEPTH.fader).setAlpha(params.fast ? 0 : 1)
@@ -202,6 +206,7 @@ export class BattleScene extends Phaser.Scene {
       audio.stopSfx('exp')
       this.arena.destroy()
       this.league.destroy()
+      this.postgame.destroy()
     })
     void this.run().catch((err: unknown) => {
       console.error('[battle] crashed', err)
@@ -269,7 +274,7 @@ export class BattleScene extends Phaser.Scene {
         tamper: { hp: this.tamper.hp, labels: [...this.tamper.labels.entries()], lie: this.tamper.lie, probed: this.probed },
         offScript: this.offScript,
         idle: this.stage.idle,
-        league: this.league.shown,
+        league: this.league.shown || this.postgame.shown,
       },
     })
   }
@@ -362,6 +367,7 @@ export class BattleScene extends Phaser.Scene {
   private syncLeague(v: BattleView): void {
     const a = v.arena
     if (!a || !this.league) return
+    if (this.postgame?.sync(a)) return // CONTENT-S7A
     const name = (mid: string) => safeMove(mid)?.name ?? mid
     if (a.exam) {
       // the question's own instrument (loss, table, field, heads, meter) is the ArenaLayer's; ours is the memo warning
@@ -414,7 +420,7 @@ export class BattleScene extends Phaser.Scene {
           chunks: budget ? v.player.moves.map((m) => moveTokens(m.name)) : undefined,
           // Gym 8 (reserve): what is left after the trainer's typeset reply (CONTENT-S5B)
           budget: budget ? { remaining: budget.reserved !== undefined ? budget.remaining : budget.max, max: budget.max } : undefined,
-          kinds: leagueMoveKinds(v.player.moves, v.player.types, v.arena, this.lastPlayerMove) ?? (v.arena?.context ? v.player.moves.map((m) => ({ label: m.category.toUpperCase(), braced: m.category === v.arena!.context!.brace }))
+          kinds: leagueMoveKinds(v.player.moves, v.player.types, v.arena, this.lastPlayerMove) ?? postgameMoveKinds(v.player.moves, v.arena) ?? (v.arena?.context ? v.player.moves.map((m) => ({ label: m.category.toUpperCase(), braced: m.category === v.arena!.context!.brace }))
             // Gym 6: does this move keep your receptive field going, or start it over?
             // Gym 5: his odds on each move (a bar at 40% or more is braced for)
             // Gym 7: his heads' attention on each move (the top one, when sharp, is what he copies)
@@ -759,6 +765,11 @@ export class BattleScene extends Phaser.Scene {
     if (this.hasRule('fine_tune')) hint = 'UNTUNED HITS HARDER'
     if (this.hasRule('temperature') && this.req.arena?.some((r) => r.id === 'temperature' && r.params?.preview)) hint = 'L/R: DIAL'
     if (this.hasRule('injection')) hint = 'SWITCH CLEARS A NOTE'
+    // CONTENT-S7A: the post-game
+    if (this.hasRule('linear')) hint = 'DIAGONALS BEAT ONE LINE'
+    if (this.hasRule('query_key')) hint = 'SWITCH THE KEY'
+    if (this.hasRule('move_37')) hint = 'WATCH THE BOARD'
+    if (this.hasRule('imitation')) hint = 'ASK BEFORE YOU AIM'
     // only rules this battle really has (the core's list), whatever was announced before
     const live = this.plateRules.filter((r) => this.hasRule(r.id) && r.id !== 'exam')
     const ex = this.battle.getView().arena?.exam
@@ -779,7 +790,7 @@ export class BattleScene extends Phaser.Scene {
     if (id === 'receptive_field' && a?.field) this.arena.setField(a.field)
     if (id === 'cross_entropy' && a?.odds) this.arena.setOdds(a.odds, (mid) => safeMove(mid)?.name ?? mid)
     if (id === 'attention' && a?.attention) this.arena.setAttention(a.attention, (mid) => safeMove(mid)?.name ?? mid)
-    if ((id === 'lr_schedule' || id === 'fine_tune' || id === 'injection' || id === 'temperature') && a) this.syncLeague(v)
+    if ((id === 'lr_schedule' || id === 'fine_tune' || id === 'injection' || id === 'temperature' || id === 'linear' || id === 'query_key' || id === 'move_37' || id === 'imitation') && a) this.syncLeague(v)
     if (id === 'keys' && a?.keys) this.arena.setKeys({ turned: a.keys.turned, needed: a.keys.needed, available: a.keys.available, labs: a.keys.labs })
     if (id === 'bigram_table' && a?.bigramTable) {
       this.arena.setTable(a.bigramTable, (mid) => safeMove(mid)?.name ?? mid)
@@ -1421,6 +1432,10 @@ export class BattleScene extends Phaser.Scene {
     if (result.caught) {
       state.markSeen(result.caught.speciesId)
       state.markCaught(result.caught.speciesId)
+      // CONTENT-S7A: where it was caught (the post-game's "Reproduce It" challenge: a team caught only on Route 101)
+      const ow = this.scene.get('Overworld') as unknown as { info?: () => Record<string, unknown> }
+      result.caught.metMap = state.map
+      result.caught.metZone = String(ow?.info?.().zone ?? '')
       state.addMon(result.caught)
     }
     for (const id of [...(result.dexRegister ?? []), ...(result.evolved ?? []).map((e) => e.to)]) {

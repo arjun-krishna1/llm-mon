@@ -42,7 +42,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 | `stochastic` | Stochastic | Its damage rolls swing wider: anywhere from 70% to 115%. | 7 |
 | `compressed` | Compressed | Every other move it uses costs no PP. | 3 |
 | `pioneer` | Pioneer | An ancestor of the field: even its Classic moves get a same-type bonus, and that bonus is 2x instead of 1.5x. | 5 |
-| `move_37` | Move 37 | On your team, its first attack is a critical hit. Facing you, it plays one move nobody expects. | 1 |
+| `move_37` | Move 37 | A pioneer: Classic moves get a 2x same-type bonus. Its first attack crits; as a foe, it plays one move nobody expects. | 1 |
 | `overconfident` | Overconfident | Hits 25% harder but its accuracy is 10% lower. | 1 |
 | `goodhart` | Goodhart | Any stat boost it gains is doubled. | 5 |
 
@@ -1272,7 +1272,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Type:** Classic · **role:** architecture · **stage:** 1 · **ability:** Move 37
 - **Evolution:** —
 - **Base stats:** HP 100 / Atk 100 / Def 100 / SpA 120 / SpD 100 / Spe 120 (BST 640) · catch 10 · slow
-- **Learnset:** Look Ahead (1), Sample (1), Reward Model (1), Move 37 (1)
+- **Learnset:** Look Ahead (1), Sample (1), Reward Model (1), Move 37 (1), Tree Search (50), Self-Play (60)
 - **Found:** roaming
 - **Concept:** Roaming legendary that makes one move nobody expects.
 - **Dex:** Board Crane — "Commentators first called its move 37 a mistake. It was not."

@@ -1445,7 +1445,7 @@ export class Battle {
     const moveType = this.effectiveMoveType(actor, move)
     // Classic moves are the basics anyone can learn: no same-type bonus, even for Classic
     // creatures (they win on stats and evolution). Pioneer (the legendary ancestors) is the exception.
-    const stab = !move.typeless && userTypes.includes(moveType) && (moveType !== 'classic' || this.ability(actor) === 'pioneer')
+    const stab = !move.typeless && userTypes.includes(moveType) && (moveType !== 'classic' || this.ability(actor) === 'pioneer' || this.ability(actor) === 'move_37')
     let dmg = computeDamage({
       level: user.level,
       power: move.power,
@@ -1467,7 +1467,7 @@ export class Battle {
     let m = 1
     const max = calcStats(mon).hp
     if (ab === 'deep_reserve' && stab && mon.hp <= max / 3) m *= 1.5
-    if (ab === 'pioneer' && stab) m *= 2 / 1.5
+    if ((ab === 'pioneer' || ab === 'move_37') && stab) m *= 2 / 1.5 // (CONTENT-S7A: AlphaGo is a pioneer too)
     // trackMove() has already recorded this use, so sameMoveCount = how many times in a row it was used before.
     if (ab === 'caching' && c.lastMove === move.id && c.sameMoveCount > 0) m *= 1.1
     if (ab === 'long_horizon') m *= 1 + Math.min(0.5, 0.1 * c.turnsActive)

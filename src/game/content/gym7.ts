@@ -34,6 +34,7 @@ import { registerMusicAlias } from '../systems/music'
 import { location, registerLocation } from '../systems/locations'
 import { DEPTH, TILE } from '../config'
 import { params } from '../params'
+import { leaderRematch } from './postgame'
 
 registerMusicAlias('gym_attention', ['gym_wave', 'gym'])
 
@@ -562,6 +563,7 @@ const POST: string[][] = [
 ]
 def('gym7.vaswani', async (s) => {
   if (s.flag(G7.badge)) {
+    if (await leaderRematch(s, 'gym7')) return // CONTENT-S7A: after the credits, a rematch (postgame.ts)
     const i = Number(s.getFlag('gym7_vaswani_line') ?? 0)
     s.setFlag('gym7_vaswani_line', i + 1)
     return line(s, VASWANI, ...POST[i % POST.length])

@@ -1043,6 +1043,7 @@ def vr_side_b():
     m.stamp('timber_frame', 9, 0)
     signs(m, [(9, 1), (10, 1)], 'vrsb.mark_i')
     m.npc('vrsb_odile', 10, 3, 'veteran_f', facing='down', trainer='vr_vet_odile', script='vrsb.odile')
+    m.spawn('mark_i_door', 9, 2, facing='down')   # CONTENT-S7A: back out of the Mark I's room (tools/maps/postgame.py)
     m.item(15, 3, 'checkpoint', 'item_vrsb_checkpoint', hidden=True)
     m.item(4, 9, 'max_patch', 'item_vrsb_patch')
     return m

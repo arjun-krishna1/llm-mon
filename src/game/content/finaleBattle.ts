@@ -33,6 +33,7 @@ import { trueEnding } from './epilogue'
 import { getTrainer } from '../data/index'
 import { DEPTH, TILE } from '../config'
 import type { MonInstance } from '../types'
+import { pgOr } from './postgameHook'
 
 const PROXY = 'Proxy'
 /** Pedestal cells (the sign cell; the stamp's top-left is one row up), in DELEGATES order: tools/maps/leaderboard.py. */
@@ -86,8 +87,8 @@ def('th.pedestal', (s) => {
 })
 def('th.pedestal_scorewell', (s) => say(s, 'A white plinth for the thirteenth key: SCOREWELL.',
   s.flag(S6.paused) ? 'Turned. Norm’s key, carried up by Yilong.' : s.flag('s6c_yilong_key') ? 'Norm’s key is in it.' : s.flag(S6.normKey) ? 'Norm has armed it. Somebody has to carry it up.' : 'Dark, as it was at Waterloo.'))
-def('th.door_turing', (s) => say(s, 'A plain wooden door. A small brass plate with one letter: T.', 'It is locked. On the other side, very faintly,\fsomeone is typing.'))
-def('th.door_agi', (s) => say(s, 'A heavy round door. A sign: OPENS IN ABOUT TWO YEARS.', 'The sign has been updated many times.'))
+def('th.door_turing', pgOr('tu.door', (s) => say(s, 'A plain wooden door. A small brass plate with one letter: T.', 'It is locked. On the other side, very faintly,\fsomeone is typing.')))
+def('th.door_agi', pgOr('agi.door', (s) => say(s, 'A heavy round door. A sign: OPENS IN ABOUT TWO YEARS.', 'The sign has been updated many times.')))
 def('th.terminal', async (s) => {
   if (s.flag(S6.paused)) {
     await line(s, TESS, '(Terminal) The board’s paused. It reads fifty now.', 'We keep the held-out set sealed. We keep checking.')

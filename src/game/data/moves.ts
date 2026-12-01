@@ -245,6 +245,9 @@ const MOVE_LIST: MoveDef[] = [
   m({ id: 'token_flood', name: 'Token Flood', type: 'glitch', category: 'special', power: 80, accuracy: 90, pp: 10, anim: 'wave', description: 'Floods the field with garbage tokens.' }),
   // CONTENT-S6B (Russell's League chamber, arena rule `injection`): a demonstration of prompt injection. Outside that
   // rule it behaves like Preference Shift (obey).
+  // CONTENT-S7A: AlphaGo's game (Silver et al. 2016: policy and value networks, tree search, then games against itself)
+  m({ id: 'tree_search', name: 'Tree Search', type: 'classic', category: 'special', power: 80, accuracy: 100, pp: 15, anim: 'beam', description: 'Reads ahead down the likeliest lines of play, then picks the best.' }),
+  m({ id: 'self_play', name: 'Self-Play', type: 'classic', category: 'special', power: 95, accuracy: 95, pp: 10, anim: 'burst', description: 'Millions of games against itself. Every one taught it something.' }),
   m({ id: 'injected_note', name: 'Injected Note', type: 'classic', role: 'alignment', category: 'status', power: 0, accuracy: 90, pp: 10, anim: 'status', description: 'Slips an instruction into the foe\'s context as if its trainer wrote it. Next turn the foe may follow it.', obey: true }),
 ]
 

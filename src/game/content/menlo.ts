@@ -18,6 +18,7 @@ import { location, registerLocation } from '../systems/locations'
 import { backfillOldSave } from './caltrain'
 import { rng } from '../rng'
 import { capitalise, sampleName } from './bigrams'
+import { pgOr } from './postgameHook'
 
 const INTERIORS = ['menlo_center', 'menlo_mart', 'menlo_vc', 'menlo_house_a', 'menlo_house_b', 'campus_lobby', 'campus_wing',
   'gym2_hall', 'gym2_table', 'gym2_dice', 'gym2_smooth', 'gym2_leader']
@@ -562,7 +563,7 @@ def('campus.visitor', (s) => rotate(s, 'visitor', [
   ['I’m here to interview. I brought my best LLMMON.', 'They asked for its scores. I asked what it’s good at.\fThey looked at me like I’d asked for the wrong thing.'],
   ['The beanbags are rated four point nine stars. I can see why.'],
 ]))
-def('campus.staff_door', (s) => say(s, 'A staff lift. A screen above it reads:\fSTAFF ONLY. BADGE PLEASE.', 'Your badge says VISITOR, with a smiley face.'))
+def('campus.staff_door', pgOr('pg.lift', (s) => say(s, 'A staff lift. A screen above it reads:\fSTAFF ONLY. BADGE PLEASE.', 'Your badge says VISITOR, with a smiley face.')))
 def('campus.test_sets_sign', (s) => say(s, 'A gold-framed notice beside the lift:', 'TEST SETS: AUTHORISED EVALUATORS ONLY.\fSomeone has underlined ONLY three times.'))
 def('campus.poster_mission', (s) => say(s, 'A poster: OUR MISSION\nBuild the best model in the world.', 'Underneath: “Best = first. We checked.”'))
 def('campus.poster_values', (s) => say(s, 'A poster: OUR VALUES\n1. Measure everything. 2. Ship it. 3. See 1.'))

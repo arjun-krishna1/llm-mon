@@ -20,6 +20,7 @@ import { eggLine } from './eggs'
 import { location, registerLocation } from '../systems/locations'
 import { params } from '../params'
 import { group, txt, type Thing } from './waveDraw'
+import { pgOr } from './postgameHook'
 
 // ============================================================================ the town map (music: summit_town, victory_road,
 // battle_rival_final, all AUDIO-6 tracks; INTEG-S6 removed the fallback aliases)
@@ -208,10 +209,10 @@ def('sm.board', (s) => rot(s, 'board', [
   ['The first name was crossed out by hand,\nthen written in again, neater.', 'Nobody up here has met a “P. Roxy”.', 'A note pinned underneath: “Who keeps updating this?”', '“The board isn’t even online.” Signed: the Lodge.'],
   ['THE FRONTIER FOUR (this season)\nRadford, Howard, Li, Russell', 'CHAMPION\nProf. Karpathy'],
 ]))
-def('sm.scope_west', (s) => rot(s, 'scope_w', [
+def('sm.scope_west', pgOr('pg.kirin', (s) => rot(s, 'scope_w', [
   ['A coin telescope. You put in a token.', 'Far below, through a gap in the fog: Hayes Valley.\fA little street. A little house. Somebody waving?'],
   ['Another token. The fog closes. A pigeon lands on the scope.', 'It looks at you like it knows you.'],
-]))
+])))
 def('sm.scope_south', (s) => rot(s, 'scope_s', [
   ['The telescope points south down the Peninsula.', 'The Caltrain line, a thread of silver. Menlo Park.\fA campus with its sign covered over in white.'],
   ['SFO. A plane climbs out over the Bay.', 'You flew out of there a lifetime ago. It was a week.'],

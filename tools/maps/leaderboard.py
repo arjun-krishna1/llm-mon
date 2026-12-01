@@ -250,6 +250,8 @@ def lb_throne():
     m.stamp('vault_door_closed', 17, 0)
     m.sign(17, 2, script='th.door_agi', anySide=True)
     m.sign(18, 2, script='th.door_agi', anySide=True)
+    m.spawn('turing_door', 2, 3, facing='down')     # CONTENT-S7A: back from the study / the room behind the round door
+    m.spawn('agi_door', 17, 3, facing='down')
     for (x, w) in ((2, 1), (4, 14), (19, 1)):      # every way north crosses row 10 (the voids are x 3 and 18)
         m.trigger(x, 10, w, 1, 'th.approach', unlessFlag='s6c_paused', name='th.approach_%d' % x)
     m.spawn('throne_front', 10, 9, facing='up')
@@ -285,13 +287,18 @@ def ep_institute():
     m.npc('ep_visitor_a', 8, 9, 'boy', script='ep.visitor_a', facing='up')
     m.npc('ep_visitor_b', 10, 9, 'woman_b', script='ep.visitor_b', facing='up')
     m.npc('ep_tech', 16, 8, 'techie_f', script='ep.tech', facing='up')
+    # CONTENT-S7A: the debate hall's door (post-game; tools/maps/postgame.py pg_debate)
+    m.stamp('door_inner', 11, 0)
+    m.sign(11, 1, script='pg.debate_door')
+    m.spawn('debate_door', 11, 2, facing='down')
     # during the epilogue the way out is home (Tess sends you), not Menlo: these cells turn you back until then
     for (x, y) in ((9, m.h - 2), (11, m.h - 2), (10, m.h - 3)):
         m.trigger(x, y, 1, 1, 'ep.leave', unlessFlag='s6c_epilogue_done', name='ep.leave_%d_%d' % (x, y))
     ts, first = m.ts('interior')
     m.tile('detail', 10, m.h - 2, 'mat_exit_red')
     m.set('ground', 10, m.h - 1, first + ts.cat['walls']['lab']['rim_door_gap'])
-    m.warp(10, m.h - 2, 'menlo_park', 'lobby_door', facing='down', sfx='exit')
+    # CONTENT-S7A: the institute is upstairs in Scorewell's old building: post-game you come and go by the lobby's lift
+    m.warp(10, m.h - 2, 'campus_lobby', 'lift', facing='down', sfx='exit')
     m.spawn('entrance', 10, m.h - 3, facing='up')
     return m
 

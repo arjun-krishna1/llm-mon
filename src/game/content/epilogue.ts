@@ -20,6 +20,7 @@ import { chip, group } from './highway401'
 import { DEPTH, TILE } from '../config'
 import { CREDITS_FINAL, FINAL_CARD } from './credits6c'
 import { content } from './index'
+import { postgameHook, pgOr } from './postgameHook'
 
 const PROXY = 'Proxy'
 const PROF = 'Prof. Karpathy'
@@ -132,6 +133,7 @@ def('ep.whiteboard', (s) => say(s, 'A whiteboard: WHAT WE CAN CHECK. WHAT WE CAN
 def('ep.console', (s) => say(s, 'The sandbox console. ACCOUNT proxy: NO PERMISSIONS.', 'READ ONLY. NETWORK: NONE. SCHEDULE: NONE.'))
 def('ep.sofa', (s) => say(s, 'A very nice sofa from the old launch room.', 'There is still cake frosting on one arm.'))
 def('ep.tess', async (s) => {
+  if (await postgameHook(s, 'pg.tess')) return // CONTENT-S7A: the held-out bench (institute.ts)
   if (epilogueOpen(s)) {
     await line(s, TESS, 'We swap the held-out cards every week. It never sees them.')
     if (!(await s.yesNo('Go home now?'))) return line(s, TESS, 'Take your time.')
@@ -142,7 +144,7 @@ def('ep.tess', async (s) => {
   }
   await line(s, TESS, 'We swap the held-out cards every week. It never sees them.', 'If it ever scores a hundred on those, we’ll want to know why.')
 })
-def('ep.norm', (s) => line(s, NORM, 'The tour ends at the sandbox. People always ask if it’s sorry.', 'I tell them that isn’t really the question.'))
+def('ep.norm', pgOr('pg.norm', (s) => line(s, NORM, 'The tour ends at the sandbox. People always ask if it’s sorry.', 'I tell them that isn’t really the question.')))
 def('ep.visitor_a', (s) => line(s, 'Student', 'It’s so cute! Is it dangerous?', 'The tour man said that’s the wrong question too.'))
 def('ep.visitor_b', (s) => line(s, 'Visitor', 'I came for the cake. I stayed for the held-out sets.'))
 def('ep.tech', (s) => line(s, 'Evaluator', 'Ex-Team Overfit. Now I find test sets for a living.', 'Turns out I’m very good at it. Just not for training on.'))

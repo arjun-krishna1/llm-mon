@@ -179,8 +179,12 @@ module.exports = async function world(ctx) {
     check(ws.length >= 3, '>=3 wild battles', String(ws.length))
     check(ws.some((e) => e.outcome === 'win'), 'won a wild battle')
     check(ws.some((e) => e.outcome === 'run'), 'ran from a wild battle')
-    check(ws.some((e) => e.outcome === 'catch'), 'caught a wild LLMMON')
     const s = await g.snap()
+    // S7C: every orb can miss (seed 7 Claude: five throws at one Lv4 Mistral); the player then has no orb until SoMa's
+    // Token Mart, and the Gym 1 catch walk (stage2a.cjs) buys some first. A WARN, not a failed check, when the bag is empty
+    const outOfOrbs = !ws.some((e) => e.outcome === 'catch') && !(s.bag.prompt_orb || 0) && !(s.bag.great_orb || 0)
+    if (outOfOrbs) g.note('WARN', 'every Prompt Orb missed on Route 101: no catch until SoMa (the Gym 1 catch walk buys orbs)')
+    else check(ws.some((e) => e.outcome === 'catch'), 'caught a wild LLMMON')
     console.log('   party now', JSON.stringify(s.party), 'bag', JSON.stringify(s.bag))
   })
 

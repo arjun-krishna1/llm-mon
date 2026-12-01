@@ -8,7 +8,7 @@
 //                                 keeps flipping.
 //   query_key (Transformer)       attention as a lookup: each of its heads shows a QUERY (a lab) before you choose;
 //                                 your LLMMON on the field is the KEY (its own lab). Every head whose query matches
-//                                 adds weight to its hit: no match x0.7, one x1.15, two x1.6. Switch the key.
+//                                 adds weight to its hit: no match x0.5, one x1, two x1.5. Switch the key.
 //   move_37 (AlphaGo)             once per battle it plays a move nobody expects: it seems to waste a turn (a light
 //                                 hit), and two turns later the stone connects (a heavy blow on whoever is on the
 //                                 field). A quiet move of yours (any status move) while the stone stands cuts it, the
@@ -74,7 +74,7 @@ export function lineErrors(w: LineWeights, used: Set<LineCell>): number {
 
 // ── query_key ───────────────────────────────────────────────────────────────────────────────────────────────────────
 /** Its hit's multiplier for 0, 1 or 2 heads whose query matches the key on the field. */
-export const QK_MULTS = [0.7, 1.15, 1.6]
+export const QK_MULTS = [0.5, 1, 1.5]
 export function qkMult(queries: string[], keyTypes: string[], mults: number[] = QK_MULTS): number {
   const n = queries.filter((q) => keyTypes.includes(q)).length
   return mults[Math.min(mults.length - 1, n)]
@@ -86,6 +86,7 @@ export function qkMult(queries: string[], keyTypes: string[], mults: number[] = 
 export function pickQueries(heads: number, activeTypes: string[], teamTypes: string[], focus: number, r: () => number): string[] {
   const pool = teamTypes.length ? teamTypes : activeTypes
   const out: string[] = []
+  if (!pool.length) return out // (nobody left standing: no queries)
   for (let i = 0; i < heads; i++) {
     const near = activeTypes.length && r() < focus
     const from = near ? activeTypes : pool

@@ -59,6 +59,8 @@ def all_maps():
     out += summit.build_all()
     import leaderboard  # Stage 6c (CONTENT-S6C): the Leaderboard World, the throne, the epilogue institute
     out += leaderboard.build_all()
+    import postgame    # Stage 7 (CONTENT-S7A): the Mark I, the Needle's roof, Turing's study, the AGI room, the debate hall
+    out += postgame.build_all()
     return out
 
 

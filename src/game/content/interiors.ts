@@ -3,6 +3,7 @@
 import { F, def, line, say, text } from './util'
 import { eggLine } from './eggs'
 import { PAGE } from './notebookPages'
+import { postgameHook, pgOr } from './postgameHook'
 
 // ============================================================================ home
 text('home.tv', 'The weather report is on.', '“Sunny all week, with a ten percent chance of hallucinations.”')
@@ -18,6 +19,7 @@ def('home.kitchen', (s) => eggLine(s, 'kitchen', [
 text('home.boxes', 'Moving boxes, labelled MISC, MISC 2 and DEFINITELY NOT MISC.')
 text('home.table', 'A bowl of shiny apples. Welcome-home snacks!')
 def('home.pc', async (s) => {
+  if (await postgameHook(s, 'pg.pc')) return // CONTENT-S7A: the post-game checklist
   s.sfx('pc_on')
   await say(s, 'Your trusty PC! It\u2019s restoring 47 browser tabs from the old house...', '...This could take a while. Maybe later.')
   s.sfx('pc_off')
@@ -101,7 +103,7 @@ text('lab.console', 'Graphs of LLMMON sightings on Route 101.\fMost of the dots 
 text('lab.terminal', 'The professor’s terminal.\fA sticky note on the screen says:\n“Password: not my birthday”.')
 text('lab.core', 'A glass tank humming with soft blue light.\fA label reads:\nTRAINING IN PROGRESS. DO NOT TAP.')
 text('lab.table', 'Beakers, a soldering iron, three coffee cups and half a sandwich.')
-text('lab.pedestal', 'An empty pedestal. The plaque reads:\n“FIELD KIT. PLEASE RETURN.”')
+def('lab.pedestal', pgOr('pg.starters', (s) => s.say('An empty pedestal. The plaque reads:\n“FIELD KIT. PLEASE RETURN.”')))
 text('lab.rack', 'The server racks blink politely at you.')
 
 // ============================================================================ Model Center

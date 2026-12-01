@@ -37,7 +37,7 @@ const LIST: AbilityDef[] = [
   { id: 'stochastic', name: 'Stochastic', description: 'Its damage rolls swing wider: anywhere from 70% to 115%.' },
   { id: 'compressed', name: 'Compressed', description: 'Every other move it uses costs no PP.' },
   { id: 'pioneer', name: 'Pioneer', description: 'An ancestor of the field: even its Classic moves get a same-type bonus, and that bonus is 2x instead of 1.5x.' },
-  { id: 'move_37', name: 'Move 37', description: 'On your team, its first attack is a critical hit. Facing you, it plays one move nobody expects.' },
+  { id: 'move_37', name: 'Move 37', description: 'A pioneer: Classic moves get a 2x same-type bonus. Its first attack crits; as a foe, it plays one move nobody expects.' },
   { id: 'overconfident', name: 'Overconfident', description: 'Hits 25% harder but its accuracy is 10% lower.' },
   { id: 'goodhart', name: 'Goodhart', description: 'Any stat boost it gains is doubled.' },
 ]

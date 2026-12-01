@@ -32,6 +32,9 @@ export interface MonInstance {
    * Absent on old saves: migrateSave fills it in.
    */
   bond?: number
+  /** CONTENT-S7A: where a wild catch was caught (map id and zone name); absent for gifts, starters and old saves. */
+  metMap?: string
+  metZone?: string
 }
 
 export interface TrainerInfo {

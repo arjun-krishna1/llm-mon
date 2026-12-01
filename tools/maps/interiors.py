@@ -145,6 +145,8 @@ def home_2f():
     m.warp(9, 3, 'home_1f', 'stairs', facing='down', sfx='stairs')
     m.spawn('stairs', 8, 4, facing='left')
     m.props['onEnter'] = 'home.enter_2f'
+    m.props['onEnterEarly'] = 'pg.home_2f_early'   # CONTENT-S7A: the Reproduce It trophy, once earned
+    m.sign(9, 7, script='pg.trophy', anySide=True)
     signs(m, [(3, 2)], 'home.pc')
     signs(m, [(4, 2)], 'home.notebook')
     signs(m, [(1, 3), (2, 3)], 'home.bed')

@@ -133,7 +133,7 @@ export const LEARNSETS: Record<string, L> = {
   lenet: [[1, 'backprop'], [1, 'convolve'], [1, 'max_pool'], [1, 'ancestral_light'], [36, 'pattern_guard']],
   alexnet: [[1, 'convolve'], [1, 'max_pool'], [1, 'brute_force'], [1, 'imagenet_roar']],
   transformer: [[1, 'attend'], [1, 'multi_head'], [1, 'self_critique'], [1, 'self_attention']],
-  alphago: [[1, 'look_ahead'], [1, 'sample'], [1, 'reward_model'], [1, 'move_37']],
+  alphago: [[1, 'look_ahead'], [1, 'sample'], [1, 'reward_model'], [1, 'move_37'], [50, 'tree_search'], [60, 'self_play']],
   agi: [[1, 'two_years_away'], [1, 'summarize'], [1, 'self_critique'], [1, 'zero_to_hero']],
   // ── Antagonists ──
   hallucihound: [[1, 'glitch_bite'], [1, 'static_howl'], [5, 'confabulate'], [9, 'fake_citation'], [13, 'prompt_injection'], [18, 'token_flood'], [24, 'overfit_slam']],

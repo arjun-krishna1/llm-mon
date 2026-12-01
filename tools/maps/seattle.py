@@ -568,6 +568,10 @@ def sea_needle():
     m.npc('nd_kid', 10, 7, 'kid_scientist', script='sea.needle_kid', facing='up', movement='look')
     for x in (1, 2, 4, 5, 8, 9, 11, 12):
         m.sign(x, 1, script='sea.needle_window', name='nw%d' % x)
+    # CONTENT-S7A: the roof door (post-game: the service stair up to the top, tools/maps/postgame.py)
+    S('door_inner', 7, 0)
+    m.sign(7, 1, script='nd.roof_door')
+    m.spawn('roof_door', 7, 2, facing='down')
     for (x, y) in ((6, 3), (12, 3)):
         m.block(x, y)
     signs(m, [(6, 3)], 'sea.needle_globe')

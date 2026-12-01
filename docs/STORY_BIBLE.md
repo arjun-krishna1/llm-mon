@@ -183,6 +183,15 @@ gives a safety opinion they have not publicly argued, and nobody takes a policy 
 | The Alignment chamber | Stuart Russell | His published argument (Human Compatible, 2019), modestly: we cannot write the objective down perfectly, so a machine should be uncertain about what we want and ask; "whether we can build machines like that reliably is still an open question"; the Uncertainty Lens. The attendant's joke: he "has been away at conferences all year". Team: Classifier, Guardrail, RLHF, Constitution. |
 | The lecture theatre, the Hall of Fame | Prof. Karpathy | The Champion: a warm teacher; lines about the course and building things from scratch only; concedes with the thesis "You didn’t memorise it. You built it."; walks you into the Hall of Fame and leaves before the record machine runs (he is not present for the Leaderboard World). |
 
+### Who appears where (built, the post-game, CONTENT-S7A)
+
+| Where | Real people | Their part (every line in the Stage 7a report) |
+| --- | --- | --- |
+| The eight gyms | Rumelhart, Shannon (tributes), Bengio, Ioffe, Hinton, van den Oord, Vaswani, Sennrich | one new rematch line each about their gym's idea, and a battle line |
+| The Hall of Fame | Radford, Howard, Li, Russell, Prof. Karpathy | one line each before the rematch round, and a battle line |
+| The study behind the "T" door | Alan Turing (tribute) | the imitation game (1950) in plain words, his question, the battle; nothing about his private life or death |
+| The debate hall | (none) | two fictional researchers; the sources (aisafety.info's sequence, Barak's essay) are named on a board, not voiced |
+
 ## 4. World
 
 Three regions, travelled in order, ending back home.
@@ -654,6 +663,40 @@ with the League's tools and the Probe is 70–85% (without them, near zero).
 **Post-game:** leader rematches with full teams, the legendary hunts, AGI,
 Turing, and a "Reproduce It" challenge: beat the League with a team caught
 only on Route 101.
+
+**Built (CONTENT-S7A).** After the credits (`main_story_done`) the world stays open; your PC at home keeps a checklist
+(WHAT IS LEFT). Levels: the typical player starts the post-game at 63-64 (bench 60-61) and grows only from its own fights
+to about 67 by the League again and 70 at Turing (progression.test.ts, "the post-game").
+
+- **The Mark I** (behind the 1958 door in Victory Road's old workings): a room about what one perceptron can learn. The
+  floor is a 5x5 board of lamps; the machine's dials (W1, W2, BIAS) draw one line between gold and blue. Two rounds by hand,
+  one by Rosenblatt's rule (LET IT LEARN), then exclusive or: the decision is to say "no line can do it" (Minsky and
+  Papert, 1969); then the hidden layer's panel: two lines sort it. BUILD 14 "One line". Battle: `linear` (it braces the
+  moves inside its one line; a diagonal pair it never can). Lv68, catchable. A fictional townswoman, Edda, hints.
+- **The Transformer** (the cover legendary): once LeNet, AlexNet and the Mark I are met, the Needle's roof door opens: a
+  service stair (a window washer who heals), then the glass floor at the top, where it comes down out of the rain.
+  `query_key`: its heads show the labs they seek before you choose; the LLMMON on the field is the key. Lv58, catchable.
+- **AlphaGo** roams nine routes in all three regions, moving after every meeting and every few minutes of play; the PC's
+  checklist names its last sighting and the town map marks it. `move_37`: once a battle it plays a stone that looks like a
+  mistake and connects two turns later, unless a quiet (status) move cuts it, a nod to Lee Sedol's move 78 in game 4
+  (2016; AlphaGo won the match 4-1). Lv69, catchable.
+- **The gym leaders again**, in their gyms (Rumelhart in his garden): six LLMMON each, the gym's own rule, one new line
+  each. **The League again** through the Hall of Fame's record machine: the Four and the Champion back to back.
+- **Reproduce It**: win that round with a party caught only on Route 101 (catches remember where); a trophy in your room.
+- **Turing** (the "T" door on the paused board): a quiet study and the imitation game at two teleprinters (four rounds;
+  verse, a slow wrong sum (the 1950 paper's own example), typos and a straight denial each fail to prove who is the person).
+  His question, "Are you sure you're the human here?", then the hardest optional fight: `imitation` (each of his LLMMON
+  comes out disguised as another; ask a question, a status move or his Question Card, before trusting the chart). BUILD 15
+  "The imitation game". A tribute: only his public work, nothing of his private life or death.
+- **AGI** (the round door, OPENS IN ABOUT TWO YEARS): it opens when every other Notebook page is found and the team (party
+  and box: six slots cannot hold twelve labs) has one LLMMON of every lab (the lab's pedestal gives the other two starters;
+  Yilong, in the debate hall, a spare Grok). Three visitors disagree about what it is; you can ask it, sit with it, and
+  ask it along. No battle, no verdict. SAFETY 25 "Nobody agrees".
+- **The institute** (the campus lobby's lift): Proxy paused in its sandbox, Norm's tours, Tess's held-out bench (design a
+  three-card test from seen, reworded and new cards; only new ones measure who learned the rule), and the **debate hall**
+  (two fictional researchers argue whether we could survive an unaligned superintelligence; three rounds, each side's best
+  case, sources on the board; you may lean either way or stay unsure; nobody is declared right).
+- **The storyteller**: the fox-kirin from the title screen, once, through the Summit's west telescope. Wordless.
 
 ## 10. Open decisions
 

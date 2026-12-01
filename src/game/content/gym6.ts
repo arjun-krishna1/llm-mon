@@ -71,6 +71,7 @@ import {
   fuseCheck, gauntlet, heardCount, heardInputs, holdsLabel, label, lags, level, members, outline, runMachine, screen, size, songAt,
   reach, treeLevels, type Note, type Socket, type ToneBlock, f4Cost, hardSolved,
 } from './waveMath'
+import { leaderRematch } from './postgame'
 
 const OORD = 'van den Oord'
 const GUIDE = 'Tower Tech Lu'
@@ -1011,6 +1012,7 @@ const POST: string[][] = [
 
 def('gym6.oord', async (s) => {
   if (s.hasBadge('wave')) {
+    if (await leaderRematch(s, 'gym6')) return // CONTENT-S7A: after the credits, a rematch (postgame.ts)
     const i = num(s, 'gym6_oord_line', 0)
     s.setFlag('gym6_oord_line', i + 1)
     await line(s, OORD, ...POST[i % POST.length])

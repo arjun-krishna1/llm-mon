@@ -42,6 +42,12 @@ import './champion'  // Stage 6b (CONTENT-S6B): the Champion (the final exam), t
 import './finale'    // Stage 6c (CONTENT-S6C): the Leaderboard World (the Hall of Fame folds; the four boards)
 import './finaleBattle' // Stage 6c (CONTENT-S6C): the top of the board: the four-phase Proxy fight, the false win, the bad ending
 import './epilogue'  // Stage 6c (CONTENT-S6C): the true ending, the institute, the walk home, the final credits
+import './markI'     // Stage 7 (CONTENT-S7A): the Mark I behind the 1958 door
+import './transformerSky' // Stage 7 (CONTENT-S7A): the Needle's roof, the Transformer
+import './turing'    // Stage 7 (CONTENT-S7A): the study behind the "T" door
+import './agi'       // Stage 7 (CONTENT-S7A): the room behind the round door
+import './institute' // Stage 7 (CONTENT-S7A): the institute's held-out bench, the debate hall
+import './postgame'  // Stage 7 (CONTENT-S7A): rematches, the League again, AlphaGo roaming, the checklist, the storyteller
 import { CREDITS, DISCLAIMER } from './credits'
 
 export { chooseStarter } from './story'

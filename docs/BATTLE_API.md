@@ -1040,3 +1040,27 @@ bag menus (`setHeldItem` adapter → `giveHeldItem`); evolution items from the b
 berries eaten from the bag; tutors via `s.moveTutor` / `tutor.<id>`; rival ids are `rival_yilong_*` only;
 trainer art/background/music from data with class defaults; `lastMonMusic`.
 CONTENT: place tutors, stock `max_patch` and held items in later marts.
+
+## 17. The post-game (CONTENT-S7A)
+
+### Arena rules (battle/core/postgameRules.ts; panels in battle/ui/postgame.ts)
+
+| id | name | where | text / mechanics | params |
+| --- | --- | --- | --- | --- |
+| `linear` | One Line | the Perceptron Mk I (`pg_mark_i` table) | Your attacks land on a 2x2 board: PHYSICAL / SPECIAL x STRONG (power 80+) / LIGHT. It keeps one line (weights on kind and power, a bias: `view.arena.line = { w, braced, used, wrong, epochs }`); a move in a cell on the lit side is braced (x`brace`). After each turn one pass of Rosenblatt's perceptron rule, each cell labelled by whether it is among your last three attacks' cells. Any one cell, two side by side or three can be fenced off; a diagonal pair (PS+SL or PL+SS: exclusive or) never alone, so the line keeps flipping. | brace?: 0.5 |
+| `query_key` | Query and Key | the Transformer (`pg_transformer` table) | Before you choose, each head shows a query, a lab (`view.arena.query = { queries, keys, mult }`): with chance `focus` the lab of your LLMMON on the field, else any lab on your standing team. Its hit on your LLMMON lands x`mults[n]` for n heads whose query is one of its labs. Re-queried at every end of turn. | heads?: 2, focus?: 0.5, mults?: [0.5, 1, 1.5] |
+| `move_37` | Move 37 | AlphaGo (added by the battle whenever a foe has the ability `move_37`; `pg_alphago` table) | On turn 2 or 3 the AI plays Move 37: the hit lands x`light` and a stone is set (`view.arena.stone = { played, left }`). After `turns` end-of-turns it connects: `blow` of max HP to whoever is on your field. Any status move of yours while it stands cuts it, and AlphaGo loses its next turn ("It didn't see that coming": Lee Sedol's move 78 in game 4, 2016). On the player's side the ability gives its first attack a critical hit; either side, Move 37 / pioneer: Classic moves get the 2x same-type bonus. | turns?: 2, light?: 0.35, blow?: 0.45 |
+| `imitation` | Imitation Game | Turing (`pg_turing`) | Each LLMMON of his in party slot i comes out as `disguises[i]`: its name, picture (send_out, battle_start, the view) and labs are the disguise's (`view.arena.disguise = { hidden }`). Your attacks on it land x`veil`. A status move of yours, or the key item `question_card` (a turn, never used up), asks a question: `form_change` to its real self, and the chart reads true for that LLMMON from then on. | disguises: string[], veil?: 0.6 |
+
+### Trainers (data/trainersPostgame.ts), first try at the post-game party (progression.test.ts "the post-game", 60 runs)
+
+`pg_gym1_rematch` .. `pg_gym8_rematch` (each gym's rule; six LLMMON), `pg_league_radford/howard/li/russell`, `pg_champion_rematch`
+(the League's rules, back to back through the record machine), `pg_turing` (`imitation`, four LLMMON, ace Lv69 above the
+Champion's 68; `aiTier: 'leader'`). All on the leader gate (sensible 70-90%, careless under 50%; the spam gate for Act 2+
+rules, i.e. not gyms 1-4, whose rules do not punish the best move every turn, as in the story). The three legendaries
+(`pg_mark_i` Lv68, `pg_transformer` Lv58, `pg_alphago` Lv69) are won first try 50-85%. Final numbers: the Stage 7a report.
+
+### Items, moves
+
+`question_card` (key, usable in battle, never used up: asks the foe in front of you under `imitation`); moves `tree_search`
+(special 80) and `self_play` (special 95) for AlphaGo (Silver et al. 2016: tree search, self-play).

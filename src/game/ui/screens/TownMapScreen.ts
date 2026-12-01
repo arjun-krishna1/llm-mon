@@ -13,6 +13,12 @@ import { Screen } from './Screen'
 import type { WidgetStack } from '../WidgetStack'
 import type { PxText } from '../text'
 
+/**
+ * CONTENT-S7A: extra markers content can put on the map (roaming AlphaGo's last sighting): a location id, a colour, and a
+ * line for the info bar when the cursor is on that location. Called each time the map draws.
+ */
+export const MAP_HINTS: Array<() => { location: string; color: number; text: string } | null> = []
+
 export interface TownMapOptions {
   mode: 'view' | 'fly'
   /** Location id of the player (default: flag `last_location`). */
@@ -176,6 +182,16 @@ export class TownMapScreen extends Screen<string | null> {
       g.fillStyle(0xfcfaf0)
       g.fillRect(x - 1, y - 10, 1, 1)
     }
+    // CONTENT-S7A: content markers (a small diamond, blinking out of step with the player's)
+    const hints = MAP_HINTS.map((f) => f()).filter((h): h is { location: string; color: number; text: string } => !!h)
+    for (const h of hints) {
+      const l = locations().find((x) => x.id === h.location)
+      if (!l || Math.floor(this.frame / 20) % 2 !== 1) continue
+      g.fillStyle(COLORS.outline)
+      g.fillRect(l.x + 3, l.y - 9, 5, 5)
+      g.fillStyle(h.color)
+      g.fillRect(l.x + 4, l.y - 8, 3, 3)
+    }
     const c = this.cursor
     if (c) {
       const k = Math.floor(this.frame / 12) % 2
@@ -188,7 +204,8 @@ export class TownMapScreen extends Screen<string | null> {
         g.fillRect(cx, cy - (sy > 0 ? 2 : 0), 1, 3)
       }
       this.nameT.setText(visited(c.id) || c.kind !== 'town' ? c.name : '???')
-      this.blurbT.setText(visited(c.id) ? (c.blurb ?? '') : 'NOT VISITED YET.')
+      const hint = hints.find((h) => h.location === c.id)
+      this.blurbT.setText(hint ? hint.text : visited(c.id) ? (c.blurb ?? '') : 'NOT VISITED YET.')
       const region = REGIONS.find((r) => r.id === c.region)
       this.headT.setText(`${this.o.mode === 'fly' ? 'ATTEND: WHERE TO?' : 'TOWN MAP'}   ${region?.name ?? ''}`)
     } else {

@@ -22,6 +22,7 @@ import { params } from '../params'
 import { gfx, group, txt } from './waveDraw'
 import { EXAM } from '../battle/core/leagueRules'
 import { LG, MEMBERS } from './league'
+import { postgameHook } from './postgameHook'
 
 registerMusicAlias('champion', ['league_hall', 'gym'])
 registerMusicAlias('battle_champion', ['battle_league', 'battle_leader'])
@@ -162,6 +163,7 @@ function drawStepUp(s: S, i: number): void {
 def('lg.record', async (s) => {
   if (!s.flag(LG.champWon)) return
   if (s.flag(LG.hofDone)) {
+    if (await postgameHook(s, 'pg.record')) return // CONTENT-S7A: the record machine's post-game menu (the League again, the paused board)
     if (hasScript('s6c.leaderboard_open')) return s.run('s6c.leaderboard_open')
     return say(s, 'The record machine hums. Your team is on the board.')
   }

@@ -62,6 +62,7 @@ import {
   SCROLL_NAME, gauntletRank, k2ExamAnswers, k2PracticeAnswers, k3Cell, k3dW, k3dx, k3dxWorking, k3Judge, netAnswers, netForward, nudgeRow, rowGrad,
   rowLoss, same, scroll, sgn, shape, tableProduct, type GauntletPlate, type K3Target, type Linear, type Mat, type Row, type ScrollId,
 } from './ninjaMath'
+import { leaderRematch } from './postgame'
 
 const CMP = 'Sensei Cmp'
 const HINTON = 'Hinton'
@@ -1211,6 +1212,7 @@ def('gym5.scroll_top', (s) => say(s, 'A long scroll of brush-mark derivations, e
 
 def('gym5.hinton', async (s) => {
   if (s.hasBadge('chain')) {
+    if (await leaderRematch(s, 'gym5')) return // CONTENT-S7A: after the credits, a rematch (postgame.ts)
     const i = Number(s.getFlag('gym5_hinton_line') ?? 0)
     s.setFlag('gym5_hinton_line', i + 1)
     const lines = [

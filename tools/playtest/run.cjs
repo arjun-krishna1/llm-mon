@@ -90,6 +90,8 @@ async function main() {
       // INTEG-S6: Victory Road (the last dungeon) is tuned to 85-95% first try per fight and rival 5 is leader-class: over a
       // road of eighteen trainers a run loses one now and then by design (stage6a.cjs fight() notes which one)
       else if (/^s6a_/.test(name)) g.note('WARN', `Victory Road fight lost on an attempt (in spec, 85-95% first try): ${w.kind} ${w.foe} at ${w.map} ${w.x},${w.y}`)
+      // CONTENT-S7A: the post-game's leader-class fights (70-90% first try) and legendaries (50-85%) are retried by stage7a.cjs
+      else if (/^s7a_/.test(name)) g.note('WARN', `post-game fight lost on an attempt (leader-class 70-90% / legendary 50-85% first try by design): ${w.kind} ${w.foe} at ${w.map} ${w.x},${w.y}`)
       else if (i >= noted) check(false, `no white-out: ${w.kind} ${w.foe} beaten on the first try`, `${w.map} ${w.x},${w.y}`)
     })
     await g.end()
@@ -233,6 +235,15 @@ async function main() {
   if (FROM === 'stage6c') {
     if (!args.includes('--carry')) g.o.evenLead = true
     await require('./segments/stage6c.cjs')({ g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop })
+    return finish()
+  }
+
+  // Stage 7a on its own (CONTENT-S7A): a DEBUG start after the credits (main_story_done; the post-game party) -> the PC's
+  // checklist, the lab's starters, the Mark I, the Transformer, AlphaGo, a gym leader again, the institute (bench, debate
+  // hall), the League again, Turing, AGI, the storyteller, the checklist again (segments/stage7a.cjs).
+  if (FROM === 'stage7a') {
+    if (!args.includes('--carry')) g.o.evenLead = false
+    await require('./segments/stage7a.cjs')({ g, seg, check, musicIs, shootOn, pickLabel, FAST, sleep, getStop: () => stop })
     return finish()
   }
 

@@ -368,7 +368,20 @@ export function encounterRate(tableId: string): number | null {
 }
 
 /** A wild mon for this table (the step chance is rolled by the engine). Null if the table is unknown. */
+/**
+ * CONTENT-S7A: a roaming encounter (AlphaGo) content can register: `roll` may answer a grass encounter on a table with its
+ * own mon instead (null: the table rolls as usual); `extra` adds to the wild battle request for a mon it rolled (its
+ * music, intro, arena rule).
+ */
+export interface Roamer { roll(tableId: string): MonInstance | null; extra(mon: MonInstance): Partial<BattleRequest> | null }
+let roamer: Roamer | null = null
+export function setRoamer(r: Roamer | null): void {
+  roamer = r
+}
+
 export function rollEncounter(tableId: string): MonInstance | null {
+  const roam = roamer ? safe(() => roamer!.roll(tableId), null) : null
+  if (roam) return roam
   const f = fn<(id: string, r: typeof coreRng, o: object) => MonInstance | null>('rollEncounter')
   if (!f || !ENCOUNTERS()[tableId]) return null
   return safe(() => f(tableId, coreRng, { force: true }), null)
@@ -376,6 +389,8 @@ export function rollEncounter(tableId: string): MonInstance | null {
 
 export function wildRequest(speciesOrMon: string | MonInstance, level = 5, extra: Partial<BattleRequest> = {}): BattleRequest {
   const mon = typeof speciesOrMon === 'string' ? createMon(speciesOrMon, level) : speciesOrMon
+  const add = roamer && typeof speciesOrMon !== 'string' ? safe(() => roamer!.extra(mon), null) : null
+  if (add) extra = { ...add, ...extra }
   const f = fn<(m: MonInstance, o: Partial<BattleRequest>) => BattleRequest>('wildBattleRequest')
   const r = f ? safe(() => f(mon, extra), null) : null
   return r ?? { kind: 'wild', enemyParty: [mon], canRun: true, canCatch: true, background: 'grass', music: 'battle_wild', ...extra }

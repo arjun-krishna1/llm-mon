@@ -485,3 +485,26 @@ which needs `gym7_badge` and the Probe, then runs S5B's `s5b.ferry` (until it ex
 | `s6b_hof_walked` | `lg.hall_enter` | Prof. Karpathy walked you into the Hall and left. |
 | `s6b_hof_team` (string), `s6b_hof_done` | `lg.record` | The recorded team ("speciesId:level,..."). |
 | **`champion_beaten`** | `lg.record` | The hand-off: the team is on the board; then `s6c.leaderboard_open` runs (S6C: the Hall folds into the Leaderboard World). The game does not end here. |
+
+## Stage 7a (CONTENT-S7A): the post-game (`markI.ts`, `transformerSky.ts`, `turing.ts`, `agi.ts`, `institute.ts`, `postgame.ts`, `postgameHook.ts`; maps `tools/maps/postgame.py`; trainers `data/trainersPostgame.ts`)
+
+Everything here is gated on **`main_story_done`** (earlier stages' scripts hand over with one line, `postgameHook` / `pgOr`).
+
+| flag | set by | meaning |
+| --- | --- | --- |
+| `mk_seen`, `mk_round` (0-4), `mk_unit_a`, `mk_unit_b` ("w1,w2,b") | `mk.enter`, `mk.dials`, `mk.hidden` | The Mark I's room (`pg_mark_i`, through `vrsb.mark_i` -> `mk.door`): the round (0 bright on the right, 1 a slant, 2 let it learn, 3 exclusive or, 4 one hidden layer) and the dials of unit A (the machine's own panel) and B (the hidden layer's). |
+| `mk_wrong_claim` (number), `mk_xor_tries`, `mk_learned` | the dial menu | "NO LINE CAN DO IT" said on a sortable round (answered: a line exists); turns on exclusive or; LET IT LEARN run. |
+| `mk_solved` | round 5 | Two lines sort exclusive or: BUILD page 14 `build_one_line`, then `mk.wake`. |
+| `mk1_met`, `mk1_caught`, `mk1_beaten` (number) | `mk.wake` | The Perceptron Mk I met / caught / knocked out (it settles back into the alcove: `mk.alcove` wakes it again). |
+| `nd_climbed`, `nd_washer`, `nd_top_seen` | the Needle's stair and top | The roof door (`nd.roof_door` on `sea_needle`) opens once `lenet_met`, `alexnet_met` and `mk1_met` are all set; the washer heals once. |
+| `transformer_met`, `transformer_caught`, `transformer_beaten` | `nd.top_approach` | The Transformer met (the cloud opens) / caught / knocked out. |
+| `alphago_met`, `pg_ag_meetings` (number), `pg_ag_seen_at` | `postgame.ts` roamer (`setRoamer`) | AlphaGo answered a grass encounter on the route it is on; meetings move it on (with play time: `alphaGoSpot`); the PC's checklist named its spot (the town map then marks it, `MAP_HINTS`). Roaming ends when one is on the team. |
+| `pg_rematch_<gym1..gym8>`, `pg_rematch_lost_<gym>` | `leaderRematch` (each leader's script; Rumelhart's in the garden) | A gym leader's post-game rematch won / lost once. |
+| `pg_league_runs` (number), `pg_league_won` | `pg.record` (the Hall of Fame's record machine) | The League again: the Four and the Champion back to back. |
+| `pg_reproduce_tried`, `pg_reproduce_done` | `pg.record` | Reproduce It: the round started / won with a party whose every LLMMON has `metMap` overworld and `metZone` ROUTE 101 (BattleScene stamps where a catch was caught). The trophy in your room (`pg.home_2f_early`, `pg.trophy`). |
+| `pg_starters_given` | `pg.starters` (`lab.pedestal`) | The other two starters (Lv30, their middle forms) from the lab. |
+| `pg_kirin_seen` | `pg.kirin` (`sm.scope_west`) | The storyteller fox-kirin, once, through the Summit's west telescope. |
+| `tu_seen`, `tu_game_done`, `tu_game_score` (number), `tu_asked` (1-3), `tu_lost`, `turing_beaten` | `tu.enter`, `tu.teleprinters`, `tu.turing` | Turing's study (the "T" door, `th.door_turing` -> `tu.door`): the imitation game played (BUILD page 15 `build_imitation`), his question answered, the battle lost once / won. The Question Card (`question_card`, key item) is handed over before the battle. |
+| `agi_door_open`, `agi_seen`, `agi_met`, `agi_asked`, `agi_sat`, `agi_joined` | `agi.door`, `agi.enter`, `agi.approach`, `agi.it` | The round door opens when every BUILD and SAFETY page but `safety_agi` is found and the party and box hold one LLMMON of every lab; AGI met, asked what it is, sat with, and asked along (it joins at Lv70; SAFETY page 25 `safety_agi`). No battle. |
+| `in_bench_runs` (number), `in_clean_<plural|sum|reverse>`, `in_tour` | `pg.tess` (`ep.tess`), `pg.norm` (`ep.norm`) | The institute's held-out bench: tests designed; a clean (all-new) test per task (a Rate Reset or Max Patch the first time). |
+| `db_seen`, `db_round` (0-3), `db_lean` (vale / osei / unsure), `db_yilong_gift` | the debate hall (`pg.debate_door` on `ep_institute`) | Rounds heard; where the player leans (nobody is declared right); Yilong's spare Grok (Lv40) if no xAI LLMMON is on the team. |

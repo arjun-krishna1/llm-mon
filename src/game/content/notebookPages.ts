@@ -160,6 +160,27 @@ export const BUILD_PAGES: PageData[] = [
     credit: 'Karpathy: micrograd to nanochat',
     source: 'Neural Networks: Zero to Hero',
   },
+  // CONTENT-S7A: the post-game. The Mark I's room (markI.ts) and Turing's teleprinters (turing.ts).
+  {
+    id: 'build_one_line', tab: 'build', order: 14, title: 'One line',
+    lines: [
+      'One perceptron adds weighted inputs and fires past a threshold.',
+      'Its edge is one straight line, so it can never learn XOR.',
+      'A hidden layer adds lines; backprop made them trainable.',
+    ],
+    credit: 'Rosenblatt 1958 / Minsky+Papert 1969',
+    source: 'Perceptrons: Minsky and Papert',
+  },
+  {
+    id: 'build_imitation', tab: 'build', order: 15, title: 'The imitation game',
+    lines: [
+      'Turing proposed judging a machine by its answers alone.',
+      'Fluent text can come from either; so can slips.',
+      'Passing is evidence about answers, not proof of a mind.',
+    ],
+    credit: 'In memory of Alan Turing',
+    source: 'Turing in Mind 1950',
+  },
 ]
 
 export const SAFETY_PAGES: PageData[
@@ -433,6 +454,17 @@ export const SAFETY_PAGES: PageData[
     ],
     credit: 'Everyone who turned a key',
     source: 'aisafety.info intro - step 11',
+  },
+  // CONTENT-S7A: the room behind the round door (agi.ts). Not needed to open it (the door asks for every other page).
+  {
+    id: 'safety_agi', tab: 'safety', order: 25, title: 'Nobody agrees',
+    lines: [
+      'There is no agreed test for general intelligence.',
+      'Some count tasks, some jobs, some learning.',
+      'Guesses about when are guesses; argue from the evidence.',
+    ],
+    credit: 'The door that opens in about two years',
+    source: 'Morris et al: Levels of AGI 2023',
   },
 ]
 

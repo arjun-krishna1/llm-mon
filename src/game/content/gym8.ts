@@ -29,6 +29,7 @@ import {
   topCount, utf8, hex, type Line, type PressRoom, type Tok,
 } from './tokenMath'
 import { gfx, group, hud, txt, type Thing } from './waveDraw'
+import { leaderRematch } from './postgame'
 
 registerMusicAlias('gym_token', ['gym_wave', 'gym_tower', 'gym'])
 
@@ -396,6 +397,7 @@ def('g8.top_board', (s) => say(s, 'A board of the leader’s rule: EVERY TURN HO
 // line he speaks is listed in the Stage 5b report.
 def('g8.sennrich', async (s) => {
   if (s.hasBadge('merge')) {
+    if (await leaderRematch(s, 'gym8')) return // CONTENT-S7A: after the credits, a rematch (postgame.ts)
     return rotate(s, 'sennrich', [
       ['More merges, shorter text, a bigger vocabulary. Where to stop is a choice,\fnot a law.'],
       ['Bear Creek is east of town. Fuse the boulders and the pass is yours.'],

@@ -150,6 +150,17 @@ module.exports = async function stage2a(ctx) {
     g.o.smart = true // read the chart, heal twice per battle (a player who has learned the basics)
     let s = await g.snap()
     if (s.info.map !== 'overworld') await g.takeWarp('overworld')
+    // S7C: a player whose Route 101 throws all missed (seed 7 Claude: five orbs on one Mistral) buys Prompt Orbs at the
+    // Token Mart before walking the grass for a catch (the shop says so) instead of fighting the walk out
+    {
+      const sb = await g.snap()
+      if ((sb.bag.prompt_orb || 0) + (sb.bag.great_orb || 0) < 3 && sb.money >= 600) {
+        await g.takeWarp('mart', { run: true })
+        const n = await require('./menu.cjs').buy(g, 'clerk', 'Prompt Orb', 3).catch(() => 0)
+        g.note('INFO', `out of Prompt Orbs before the catch walk: bought ${n} at the Token Mart`)
+        await g.takeWarp('overworld')
+      }
+    }
     const before = lvl(await g.snap())
     const r = await catchWalk(6)
     s = r.s

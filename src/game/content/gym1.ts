@@ -31,6 +31,7 @@ import { def, line, say, type S } from './util'
 import { monName } from '../adapters/monInfo'
 import { onPuzzleEvent } from '../world/Puzzle'
 import { state } from '../state'
+import { leaderRematch } from './postgame'
 
 const RUM = 'Rumelhart'
 const GUIDE = 'Gym Guide'
@@ -181,6 +182,7 @@ def('gym1.ronald', (s) => gymTrainer(s, 'gym1_c', 'Ronald',
 // ============================================================================ the leader
 def('gym1.rumelhart', async (s) => {
   if (s.hasBadge('gradient')) {
+    if (await leaderRematch(s, 'gym1')) return // CONTENT-S7A: after the credits, a rematch (postgame.ts)
     const i = Number(s.getFlag('gym1_rum_line') ?? 0)
     s.setFlag('gym1_rum_line', i + 1)
     const lines = [
@@ -236,7 +238,10 @@ async function yardLesson(s: S): Promise<void> {
 }
 
 def('gym1.rumelhart_yard', async (s) => {
-  if (s.flag('gym1_backprop_done')) return
+  if (s.flag('gym1_backprop_done')) {
+    await leaderRematch(s, 'gym1') // CONTENT-S7A: after the credits he waits in the garden for a rematch
+    return
+  }
   await line(s, RUM, 'Walk into the ledge from below.\fBACKPROP carries you back up the slope.')
 })
 

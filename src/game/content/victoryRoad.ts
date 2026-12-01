@@ -33,6 +33,7 @@ import { onPuzzleEvent, type PuzzleEvent } from '../world/Puzzle'
 import { location, registerLocation } from '../systems/locations'
 import { DEPTH, TILE } from '../config'
 import { params } from '../params'
+import { pgOr } from './postgameHook'
 
 export const VR = {
   open: 's6a_vr_open', vc1: 's6a_vc1_solved', vc2: 's6a_vc2_done', vc3: 's6a_vc3_open', river: 's6a_river_done',
@@ -711,7 +712,7 @@ def('vrsb.odile', async (s) => {
   await line(s, 'Ace Veteran Odile', 'Forty years down here. That one I’ll remember.', 'Take this. I carried it up the road the year I\fnearly won. It never did me any good. Maybe you.')
   await s.giveItem('heat_sink', 1)
 })
-def('vrsb.mark_i', (s) => rot(s, 'mark_i', [
+def('vrsb.mark_i', pgOr('mk.door', (s) => rot(s, 'mark_i', [
   ['A timbered door, bolted and painted over many times.\fA brass plate: MARK I. 1958. 400 PHOTOCELLS.', 'Behind it, very faintly, something hums.'],
   ['You press your ear to the door. A slow click... click...', 'Like a very old machine, still deciding something.'],
-]))
+])))
