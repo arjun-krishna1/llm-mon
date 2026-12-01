@@ -776,7 +776,7 @@ class Game {
       })
       if (!path) {
         // maybe an NPC blocks the only way: wait a bit
-        if (attempt > (opts.maxAttempts ?? 8)) throw new Error(`no path on ${map.id} from ${s.info.x},${s.info.y}`)
+        if (attempt > (opts.maxAttempts ?? 8)) throw new Error(`no path on ${map.id} from ${s.info.x},${s.info.y}${process.env.PT_DEBUG || /^league_/.test(map.id) ? ` (npcs ${JSON.stringify((s.info.npcs || []).filter((n) => !n.hidden).map((n) => [n.id, n.x, n.y]))}; extra ${JSON.stringify((extra || []).slice(0, 12))})` : ''}`)
         await sleep(400)
         continue
       }
@@ -1004,14 +1004,21 @@ class Game {
    * 'even' lead: put the lowest-level healthy LLMMON first (START > LLMMON > SWITCH), like a player keeping
    * the team level. Only opens the menu when the order is wrong. Safe to call from any idle overworld state.
    */
-  async leadWeakest() {
+  /** INTEG-S6: put the LLMMON of species `id` first (the League and the finale are fought starter-led, as the gates replay them). */
+  async leadSpecies(id) {
+    const s = await this.snap()
+    const i = s.party.findIndex((m) => m.id === id && m.hp > 0)
+    if (i > 0) await this.leadWeakest(i)
+  }
+
+  async leadWeakest(force = -1) {
     this.partyDirty = false
     let s = await this.snap()
     if (s.battle || s.info.busy || !s.info.scenes.includes('Overworld') || s.party.length < 2) return
     const alive = s.party.map((m, i) => ({ m, i })).filter((x) => x.m.hp > 0)
     if (!alive.length) return
-    const weak = alive.reduce((a, x) => (x.m.lv < a.m.lv ? x : a))
-    if (weak.i === 0 || (s.party[0].hp > 0 && s.party[0].lv <= weak.m.lv)) return
+    const weak = force > 0 ? { m: s.party[force], i: force } : alive.reduce((a, x) => (x.m.lv < a.m.lv ? x : a))
+    if (force <= 0 && (weak.i === 0 || (s.party[0].hp > 0 && s.party[0].lv <= weak.m.lv))) return
     this.reordering = true
     try {
       const menu = require('../segments/menu.cjs')

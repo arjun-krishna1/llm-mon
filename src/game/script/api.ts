@@ -661,6 +661,11 @@ export class PuzzleApi {
   stopTimer(id: string): { ms: number; rank: string } | null {
     return this.pm.stopTimer(id)
   }
+  /** INTEG-S6: re-read the map's conditions now (a door whose `when` is a flag a script just set opens at once, not on the
+   * player's next step). */
+  refresh(): void {
+    this.pm.refresh()
+  }
   setVar(name: string, v: number | boolean | string): void {
     this.pm.setVar(name, v)
   }

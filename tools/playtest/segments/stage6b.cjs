@@ -124,6 +124,8 @@ module.exports = async function stage6b(ctx) {
    * rests teams outside the doors (S6A's vr_summit), restock Max Patches at the lobby shop when under three, walk back in.
    */
   async function restIfHurt(map) {
+    // INTEG-S6: starter-led, as the gate replays each fight (in the chain the party arrives in Victory Road's even-lead order)
+    if (g.leadSpecies) await g.leadSpecies(FINAL).catch((e) => g.note('P3', `lead the starter: ${e.message.slice(0, 60)}`))
     let s = await g.snap()
     const hp = s.party.reduce((a, m) => a + Math.max(0, m.hp), 0) / s.party.reduce((a, m) => a + (m.max || 1), 0)
     const top = s.party.reduce((a, m) => (m.lv > a.lv ? m : a))

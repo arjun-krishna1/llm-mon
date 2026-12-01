@@ -234,6 +234,7 @@ def('lg.member', async (s) => {
   await WON[m.map](s)
   await s.giveItem(m.tool, 1)
   await s.unlockPage(m.page)
+  s.puzzle.refresh() // (INTEG-S6: the member's door opens now, not on the next step)
   s.sfx('door')
   await say(s, 'Behind the member, the door slides open.')
 })

@@ -95,6 +95,7 @@ def('lg.karpathy', async (s) => {
   await line(s, PROF, 'That’s it. That’s the whole course.',
     'The point was always that anyone could build one from scratch,\fone small piece at a time. You did.')
   await s.unlockPage('build_exam')
+  s.puzzle.refresh() // (INTEG-S6: the door north opens now, as he says so, not on the next step)
   s.sfx('door')
   await line(s, PROF, 'Come on. The Hall of Fame is through here.\fThe League records the teams that make it.')
   await walkTo(s, 'lg_karpathy', 10, 3, true)
