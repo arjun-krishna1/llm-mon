@@ -319,4 +319,7 @@ def trainer_back():
     put(im, 110, 10, [' ' * 8] * 6, {})
     orb(im, 111, 11)                        # wind-up: the game's orb in hand
     put(im, 189, 2, [' ' * 11] * 10, {})    # release: Stage.ts spawns the flying orb itself
+    # follow-through: an open hand with fingers instead of the reduction's ink lump (round 2)
+    put(im, 247, 47, ['7eeeeeee7', '7eeeeeee7', '.7eeeeee7', '.7e7e7e7.', '..7.7.7..', '         ',
+                      '         '], {'7': (107, 58, 43), 'e': (255, 195, 120)})
     return cap(im)
