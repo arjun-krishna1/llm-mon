@@ -272,3 +272,64 @@ async function buy(g, clerkId, item, n = 1) {
 }
 
 module.exports.buy = buy
+
+/**
+ * INTEG-S5: a player at a Model Center PC (standing below it, facing up) swaps a boxed LLMMON that out-levels the
+ * weakest party member (Theo's gift LSTM goes to the box when the party is full) into the party, as the progression
+ * sim's typical player does when a new catch boxes an old one. Up to `max` swaps; the starter is never deposited.
+ * Returns the swaps made, e.g. ["gemma_4:21 -> lstm:33"].
+ */
+async function rebalanceAtPC(g, { sleep, FAST, max = 2, margin = 3 }) {
+  const slow = (ms) => sleep(FAST ? 60 : ms)
+  const st = () => g.page.evaluate(() => {
+    const ui = window.__llmmon.game.scene.getScene('UI')
+    const w = ui.stack.list.find((x) => x.constructor.name === 'StorageScreen')
+    const top = ui.stack.list[ui.stack.list.length - 1]
+    return w ? { area: w.area, col: w.col, row: w.row, pidx: w.pidx, box: w.box, top: top.constructor.name, labels: top.items && top.items.map((i) => i.label) } : null
+  })
+  const data = () => g.page.evaluate(() => ({
+    party: window.__llmmon.state.party.map((m) => ({ id: m.speciesId, lv: m.level, uid: m.uid })),
+    box: (window.__llmmon.state.box || []).map((m) => (m ? { id: m.speciesId, lv: m.level } : null)),
+    starter: window.__llmmon.state.flag('starter'),
+  }))
+  const pickMenu = async (label) => {
+    const s = await st()
+    const i = (s.labels || []).indexOf(label)
+    if (i < 0) return false
+    for (let k = 0; k < i; k++) { await g.press('down'); await slow(80) }
+    await g.press('A'); await slow(1000)
+    for (let k = 0; k < 6; k++) { const x = await g.snap(); if (x.ui.top && x.ui.top.cls === 'DialogBox') { await g.press('A'); await slow(300) } }
+    return true
+  }
+  const done = []
+  await g.press('A'); await slow(1200)
+  await g.drive((s) => s.ui.top && s.ui.top.cls === 'StorageScreen', {}, 15000).catch(() => {})
+  if (!(await st())) return done
+  for (let n = 0; n < max; n++) {
+    const d = await data()
+    const boxed = d.box.map((m, i) => (m ? { ...m, i } : null)).filter(Boolean).sort((a, b) => b.lv - a.lv)[0]
+    const cand = d.party.map((m, i) => ({ ...m, i })).filter((m) => !m.uid.startsWith(`${d.starter}-`))
+    const weak = cand.sort((a, b) => a.lv - b.lv)[0]
+    if (!boxed || !weak || boxed.lv < weak.lv + margin || boxed.i >= 30) break
+    // deposit the weakest party member
+    for (let k = 0; k < 8 && (await st()).area !== 'party'; k++) { await g.press('right'); await slow(80) }
+    for (let k = 0; k < 8 && (await st()).pidx !== weak.i; k++) { await g.press((await st()).pidx > weak.i ? 'up' : 'down'); await slow(80) }
+    await g.press('A'); await slow(400)
+    if (!(await pickMenu('DEPOSIT'))) break
+    // withdraw the boxed one (page 1 only: index < 30)
+    const d2 = await data()
+    const bi = d2.box.findIndex((m) => m && m.id === boxed.id && m.lv === boxed.lv)
+    if (bi < 0 || bi >= 30) break
+    const row = Math.floor(bi / 6), col = bi % 6
+    for (let k = 0; k < 8 && (await st()).area !== 'box'; k++) { await g.press('left'); await slow(70) }
+    for (let k = 0; k < 8 && ((await st()).area !== 'box' || (await st()).row !== row); k++) { const s = await st(); await g.press(s.area === 'header' || s.row < row ? 'down' : 'up'); await slow(70) }
+    for (let k = 0; k < 8 && (await st()).col !== col; k++) { await g.press((await st()).col < col ? 'right' : 'left'); await slow(70) }
+    await g.press('A'); await slow(400)
+    if (!(await pickMenu('WITHDRAW'))) break
+    done.push(`${weak.id}:${weak.lv} -> ${boxed.id}:${boxed.lv}`)
+  }
+  for (let k = 0; k < 6 && (await g.snap()).ui.top; k++) { await g.press('B'); await slow(400) }
+  await g.waitIdle().catch(() => {})
+  return done
+}
+module.exports.rebalanceAtPC = rebalanceAtPC

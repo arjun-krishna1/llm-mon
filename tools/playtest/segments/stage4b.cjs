@@ -336,6 +336,16 @@ module.exports = async function stage4b(ctx) {
     await g.talkTo('wdm_coop', { choice: pickBy(/^YES$/) })
     check(((await g.snap()).bag.coop_resumes || 0) > 0, 'the résumé errand: three résumés')
     await g.takeWarp('waterloo')
+    // INTEG-S5: with a full party Theo's LSTM went to the box; like the sim's typical player (progression.test.ts: the
+    // gift joins the team), swap it in at the Model Center's PC for the weakest LLMMON
+    if (!process.argv.includes('--carry')) {
+      await g.takeWarp('wl_center', { run: true })
+      await g.walkTo({ x: 11, y: 8 }, { run: true }).catch(() => {})
+      await g.face('up')
+      const swaps = await require('./menu.cjs').rebalanceAtPC(g, { sleep, FAST }).catch((e) => { g.note('P2', `PC rebalance: ${e.message.slice(0, 80)}`); return [] })
+      g.note('INFO', `PC: ${swaps.length ? swaps.join(', ') : 'no swap'}; party ${JSON.stringify((await g.snap()).party.map((m) => [m.id, m.lv]))}`)
+      await g.takeWarp('waterloo')
+    }
     await g.takeWarp('wl_quantum', { run: true })
     await g.talkTo('wq_host')
     await g.takeWarp('waterloo')

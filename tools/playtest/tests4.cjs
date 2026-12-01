@@ -532,7 +532,7 @@ T.menus = async () => {
   await sleep(200)
   await g.shot('storage_party', 'Storage: party column, hand on the first slot')
   const st = await g.page.evaluate(() => { const ui = window.__llmmon.game.scene.getScene('UI'); const w = ui.stack.list.find((x) => x.constructor.name === 'StorageScreen'); return w && { area: w.area, hand: { x: w.hand.x, y: w.hand.y, h: w.hand.height }, names: w.partyNames.map((n) => ({ t: n.text, f: n.font, w: n.width })) } })
-  record('storage_layout', !!st && st.area === 'party' && st.hand.y >= 28 && st.names.slice(0, 3).every((n) => n.f === 'font_dialog'), JSON.stringify(st))
+  record('storage_layout', !!st && st.area === 'party' && st.hand.y >= 28 && st.names.slice(0, 3).every((n) => n.t && n.w > 0 && n.w <= 56), JSON.stringify(st)) // INTEG-S5: names fit their column (ui/text.ts fitName drops long ones to the small font on two lines)
   record('menus', true, 'screenshots: trainer_card, dex, storage_party')
   await g.close()
 }
