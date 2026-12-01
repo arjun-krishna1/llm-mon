@@ -44,7 +44,9 @@ export const CHAR_IDS = ['player', 'mom', 'prof', 'aide', 'boy', 'girl', 'man', 
   // sprite overhaul (Dec 2026): townspeople bodies so no two NPCs on one screen share a silhouette
   'mover', 'grandma', 'angler', 'elder_b', 'woman_b', 'woman_c', 'woman_d', 'woman_e', 'man_b', 'man_c',
   'man_d', 'man_e', 'jogger', 'girl_b', 'girl_c', 'boy_b', 'boy_c', 'techie_b', 'techie_f', 'intern',
-  'stealth', 'jacket', 'coach']
+  'stealth', 'jacket', 'coach',
+  // ART-S6: the Summit (Victory Road trainer classes, League attendants; docs/ART_CATALOG_SUMMIT.md §4)
+  'climber', 'astronomer', 'veteran_m', 'veteran_f', 'attendant_f', 'attendant_m']
 
 /** Gym badge ids (systems/badges.ts): ui/badge_<id> 16×16, ui/badge_<id>_big 32×32. */
 export const BADGE_IDS = ['gradient', 'likelihood', 'embedding', 'normal', 'chain', 'wave', 'attention', 'merge']
@@ -56,6 +58,10 @@ const BADGE_FALLBACK = ['#c04444', '#3f6cc0', '#2c9458', '#2a9490', '#788494', '
  */
 export const ITEM_ICON_IDS: string[] = Object.keys(import.meta.glob('../../public/assets/game/ui/item_*.png', { query: '?url', import: 'default', eager: true }))
   .map((p) => p.split('/').pop()!.replace(/^item_/, '').replace(/\.png$/, ''))
+
+/** ART-S6: the twelve labs with a Pause Protocol key (ui/pause_key_<lab>, interior pause_pedestal_<lab>[_lit]). */
+export const PAUSE_LAB_IDS = ['anthropic', 'openai', 'google', 'zhipu', 'deepseek', 'mistral', 'moonshot', 'cohere', 'xai',
+  'meta', 'microsoft', 'alibaba']
 
 export const TYPE_IDS = ['anthropic', 'openai', 'google', 'zhipu', 'deepseek', 'mistral', 'moonshot', 'cohere', 'xai', 'meta', 'microsoft', 'alibaba', 'classic', 'glitch']
 
@@ -257,6 +263,24 @@ export function imageManifest(): ImageAsset[] {
   // a missing file is simply skipped there, so no placeholder is registered for these).
   for (const e of ['question', 'heart', 'dots', 'music']) list.push({ key: `fx/emote_${e}`, w: 16, h: 16, optional: true })
   for (const t of TYPE_IDS) list.push({ key: `ui/type_${t}`, w: 32, h: 12 })
+  // ART-S6: the finale's interface tampering, the Probe, the labs' Pause keys, the credits, Summit fx
+  // (docs/ART_CATALOG_SUMMIT.md §5). Optional: a missing file is skipped, never a magenta box.
+  list.push(
+    { key: 'ui/glitch_overlay', w: 960, h: 160, fw: 240, fh: 160, optional: true },
+    { key: 'ui/glitch_tiles', w: 64, h: 16, fw: 16, fh: 16, optional: true },
+    { key: 'ui/hud_enemy_fake', w: 124, h: 32, optional: true },
+    { key: 'ui/hud_player_fake', w: 124, h: 44, optional: true },
+    { key: 'ui/probe_frame', w: 240, h: 160, optional: true },
+    { key: 'ui/probe_plate', w: 48, h: 12, optional: true },
+    { key: 'ui/pause_keyhole', w: 16, h: 16, optional: true },
+    { key: 'ui/pause_keyhole_lit', w: 16, h: 16, optional: true },
+    { key: 'ui/credits_bg', w: 240, h: 160, optional: true },
+    { key: 'fx/cave_boulder_grey', w: 16, h: 18, optional: true },
+    { key: 'fx/cave_boulder_ore', w: 16, h: 18, optional: true },
+    { key: 'fx/cave_boulder_crystal', w: 16, h: 18, optional: true },
+    { key: 'fx/cablecar', w: 32, h: 32, optional: true },
+  )
+  for (const lab of PAUSE_LAB_IDS) list.push({ key: `ui/pause_key_${lab}`, w: 16, h: 16, optional: true })
   for (const id of ITEM_ICON_IDS) list.push({ key: `ui/item_${id}`, w: 16, h: 16, optional: true })
   // Gym badges (tools/ui/badges.py); procedural disc fallback keyed by colour
   BADGE_IDS.forEach((id, i) => {

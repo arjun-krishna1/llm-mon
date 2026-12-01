@@ -1011,6 +1011,19 @@ def define():
         details=[leather, moustache], build='broad', height='tall')
     add('coach', 'cap', LBROWN, CRIMSON, GREY, skin='warm', acc=CRIMSON, acc2=SILVER, shoes=SNEAK_W,
         details=[zip_, whistle], height='tall')
+    # ---- ART-S6: the Summit (Victory Road trainer classes, League attendants) ------------
+    add('climber', 'hardhat', AUBURN, RED, GREY, skin='tan', acc=TEAL, acc2=MUSTARD, shoes=BOOTS,
+        details=[zip_, backpack], build='lean')
+    add('astronomer', 'swept', WHITEH, CREAM, DARK, skin='fair', coat=NAVY, acc=MUSTARD, acc2=GLASSES,
+        outfit={'coat': 'long'}, shoes=BOOTS, details=[glasses, scarf, book], height='tall')
+    add('veteran_m', 'short', DKBROWN, WHITE, NAVY, skin='deep', coat=BLUE, acc=NAVY, acc2=GOLD,
+        outfit={'coat': 'short'}, shoes=SHOE_D, details=[trim, bag_strap], build='broad', height='tall')
+    add('veteran_f', 'wavy', AUBURN, WHITE, NAVY, skin='fair', coat=BLUE, acc=GOLD, acc2=GOLD,
+        outfit={'coat': 'short', 'legs': 'skirt', 'waist': True}, shoes=SHOE_D, details=[trim, band], build='lean')
+    add('attendant_f', 'bun', YELLOW, WHITE, WHITE, skin='warm', acc=GOLD, acc2=GOLD, height='small',
+        outfit={'legs': 'longskirt', 'sleeves': 3, 'waist': True}, shoes=SHOE_D, details=[collar, trim])
+    add('attendant_m', 'neat', DKBROWN, WHITE, NAVY, skin='tan', coat=WHITE, acc=NAVY, acc2=GOLD,
+        outfit={'coat': 'long'}, shoes=SHOE_D, details=[tie, trim], build='lean', height='tall')
     return C
 
 
@@ -1111,7 +1124,8 @@ def clean_vehicles():
 # ------------------------------------------------------ silhouette check ----
 GENERIC = set(('boy girl man woman elder techie clerk barista vc founder busker commuter guard '
                'mover grandma angler elder_b woman_b woman_c woman_d woman_e man_b man_c man_d man_e '
-               'jogger girl_b girl_c boy_b boy_c techie_b techie_f intern stealth jacket coach').split())
+               'jogger girl_b girl_c boy_b boy_c techie_b techie_f intern stealth jacket coach '
+               'climber astronomer veteran_m veteran_f attendant_f attendant_m').split())
 
 
 def silhouette_groups(cast=None):

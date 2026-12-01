@@ -289,6 +289,7 @@ def run(maps, strict_scripts=False):
     errs += check_exterior2()
     errs += check_exterior_snow()
     errs += check_exterior_rain()
+    errs += check_exterior_summit()
 
     for w in warns:
         print('  warn ', w)
@@ -466,6 +467,62 @@ def check_exterior_rain():
             errs.append('exterior_rain check: %s %d,%d renders %d wrong pixels' % (layer, x, y, bad))
     return errs
 
+
+
+def check_exterior_summit():
+    """The summit exterior tileset (exterior_summit, ART-S6), same idea as check_exterior_rain: a
+    tiny map embeds every exterior sheet, places a summit ground tile and stamp, and the
+    rendered base cells must equal the summit image's own tiles. No name may be in two exterior
+    catalogs, and the sheet stays <= 2048 px tall."""
+    from mapdsl import MapDef, TS_DIR, T
+    errs = []
+    if not os.path.exists(os.path.join(TS_DIR, 'exterior_summit.tsj')):
+        return errs
+    names = [n for n in ('exterior', 'exterior2', 'exterior_snow', 'exterior_rain', 'exterior_summit')
+             if os.path.exists(os.path.join(TS_DIR, n + '.tsj'))]
+    m = MapDef('_exterior_summit_check', 12, 8, tilesets=names)
+    sheets = [m.ts(n) for n in names]
+    for (a, fa), (b, fb) in zip(sheets, sheets[1:]):
+        if fb != fa + a.count:
+            errs.append('exterior_summit check: %s firstgid %d != %d' % (b.name, fb, fa + a.count))
+    for kind in ('tiles', 'stamps', 'autotiles'):
+        seen = {}
+        for ts, _ in sheets:
+            for n in ts.cat.get(kind, {}):
+                if n in seen:
+                    errs.append('exterior_summit check: %s %r in both %s and %s' % (kind, n, seen[n], ts.name))
+                seen[n] = ts.name
+    summ, fr = m.ts('exterior_summit')
+    if summ.tsj['imageheight'] > 2048:
+        errs.append('exterior_summit check: image is %dpx tall (limit 2048)' % summ.tsj['imageheight'])
+    for y in range(8):
+        for x in range(12):
+            m.tile('ground', x, y, 'alpine_rock_a', tileset='exterior_summit')
+    name = 'lamp_summit' if 'lamp_summit' in summ.cat['stamps'] else next(iter(summ.cat['stamps']))
+    st = m.stamp(name, 2, 2, tileset='exterior_summit')
+    m.stamp('bench', 6, 4, tileset='exterior')
+    img = m.render(sprites=False)
+    images = [t['image'] for t in m.to_tmj()['tilesets']]
+    if '../tilesets/exterior_summit.png' not in images:
+        errs.append('exterior_summit check: tileset image not embedded (%s)' % images)
+    cells = [('ground', 0, 0, summ.cat['tiles']['alpine_rock_a'])]
+    for lname, grid in st['layers'].items():
+        for j, row in enumerate(grid):
+            for i, tid in enumerate(row):
+                if tid is not None and tid >= 0:
+                    cells.append(('over' if lname == 'over' else 'detail', 2 + i, 2 + j, tid))
+    for layer, x, y, tid in cells:
+        g = m.L[layer][y][x]
+        if g != fr + tid:
+            errs.append('exterior_summit check: %s %d,%d has gid %d, want %d' % (layer, x, y, g, fr + tid))
+        if layer == 'over':
+            continue
+        want, got = summ.crop(tid).load(), img.crop((x * T, y * T, x * T + T, y * T + T)).load()
+        bad = sum(1 for yy in range(T) for xx in range(T)
+                  if want[xx, yy][3] == 255 and want[xx, yy][:3] != got[xx, yy][:3])
+        if bad:
+            errs.append('exterior_summit check: %s %d,%d renders %d wrong pixels' % (layer, x, y, bad))
+    return errs
 
 if __name__ == '__main__':
     sys.path.insert(0, HERE)

@@ -7,7 +7,9 @@ import type { SongDef } from '../song.ts'
 const A = 'Dm7 | G | Dm7 | G | F | Em7 | Dm7 Em7 | A'
 const B = 'C | G/B | Am7 | Dm7 | C | G | Em7 A | A7'
 
-const melA = `D5:8 -:8 F5:8 A5:8 -:8 G5:8 F5:8 E5:8 | D5:8 -:8 B4:8 D5:8 -:8 F5:8 D5:8 B4:8 |
+/** The professor's (Karpathy's) motif: up the Dm triad, a step back down, then the B-natural turn. */
+export const LAB_MOTIF = 'D5:8 -:8 F5:8 A5:8 -:8 G5:8 F5:8 E5:8 | D5:8 -:8 B4:8 D5:8 -:8 F5:8 D5:8 B4:8'
+const melA = `${LAB_MOTIF} |
   D5:8 -:8 F5:8 A5:8 -:8 C6:8 B5:8 A5:8 | G5:8 F5:8 D5:8 B4:8 G4:4 -:4 |
   A5:8. G5:16 F5:8 E5:8 C5:4 -:8 E5:8 | G5:8. F5:16 E5:8 D5:8 B4:4 -:8 D5:8 |
   F5:8 E5:8 D5:8 F5:8 E5:8 D5:8 C5:8 E5:8 | C#5:4 E5:8 G5:8 A5:4 -:4`

@@ -271,6 +271,72 @@ BGS = {
     'leaderboard': dict(proc='leaderboard',
                         floor=[(150, 162, 178), (204, 212, 222), (232, 236, 242), (250, 251, 253)],
                         ring=(214, 178, 72, 255)),
+    # ---- ART-S6 (Stage 6: the Summit, Victory Road, the League, the finale) ----
+    'summit_trail': dict(p=(
+        "A high mountain trail above the tree line on a bright clear morning: jagged grey granite "
+        "peaks with white snowfields against a deep blue sky, a sea of white clouds far below "
+        "filling the valleys, a few small wind-bent pine trees and a stone cairn at the sides, a "
+        "small white observatory dome on a far ridge, strings of small plain coloured pennants "
+        "fluttering; the foreground is a wide empty flat ledge of pale grey rock and gravel with "
+        "a few small tufts of alpine grass at the edges."),
+        floor=[(92, 88, 104), (132, 128, 142), (174, 170, 180), (212, 210, 216)],
+        wall=(0.0, 0.56), fy=56, floor_kind='rock'),
+    'victory_road': dict(p=(
+        "Deep inside Victory Road, a great mountain cave: rough dark grey-violet rock walls, "
+        "clusters of glowing blue and violet crystals growing from the walls, a still underground "
+        "pool reflecting their light at one side, a thin stream of daylight falling from a crack "
+        "in the high ceiling, a few stalagmites; the foreground is a wide empty floor of smooth "
+        "dark grey stone with a little gravel."),
+        floor=[(56, 52, 72), (82, 76, 100), (110, 104, 128), (142, 136, 158)],
+        wall=(0.0, 0.47), fy=50, floor_kind='rock', ring=(108, 152, 236, 255)),
+    'league_scale': dict(p=(
+        "Inside the League's Scale chamber, a vast dark compute hall: rows of tall black machine "
+        "racks glowing with warm orange status lights along both side walls, thick cables "
+        "overhead, a GIANT round dial gauge on the back wall with an orange needle swinging to "
+        "the right, a wide digital countdown display above it made of plain orange bars (no "
+        "digits, no text), orange warning stripes along the walls; dramatic, powerful, a bit too "
+        "fast."),
+        floor=[(32, 34, 46), (54, 58, 76), (68, 74, 96), (86, 94, 118)],
+        wall=(0.0, 0.55), floor_kind='tiles', ring=(240, 112, 40, 255)),
+    'league_finetune': dict(p=(
+        "Inside the League's Fine-tuning chamber, a warm workshop that is also a classroom: "
+        "honey-coloured wooden walls, a big pegboard of neatly hung tools (wrenches, screwdrivers, "
+        "calipers), a long wooden workbench with a vice and small clamps, a green chalkboard "
+        "showing a messy scribble on the left turning into neat tidy lines on the right with a "
+        "big arrow between (no writing), rows of small school desks, warm hanging lamps."),
+        floor=[(107, 70, 48), (148, 98, 64), (189, 134, 84), (224, 176, 120)],
+        wall=(0.0, 0.55), fy=54, floor_kind='planks', ring=(232, 184, 48, 255)),
+    'league_eval': dict(p=(
+        "Inside the League's Evaluation chamber, a quiet art gallery: deep red walls with a gold "
+        "picture rail, a row of gold-framed pictures of everyday things (a cat, a dog, a bird, a "
+        "red car, a sailing ship, a sunflower), each with a small blank brass label plate under "
+        "it, soft gallery spotlights from above, and on the right a tall brass thermometer-like "
+        "dial with a red needle; calm and precise. No text."),
+        floor=[(107, 70, 48), (148, 98, 64), (189, 134, 84), (224, 176, 120)],
+        wall=(0.0, 0.55), fy=54, floor_kind='planks', ring=(200, 60, 68, 255)),
+    'league_align': dict(p=(
+        "Inside the League's Alignment chamber, a calm study that is also a small courtroom: dark "
+        "green wooden panelling, tall bookcases of old leather books, a raised wooden judge's "
+        "bench in the middle with a big brass balance scale standing level on it, a polished brass "
+        "railing with posts running across in front (a guardrail), green-shaded reading lamps, a "
+        "tall window of soft evening light; quiet and thoughtful."),
+        floor=[(28, 100, 64), (44, 116, 72), (66, 149, 80), (88, 196, 120)],
+        wall=(0.0, 0.55), fy=54, floor_kind='carpet', ring=(232, 184, 48, 255)),
+    'champion_hall': dict(p=(
+        "The Champion's room, a grand university lecture theatre at the top of the League: a "
+        "VERY LONG dark green blackboard across the whole back wall covered in clean white chalk "
+        "diagrams (a small network of circles and arrows, a falling curve, little boxes linked by "
+        "arrows, no writing), tall wooden panelling, curved tiers of wooden benches rising at both "
+        "sides, a wooden lectern, warm light from high windows; inspiring and warm."),
+        floor=[(107, 70, 48), (148, 98, 64), (189, 134, 84), (224, 176, 120)],
+        wall=(0.0, 0.55), fy=54, floor_kind='planks', ring=(244, 246, 250, 255)),
+    # drawn in code: the finale's world, clean and tampered
+    'leaderboard_world': dict(proc='leaderboard_world',
+                              floor=[(150, 162, 178), (204, 212, 222), (232, 236, 242), (250, 251, 253)],
+                              ring=(214, 178, 72, 255)),
+    'leaderboard_world_glitch': dict(proc='leaderboard_world_glitch',
+                                     floor=[(118, 104, 150), (176, 160, 206), (214, 204, 236), (244, 240, 252)],
+                                     ring=(240, 88, 72, 255)),
 }
 
 # chunky 5x7 digits for the number in the Leaderboard World's sky
@@ -358,6 +424,48 @@ def leaderboard():
             if 0 <= xx < W:
                 a[y, xx, :3] = (196, 204, 218)
     return Image.fromarray(a)
+
+
+def leaderboard_world():
+    """ART-S6: the finale's arena. The Leaderboard World of bg_leaderboard, deeper: tall
+    scoreboard towers stand on the horizon at both sides (rows, rank cells, bars), a gold
+    first-place row runs across the floor, and the number hangs in the sky. Calm, measured,
+    never hostile."""
+    a = np.array(leaderboard())
+    hz = 44
+    towers = [(6, 18, 30), (30, 12, 22), (196, 14, 26), (218, 18, 34)]
+    for x0, w, h in towers:
+        y0 = hz - h
+        a[y0:hz, x0:x0 + w, :3] = (214, 222, 234)
+        a[y0:hz, x0, :3] = (150, 162, 178)
+        a[y0:hz, x0 + w - 1, :3] = (150, 162, 178)
+        a[y0, x0:x0 + w, :3] = (150, 162, 178)
+        for k, yy in enumerate(range(y0 + 3, hz - 1, 4)):
+            a[yy, x0 + 1:x0 + w - 1, :3] = (190, 200, 216)
+            a[yy - 2, x0 + 2:x0 + 4, :3] = (214, 178, 72) if k == 0 else (168, 176, 192)
+            bw = max(2, (w - 8) * (5 - k % 5) // 5)
+            a[yy - 2, x0 + 6:x0 + 6 + bw, :3] = (124, 196, 186)
+    return Image.fromarray(a)
+
+
+def leaderboard_world_glitch():
+    """ART-S6: the same world while Proxy tampers with the interface: a violet cast, torn
+    horizontal slices shifted sideways, a few dead-pixel runs in red and green, the number
+    split. Readable, not frightening."""
+    a = np.array(leaderboard_world()).astype(int)
+    rgb = a[..., :3]
+    # violet cast: pull green down, blue up a little
+    rgb[..., 1] = (rgb[..., 1] * 0.82).astype(int)
+    rgb[..., 2] = np.minimum(255, rgb[..., 2] * 1.04 + 8).astype(int)
+    a[..., :3] = rgb
+    # torn slices
+    for y0, h, dx in ((6, 5, 7), (19, 3, -9), (47, 2, 12), (63, 4, -6), (88, 3, 9)):
+        a[y0:y0 + h] = np.roll(a[y0:y0 + h], dx, axis=1)
+    # dead-pixel runs
+    for x0, y, w, col in ((20, 30, 26, (240, 88, 72)), (150, 52, 18, (96, 224, 112)), (60, 78, 34, (240, 88, 72)),
+                          (176, 96, 22, (228, 248, 252)), (102, 12, 10, (96, 224, 112))):
+        a[y, x0:x0 + w, :3] = col
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
 # ---- ART-S3: composed backgrounds ------------------------------------------------------
@@ -464,6 +572,13 @@ def _floor(kind, ramp, fy, W=240, H=112):
                 if int(np.floor(av / mv)) != iv2 or vedge:
                     c = r[0]
                 _ = mu
+            elif kind == 'rock':      # ART-S6: flat granite / cave floor, a few small stones
+                c = r[2] if not far else r[1]
+                h = (int(u * 23) * 7 + int(v / sv * 3) * 13) % 37
+                if not far and h == 0:
+                    c = r[3]
+                elif not far and h == 1:
+                    c = r[1]
             elif kind == 'carpet':    # deep carpet: flat, a faint woven diamond
                 c = r[0] if far else r[1]
                 if not far and (x * 7 + y * 13) % 61 == 0:
@@ -557,12 +672,31 @@ def gen(bid, force=False):
                              style=False, keep_full=True)
 
 
+def _scale_display(im):
+    """ART-S6 league_scale: the generator put letter-like marks on the countdown display;
+    repaint it as plain orange bars (no text)."""
+    px = im.load()
+    for y in range(4, 11):
+        for x in range(86, 155):
+            px[x, y] = (32, 34, 46, 255)
+    for i, x in enumerate(range(88, 152, 8)):
+        for y in range(6, 9):
+            for k in range(6):
+                px[x + k, y] = (224, 112, 40, 255) if i < 6 else (84, 90, 112, 255)
+        for k in range(6):
+            px[x + k, 6] = (248, 160, 72, 255) if i < 6 else (84, 90, 112, 255)
+    return im
+
+
 def background(bid):
     import battle
     if BGS[bid].get('proc'):
         return globals()[BGS[bid]['proc']]()
     if BGS[bid].get('wall'):
-        return composed(bid)
+        im = composed(bid)
+        if bid == 'league_scale' and im is not None:
+            im = _scale_display(im.copy())
+        return im
     p = raw(bid)
     if not os.path.exists(p):
         return None

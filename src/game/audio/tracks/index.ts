@@ -54,6 +54,21 @@ import { proxy_escape } from './proxy_escape.ts'
 import { legend_alexnet } from './legend_alexnet.ts'
 import { battle_admin } from './battle_admin.ts'
 import { act3_end } from './act3_end.ts'
+import { summit_town } from './summit_town.ts'
+import { victory_road } from './victory_road.ts'
+import { battle_rival_final } from './battle_rival_final.ts'
+import { league_hall } from './league_hall.ts'
+import { league_scale } from './league_scale.ts'
+import { league_finetune } from './league_finetune.ts'
+import { league_eval } from './league_eval.ts'
+import { league_align } from './league_align.ts'
+import { battle_league } from './battle_league.ts'
+import { champion, battle_champion } from './champion.ts'
+import { leaderboard_world } from './leaderboard_world.ts'
+import { battle_proxy_1, battle_proxy_2, battle_proxy_3, battle_proxy_4 } from './battle_proxy.ts'
+import { ending_bad, ending_true } from './endings.ts'
+import { credits } from './credits.ts'
+import { epilogue } from './epilogue.ts'
 
 /** Every music id in docs/VERTICAL_SLICE_PLAN.md §4.7, plus round-3 additions. */
 export const SONGS: Record<string, SongDef> = {
@@ -116,4 +131,27 @@ export const SONGS: Record<string, SongDef> = {
   legend_alexnet,
   battle_admin,
   act3_end,
+  // Stage 6 (the Summit, Victory Road, the League, the Leaderboard finale, credits, epilogue)
+  summit_town,
+  victory_road,
+  battle_rival_final,
+  league_hall,
+  league_scale,
+  league_finetune,
+  league_eval,
+  league_align,
+  battle_league,
+  champion,
+  battle_champion,
+  leaderboard_world,
+  battle_proxy_1,
+  battle_proxy_2,
+  battle_proxy_3,
+  battle_proxy_4,
+  ending_bad,
+  ending_true,
+  credits,
+  epilogue,
+  // `battle_proxy` is the id data/trainers.ts gives the finale (proxy_finale): it plays phase 1
+  battle_proxy: { ...battle_proxy_1, id: 'battle_proxy' },
 }

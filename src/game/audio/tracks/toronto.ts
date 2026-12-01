@@ -52,3 +52,6 @@ export const toronto: SongDef = {
     n: `${dr8} | ${dr8} | ${dr8} | ${drC}`,
   },
 }
+
+/** Stage 6 (credits medley): the A section and its chart, for quotation. */
+export { melA as TORONTO_MEL_A, A as TORONTO_CHART_A }

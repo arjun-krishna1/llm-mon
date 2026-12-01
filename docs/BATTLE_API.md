@@ -801,7 +801,7 @@ the Yilong ids.
 | `overfit_admin` | Overfit Admin Tally | HalluciHound 15, Entropy 15, "Hound v2.0" HalluciHound 16 (both hounds open with Goodhart's Law) | leader | overfit | 1600 |
 | `proxy_finale` |  Proxy | Proxy 62 | champion | proxy_finale | 0 |
 | `cp_*` (11) | Cascade pass (CONTENT-S5C): Logger Gunnar, Hiker Marisol, Trail Runner Kenji, Birdwatcher Opal, Forager Wendell, Climber Bao, Team Overfit Fen / Lark (`overfit`), Angler Dot, Scorewell Driver Mott, Hydro Tech Ilka | Lv43-50 (one or two each) | basic/smart | overfit (grunts) | 2400-2680 |
-| `cd_*` (9) | Cascade Data Centre: Scorewell Techs Wes, Rowan, Imani, Basil; Team Overfit Ash, Mika, Pip, Ty, Nova (`overfit`) | Lv48-53, rising room by room (INTEG-S5, critique L-1: the dock was the hardest room at 52-54) | smart | overfit (grunts) | 2700-2920 |
+| `cd_*` (9) | Cascade Data Centre: Scorewell Techs Wes, Rowan, Imani, Basil; Team Overfit Ash, Mika, Pip, Ty, Nova (`overfit`) | Lv45-53 (INTEG-S5, critique L-1: the dock was the hardest room at 52-54; now dock 49-50, aisles 50-51, power 51-52; after Admin Latency, with no free heal until Tess in the hall, Imani 47 / Nova 52 / Basil 46-45, whose sight line covers the hall door) | smart | overfit (grunts) | 2700-2920 |
 | `cd_admin_a` | Overfit Admin Latency (network core) | Quantizer 50, LoRA 50, Distiller 50, "Hound v5.5" 54 (IVs 10/11; INTEG-S5: was Entropy 50, Quantizer 50, Hound 52, won 97-100%; set after the dungeon's free heals became items: six fights since the lodge) | leader | overfit | 5200 |
 | `cd_admin_b` | Overfit Admin Margin (the vault) | Entropy 52, Distiller 51, Softmax 52, "Hound v6.0" 56 (IVs 8/9; INTEG-S5: was 48/47/48/50) | leader | overfit | 5600 |
 

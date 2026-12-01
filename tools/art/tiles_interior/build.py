@@ -129,6 +129,9 @@ def build():
     # ===== ART-S5 (Act 3: data centre, Token Works, Attention Gym). APPENDED ONLY.
     import stage5_rain
     stage5_rain.build(sh, st, g)
+    # ===== ART-S6 (Stage 6: Victory Road, the League, the Leaderboard World). APPENDED ONLY.
+    import stage6_summit
+    stage6_summit.build(sh, st, g)
     os.makedirs(OUT, exist_ok=True)
     im = sh.write(os.path.join(OUT, 'interior.png'),
                   os.path.join(OUT, 'interior.tsj'),

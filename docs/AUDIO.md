@@ -424,6 +424,168 @@ escape event; `playMusic('legend_alexnet')` for AlexNet's approach, then
 `playMusic('battle_legend', { fadeMs: 0 })`; admin fights `trainerBattle(id, { music:
 'battle_admin', lastMonMusic: 'leader_last' })`; the end card `playMusic('act3_end')`.
 
+## Stage 6 ids
+
+The end of the main story: the Summit, Victory Road, the Frontier League, the Leaderboard
+World finale, the endings, the credits and the epilogue. Registered under exactly these ids
+(`tracks/index.ts`), so a map's `music` property or `playMusic(id)` plays them by name and
+any `registerMusicAlias` stand-in (`battle_league`, `battle_champion`, `battle_proxy` in
+`systems/music.ts`) is bypassed automatically.
+
+| id | use | key, tempo | intro + loop |
+| --- | --- | --- | --- |
+| `summit_town` | The Summit town + its houses/shops/Model Center | F# major, 92 | 2 + 24 bars (63 s) |
+| `victory_road` | every Victory Road floor | A major, 138 | 2 + 32 bars (56 s) |
+| `battle_rival_final` | rival battle 5 (Yilong, Victory Road exit). `{ fadeMs: 0 }` | F major, 164 | 2 + 32 bars (47 s) |
+| `league_hall` | League lobby, corridors between rooms, the Hall of Fame | Ab major, 76 | 2 + 16 bars (51 s) |
+| `league_scale` | Radford's room (Scale) | B major, 120 | 1 + 32 bars (64 s) |
+| `league_finetune` | Howard's room (Fine-tuning) | C major 3/4, 104 | 1 + 32 bars (55 s) |
+| `league_eval` | Li's room (Evaluation) | C# minor, 112 | 1 + 32 bars (69 s) |
+| `league_align` | Russell's room (Alignment) | Eb major, 72 | 2 + 16 bars (53 s) |
+| `battle_league` | all four Frontier Four battles (shared). `{ fadeMs: 0 }` | B minor, 170 | 4 + 32 bars (45 s) |
+| `champion` | Champion Karpathy's room, the walk-up and the talk after | D dorian, 96 | 2 + 24 bars (60 s) |
+| `battle_champion` | the Champion battle. `{ fadeMs: 0 }` | E dorian, 172 | 4 + 32 bars (45 s) |
+| `leaderboard_world` | the Leaderboard World (the finale dungeon) | C minor, 100 | 1 + 24 bars (58 s) |
+| `battle_proxy_1` | Proxy phase 1, "the model student" (also plays for `battle_proxy`). `{ fadeMs: 0 }` | G minor, 172 | 4 + 32 bars (45 s) |
+| `battle_proxy_2` | Proxy phase 2, "moving the needle" | A minor, 176 | 2 + 32 bars (44 s) |
+| `battle_proxy_3` | Proxy phase 3, "staying on" (near silence) | D minor 3/4, 66 | 16 bars (44 s) |
+| `battle_proxy_4` | Proxy phase 4, "the keys" | E minor, 184 | 2 + 32 bars (42 s) |
+| `ending_bad` | the bad ending (the pause fails) | F minor, 60 | 4 bars (16 s; loops quietly) |
+| `ending_true` | the true ending (the pause holds), then Proxy in the sandbox | E major, 80 | 2 + 16 bars (54 s for intro + one pass) |
+| `credits` | the end credits (medley; one pass is the whole medley) | D major, 120 | 2 + 64 bars (2:12) |
+| `epilogue` | the epilogue walk-through and post-game overworld cutscenes | Bb major, 88 | 2 + 24 bars (66 s) |
+
+`battle_proxy` is also registered (a copy of `battle_proxy_1` under that id) because
+`data/trainers.ts` gives `proxy_finale` `music: 'battle_proxy'`.
+
+### Motifs
+
+The finale is built from motifs the player already knows. Each quotation is checked note
+for note in `songs.test.ts` ("Stage 6 soundtrack"). `tracks/motifs.ts` re-exports them all
+and adds `augment(src, factor, semis)` (augmentation/diminution) and `chartT(chart, semis)`
+(transpose a chord chart).
+
+| motif | from | where it returns in Stage 6 |
+| --- | --- | --- |
+| `TITLE_MOTIF` | title | broadened (×2) in `summit_town`; Act 1 quote in `victory_road`; the player's answer in `battle_rival_final` C, `battle_proxy_1` C and `battle_proxy_4` B; `ending_true`, `credits` (sections 1 and 8), `epilogue` |
+| `LAB_MOTIF` (new export, lab.ts) | the professor's lab | `champion` intro verbatim, then broadened as `CHAMPION_MOTIF`; `battle_champion` (a tone up, at a sprint, then broadened in C); `battle_proxy_4` C; `credits` 7 |
+| `RIVAL_HOOK` (new export, battle_rival.ts) | Yilong | `battle_rival_final` A verbatim, A' with the blue note straightened (`RIVAL_HOOK_MATURED`) |
+| `LEAGUE_MOTIF` (new, league_hall.ts) | the League | `league_hall` A, `battle_league` C (in D), `battle_proxy_4` C, `credits` 6 |
+| `PROXY_MOTIF` / `PROXY_MOTIF_MINOR` | Proxy | quantised (`PROXY_QUANTISED`) in `leaderboard_world`; in triplets (`PROXY_MOTIF_TRIPLET`) in `battle_proxy_1`/`_4`; its first bar as a 16th cell in `_2`; in its own waltz, a fourth down, in `_3`; major again (`PROXY_MOTIF_HEALED`) in `ending_true`, `credits` 5 and `epilogue`; cut off in `ending_bad` |
+| region themes | palo_alto, toronto, seattle, cascade_pass | `victory_road` (title/Route 101, Toronto, Cascade Pass hooks); `credits` 2-4 (Palo Alto, Toronto, Seattle A sections, whole) |
+
+### Plans
+
+- **summit_town** (thin air, hopeful). `SUMMIT_MOTIF` = `TITLE_MOTIF` in augmentation, a
+  major third up. A `F# | F# | B | D#m | B | C# | D#m C# | F#`: the broadened motif on a
+  high flute over tine 16ths and a half-note bass. B `B | F# | G#m | D#m | B | F# | G#m | C#`
+  (half cadence): the hopeful climb, Alberti 8ths. A' on `leadsoft` over held guide tones.
+  Kit: a soft kick, an off-beat shaker, a wind swell per phrase. (Written in E major and
+  transposed up a tone; E# is spelled F.)
+- **victory_road** (a driving march). A `A | D | A | E | A | D | Bm E | A`: a dotted march
+  hook. B `A | D F#m | D | E | A | F#m | D | E`: Act 1 (the title motif, as Route 101 sang
+  it, up a fifth), then Act 2 (Toronto's sixth-leap hook a tone down). C `F#m | D | E | C#m
+  | D | E | F#m Bm | E`: Act 3 (Cascade Pass's switchback hook in F# minor), then a climb.
+  A' on brass over chip chords, riff bass. A wind swell opens C.
+- **battle_rival_final** (friendly, a race between friends). Sting `F5 | C`. A `F5 | F | Bb |
+  C | F5 | F | Bb C | F`: `RIVAL_HOOK` over the old power chord, answered in plain F major.
+  B `Dm | Bb | F | C | Dm | Bb | Gm | C`: the broad friendship tune. C `F | Bb Dm | F | C | F
+  | Bb Gm | F C | F`: the title theme in F on brass. A': the hook with the scoop
+  straightened (G -> A): matured.
+- **league_hall** (stately). `LEAGUE_MOTIF`: up a fifth, down to the third, up to the
+  octave, the 7th falling home. A `Ab | Eb | Fm | Db Eb | Ab | Db | Bbm Eb | Ab` on brass over
+  a held chorale; B `Db | Ab | Bbm | Fm | Db | Ab | Bbm | Eb` on flute, Alberti 8ths. Timpani
+  rolls into every phrase.
+- **league_scale** (a warm-up schedule). One progression `B | G#m | E | F# | B | D#m | E C#m
+  | F#` four times. The tune keeps each bar's first note; its note values halve every pass
+  (whole/half, quarters, 8ths, 8ths over 16ths) while layers join: bass and clock ticks;
+  + guide tones and a kick; + Alberti, hats, backbeat; + brass, 16th arpeggios, galloping
+  bass, 16th hats. Then it starts again from step 1.
+- **league_finetune** (a plain theme that returns ornamented). 3/4. A `C | F | G | C | Am | F
+  | G | C`: `FINETUNE_THEME` plain on flute. B `Am | Em | F | C | Dm | Am | Dm | G` (half
+  cadence). A' `FINETUNE_ORNATE`: the same downbeats with turns and passing 16ths. A'' the
+  same on the music box over a held counter-line.
+- **league_eval** (variations at rising temperature). One chart `C#m | A | F#m | G# | C#m | E
+  | F#m G# | C#m` four times: the theme (temperature 0), then 0.7 (notes trade places with
+  other chord tones), 1.2 (octave leaps, syncopation), 1.6 (triplets across three octaves).
+  Strong beats stay chord tones and every phrase lands on C#. The kit's "temperature ticks"
+  (`m`) get busier each pass. G# always carries B# (written C).
+- **league_align** (two voices). A `Eb | Bb | Cm | Ab | Eb | Fm Bb | Ab Bb | Eb`: the second
+  voice (`harm50`) a 3rd or 6th under the flute note for note, closing in an octave. B `Cm |
+  Gm | Ab | Eb | Fm | Cm | Ab | Bb`: it enters a beat late and moves against the flute, then
+  the two converge on the half cadence. Every interval consonant throughout.
+- **battle_league** (bold, fast, respectful). Sting `G | A | F# | F#`. A `Bm | G | Em | F# | Bm
+  | G | Em F# | Bm`: the motif's contour as a minor hook at double speed. B `G | A | D | Bm |
+  G | A | Em | F#`. C `D | A | Bm | F#m | G | D | Em | F#`: `LEAGUE_MOTIF` whole in D on brass.
+  A' on `lead50`. F# always carries A#.
+- **champion** (D dorian, grand). Intro `Dm | G`: `LAB_MOTIF` verbatim on the music box. A
+  `Dm | C | G | Dm | F | C | Em G | Dm`: `CHAMPION_MOTIF` (LAB_MOTIF's pitches broadened)
+  on brass, climbing to the octave; G -> Dm is dorian's plagal close. B `F | C | G | Dm | F |
+  C | G | Am` (half cadence on Am: dorian has no major V). A' on flute over a counter-line.
+- **battle_champion** (E dorian). Sting `G | A | Bm | Bm`. A `Em | A | Em | A | G | D | A |
+  Em`: `LAB_MOTIF` a tone up in its own bouncy 8ths, at battle speed. B `G | A | Bm | Em | G |
+  A | F#m | Bm`. C `Em | D | A | Em | G | D | F#m A | Em`: the broadened motif on brass. A'.
+- **leaderboard_world** (C minor; mechanical). `PROXY_QUANTISED`: `PROXY_MOTIF_MINOR` a
+  fourth down, every note cut into equal 8th steps, so the 3/4 phrase runs across three bars
+  of 4/4. A `Cm | Cm Fm | G7 | Cm | Cm Fm | G7 | Ab Fm | G` (the quantised motif, then an
+  octave up). B `Ab | Eb | Fm | G | Ab | Eb | Fm | G`: the motif's first two bars squeezed
+  into one on each chord. A' on `lead50`. Tine 16ths, a straight 8th bass, a drum machine.
+  Unsettling by regularity, never by clashes.
+- **battle_proxy_1..4** (one id per phase; switch with `{ fadeMs: 0 }` or a short fade).
+  1, G minor: `PROXY_MOTIF_TRIPLET` (each 3/4 bar squeezed into two beats of triplets), a
+  stuttering 16th section, the title motif in Bb answering. 2, A minor: the motif's first
+  bar as a 16th cell (1 3 2 1 5 3) climbing the chords; long brass notes over a gallop; the
+  triplet motif a tone up. 3, D minor 3/4 at 66: near silence; the music box alone with the
+  motif in its own waltz a fourth down, bars of nothing but a held bass between fragments
+  (quiet on purpose). 4, E minor: the triplet motif, the title motif in G, `LEAGUE_MOTIF`
+  in G and `LAB_MOTIF` in A dorian. Every phrase of phase 4 ends on B major: it never
+  resolves inside the fight.
+- **ending_true** (E major): the resolution phase 4 waits for (V -> I, minor -> major).
+  Intro: a held E major chord, bells. A `E | A B | E C#m | B E | E | A C#m | A B | E`:
+  `PROXY_MOTIF_HEALED` (the original major motif, a minor third down, in the fight's triplet
+  shape) on the music box, then the title motif a tone up. B `A | E | F#m | C#m | A | E | B
+  | E`: a slow hymn on flute.
+- **ending_bad** (F minor, short, hollow). `F5 | Bbm C | Db5 | C5`: bare fifths, the minor
+  motif in triplets cut off on G, then two bars of only fifths and a ticking counter.
+- **credits** (D major medley, 2:12). Intro `G | A`, then eight 8-bar sections, each an
+  original tune moved to D over its own chords: title A; Palo Alto A; Toronto A (sleigh
+  bells); Seattle A (swung); the true ending's A (Proxy healed + title); League hall A;
+  the Champion's broadened motif (E dorian is D major's second mode; closes on A); the
+  Summit's broadened title motif, home on D. Each section ends on D or A.
+- **epilogue** (Bb major, home's key). A: the title theme in Bb on flute. B: Proxy in its
+  sandbox, `PROXY_MOTIF_HEALED` in Bb on the music box, then a phrase that stops on F (the
+  work continues). A': the title theme on the music box over a counter-line, home on Bb.
+
+All twenty pass `auditSong()` with 0 errors and 0 warnings and keep the bass on roots/5ths
+on 100 % of strong beats (`songs.test.ts`: the STRICT list, which also covers the
+`battle_proxy` copy, plus a "Stage 6 soundtrack" block: ids, lengths, every key new to Stage
+6 and every key/tempo/metre new to the soundtrack, and the motif quotations, transformations
+and structural claims above: the warm-up halving, the ornament downbeats, the rising
+temperature spread, the agreeing 3rds/6ths, phase 4's B-major phrase ends).
+
+LOUDNESS_PLACEHOLDER
+
+Routing (maps and content are not AUDIO's files):
+
+- S6A: Summit maps `music: 'summit_town'`; Victory Road floors `victory_road`; Yilong 5
+  `trainerBattle(id, { music: 'battle_rival_final', lastMonMusic: 'leader_last' })` (or keep
+  `battle_rival_final` for the last LLMMON too: it is the friendlier choice), walk-up
+  `rival_encounter`.
+- S6B: League lobby/corridors and the Hall of Fame `league_hall`; the four rooms
+  `league_scale`, `league_finetune`, `league_eval`, `league_align`; the four battles
+  already say `music: 'battle_league'` (now a real track) with `lastMonMusic: 'leader_last'`;
+  Champion's room `champion`, battle `battle_champion` (already named in trainers.ts);
+  after the win `victory` as usual, then `league_hall` for the Hall of Fame.
+- S6C: the Leaderboard World maps `leaderboard_world`; the finale battle starts on
+  `battle_proxy` (= phase 1; `trainers.ts` already names it), then at each phase change
+  `playMusic('battle_proxy_2' | 'battle_proxy_3' | 'battle_proxy_4', { fadeMs: 0 })`
+  (phase 3 may use a ~1 s fade: it is near silence by design). When the keys turn and the
+  pause holds, cut to `ending_true` with `{ fadeMs: 0 }` (it starts on the E major chord
+  phase 4 has been withholding); when the pause fails, `ending_bad`, then whatever plays
+  where the player is returned. Credits `playMusic('credits')` (one pass = 2:12; if the
+  roll is longer it loops cleanly); the epilogue walk-through `epilogue`; the sandbox
+  visit can also use `epilogue` (or `proxy_theme`, the original cute waltz).
+
 ## Pattern format
 
 Each channel of a section is one string of whitespace-separated tokens:

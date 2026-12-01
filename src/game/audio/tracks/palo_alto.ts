@@ -54,3 +54,6 @@ export const palo_alto: SongDef = {
     n: `${dr8} | ${dr8} | ${dr8} | ${drC}`,
   },
 }
+
+/** Stage 6 (credits medley): the A section and its chart, for quotation. */
+export { melA as PALO_ALTO_MEL_A, A as PALO_ALTO_CHART_A }

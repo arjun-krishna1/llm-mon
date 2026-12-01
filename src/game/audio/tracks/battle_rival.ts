@@ -10,7 +10,9 @@ const A = 'F5 | F7 | Eb | Bb | F5 | F7 | Db | C'
 const B = 'Dm | Bb | Gm | C | Dm | Bb | Db Eb | C'
 const C = 'Bb | Bbm | F | F7 | Bb | Bbm | Db | C'
 
-const melA = `F5:8 -:16 F5:16 Ab5:16 A5:16 -:8 C6:8 A5:8 F5:8 C5:8 | Eb6:8 C6:8 A5:8 C6:8 Eb6:8 F6:8 Eb6:8 C6:8 |
+/** Yilong's hook: two Fs, a blue-note scoop into A, up to C and back down the triad. */
+export const RIVAL_HOOK = 'F5:8 -:16 F5:16 Ab5:16 A5:16 -:8 C6:8 A5:8 F5:8 C5:8'
+const melA = `${RIVAL_HOOK} | Eb6:8 C6:8 A5:8 C6:8 Eb6:8 F6:8 Eb6:8 C6:8 |
   Bb5:4. G5:8 Eb5:8 F5:8 G5:8 Bb5:8 | D6:4. C6:8 Bb5:4 F5:4 |
   F5:8 -:16 F5:16 Ab5:16 A5:16 -:8 C6:8 A5:8 F5:8 C5:8 | Eb6:8 C6:8 A5:8 C6:8 F6:4 Eb6:4 |
   Db6:8 Ab5:8 F5:8 Ab5:8 Db6:8 Eb6:8 F6:8 Db6:8 | E6:4 C6:4 G5:4 E5:4`

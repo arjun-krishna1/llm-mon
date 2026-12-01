@@ -53,3 +53,6 @@ export const seattle: SongDef = {
     n: `${dr8} | ${dr8} | ${dr8} | ${drC}`,
   },
 }
+
+/** Stage 6 (credits medley): the A section and its chart, for quotation. */
+export { melA as SEATTLE_MEL_A, A as SEATTLE_CHART_A }

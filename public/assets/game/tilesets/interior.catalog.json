@@ -810,7 +810,309 @@
   "beam_h": 2084,
   "beam_v": 2085,
   "beam_cross": 2086,
-  "beam_hit": 2087
+  "beam_hit": 2087,
+  "wall_cave_u": 2096,
+  "wall_cave_l": 2097,
+  "wall_cave_u_left": 2098,
+  "wall_cave_l_left": 2099,
+  "wall_cave_u_right": 2100,
+  "wall_cave_l_right": 2101,
+  "rim_cave_l": 2102,
+  "rim_cave_r": 2103,
+  "rim_cave_b": 2104,
+  "rim_cave_bl": 2105,
+  "rim_cave_br": 2106,
+  "rim_cave_tl": 2107,
+  "rim_cave_tr": 2108,
+  "wall_cave_deep_u": 2109,
+  "wall_cave_deep_l": 2110,
+  "wall_cave_deep_u_left": 2111,
+  "wall_cave_deep_l_left": 2112,
+  "wall_cave_deep_u_right": 2113,
+  "wall_cave_deep_l_right": 2114,
+  "rim_cave_deep_l": 2115,
+  "rim_cave_deep_r": 2116,
+  "rim_cave_deep_b": 2117,
+  "rim_cave_deep_bl": 2118,
+  "rim_cave_deep_br": 2119,
+  "rim_cave_deep_tl": 2120,
+  "rim_cave_deep_tr": 2121,
+  "floor_cave": 2128,
+  "floor_cave_alt": 2129,
+  "floor_cave_shadow": 2130,
+  "floor_cave_alt_shadow": 2131,
+  "floor_cave_deep": 2132,
+  "floor_cave_deep_alt": 2133,
+  "floor_cave_deep_shadow": 2134,
+  "floor_cave_deep_alt_shadow": 2135,
+  "cave_rough_water": 2432,
+  "cave_ledge_s": 2436,
+  "cave_ledge_s_end_w": 2437,
+  "cave_ledge_s_end_e": 2438,
+  "cave_ledge_w": 2439,
+  "cave_ledge_w_end_n": 2440,
+  "cave_ledge_e": 2441,
+  "cave_ledge_e_end_n": 2442,
+  "cave_ledge_corner_sw": 2443,
+  "cave_ledge_corner_se": 2444,
+  "cave_steps": 2445,
+  "cave_rubble": 2446,
+  "cave_fungus": 2448,
+  "cave_fungus_top": 2450,
+  "cave_moss_glow": 2452,
+  "stalagmite": 2454,
+  "cave_rock": 2455,
+  "ore_vein": 2456,
+  "crystal_blue": 2457,
+  "crystal_violet": 2459,
+  "crystal_gold": 2461,
+  "cave_hole": 2463,
+  "cave_node_plate": 2464,
+  "wall_league_u": 2512,
+  "wall_league_l": 2513,
+  "wall_league_u_left": 2514,
+  "wall_league_l_left": 2515,
+  "wall_league_u_right": 2516,
+  "wall_league_l_right": 2517,
+  "rim_league_l": 2518,
+  "rim_league_r": 2519,
+  "rim_league_b": 2520,
+  "rim_league_bl": 2521,
+  "rim_league_br": 2522,
+  "rim_league_tl": 2523,
+  "rim_league_tr": 2524,
+  "floor_league": 2525,
+  "floor_league_alt": 2526,
+  "floor_league_shadow": 2527,
+  "floor_league_alt_shadow": 2528,
+  "floor_league_inlay": 2529,
+  "rug_league_nw": 2530,
+  "rug_league_n": 2531,
+  "rug_league_ne": 2532,
+  "rug_league_w": 2533,
+  "rug_league_c": 2534,
+  "rug_league_e": 2535,
+  "rug_league_sw": 2536,
+  "rug_league_s": 2537,
+  "rug_league_se": 2538,
+  "wall_league_scale_u": 2553,
+  "wall_league_scale_l": 2554,
+  "wall_league_scale_u_left": 2555,
+  "wall_league_scale_l_left": 2556,
+  "wall_league_scale_u_right": 2557,
+  "wall_league_scale_l_right": 2558,
+  "rim_league_scale_l": 2559,
+  "rim_league_scale_r": 2560,
+  "rim_league_scale_b": 2561,
+  "rim_league_scale_bl": 2562,
+  "rim_league_scale_br": 2563,
+  "rim_league_scale_tl": 2564,
+  "rim_league_scale_tr": 2565,
+  "floor_league_scale": 2566,
+  "floor_league_scale_alt": 2567,
+  "floor_league_scale_shadow": 2568,
+  "floor_league_scale_alt_shadow": 2569,
+  "floor_league_scale_line": 2570,
+  "warmup_lamp_off": 2624,
+  "warmup_lamp_on": 2625,
+  "seg_0": 2626,
+  "seg_1": 2627,
+  "seg_2": 2628,
+  "seg_3": 2629,
+  "seg_4": 2630,
+  "seg_5": 2631,
+  "seg_6": 2632,
+  "seg_7": 2633,
+  "seg_8": 2634,
+  "seg_9": 2635,
+  "seg_blank": 2636,
+  "seg_colon": 2637,
+  "gauge_0": 2640,
+  "gauge_1": 2641,
+  "gauge_2": 2642,
+  "gauge_3": 2643,
+  "gauge_4": 2644,
+  "wall_league_finetune_u": 2645,
+  "wall_league_finetune_l": 2646,
+  "wall_league_finetune_u_left": 2647,
+  "wall_league_finetune_l_left": 2648,
+  "wall_league_finetune_u_right": 2649,
+  "wall_league_finetune_l_right": 2650,
+  "rim_league_finetune_l": 2651,
+  "rim_league_finetune_r": 2652,
+  "rim_league_finetune_b": 2653,
+  "rim_league_finetune_bl": 2654,
+  "rim_league_finetune_br": 2655,
+  "rim_league_finetune_tl": 2656,
+  "rim_league_finetune_tr": 2657,
+  "floor_league_finetune": 2658,
+  "floor_league_finetune_alt": 2659,
+  "floor_league_finetune_shadow": 2660,
+  "floor_league_finetune_alt_shadow": 2661,
+  "toolbox": 2662,
+  "wall_league_eval_u": 2704,
+  "wall_league_eval_l": 2705,
+  "wall_league_eval_u_left": 2706,
+  "wall_league_eval_l_left": 2707,
+  "wall_league_eval_u_right": 2708,
+  "wall_league_eval_l_right": 2709,
+  "rim_league_eval_l": 2710,
+  "rim_league_eval_r": 2711,
+  "rim_league_eval_b": 2712,
+  "rim_league_eval_bl": 2713,
+  "rim_league_eval_br": 2714,
+  "rim_league_eval_tl": 2715,
+  "rim_league_eval_tr": 2716,
+  "floor_league_eval": 2717,
+  "floor_league_eval_alt": 2718,
+  "floor_league_eval_shadow": 2719,
+  "floor_league_eval_alt_shadow": 2720,
+  "wall_league_align_u": 2784,
+  "wall_league_align_l": 2785,
+  "wall_league_align_u_left": 2786,
+  "wall_league_align_l_left": 2787,
+  "wall_league_align_u_right": 2788,
+  "wall_league_align_l_right": 2789,
+  "rim_league_align_l": 2790,
+  "rim_league_align_r": 2791,
+  "rim_league_align_b": 2792,
+  "rim_league_align_bl": 2793,
+  "rim_league_align_br": 2794,
+  "rim_league_align_tl": 2795,
+  "rim_league_align_tr": 2796,
+  "floor_league_align": 2797,
+  "floor_league_align_alt": 2798,
+  "floor_league_align_shadow": 2799,
+  "floor_league_align_alt_shadow": 2800,
+  "floor_league_align_inlay": 2801,
+  "guardrail_brass_post": 2848,
+  "guardrail_brass_n": 2849,
+  "guardrail_brass_e": 2850,
+  "guardrail_brass_s": 2851,
+  "guardrail_brass_w": 2852,
+  "guardrail_brass_ns": 2853,
+  "guardrail_brass_ew": 2854,
+  "guardrail_brass_ne": 2855,
+  "guardrail_brass_es": 2856,
+  "guardrail_brass_sw": 2857,
+  "guardrail_brass_nw": 2858,
+  "guardrail_brass_nes": 2859,
+  "guardrail_brass_esw": 2860,
+  "guardrail_brass_nsw": 2861,
+  "guardrail_brass_new": 2862,
+  "guardrail_brass_nesw": 2863,
+  "wall_champion_u": 2864,
+  "wall_champion_l": 2865,
+  "wall_champion_u_left": 2866,
+  "wall_champion_l_left": 2867,
+  "wall_champion_u_right": 2868,
+  "wall_champion_l_right": 2869,
+  "rim_champion_l": 2870,
+  "rim_champion_r": 2871,
+  "rim_champion_b": 2872,
+  "rim_champion_bl": 2873,
+  "rim_champion_br": 2874,
+  "rim_champion_tl": 2875,
+  "rim_champion_tr": 2876,
+  "floor_champion": 2877,
+  "floor_champion_alt": 2878,
+  "floor_champion_shadow": 2879,
+  "floor_champion_alt_shadow": 2880,
+  "floor_champion_aisle": 2881,
+  "theatre_row_l": 2882,
+  "theatre_row_m": 2883,
+  "theatre_row_r": 2884,
+  "chalk_tray": 2885,
+  "wall_hall_fame_u": 2912,
+  "wall_hall_fame_l": 2913,
+  "wall_hall_fame_u_left": 2914,
+  "wall_hall_fame_l_left": 2915,
+  "wall_hall_fame_u_right": 2916,
+  "wall_hall_fame_l_right": 2917,
+  "rim_hall_fame_l": 2918,
+  "rim_hall_fame_r": 2919,
+  "rim_hall_fame_b": 2920,
+  "rim_hall_fame_bl": 2921,
+  "rim_hall_fame_br": 2922,
+  "rim_hall_fame_tl": 2923,
+  "rim_hall_fame_tr": 2924,
+  "floor_hall_fame": 2925,
+  "floor_hall_fame_alt": 2926,
+  "floor_hall_fame_shadow": 2927,
+  "floor_hall_fame_alt_shadow": 2928,
+  "floor_hall_fame_star": 2929,
+  "wall_leaderboard_u": 2976,
+  "wall_leaderboard_l": 2977,
+  "wall_leaderboard_u_left": 2978,
+  "wall_leaderboard_l_left": 2979,
+  "wall_leaderboard_u_right": 2980,
+  "wall_leaderboard_l_right": 2981,
+  "rim_leaderboard_l": 2982,
+  "rim_leaderboard_r": 2983,
+  "rim_leaderboard_b": 2984,
+  "rim_leaderboard_bl": 2985,
+  "rim_leaderboard_br": 2986,
+  "rim_leaderboard_tl": 2987,
+  "rim_leaderboard_tr": 2988,
+  "wall_leaderboard_tampered_u": 2989,
+  "wall_leaderboard_tampered_l": 2990,
+  "wall_leaderboard_tampered_u_left": 2991,
+  "wall_leaderboard_tampered_l_left": 2992,
+  "wall_leaderboard_tampered_u_right": 2993,
+  "wall_leaderboard_tampered_l_right": 2994,
+  "rim_leaderboard_tampered_l": 2995,
+  "rim_leaderboard_tampered_r": 2996,
+  "rim_leaderboard_tampered_b": 2997,
+  "rim_leaderboard_tampered_bl": 2998,
+  "rim_leaderboard_tampered_br": 2999,
+  "rim_leaderboard_tampered_tl": 3000,
+  "rim_leaderboard_tampered_tr": 3001,
+  "floor_lb_row": 3008,
+  "floor_lb_row_shadow": 3009,
+  "floor_lb_stripe": 3010,
+  "floor_lb_header": 3011,
+  "floor_lb_row_tampered": 3012,
+  "floor_lb_row_tampered_shadow": 3013,
+  "floor_lb_stripe_tampered": 3014,
+  "floor_lb_header_tampered": 3015,
+  "lb_void": 3016,
+  "lb_num_0": 3024,
+  "lb_num_1": 3025,
+  "lb_num_2": 3026,
+  "lb_num_3": 3027,
+  "lb_num_4": 3028,
+  "lb_num_5": 3029,
+  "lb_num_6": 3030,
+  "lb_num_7": 3031,
+  "lb_num_8": 3032,
+  "lb_num_9": 3033,
+  "lb_dot": 3034,
+  "lb_num_0_tampered": 3040,
+  "lb_num_1_tampered": 3041,
+  "lb_num_2_tampered": 3042,
+  "lb_num_3_tampered": 3043,
+  "lb_num_4_tampered": 3044,
+  "lb_num_5_tampered": 3045,
+  "lb_num_6_tampered": 3046,
+  "lb_num_7_tampered": 3047,
+  "lb_num_8_tampered": 3048,
+  "lb_num_9_tampered": 3049,
+  "lb_dot_tampered": 3050,
+  "lb_rank_1": 3056,
+  "lb_rank_2": 3057,
+  "lb_rank_3": 3058,
+  "lb_bar_cap_l": 3059,
+  "lb_bar_empty": 3060,
+  "lb_bar_quarter": 3061,
+  "lb_bar_half": 3062,
+  "lb_bar_3q": 3063,
+  "lb_bar_full": 3064,
+  "lb_bar_cap_r": 3065,
+  "lb_bar_over_tampered": 3066,
+  "lb_glitch_a": 3067,
+  "lb_glitch_b": 3069,
+  "lb_arrow_up": 3071,
+  "lb_arrow_down": 3072
  },
  "stamps": {
   "stairs_up": {
@@ -5229,6 +5531,1908 @@
     ]
    },
    "note": "The bust in a warm spotlight glow (attended)."
+  },
+  "stalagmite_big": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      2481
+     ]
+    ],
+    "over": [
+     [
+      2480
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Tall stalagmite (1x2)."
+  },
+  "crystal_cluster": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1,
+      -1
+     ],
+     [
+      2486,
+      2488
+     ]
+    ],
+    "over": [
+     [
+      2482,
+      2484
+     ],
+     [
+      -1,
+      -1
+     ]
+    ]
+   },
+   "note": "Cluster of glowing blue / violet / teal crystals; sparkles (2 frames)."
+  },
+  "timber_frame": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2490,
+      2491
+     ],
+     [
+      2492,
+      2493
+     ]
+    ]
+   },
+   "note": "Mine support timbers over a dark gallery."
+  },
+  "cave_ladder_up": {
+   "w": 1,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2494
+     ],
+     [
+      2495
+     ]
+    ]
+   },
+   "note": "Ladder up to a lit hole; put the warp on the lower (walkable) cell."
+  },
+  "cave_exit_light": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2496,
+      2497
+     ],
+     [
+      2498,
+      2499
+     ]
+    ]
+   },
+   "note": "Daylight opening in the rock; the lower row is walkable (warp there)."
+  },
+  "ore_cart": {
+   "w": 2,
+   "h": 1,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2500,
+      2501
+     ]
+    ]
+   },
+   "note": "Mine cart full of ore (2x1)."
+  },
+  "league_door": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2544,
+      2545
+     ],
+     [
+      2546,
+      2547
+     ]
+    ]
+   },
+   "note": "Gold double door (wall rows 0-1)."
+  },
+  "league_banner": {
+   "w": 1,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2548
+     ],
+     [
+      2549
+     ]
+    ]
+   },
+   "note": "Royal-blue banner, plain gold star."
+  },
+  "league_brazier": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      2552
+     ]
+    ],
+    "over": [
+     [
+      2550
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Gold brazier, the flame flickers."
+  },
+  "lr_dial_low": {
+   "w": 3,
+   "h": 3,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1,
+      -1,
+      -1
+     ],
+     [
+      2579,
+      2580,
+      2581
+     ],
+     [
+      2582,
+      2583,
+      2584
+     ]
+    ],
+    "over": [
+     [
+      2576,
+      2577,
+      2578
+     ],
+     [
+      -1,
+      -1,
+      -1
+     ],
+     [
+      -1,
+      -1,
+      -1
+     ]
+    ]
+   },
+   "note": "Giant learning-rate dial, needle low; swap the three to turn it."
+  },
+  "lr_dial_mid": {
+   "w": 3,
+   "h": 3,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1,
+      -1,
+      -1
+     ],
+     [
+      2587,
+      2588,
+      2581
+     ],
+     [
+      2582,
+      2583,
+      2584
+     ]
+    ],
+    "over": [
+     [
+      2585,
+      2586,
+      2578
+     ],
+     [
+      -1,
+      -1,
+      -1
+     ],
+     [
+      -1,
+      -1,
+      -1
+     ]
+    ]
+   },
+   "note": "Giant learning-rate dial, needle mid; swap the three to turn it."
+  },
+  "lr_dial_high": {
+   "w": 3,
+   "h": 3,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1,
+      -1,
+      -1
+     ],
+     [
+      2587,
+      2590,
+      2591
+     ],
+     [
+      2582,
+      2583,
+      2584
+     ]
+    ],
+    "over": [
+     [
+      2585,
+      2577,
+      2589
+     ],
+     [
+      -1,
+      -1,
+      -1
+     ],
+     [
+      -1,
+      -1,
+      -1
+     ]
+    ]
+   },
+   "note": "Giant learning-rate dial, needle high; swap the three to turn it."
+  },
+  "countdown_board": {
+   "w": 4,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2592,
+      2594,
+      2596,
+      2598
+     ],
+     [
+      2600,
+      2602,
+      2604,
+      2606
+     ]
+    ]
+   },
+   "note": "Countdown board (lamps blink); the dark face is blank for PxText or seg_* tiles."
+  },
+  "compute_rack": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      2610
+     ]
+    ],
+    "over": [
+     [
+      2608
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Black compute rack, orange lights blink."
+  },
+  "workbench": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2672,
+      2673
+     ],
+     [
+      2674,
+      2675
+     ]
+    ]
+   },
+   "note": "Workbench with a vice, a file and a clamp."
+  },
+  "pegboard_tools": {
+   "w": 2,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2676,
+      2677
+     ],
+     [
+      2678,
+      2679
+     ]
+    ]
+   },
+   "note": "Pegboard with hung tools."
+  },
+  "ft_chalkboard": {
+   "w": 3,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2680,
+      2681,
+      2682
+     ],
+     [
+      2683,
+      2684,
+      2685
+     ]
+    ]
+   },
+   "note": "Chalkboard: a messy scribble, an arrow, three tidy lines and a tick (raw text -> an answer)."
+  },
+  "school_desk": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2686
+     ],
+     [
+      2687
+     ]
+    ]
+   },
+   "note": "Small school desk (top) and its chair (walkable)."
+  },
+  "teacher_desk": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2688,
+      2689
+     ],
+     [
+      2690,
+      2691
+     ]
+    ]
+   },
+   "note": "Teacher's desk: papers, an apple, pens."
+  },
+  "knob_panel": {
+   "w": 2,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2692,
+      2693
+     ],
+     [
+      2694,
+      2695
+     ]
+    ]
+   },
+   "note": "Panel of six tuning knobs."
+  },
+  "picture_cat": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2736,
+      2737
+     ],
+     [
+      2738,
+      2739
+     ]
+    ]
+   },
+   "note": "Framed picture (cat) with a blank brass label plate for PxText."
+  },
+  "picture_dog": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2740,
+      2741
+     ],
+     [
+      2742,
+      2743
+     ]
+    ]
+   },
+   "note": "Framed picture (dog) with a blank brass label plate for PxText."
+  },
+  "picture_bird": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2744,
+      2745
+     ],
+     [
+      2746,
+      2747
+     ]
+    ]
+   },
+   "note": "Framed picture (bird) with a blank brass label plate for PxText."
+  },
+  "picture_car": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2748,
+      2749
+     ],
+     [
+      2750,
+      2751
+     ]
+    ]
+   },
+   "note": "Framed picture (car) with a blank brass label plate for PxText."
+  },
+  "picture_ship": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2752,
+      2753
+     ],
+     [
+      2754,
+      2755
+     ]
+    ]
+   },
+   "note": "Framed picture (ship) with a blank brass label plate for PxText."
+  },
+  "picture_flower": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2756,
+      2757
+     ],
+     [
+      2758,
+      2747
+     ]
+    ]
+   },
+   "note": "Framed picture (flower) with a blank brass label plate for PxText."
+  },
+  "picture_blank": {
+   "w": 2,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2759,
+      2760
+     ],
+     [
+      2761,
+      2762
+     ]
+    ]
+   },
+   "note": "Framed picture (blank) with a blank brass label plate for PxText."
+  },
+  "temp_dial_low": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1,
+      -1
+     ],
+     [
+      2765,
+      2766
+     ]
+    ],
+    "over": [
+     [
+      2763,
+      2764
+     ],
+     [
+      -1,
+      -1
+     ]
+    ]
+   },
+   "note": "Temperature dial, needle low (blue cold -> red hot); swap to turn."
+  },
+  "temp_dial_mid": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1,
+      -1
+     ],
+     [
+      2765,
+      2766
+     ]
+    ],
+    "over": [
+     [
+      2767,
+      2768
+     ],
+     [
+      -1,
+      -1
+     ]
+    ]
+   },
+   "note": "Temperature dial, needle mid (blue cold -> red hot); swap to turn."
+  },
+  "temp_dial_high": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1,
+      -1
+     ],
+     [
+      2765,
+      2766
+     ]
+    ],
+    "over": [
+     [
+      2767,
+      2769
+     ],
+     [
+      -1,
+      -1
+     ]
+    ]
+   },
+   "note": "Temperature dial, needle high (blue cold -> red hot); swap to turn."
+  },
+  "gallery_bench": {
+   "w": 2,
+   "h": 1,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2770,
+      2771
+     ]
+    ]
+   },
+   "note": "Red velvet gallery bench."
+  },
+  "easel": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      2773
+     ]
+    ],
+    "over": [
+     [
+      2772
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Easel with a small landscape."
+  },
+  "scales_balanced": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      2817
+     ]
+    ],
+    "over": [
+     [
+      2816
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Brass balance scales on a plinth (level)."
+  },
+  "scales_tipped_l": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      2819
+     ]
+    ],
+    "over": [
+     [
+      2818
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Brass balance scales on a plinth (l)."
+  },
+  "scales_tipped_r": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      2821
+     ]
+    ],
+    "over": [
+     [
+      2820
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Brass balance scales on a plinth (r)."
+  },
+  "judge_bench": {
+   "w": 4,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2822,
+      2823,
+      2824,
+      2825
+     ],
+     [
+      2826,
+      2827,
+      2828,
+      2829
+     ]
+    ]
+   },
+   "note": "Raised wooden judge's bench with small scales."
+  },
+  "lectern": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      2831
+     ]
+    ],
+    "over": [
+     [
+      2830
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Wooden lectern with an open book."
+  },
+  "bookcase_law": {
+   "w": 2,
+   "h": 2,
+   "place": "wall",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2832,
+      2833
+     ],
+     [
+      2834,
+      2835
+     ]
+    ]
+   },
+   "note": "Tall bookcase of old leather volumes."
+  },
+  "blackboard_l": {
+   "w": 1,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2896
+     ],
+     [
+      2897
+     ]
+    ]
+   },
+   "note": "Long blackboard piece (l); chain l + m.. + r along wall rows 0-1."
+  },
+  "blackboard_m": {
+   "w": 1,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2898
+     ],
+     [
+      2899
+     ]
+    ]
+   },
+   "note": "Long blackboard piece (m); chain l + m.. + r along wall rows 0-1."
+  },
+  "blackboard_r": {
+   "w": 1,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2900
+     ],
+     [
+      2901
+     ]
+    ]
+   },
+   "note": "Long blackboard piece (r); chain l + m.. + r along wall rows 0-1."
+  },
+  "blackboard_loss": {
+   "w": 1,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2902
+     ],
+     [
+      2903
+     ]
+    ]
+   },
+   "note": "Blackboard middle with chalk: loss."
+  },
+  "blackboard_graph": {
+   "w": 1,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2904
+     ],
+     [
+      2905
+     ]
+    ]
+   },
+   "note": "Blackboard middle with chalk: graph."
+  },
+  "blackboard_net": {
+   "w": 1,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2906
+     ],
+     [
+      2907
+     ]
+    ]
+   },
+   "note": "Blackboard middle with chalk: net."
+  },
+  "lectern_champion": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      2909
+     ]
+    ],
+    "over": [
+     [
+      2908
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Dark lectern."
+  },
+  "fame_board": {
+   "w": 4,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2944,
+      2945,
+      2946,
+      2948
+     ],
+     [
+      2949,
+      2950,
+      2950,
+      2951
+     ]
+    ]
+   },
+   "note": "The Hall of Fame board: rows of blank plates (top row gold) for PxText."
+  },
+  "fame_plinth": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      2953
+     ]
+    ],
+    "over": [
+     [
+      2952
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "White plinth with a framed portrait."
+  },
+  "record_machine": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2954,
+      2956
+     ],
+     [
+      2958,
+      2959
+     ]
+    ]
+   },
+   "note": "The recording machine: the bar fills, the orb lamps light."
+  },
+  "fame_frame": {
+   "w": 1,
+   "h": 2,
+   "place": "wall_face",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      2960
+     ],
+     [
+      2961
+     ]
+    ]
+   },
+   "note": "Framed team photo."
+  },
+  "lb_thumb_house": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      3088,
+      3089
+     ],
+     [
+      3090,
+      3091
+     ]
+    ]
+   },
+   "note": "Place thumbnail (house) with a blank score plate."
+  },
+  "lb_thumb_lab": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      3092,
+      3093
+     ],
+     [
+      3090,
+      3091
+     ]
+    ]
+   },
+   "note": "Place thumbnail (lab) with a blank score plate."
+  },
+  "lb_thumb_gym": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      3094,
+      3095
+     ],
+     [
+      3090,
+      3091
+     ]
+    ]
+   },
+   "note": "Place thumbnail (gym) with a blank score plate."
+  },
+  "lb_thumb_city": {
+   "w": 2,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      3096,
+      3097
+     ],
+     [
+      3090,
+      3091
+     ]
+    ]
+   },
+   "note": "Place thumbnail (city) with a blank score plate."
+  },
+  "lb_terminal": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      3100
+     ]
+    ],
+    "over": [
+     [
+      3098
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Plain old terminal, cursor blinks."
+  },
+  "lb_throne": {
+   "w": 5,
+   "h": 4,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1,
+      -1,
+      -1,
+      -1,
+      -1
+     ],
+     [
+      -1,
+      3107,
+      3108,
+      3109,
+      -1
+     ],
+     [
+      3110,
+      3111,
+      3112,
+      3113,
+      3114
+     ],
+     [
+      3115,
+      3116,
+      3117,
+      3118,
+      3119
+     ]
+    ],
+    "over": [
+     [
+      -1,
+      3104,
+      3105,
+      3106,
+      -1
+     ],
+     [
+      -1,
+      -1,
+      -1,
+      -1,
+      -1
+     ],
+     [
+      -1,
+      -1,
+      -1,
+      -1,
+      -1
+     ],
+     [
+      -1,
+      -1,
+      -1,
+      -1,
+      -1
+     ]
+    ]
+   },
+   "note": "Throne on three stepped leaderboard tiers (5x4)."
+  },
+  "sandbox_glass": {
+   "w": 3,
+   "h": 3,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1,
+      -1,
+      -1
+     ],
+     [
+      3123,
+      3124,
+      3125
+     ],
+     [
+      3126,
+      3127,
+      3128
+     ]
+    ],
+    "over": [
+     [
+      3120,
+      3121,
+      3122
+     ],
+     [
+      -1,
+      -1,
+      -1
+     ],
+     [
+      -1,
+      -1,
+      -1
+     ]
+    ]
+   },
+   "note": "Glass sandbox for the epilogue; the middle cell is open for the creature sprite."
+  },
+  "pause_pedestal_anthropic": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      3137
+     ]
+    ],
+    "over": [
+     [
+      3136
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Pause-key pedestal, anthropic colours, keyhole empty."
+  },
+  "pause_pedestal_anthropic_lit": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      3139
+     ]
+    ],
+    "over": [
+     [
+      3138
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "The same pedestal with the key in and turned (glows)."
+  },
+  "pause_pedestal_openai": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      3137
+     ]
+    ],
+    "over": [
+     [
+      3140
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Pause-key pedestal, openai colours, keyhole empty."
+  },
+  "pause_pedestal_openai_lit": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      3142
+     ]
+    ],
+    "over": [
+     [
+      3141
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "The same pedestal with the key in and turned (glows)."
+  },
+  "pause_pedestal_google": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      3137
+     ]
+    ],
+    "over": [
+     [
+      3143
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Pause-key pedestal, google colours, keyhole empty."
+  },
+  "pause_pedestal_google_lit": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      3145
+     ]
+    ],
+    "over": [
+     [
+      3144
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "The same pedestal with the key in and turned (glows)."
+  },
+  "pause_pedestal_zhipu": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      3137
+     ]
+    ],
+    "over": [
+     [
+      3146
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Pause-key pedestal, zhipu colours, keyhole empty."
+  },
+  "pause_pedestal_zhipu_lit": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      3148
+     ]
+    ],
+    "over": [
+     [
+      3147
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "The same pedestal with the key in and turned (glows)."
+  },
+  "pause_pedestal_deepseek": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      3137
+     ]
+    ],
+    "over": [
+     [
+      3149
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Pause-key pedestal, deepseek colours, keyhole empty."
+  },
+  "pause_pedestal_deepseek_lit": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      3151
+     ]
+    ],
+    "over": [
+     [
+      3150
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "The same pedestal with the key in and turned (glows)."
+  },
+  "pause_pedestal_mistral": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      3137
+     ]
+    ],
+    "over": [
+     [
+      3152
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Pause-key pedestal, mistral colours, keyhole empty."
+  },
+  "pause_pedestal_mistral_lit": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      3154
+     ]
+    ],
+    "over": [
+     [
+      3153
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "The same pedestal with the key in and turned (glows)."
+  },
+  "pause_pedestal_moonshot": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      3137
+     ]
+    ],
+    "over": [
+     [
+      3155
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Pause-key pedestal, moonshot colours, keyhole empty."
+  },
+  "pause_pedestal_moonshot_lit": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      3157
+     ]
+    ],
+    "over": [
+     [
+      3156
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "The same pedestal with the key in and turned (glows)."
+  },
+  "pause_pedestal_cohere": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      3137
+     ]
+    ],
+    "over": [
+     [
+      3158
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Pause-key pedestal, cohere colours, keyhole empty."
+  },
+  "pause_pedestal_cohere_lit": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      3160
+     ]
+    ],
+    "over": [
+     [
+      3159
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "The same pedestal with the key in and turned (glows)."
+  },
+  "pause_pedestal_xai": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      3137
+     ]
+    ],
+    "over": [
+     [
+      3161
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Pause-key pedestal, xai colours, keyhole empty."
+  },
+  "pause_pedestal_xai_lit": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      3163
+     ]
+    ],
+    "over": [
+     [
+      3162
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "The same pedestal with the key in and turned (glows)."
+  },
+  "pause_pedestal_meta": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      3137
+     ]
+    ],
+    "over": [
+     [
+      3164
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Pause-key pedestal, meta colours, keyhole empty."
+  },
+  "pause_pedestal_meta_lit": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      3166
+     ]
+    ],
+    "over": [
+     [
+      3165
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "The same pedestal with the key in and turned (glows)."
+  },
+  "pause_pedestal_microsoft": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      3137
+     ]
+    ],
+    "over": [
+     [
+      3167
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Pause-key pedestal, microsoft colours, keyhole empty."
+  },
+  "pause_pedestal_microsoft_lit": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      3169
+     ]
+    ],
+    "over": [
+     [
+      3168
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "The same pedestal with the key in and turned (glows)."
+  },
+  "pause_pedestal_alibaba": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      3137
+     ]
+    ],
+    "over": [
+     [
+      3170
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "Pause-key pedestal, alibaba colours, keyhole empty."
+  },
+  "pause_pedestal_alibaba_lit": {
+   "w": 1,
+   "h": 2,
+   "place": "floor",
+   "base_layer": "detail",
+   "layers": {
+    "base": [
+     [
+      -1
+     ],
+     [
+      3172
+     ]
+    ],
+    "over": [
+     [
+      3171
+     ],
+     [
+      -1
+     ]
+    ]
+   },
+   "note": "The same pedestal with the key in and turned (glows)."
   }
  },
  "autotiles": {
@@ -5577,6 +7781,229 @@
     "nsw": 1965,
     "new": 1966,
     "nesw": 1967
+   }
+  },
+  "cave_wall": {
+   "c": 2190,
+   "n": 2156,
+   "s": 2180,
+   "e": 2164,
+   "w": 2186,
+   "nw": 2154,
+   "ne": 2148,
+   "sw": 2178,
+   "se": 2159,
+   "inner_nw": 2189,
+   "inner_ne": 2177,
+   "inner_sw": 2188,
+   "inner_se": 2185,
+   "blob": {
+    "00000000": 2144,
+    "00000010": 2145,
+    "00001000": 2146,
+    "00001010": 2147,
+    "00001110": 2148,
+    "00100000": 2149,
+    "00100010": 2150,
+    "00101000": 2151,
+    "00101010": 2152,
+    "00101110": 2153,
+    "00111000": 2154,
+    "00111010": 2155,
+    "00111110": 2156,
+    "10000000": 2157,
+    "10000010": 2158,
+    "10000011": 2159,
+    "10001000": 2160,
+    "10001010": 2161,
+    "10001011": 2162,
+    "10001110": 2163,
+    "10001111": 2164,
+    "10100000": 2165,
+    "10100010": 2166,
+    "10100011": 2167,
+    "10101000": 2168,
+    "10101010": 2169,
+    "10101011": 2170,
+    "10101110": 2171,
+    "10101111": 2172,
+    "10111000": 2173,
+    "10111010": 2174,
+    "10111011": 2175,
+    "10111110": 2176,
+    "10111111": 2177,
+    "11100000": 2178,
+    "11100010": 2179,
+    "11100011": 2180,
+    "11101000": 2181,
+    "11101010": 2182,
+    "11101011": 2183,
+    "11101110": 2184,
+    "11101111": 2185,
+    "11111000": 2186,
+    "11111010": 2187,
+    "11111011": 2188,
+    "11111110": 2189,
+    "11111111": 2190
+   }
+  },
+  "cave_wall_deep": {
+   "c": 2238,
+   "n": 2204,
+   "s": 2228,
+   "e": 2212,
+   "w": 2234,
+   "nw": 2202,
+   "ne": 2196,
+   "sw": 2226,
+   "se": 2207,
+   "inner_nw": 2237,
+   "inner_ne": 2225,
+   "inner_sw": 2236,
+   "inner_se": 2233,
+   "blob": {
+    "00000000": 2192,
+    "00000010": 2193,
+    "00001000": 2194,
+    "00001010": 2195,
+    "00001110": 2196,
+    "00100000": 2197,
+    "00100010": 2198,
+    "00101000": 2199,
+    "00101010": 2200,
+    "00101110": 2201,
+    "00111000": 2202,
+    "00111010": 2203,
+    "00111110": 2204,
+    "10000000": 2205,
+    "10000010": 2206,
+    "10000011": 2207,
+    "10001000": 2208,
+    "10001010": 2209,
+    "10001011": 2210,
+    "10001110": 2211,
+    "10001111": 2212,
+    "10100000": 2213,
+    "10100010": 2214,
+    "10100011": 2215,
+    "10101000": 2216,
+    "10101010": 2217,
+    "10101011": 2218,
+    "10101110": 2219,
+    "10101111": 2220,
+    "10111000": 2221,
+    "10111010": 2222,
+    "10111011": 2223,
+    "10111110": 2224,
+    "10111111": 2225,
+    "11100000": 2226,
+    "11100010": 2227,
+    "11100011": 2228,
+    "11101000": 2229,
+    "11101010": 2230,
+    "11101011": 2231,
+    "11101110": 2232,
+    "11101111": 2233,
+    "11111000": 2234,
+    "11111010": 2235,
+    "11111011": 2236,
+    "11111110": 2237,
+    "11111111": 2238
+   }
+  },
+  "cave_water": {
+   "c": 2424,
+   "n": 2288,
+   "s": 2384,
+   "e": 2320,
+   "w": 2408,
+   "nw": 2280,
+   "ne": 2256,
+   "sw": 2376,
+   "se": 2300,
+   "inner_nw": 2420,
+   "inner_ne": 2372,
+   "inner_sw": 2416,
+   "inner_se": 2404,
+   "blob": {
+    "00000000": 2240,
+    "00000010": 2244,
+    "00001000": 2248,
+    "00001010": 2252,
+    "00001110": 2256,
+    "00100000": 2260,
+    "00100010": 2264,
+    "00101000": 2268,
+    "00101010": 2272,
+    "00101110": 2276,
+    "00111000": 2280,
+    "00111010": 2284,
+    "00111110": 2288,
+    "10000000": 2292,
+    "10000010": 2296,
+    "10000011": 2300,
+    "10001000": 2304,
+    "10001010": 2308,
+    "10001011": 2312,
+    "10001110": 2316,
+    "10001111": 2320,
+    "10100000": 2324,
+    "10100010": 2328,
+    "10100011": 2332,
+    "10101000": 2336,
+    "10101010": 2340,
+    "10101011": 2344,
+    "10101110": 2348,
+    "10101111": 2352,
+    "10111000": 2356,
+    "10111010": 2360,
+    "10111011": 2364,
+    "10111110": 2368,
+    "10111111": 2372,
+    "11100000": 2376,
+    "11100010": 2380,
+    "11100011": 2384,
+    "11101000": 2388,
+    "11101010": 2392,
+    "11101011": 2396,
+    "11101110": 2400,
+    "11101111": 2404,
+    "11111000": 2408,
+    "11111010": 2412,
+    "11111011": 2416,
+    "11111110": 2420,
+    "11111111": 2424
+   }
+  },
+  "rug_league": {
+   "nw": 2530,
+   "n": 2531,
+   "ne": 2532,
+   "w": 2533,
+   "c": 2534,
+   "e": 2535,
+   "sw": 2536,
+   "s": 2537,
+   "se": 2538
+  },
+  "guardrail_brass": {
+   "byConnection": {
+    "": 2848,
+    "n": 2849,
+    "e": 2850,
+    "s": 2851,
+    "w": 2852,
+    "ns": 2853,
+    "ew": 2854,
+    "ne": 2855,
+    "es": 2856,
+    "sw": 2857,
+    "nw": 2858,
+    "nes": 2859,
+    "esw": 2860,
+    "nsw": 2861,
+    "new": 2862,
+    "nesw": 2863
    }
   }
  },
@@ -6020,6 +8447,193 @@
    "rim_br": 2058,
    "rim_tl": 2059,
    "rim_tr": 2060,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "cave": {
+   "u": 2096,
+   "l": 2097,
+   "u_left": 2098,
+   "l_left": 2099,
+   "u_right": 2100,
+   "l_right": 2101,
+   "rim_l": 2102,
+   "rim_r": 2103,
+   "rim_b": 2104,
+   "rim_bl": 2105,
+   "rim_br": 2106,
+   "rim_tl": 2107,
+   "rim_tr": 2108,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "cave_deep": {
+   "u": 2109,
+   "l": 2110,
+   "u_left": 2111,
+   "l_left": 2112,
+   "u_right": 2113,
+   "l_right": 2114,
+   "rim_l": 2115,
+   "rim_r": 2116,
+   "rim_b": 2117,
+   "rim_bl": 2118,
+   "rim_br": 2119,
+   "rim_tl": 2120,
+   "rim_tr": 2121,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "league": {
+   "u": 2512,
+   "l": 2513,
+   "u_left": 2514,
+   "l_left": 2515,
+   "u_right": 2516,
+   "l_right": 2517,
+   "rim_l": 2518,
+   "rim_r": 2519,
+   "rim_b": 2520,
+   "rim_bl": 2521,
+   "rim_br": 2522,
+   "rim_tl": 2523,
+   "rim_tr": 2524,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "league_scale": {
+   "u": 2553,
+   "l": 2554,
+   "u_left": 2555,
+   "l_left": 2556,
+   "u_right": 2557,
+   "l_right": 2558,
+   "rim_l": 2559,
+   "rim_r": 2560,
+   "rim_b": 2561,
+   "rim_bl": 2562,
+   "rim_br": 2563,
+   "rim_tl": 2564,
+   "rim_tr": 2565,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "league_finetune": {
+   "u": 2645,
+   "l": 2646,
+   "u_left": 2647,
+   "l_left": 2648,
+   "u_right": 2649,
+   "l_right": 2650,
+   "rim_l": 2651,
+   "rim_r": 2652,
+   "rim_b": 2653,
+   "rim_bl": 2654,
+   "rim_br": 2655,
+   "rim_tl": 2656,
+   "rim_tr": 2657,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "league_eval": {
+   "u": 2704,
+   "l": 2705,
+   "u_left": 2706,
+   "l_left": 2707,
+   "u_right": 2708,
+   "l_right": 2709,
+   "rim_l": 2710,
+   "rim_r": 2711,
+   "rim_b": 2712,
+   "rim_bl": 2713,
+   "rim_br": 2714,
+   "rim_tl": 2715,
+   "rim_tr": 2716,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "league_align": {
+   "u": 2784,
+   "l": 2785,
+   "u_left": 2786,
+   "l_left": 2787,
+   "u_right": 2788,
+   "l_right": 2789,
+   "rim_l": 2790,
+   "rim_r": 2791,
+   "rim_b": 2792,
+   "rim_bl": 2793,
+   "rim_br": 2794,
+   "rim_tl": 2795,
+   "rim_tr": 2796,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "champion": {
+   "u": 2864,
+   "l": 2865,
+   "u_left": 2866,
+   "l_left": 2867,
+   "u_right": 2868,
+   "l_right": 2869,
+   "rim_l": 2870,
+   "rim_r": 2871,
+   "rim_b": 2872,
+   "rim_bl": 2873,
+   "rim_br": 2874,
+   "rim_tl": 2875,
+   "rim_tr": 2876,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "hall_fame": {
+   "u": 2912,
+   "l": 2913,
+   "u_left": 2914,
+   "l_left": 2915,
+   "u_right": 2916,
+   "l_right": 2917,
+   "rim_l": 2918,
+   "rim_r": 2919,
+   "rim_b": 2920,
+   "rim_bl": 2921,
+   "rim_br": 2922,
+   "rim_tl": 2923,
+   "rim_tr": 2924,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "leaderboard": {
+   "u": 2976,
+   "l": 2977,
+   "u_left": 2978,
+   "l_left": 2979,
+   "u_right": 2980,
+   "l_right": 2981,
+   "rim_l": 2982,
+   "rim_r": 2983,
+   "rim_b": 2984,
+   "rim_bl": 2985,
+   "rim_br": 2986,
+   "rim_tl": 2987,
+   "rim_tr": 2988,
+   "void": 96,
+   "rim_door_gap": 97
+  },
+  "leaderboard_tampered": {
+   "u": 2989,
+   "l": 2990,
+   "u_left": 2991,
+   "l_left": 2992,
+   "u_right": 2993,
+   "l_right": 2994,
+   "rim_l": 2995,
+   "rim_r": 2996,
+   "rim_b": 2997,
+   "rim_bl": 2998,
+   "rim_br": 2999,
+   "rim_tl": 3000,
+   "rim_tr": 3001,
    "void": 96,
    "rim_door_gap": 97
   }

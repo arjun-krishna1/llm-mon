@@ -2,6 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { auditSong } from '../dev/analyze.ts'
 import { compileSong, songLengths } from '../song.ts'
 import { SONGS } from '../tracks/index.ts'
+import { parseChannel } from '../pattern.ts'
+import { LAB_MOTIF, LENET_MOTIF, PROXY_MOTIF, PROXY_MOTIF_MINOR, RIVAL_HOOK, TITLE_MOTIF } from '../tracks/motifs.ts'
+import { LEAGUE_MOTIF } from '../tracks/league_hall.ts'
+import { PROXY_QUANTISED } from '../tracks/leaderboard_world.ts'
+import { PROXY_MOTIF_TRIPLET } from '../tracks/battle_proxy.ts'
+import { PROXY_MOTIF_HEALED } from '../tracks/endings.ts'
+import { FINETUNE_ORNATE, FINETUNE_THEME } from '../tracks/league_finetune.ts'
+import { PALO_ALTO_MEL_A } from '../tracks/palo_alto.ts'
+import { TORONTO_MEL_A } from '../tracks/toronto.ts'
+import { SEATTLE_MEL_A } from '../tracks/seattle.ts'
 
 // The harmony audit (docs/AUDIO.md "Harmony rules"). Every track: 0 errors. Tracks written
 // since the owner's "grinding subharmonies" note: 0 warnings as well (the strict setting).
@@ -16,6 +26,11 @@ const STRICT = [
   // Stage 5
   'seattle', 'ferry', 'lake_crossing', 'redmond', 'gym_attention', 'gym_token', 'cascade_pass', 'data_centre',
   'proxy_escape', 'legend_alexnet', 'battle_admin', 'act3_end',
+  // Stage 6
+  'summit_town', 'victory_road', 'battle_rival_final', 'league_hall', 'league_scale', 'league_finetune',
+  'league_eval', 'league_align', 'battle_league', 'champion', 'battle_champion', 'leaderboard_world',
+  'battle_proxy_1', 'battle_proxy_2', 'battle_proxy_3', 'battle_proxy_4', 'ending_bad', 'ending_true',
+  'credits', 'epilogue', 'battle_proxy',
 ]
 
 describe('music harmony audit', () => {
@@ -123,5 +138,161 @@ describe('Stage 5 soundtrack', () => {
     // every lead note except each bar's last beat comes back 48 ticks later, 12 semitones lower
     const expected = lead.filter((e) => (e.tick % bt) + e.dur <= bt - 48).map((e) => `${e.tick + 48}:${e.midi - 12}:${e.dur}`)
     expect(second.map((e) => `${e.tick}:${e.midi}:${e.dur}`)).toEqual(expected)
+  })
+})
+
+describe('Stage 6 soundtrack', () => {
+  // ids the Stage 6 content asks for (the Summit, Victory Road, the League, the finale, the end)
+  const IDS = [
+    'summit_town', 'victory_road', 'battle_rival_final', 'league_hall', 'league_scale', 'league_finetune',
+    'league_eval', 'league_align', 'battle_league', 'champion', 'battle_champion', 'leaderboard_world',
+    'battle_proxy_1', 'battle_proxy_2', 'battle_proxy_3', 'battle_proxy_4', 'ending_bad', 'ending_true',
+    'credits', 'epilogue',
+  ]
+  const sig = (id: string) => `${SONGS[id].key}|${SONGS[id].bpm}|${(SONGS[id].sig ?? [4, 4]).join('/')}`
+  /** Pitched notes of one channel of the loop (or intro) from bar `from` (0-based) for `bars` bars, ticks relative. */
+  const notes = (id: string, ch: string, from: number, bars: number, sec: 'loop' | 'intro' = 'loop') => {
+    const c = compileSong(SONGS[id])
+    const bt = c.barTicks
+    return c[sec]
+      .filter((e) => e.ch === ch && e.midi >= 0 && e.tick >= from * bt && e.tick < (from + bars) * bt)
+      .map((e) => ({ t: e.tick - from * bt, m: e.midi, d: e.dur }))
+  }
+  /** A melody string as the same shape, transposed by `semis` with times scaled by `k`. */
+  const shape = (src: string, semis = 0, k = 1, barTicks = 192) =>
+    parseChannel(src, { inst: 'lead', barTicks }).events.filter((e) => e.midi >= 0).map((e) => ({ t: e.tick * k, m: e.midi + semis, d: e.dur * k }))
+  const pitches = (src: string, semis = 0, barTicks = 192) => shape(src, semis, 1, barTicks).map((n) => n.m)
+
+  it('registers every Stage 6 id under its own name, plus battle_proxy (phase 1) for trainers.ts', () => {
+    for (const id of IDS) expect(SONGS[id]?.id).toBe(id)
+    expect(SONGS.battle_proxy.id).toBe('battle_proxy')
+    expect(SONGS.battle_proxy.loop).toBe(SONGS.battle_proxy_1.loop)
+  })
+  it('loops are 40-70 s; the credits medley 2-3 minutes; the bad ending a short cue', () => {
+    for (const id of IDS) {
+      const { intro, loop } = songLengths(compileSong(SONGS[id]))
+      if (id === 'credits') {
+        expect(intro + loop).toBeGreaterThanOrEqual(120)
+        expect(intro + loop).toBeLessThanOrEqual(180)
+      } else if (id === 'ending_bad') {
+        expect(intro + loop).toBeGreaterThanOrEqual(10)
+        expect(intro + loop).toBeLessThanOrEqual(25)
+      } else {
+        expect(loop, id).toBeGreaterThanOrEqual(40)
+        expect(loop, id).toBeLessThanOrEqual(70)
+      }
+    }
+  })
+  it('each new theme has its own key, and a key/tempo/metre no other track uses', () => {
+    expect(new Set(IDS.map((id) => SONGS[id].key)).size).toBe(IDS.length)
+    const others = new Set(Object.keys(SONGS).filter((id) => !IDS.includes(id) && id !== 'battle_proxy').map(sig))
+    for (const id of IDS) expect(others.has(sig(id)), `${id} ${sig(id)}`).toBe(false)
+  })
+
+  it('summit_town: the title motif broadened (twice as slow, a major third up) for its first three bars', () => {
+    const want = shape(TITLE_MOTIF, 4, 2).filter((n) => n.t < 3 * 192)
+    expect(notes('summit_town', 'p1', 0, 3)).toEqual(want)
+  })
+  it("victory_road quotes each region: the title motif (Act 1), Toronto's hook (Act 2), Cascade Pass's hook (Act 3)", () => {
+    expect(notes('victory_road', 'p1', 8, 2).slice(0, 9).map((n) => n.m)).toEqual(pitches(TITLE_MOTIF, 7).slice(0, 9))
+    expect(notes('victory_road', 'p1', 12, 2)).toEqual(shape(TORONTO_MEL_A, -2).filter((n) => n.t < 2 * 192))
+    const cascade = 'B4:8. E5:16 G5:4 B5:4. A5:8 | G5:8. E5:16 C5:4 E5:4. G5:8'
+    expect(notes('victory_road', 'p1', 16, 2)).toEqual(shape(cascade, 2))
+  })
+  it("battle_rival_final: Yilong's hook word for word, then straightened (no blue note) in A'", () => {
+    expect(notes('battle_rival_final', 'p1', 0, 1)).toEqual(shape(RIVAL_HOOK))
+    const late = notes('battle_rival_final', 'p1', 24, 1)
+    expect(late.map((n) => n.m)).toEqual(pitches(RIVAL_HOOK).map((m) => (m === 80 ? 79 : m)))
+  })
+  it('battle_league states LEAGUE_MOTIF (league_hall) whole in its C section, in D', () => {
+    expect(notes('league_hall', 'p1', 0, 2)).toEqual(shape(LEAGUE_MOTIF))
+    expect(notes('battle_league', 'p1', 16, 2)).toEqual(shape(LEAGUE_MOTIF, 6))
+  })
+  it("champion is the professor's lab motif: verbatim in the intro, broadened in the loop, at a sprint in battle", () => {
+    expect(notes('champion', 'p1', 0, 2, 'intro')).toEqual(shape(LAB_MOTIF))
+    expect(notes('champion', 'p1', 0, 4).map((n) => n.m).slice(0, 11)).toEqual(pitches(LAB_MOTIF).slice(0, 11))
+    expect(notes('battle_champion', 'p1', 0, 2)).toEqual(shape(LAB_MOTIF, 2))
+  })
+  it("leaderboard_world: Proxy's minor motif quantised to equal 8th steps (same pitches, same total lengths)", () => {
+    const steps = shape(PROXY_QUANTISED)
+    expect(steps.every((n) => n.d === 24)).toBe(true)
+    const runs: { m: number; d: number }[] = []
+    for (const n of steps) {
+      if (runs.length && runs[runs.length - 1].m === n.m) runs[runs.length - 1].d += 24
+      else runs.push({ m: n.m, d: 24 })
+    }
+    const waltz = shape(PROXY_MOTIF_MINOR, -7, 1, 144)
+    expect(runs).toEqual(waltz.map((n) => ({ m: n.m, d: n.d })))
+    expect(notes('leaderboard_world', 'p1', 0, 3)).toEqual(steps)
+  })
+  it('the Proxy phases transform the motif: triplets (1, 4), a 16th cell sequence (2), the waltz itself (3)', () => {
+    // triplet form: each 3/4 bar of PROXY_MOTIF_MINOR squeezed into two beats
+    const trip = shape(PROXY_MOTIF_TRIPLET)
+    const waltz = shape(PROXY_MOTIF_MINOR, 0, 1, 144)
+    expect(trip.map((n) => n.m)).toEqual(waltz.map((n) => n.m))
+    expect(trip.map((n) => n.d)).toEqual(waltz.map((n) => (n.d * 2) / 3))
+    expect(notes('battle_proxy_1', 'p1', 0, 2)).toEqual(trip)
+    expect(notes('battle_proxy_4', 'p1', 0, 2)).toEqual(shape(PROXY_MOTIF_TRIPLET, -3))
+    // phase 2: the motif's first bar (1 3 2 1 5 3) as half a bar of 16ths
+    const cell = notes('battle_proxy_2', 'p1', 0, 1).slice(0, 6).map((n) => n.m - 81)
+    expect(cell).toEqual([0, 3, 2, 0, 7, 3])
+    // phase 3: in its own waltz time, a fourth down, with silent bars
+    expect(notes('battle_proxy_3', 'p1', 0, 4)).toEqual(shape(PROXY_MOTIF_MINOR, -5, 1, 144))
+    expect(notes('battle_proxy_3', 'p1', 4, 2)).toEqual([])
+    // phase 4 carries the earned motifs: LEAGUE_MOTIF and the professor's LAB_MOTIF
+    expect(notes('battle_proxy_4', 'p1', 16, 2)).toEqual(shape(LEAGUE_MOTIF, -1))
+    expect(notes('battle_proxy_4', 'p1', 18, 2)).toEqual(shape(LAB_MOTIF, 7))
+  })
+  it('battle_proxy_4 never resolves inside the fight; ending_true is its resolution in the major', () => {
+    const chart = SONGS.battle_proxy_4.chords!.loop!.split('|').map((b) => b.trim())
+    for (let k = 7; k < chart.length; k += 8) expect(chart[k]).toBe('B')
+    expect(SONGS.ending_true.key).toBe('E major')
+    expect(SONGS.ending_true.chords!.intro!.startsWith('E')).toBe(true)
+    // Proxy's own (major) motif, in the triplet shape of the fight
+    const healed = shape(PROXY_MOTIF_HEALED)
+    expect(healed.map((n) => n.m)).toEqual(pitches(PROXY_MOTIF, -3, 144))
+    expect(notes('ending_true', 'p1', 0, 2)).toEqual(healed)
+  })
+  it('league_scale: four passes of one tune; every pass halves the note values', () => {
+    const shortest = [0, 1, 2].map((k) => Math.min(...notes('league_scale', 'p1', 8 * k, 8).map((n) => n.d)))
+    expect(shortest).toEqual([96, 48, 24])
+    const firsts = [0, 1, 2, 3].map((k) => [0, 1, 2, 3, 4, 5, 6, 7].map((b) => notes('league_scale', 'p1', 8 * k + b, 1)[0].m))
+    for (const f of firsts) expect(f).toEqual(firsts[0])
+    expect(notes('league_scale', 'p2', 0, 8)).toEqual([])
+    expect(Math.min(...notes('league_scale', 'p2', 24, 8).map((n) => n.d))).toBe(12)
+  })
+  it('league_finetune: the ornamented theme keeps every downbeat of the plain one', () => {
+    const down = (src: string) => [0, 1, 2, 3, 4, 5, 6, 7].map((b) => shape(src, 0, 1, 144).find((n) => n.t === b * 144)?.m)
+    expect(down(FINETUNE_ORNATE)).toEqual(down(FINETUNE_THEME))
+    expect(shape(FINETUNE_ORNATE, 0, 1, 144).length).toBeGreaterThan(2 * shape(FINETUNE_THEME, 0, 1, 144).length)
+  })
+  it('league_eval: the line spreads wider at every rise in temperature, on the same chords', () => {
+    const spread = [0, 1, 2, 3].map((k) => {
+      const n = notes('league_eval', 'p1', 8 * k, 8)
+      let s = 0
+      for (let i = 1; i < n.length; i++) s += Math.abs(n[i].m - n[i - 1].m)
+      return s / (n.length - 1)
+    })
+    for (let k = 1; k < 4; k++) expect(spread[k]).toBeGreaterThan(spread[k - 1])
+  })
+  it('league_align: the voices agree in 3rds/6ths through A and meet in an octave at its close', () => {
+    const v1 = notes('league_align', 'p1', 0, 8)
+    const v2 = notes('league_align', 'p2', 0, 8)
+    expect(v2.map((n) => n.t)).toEqual(v1.map((n) => n.t))
+    const ivs = v1.map((n, i) => (n.m - v2[i].m) % 12)
+    expect(ivs.slice(0, -1).every((iv) => [3, 4, 8, 9].includes(iv))).toBe(true)
+    expect(ivs[ivs.length - 1]).toBe(0)
+    // B: the second voice comes in a beat late for the first five bars
+    for (let b = 8; b < 13; b++) expect(notes('league_align', 'p2', b, 1)[0].t).toBe(48)
+  })
+  it('credits: a medley quoting the title and each region note for note, in D', () => {
+    expect(notes('credits', 'p1', 0, 1).slice(0, 6).map((n) => n.m)).toEqual(pitches(TITLE_MOTIF).slice(0, 6))
+    expect(notes('credits', 'p1', 8, 8)).toEqual(shape(PALO_ALTO_MEL_A, 4))
+    expect(notes('credits', 'p1', 16, 8)).toEqual(shape(TORONTO_MEL_A, 3))
+    expect(notes('credits', 'p1', 24, 8)).toEqual(shape(SEATTLE_MEL_A, 1))
+    expect(notes('credits', 'p1', 40, 2)).toEqual(shape(LEAGUE_MOTIF, 6))
+  })
+  it('LENET_MOTIF and the other earlier motifs are still exported for later quotation', () => {
+    expect(pitches(LENET_MOTIF).length).toBeGreaterThan(3)
   })
 })
