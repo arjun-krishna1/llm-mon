@@ -220,20 +220,26 @@ export function moveMenu(scene: Phaser.Scene, stack: WidgetStack, moves: MoveVie
     chunkObjs.splice(0).forEach((o) => o.destroy())
     const ch = opts.chunks?.[i]
     if (!ch?.length || opts.shown?.[i]) return
-    const font = FONT.dialog
-    const widths = ch.map((c) => measure(scene, font, c) + 3)
-    const total = widths.reduce((a, b) => a + b + 1, 0) - 1
-    if (total > 108) return
+    // the dialog font if it fits; else the mini font (capitals) in smaller chips; else nothing (the cost line stays)
+    const size = (font: typeof FONT.dialog) => ch.map((c) => measure(scene, font, font === FONT.mini ? c.toUpperCase() : c) + 3)
+    let font: typeof FONT.dialog = FONT.dialog
+    let widths = size(font)
+    if (widths.reduce((a, b) => a + b + 1, 0) - 1 > 108) {
+      font = FONT.mini as typeof FONT.dialog
+      widths = size(font)
+      if (widths.reduce((a, b) => a + b + 1, 0) - 1 > 108) return
+    }
+    const h = font === FONT.mini ? 9 : 13
     const g = scene.add.graphics().setDepth(DEPTH.menu)
     chunkObjs.push(g)
     let x = 6
-    const y = 98
+    const y = 111 - h
     ch.forEach((c, k) => {
       g.fillStyle(k % 2 ? 0xf8d878 : 0xb8e0f8, 1)
-      g.fillRect(x, y, widths[k], 13)
+      g.fillRect(x, y, widths[k], h)
       g.fillStyle(0x302018, 1)
-      g.fillRect(x, y + 12, widths[k], 1)
-      chunkObjs.push(new PxText(scene, x + 2, y + 1, c, { shadow: 'none', color: 0x302018 }).setDepth(DEPTH.menu + 1))
+      g.fillRect(x, y + h - 1, widths[k], 1)
+      chunkObjs.push(new PxText(scene, x + 2, y + (font === FONT.mini ? 2 : 1), font === FONT.mini ? c.toUpperCase() : c, { font, shadow: 'none', color: 0x302018 }).setDepth(DEPTH.menu + 1))
       x += widths[k] + 1
     })
   }

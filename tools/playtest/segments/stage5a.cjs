@@ -279,7 +279,7 @@ function phases(ctx) {
       f = await flags()
       const bag = (await g.snap()).bag
       check(/leans hardest on neuron A/.test(texts()) && /Both right/.test(texts()) && !!f.s5a_probe_done && (bag.probe || 0) > 0, 'retrained on six (leans on A); both sealed cases right; the Probe (key item)')
-      check(!!f.nb_safety_loop && !!f.nb_safety_probe, 'SAFETY pages: 11 "AI for AI safety", 18 "Reading the inside"')
+      check(!!f.nb_safety_loop && !!f.nb_safety_probe, 'SAFETY pages: 11 "AI for AI safety", 16 "Reading the inside"')
       await toCity()
     })
   }

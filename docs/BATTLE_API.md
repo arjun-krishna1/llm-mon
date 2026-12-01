@@ -801,7 +801,7 @@ the Yilong ids.
 | `overfit_admin` | Overfit Admin Tally | HalluciHound 15, Entropy 15, "Hound v2.0" HalluciHound 16 (both hounds open with Goodhart's Law) | leader | overfit | 1600 |
 | `proxy_finale` |  Proxy | Proxy 62 | champion | proxy_finale | 0 |
 | `cp_*` (11) | Cascade pass (CONTENT-S5C): Logger Gunnar, Hiker Marisol, Trail Runner Kenji, Birdwatcher Opal, Forager Wendell, Climber Bao, Team Overfit Fen / Lark (`overfit`), Angler Dot, Scorewell Driver Mott, Hydro Tech Ilka | Lv43-50 (one or two each) | basic/smart | overfit (grunts) | 2400-2680 |
-| `cd_*` (9) | Cascade Data Centre: Scorewell Techs Wes, Rowan, Imani, Basil; Team Overfit Ash, Mika, Pip, Ty, Nova (`overfit`) | Lv47-54 | smart | overfit (grunts) | 2700-2920 |
+| `cd_*` (9) | Cascade Data Centre: Scorewell Techs Wes, Rowan, Imani, Basil; Team Overfit Ash, Mika, Pip, Ty, Nova (`overfit`) | Lv48-53, rising room by room (INTEG-S5, critique L-1: the dock was the hardest room at 52-54) | smart | overfit (grunts) | 2700-2920 |
 | `cd_admin_a` | Overfit Admin Latency (network core) | Quantizer 53, LoRA 53, Distiller 53, "Hound v5.5" 57 (IVs 10/11; INTEG-S5: was Entropy 50, Quantizer 50, Hound 52, won 97-100%) | leader | overfit | 5200 |
 | `cd_admin_b` | Overfit Admin Margin (the vault) | Entropy 52, Distiller 51, Softmax 52, "Hound v6.0" 57 (IVs 10/11; INTEG-S5: was 48/47/48/50) | leader | overfit | 5600 |
 
