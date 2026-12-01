@@ -168,7 +168,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'gemini_pro', name: 'Gemini Pro', family: 'model', type: 'google', stage: 2,
-    areas: ['evolve', 'seattle', 'cascade_pass'], ability: 'long_context',
+    areas: ['evolve', 'seattle', 'cascade_pass', 'summit', 'victory_road'], ability: 'long_context',
     baseStats: S(80, 60, 72, 108, 88, 82), catchRate: 45, expYield: 190, growth: 'medium_fast',
     concept: 'The big Gemini: long context, sharp multimodal eyes.',
     brief: 'The crystal manta grown into a twin-bodied sky ray: two mirrored blue mantas joined at the wingtips (the twins of Gemini), sharing one long tail that ends in a star. Rune fins now carry tiny image, sound and text glyphs. Gliding pose, wings spread across the full 64px width, deep blue to pale cyan.',
@@ -228,7 +228,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'mistral_large', name: 'Mistral Large', family: 'model', type: 'mistral', stage: 3,
-    areas: ['evolve', 'waterloo', 'cascade_pass'], ability: 'low_latency',
+    areas: ['evolve', 'waterloo', 'cascade_pass', 'summit', 'victory_road'], ability: 'low_latency',
     baseStats: S(78, 92, 70, 88, 70, 102), catchRate: 45, expYield: 200, growth: 'medium_fast',
     concept: 'The full mistral wind.',
     brief: 'The wind-fox grown into a great orange storm-wolf whose body dissolves into a cyclone from the hips down. Four rune gusts orbit it; its scarf tail is now a long banner of wind. Howling pose, head up. Orange, cream and a cool slate-blue for the storm.',
@@ -246,7 +246,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'deepseek_pro', name: 'DeepSeek Pro', family: 'model', type: 'deepseek', stage: 2,
-    areas: ['evolve'], ability: 'open_weights',
+    areas: ['evolve', 'victory_road'], ability: 'open_weights',
     baseStats: S(88, 70, 84, 100, 84, 48), catchRate: 45, expYield: 200, growth: 'slow',
     concept: 'Thinks out loud for pages, then lands it.',
     brief: 'Existing sprite (keep): a deep navy sea serpent coiled upright, rune spines glowing.',
@@ -272,7 +272,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'command_a', name: 'Command A', family: 'model', type: 'cohere', stage: 2,
-    areas: ['evolve', 'redmond'], ability: 'citation',
+    areas: ['evolve', 'redmond', 'victory_road'], ability: 'citation',
     baseStats: S(80, 70, 82, 70, 74, 50), catchRate: 90, expYield: 150, growth: 'medium_fast',
     concept: 'The enterprise retriever.',
     brief: 'Existing sprite (keep): a golden stag with tall antlers.',
@@ -290,7 +290,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'llama_maverick', name: 'Llama Maverick', family: 'model', type: 'meta', stage: 2,
-    evolvesTo: [{ to: 'llama_behemoth', level: 50 }], areas: ['evolve', 'toronto', 'cascade_pass'], ability: 'fleece',
+    evolvesTo: [{ to: 'llama_behemoth', level: 50 }], areas: ['evolve', 'toronto', 'cascade_pass', 'victory_road'], ability: 'fleece',
     baseStats: S(80, 82, 78, 66, 70, 64), catchRate: 90, expYield: 160, growth: 'medium_fast',
     concept: 'Many experts under one fleece.',
     brief: 'A tall blue-grey llama with a mane of braided fleece, each braid ending in a different small rune bead (many experts in one animal). Wears a short travelling cloak. Confident three-quarter stance, chest out. Same palette as Llama Scout with deeper navy accents.',
@@ -298,7 +298,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'llama_behemoth', name: 'Llama Behemoth', family: 'model', type: 'meta', stage: 3,
-    areas: ['evolve'], ability: 'fleece',
+    areas: ['evolve', 'victory_road'], ability: 'fleece',
     baseStats: S(120, 100, 100, 80, 90, 40), catchRate: 30, expYield: 240, growth: 'slow',
     concept: 'The teacher of the herd.',
     brief: 'A huge mountain-llama, fleece thick as cloud, with small Llama Scouts\' hoof-print runes climbing its legs. A rune-carved yoke rests on its shoulders. Slow, heavy standing pose filling the frame. Blue-grey and snow white.',
@@ -334,7 +334,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'qwen_max', name: 'Qwen Max', family: 'model', type: 'alibaba', stage: 2,
-    areas: ['evolve', 'redmond', 'cascade_dc'], ability: 'polyglot',
+    areas: ['evolve', 'redmond', 'cascade_dc', 'victory_road'], ability: 'polyglot',
     baseStats: S(84, 76, 78, 104, 82, 76), catchRate: 45, expYield: 190, growth: 'medium_fast',
     concept: 'The big Qwen.',
     brief: 'The violet dragon pup grown into a long lantern-dragon, body ringed with amber rune bands, whisker-ribbons now trailing whole sentences of glowing glyphs. S-curve flying pose. Same violet/amber palette, gold trim.',
@@ -437,7 +437,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'rmsprop', name: 'RMSProp', family: 'component', type: 'classic', role: 'optimizer', stage: 1,
-    areas: ['toronto', 'trainer'], ability: 'gradient_clip',
+    areas: ['toronto', 'trainer', 'summit', 'victory_road'], ability: 'gradient_clip',
     baseStats: S(64, 74, 62, 60, 62, 82), catchRate: 90, expYield: 140, growth: 'fast',
     concept: 'Divides each step by a running average of recent gradients. First shown in a lecture.',
     brief: 'A snow hare with a long scarf of rune lines that gets thicker where the wind is strong and thinner where it is calm (running average). Bounding pose. White, slate and mint, matching the optimizer family glow.',
@@ -471,7 +471,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'gelu', name: 'GELU', family: 'component', type: 'classic', role: 'activation', stage: 3,
-    areas: ['evolve', 'seattle', 'cascade_pass'], ability: 'clear_signal',
+    areas: ['evolve', 'seattle', 'cascade_pass', 'victory_road'], ability: 'clear_signal',
     baseStats: S(76, 100, 72, 80, 70, 92), catchRate: 45, expYield: 200, growth: 'medium_fast',
     concept: 'A smooth ReLU, used in most Transformers.',
     brief: 'The angular lizard smoothed into a sleek dragon whose elbow is now a soft curve with a tiny dip just below zero. Lime and teal scales with a gentle gradient; rune bands along the rising back. Elegant rearing pose.',
@@ -531,7 +531,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'gru', name: 'GRU', family: 'component', type: 'classic', role: 'sequence', stage: 1,
-    areas: ['highway_401'], ability: 'long_horizon',
+    areas: ['highway_401', 'victory_road'], ability: 'long_horizon',
     baseStats: S(68, 66, 66, 74, 66, 66), catchRate: 120, expYield: 120, growth: 'medium_fast',
     concept: 'A leaner gated RNN: two gates instead of three.',
     brief: 'A grey-blue marten passing through two gate-arches (update and reset), memory-bead on its back. Simpler and stockier than LSTM so the two read as cousins. Trotting pose.',
@@ -539,7 +539,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'wavenet', name: 'WaveNet', family: 'component', type: 'classic', role: 'generative', stage: 1,
-    areas: ['waterloo', 'trainer'], ability: 'long_horizon',
+    areas: ['waterloo', 'trainer', 'victory_road'], ability: 'long_horizon',
     baseStats: S(80, 70, 70, 100, 80, 70), catchRate: 60, expYield: 180, growth: 'medium_slow',
     concept: 'Dilated convolutions: pairs, then pairs of pairs, see further.',
     brief: 'A deep-blue jellyfish whose tentacles merge in a binary tree: many fine tendrils at the bottom join in pairs, then pairs of pairs, up into one bell. Ripples of rune sound-waves pulse from the bell. Floating pose. Navy, cyan and pale violet.',
@@ -575,7 +575,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'residual', name: 'Residual', family: 'component', type: 'classic', role: 'architecture', stage: 1,
-    areas: ['mountain_view'], ability: 'skip_connection',
+    areas: ['mountain_view', 'victory_road'], ability: 'skip_connection',
     baseStats: S(70, 56, 60, 56, 60, 50), catchRate: 160, expYield: 70, growth: 'medium_fast', firstBatch: true,
     concept: 'Adds the input back to the output so learning can skip around a layer.',
     brief: 'A small brass salamander with a glowing arc of light that leaps from its nose over its back to its tail (a skip connection). Crawling pose. Brass and cyan, matching the ResNet glow.',
@@ -647,7 +647,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'attention_head', name: 'Attention Head', family: 'component', type: 'classic', role: 'architecture', stage: 1,
-    areas: ['seattle', 'trainer'], ability: 'attention',
+    areas: ['seattle', 'trainer', 'summit', 'victory_road'], ability: 'attention',
     baseStats: S(66, 60, 60, 92, 70, 82), catchRate: 120, expYield: 140, growth: 'medium_fast',
     concept: 'Queries look for keys and pull in their values.',
     brief: 'An owl-like spirit with one enormous eye on its chest and many thin beams reaching out from it toward floating rune-keys. Its face-disk is a lens. Wings half-open as if focusing. Slate grey, white and gold beams.',
@@ -679,7 +679,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'inception', name: 'Inception', family: 'component', type: 'classic', role: 'vision', stage: 1,
-    areas: ['mountain_view', 'trainer'], ability: 'clear_signal',
+    areas: ['mountain_view', 'trainer', 'victory_road'], ability: 'clear_signal',
     baseStats: S(70, 68, 66, 78, 70, 58), catchRate: 120, expYield: 130, growth: 'medium_fast', firstBatch: true,
     concept: 'Looks with several filter sizes at once and joins the results.',
     brief: 'A chameleon with four eyes of different sizes on stalks, each looking at a different scale, and a curled tail spiral of rune rings nested inside each other. Perched on a branch. Leaf green, gold, violet eye-rings.',
@@ -687,7 +687,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'capsule', name: 'Capsule', family: 'component', type: 'classic', role: 'vision', stage: 1,
-    areas: ['toronto', 'trainer'], ability: 'gradient_clip',
+    areas: ['toronto', 'trainer', 'victory_road'], ability: 'gradient_clip',
     baseStats: S(80, 70, 90, 80, 86, 54), catchRate: 60, expYield: 170, growth: 'medium_fast',
     concept: 'Groups of neurons that also know which way things face.',
     brief: 'A snow-white pill bug curled into a glossy capsule with a small rune arrow on each plate pointing the way that part faces. Half-curled pose, head peeking out. White, ice blue, silver.',
@@ -695,7 +695,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'boltzmann_machine', name: 'Boltzmann Machine', family: 'component', type: 'classic', role: 'generative', stage: 1,
-    areas: ['toronto', 'trainer'], ability: 'stochastic',
+    areas: ['toronto', 'trainer', 'victory_road'], ability: 'stochastic',
     baseStats: S(86, 60, 78, 90, 84, 52), catchRate: 60, expYield: 170, growth: 'medium_slow',
     concept: 'A network of units that settle like particles cooling.',
     brief: 'A big shaggy snow-yak whose coat is dotted with glowing nodes connected by threads; frost-breath forms small rune particles that slowly settle. Standing, calm. White, pale blue, warm amber nodes.',
@@ -703,7 +703,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'pixelcnn', name: 'PixelCNN', family: 'component', type: 'classic', role: 'generative', stage: 1,
-    areas: ['waterloo', 'trainer'], ability: 'stochastic',
+    areas: ['waterloo', 'trainer', 'victory_road'], ability: 'stochastic',
     baseStats: S(70, 66, 70, 92, 76, 64), catchRate: 90, expYield: 160, growth: 'medium_fast',
     concept: 'Paints an image one pixel at a time, top-left first.',
     brief: 'A small painter-bird with a brush tail, perched on a half-finished glowing grid canvas that is filled from the top-left corner down to where the bird is. Navy, coral and cream.',
@@ -711,7 +711,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'vq_vae', name: 'VQ-VAE', family: 'component', type: 'classic', role: 'generative', stage: 1,
-    areas: ['waterloo', 'trainer'], ability: 'gradient_clip',
+    areas: ['waterloo', 'trainer', 'victory_road'], ability: 'gradient_clip',
     baseStats: S(76, 70, 80, 88, 80, 60), catchRate: 90, expYield: 160, growth: 'medium_fast',
     concept: 'Squeezes images into a codebook of discrete pieces.',
     brief: 'A hermit-octopus carrying a shell made of a neat grid of glowing tiles (a codebook); its tentacles pick tiles out and slot them back. Seated pose. Plum, teal and gold tiles.',
@@ -769,7 +769,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'sentencepiece', name: 'SentencePiece', family: 'component', type: 'classic', role: 'tokenizer', stage: 1,
-    areas: ['redmond', 'trainer'], ability: 'polyglot',
+    areas: ['redmond', 'trainer', 'victory_road'], ability: 'polyglot',
     baseStats: S(72, 66, 70, 80, 74, 74), catchRate: 90, expYield: 150, growth: 'medium_fast',
     concept: 'Treats spaces as characters too, so it works in any script.',
     brief: 'A long-tailed sugar glider whose wing membrane shows a sentence of mixed-script rune glyphs with the spaces drawn as small lower-bar marks. Gliding pose. Plum and cream.',
@@ -787,7 +787,7 @@ export const ROSTER: RosterEntry[] = [
   },
   {
     id: 'quantizer', name: 'Quantizer', family: 'component', type: 'classic', role: 'efficiency', stage: 1,
-    areas: ['cascade_dc'], ability: 'compressed',
+    areas: ['cascade_dc', 'victory_road'], ability: 'compressed',
     baseStats: S(70, 70, 76, 70, 70, 70), catchRate: 120, expYield: 140, growth: 'medium_fast',
     concept: 'Rounds weights to fewer bits so models fit on smaller chips.',
     brief: 'A blocky pixel-feathered chick whose feathers are visibly chunky (few colours, stepped edges) with a rune ruler under its feet showing steps. Standing pose. Limited 4-colour palette on purpose: grey, mint, white, black.',

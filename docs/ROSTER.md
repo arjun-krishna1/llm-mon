@@ -59,26 +59,26 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 | 7 | `gpt_5_5_thinking` | GPT 5.5 Thinking | model | OpenAI |  | from GPT 5.5 Lv16; to GPT 5.5 xhigh at Lv36 | evolve | tool_use |
 | 8 | `gpt_5_5_xhigh` | GPT 5.5 xhigh | model | OpenAI |  | from GPT 5.5 Thinking Lv36 | evolve | tool_use |
 | 9 | `gemini_flash` | Gemini Flash | model | Google |  | to Gemini Pro at Lv30 | route_101, mountain_view | warm_start |
-| 10 | `gemini_pro` | Gemini Pro | model | Google |  | from Gemini Flash Lv30 | evolve, seattle, cascade_pass | long_context |
+| 10 | `gemini_pro` | Gemini Pro | model | Google |  | from Gemini Flash Lv30 | evolve, seattle, cascade_pass, summit, victory_road | long_context |
 | 11 | `gemma_4` | Gemma 4 | model | Google |  | — | route_101, menlo_park | open_weights |
 | 12 | `glm` | GLM | model | Zhipu |  | to GLM Plus at Lv16 | starter | deep_reserve |
 | 13 | `glm_plus` | GLM Plus | model | Zhipu |  | from GLM Lv16; to GLM Max at Lv36 | evolve | graph_mind |
 | 14 | `glm_max` | GLM Max | model | Zhipu |  | from GLM Plus Lv36 | evolve | graph_mind |
 | 15 | `mistral_small` | Mistral Small | model | Mistral |  | to Mistral Medium at Lv18 | caltrain_line, menlo_park | low_latency |
 | 16 | `mistral_medium` | Mistral Medium | model | Mistral |  | from Mistral Small Lv18; to Mistral Large at Lv38 | route_101 | low_latency |
-| 17 | `mistral_large` | Mistral Large | model | Mistral |  | from Mistral Medium Lv38 | evolve, waterloo, cascade_pass | low_latency |
+| 17 | `mistral_large` | Mistral Large | model | Mistral |  | from Mistral Medium Lv38 | evolve, waterloo, cascade_pass, summit, victory_road | low_latency |
 | 18 | `deepseek_flash` | DeepSeek Flash | model | DeepSeek |  | to DeepSeek Pro at Lv36 | sfo, highway_401 | caching |
-| 19 | `deepseek_pro` | DeepSeek Pro | model | DeepSeek |  | from DeepSeek Flash Lv36 | evolve | open_weights |
+| 19 | `deepseek_pro` | DeepSeek Pro | model | DeepSeek |  | from DeepSeek Flash Lv36 | evolve, victory_road | open_weights |
 | 20 | `kimi` | Kimi | model | Moonshot |  | — | toronto, seattle | long_horizon |
 | 21 | `command_r` | Command R | model | Cohere |  | to Command A at Lv32 | palo_alto, toronto | citation |
-| 22 | `command_a` | Command A | model | Cohere |  | from Command R Lv32 | evolve, redmond | citation |
+| 22 | `command_a` | Command A | model | Cohere |  | from Command R Lv32 | evolve, redmond, victory_road | citation |
 | 23 | `llama_scout` | Llama Scout | model | Meta |  | to Llama Maverick at Lv30 | caltrain_line, menlo_park | fleece |
-| 24 | `llama_maverick` | Llama Maverick | model | Meta |  | from Llama Scout Lv30; to Llama Behemoth at Lv50 | evolve, toronto, cascade_pass | fleece |
-| 25 | `llama_behemoth` | Llama Behemoth | model | Meta |  | from Llama Maverick Lv50 | evolve | fleece |
+| 24 | `llama_maverick` | Llama Maverick | model | Meta |  | from Llama Scout Lv30; to Llama Behemoth at Lv50 | evolve, toronto, cascade_pass, victory_road | fleece |
+| 25 | `llama_behemoth` | Llama Behemoth | model | Meta |  | from Llama Maverick Lv50 | evolve, victory_road | fleece |
 | 26 | `grok` | Grok | model | xAI |  | to Grok Heavy at Lv36 | trainer, sfo | edgy |
 | 27 | `grok_heavy` | Grok Heavy | model | xAI |  | from Grok Lv36 | evolve | edgy |
 | 28 | `qwen` | Qwen | model | Alibaba |  | to Qwen Max at Lv34 | seattle, redmond | polyglot |
-| 29 | `qwen_max` | Qwen Max | model | Alibaba |  | from Qwen Lv34 | evolve, redmond, cascade_dc | polyglot |
+| 29 | `qwen_max` | Qwen Max | model | Alibaba |  | from Qwen Lv34 | evolve, redmond, cascade_dc, victory_road | polyglot |
 | 30 | `phi_mini` | Phi mini | model | Microsoft |  | to Phi at Lv28 | caltrain_line, menlo_park, palo_alto | textbook |
 | 31 | `phi` | Phi | model | Microsoft |  | from Phi mini Lv28 | evolve, redmond, cascade_pass | textbook |
 | 32 | `eliza` | ELIZA | historic | Classic | language | — | palo_alto | pretrained |
@@ -90,23 +90,23 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 | 38 | `momentum` | Momentum | component | Classic | optimizer | from SGD Lv14; to Adam at Lv30 | evolve, toronto | momentum |
 | 39 | `adam` | Adam | component | Classic | optimizer | from Momentum Lv30; to AdamW with decay_charm | evolve, seattle, trainer | gradient_clip |
 | 40 | `adamw` | AdamW | component | Classic | optimizer | from Adam (item: decay_charm) | evolve | weight_decay |
-| 41 | `rmsprop` | RMSProp | component | Classic | optimizer | — | toronto, trainer | gradient_clip |
+| 41 | `rmsprop` | RMSProp | component | Classic | optimizer | — | toronto, trainer, summit, victory_road | gradient_clip |
 | 42 | `sigmoid` | Sigmoid | component | Classic | activation | to Tanh at Lv18 | soma_node, route_101_north | saturation |
 | 43 | `tanh` | Tanh | component | Classic | activation | from Sigmoid Lv18; to ReLU at Lv28 | evolve, palo_alto | saturation |
 | 44 | `relu` | ReLU | component | Classic | activation | from Tanh Lv28; to GELU at Lv42 | evolve, mountain_view | clear_signal |
-| 45 | `gelu` | GELU | component | Classic | activation | from ReLU Lv42 | evolve, seattle, cascade_pass | clear_signal |
+| 45 | `gelu` | GELU | component | Classic | activation | from ReLU Lv42 | evolve, seattle, cascade_pass, victory_road | clear_signal |
 | 46 | `perceptron` | Perceptron | component | Classic | architecture | to MLP at Lv16 | soma_node, route_101_north | saturation |
 | 47 | `mlp` | MLP | component | Classic | architecture | from Perceptron Lv16; to ResNet with skip_link | evolve, palo_alto, trainer | saturation |
 | 48 | `resnet` | ResNet | component | Classic | architecture | from MLP (item: skip_link) | evolve, trainer | skip_connection |
 | 49 | `rnn` | RNN | component | Classic | sequence | to LSTM at Lv26 | highway_401, waterloo | momentum |
 | 50 | `lstm` | LSTM | component | Classic | sequence | from RNN Lv26; to Transformer (base) at Lv40 with the attention badge | evolve, waterloo, trainer | long_horizon |
 | 51 | `transformer_base` | Transformer (base) | component | Classic | sequence | from LSTM Lv40 (badge: attention) | evolve, trainer | attention |
-| 52 | `gru` | GRU | component | Classic | sequence | — | highway_401 | long_horizon |
-| 53 | `wavenet` | WaveNet | component | Classic | generative | — | waterloo, trainer | long_horizon |
+| 52 | `gru` | GRU | component | Classic | sequence | — | highway_401, victory_road | long_horizon |
+| 53 | `wavenet` | WaveNet | component | Classic | generative | — | waterloo, trainer, victory_road | long_horizon |
 | 54 | `batchnorm` | BatchNorm | component | Classic | normalizer | to LayerNorm at Lv34 | mountain_view, trainer | normalization |
 | 55 | `layernorm` | LayerNorm | component | Classic | normalizer | from BatchNorm Lv34 | evolve, seattle, cascade_pass | normalization |
 | 56 | `dropout` | Dropout | component | Classic | regularizer | — | mountain_view | dropout |
-| 57 | `residual` | Residual | component | Classic | architecture | — | mountain_view | skip_connection |
+| 57 | `residual` | Residual | component | Classic | architecture | — | mountain_view, victory_road | skip_connection |
 | 58 | `softmax` | Softmax | component | Classic | sampling | — | caltrain_line, menlo_park | normalization |
 | 59 | `temperature` | Temperature | component | Classic | sampling | — | trainer, summit | stochastic |
 | 60 | `entropy` | Entropy | component | Classic | sampling | — | caltrain_line, menlo_park, trainer | stochastic |
@@ -115,24 +115,24 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 | 63 | `embedding` | Embedding | component | Classic | language | from Word2Vec Lv34 | evolve, trainer | attention |
 | 64 | `glove` | GloVe | component | Classic | language | — | palo_alto | citation |
 | 65 | `markov_chain` | Markov Chain | component | Classic | language | — | caltrain_line, menlo_park, trainer | stochastic |
-| 66 | `attention_head` | Attention Head | component | Classic | architecture | — | seattle, trainer | attention |
+| 66 | `attention_head` | Attention Head | component | Classic | architecture | — | seattle, trainer, summit, victory_road | attention |
 | 67 | `positional_encoding` | Positional Encoding | component | Classic | architecture | — | seattle, cascade_pass | attention |
 | 68 | `cnn` | CNN | component | Classic | vision | to VGG at Lv30 | highway_401, waterloo | clear_signal |
 | 69 | `vgg` | VGG | component | Classic | vision | from CNN Lv30 | evolve, trainer | clear_signal |
-| 70 | `inception` | Inception | component | Classic | vision | — | mountain_view, trainer | clear_signal |
-| 71 | `capsule` | Capsule | component | Classic | vision | — | toronto, trainer | gradient_clip |
-| 72 | `boltzmann_machine` | Boltzmann Machine | component | Classic | generative | — | toronto, trainer | stochastic |
-| 73 | `pixelcnn` | PixelCNN | component | Classic | generative | — | waterloo, trainer | stochastic |
-| 74 | `vq_vae` | VQ-VAE | component | Classic | generative | — | waterloo, trainer | gradient_clip |
+| 70 | `inception` | Inception | component | Classic | vision | — | mountain_view, trainer, victory_road | clear_signal |
+| 71 | `capsule` | Capsule | component | Classic | vision | — | toronto, trainer, victory_road | gradient_clip |
+| 72 | `boltzmann_machine` | Boltzmann Machine | component | Classic | generative | — | toronto, trainer, victory_road | stochastic |
+| 73 | `pixelcnn` | PixelCNN | component | Classic | generative | — | waterloo, trainer, victory_road | stochastic |
+| 74 | `vq_vae` | VQ-VAE | component | Classic | generative | — | waterloo, trainer, victory_road | gradient_clip |
 | 75 | `dcgan` | DCGAN | component | Classic | generative | — | trainer, summit | edgy |
 | 76 | `clip` | CLIP | component | Classic | vision | — | trainer, summit | citation |
 | 77 | `whisper` | Whisper | component | Classic | language | — | trainer, summit | polyglot |
 | 78 | `byte` | Byte | component | Classic | tokenizer | to BPE at Lv30 | redmond, trainer, cascade_pass | dropout |
 | 79 | `bpe` | BPE | component | Classic | tokenizer | from Byte Lv30 | evolve, redmond, trainer, cascade_pass | caching |
 | 80 | `wordpiece` | WordPiece | component | Classic | tokenizer | — | redmond, trainer | polyglot |
-| 81 | `sentencepiece` | SentencePiece | component | Classic | tokenizer | — | redmond, trainer | polyglot |
+| 81 | `sentencepiece` | SentencePiece | component | Classic | tokenizer | — | redmond, trainer, victory_road | polyglot |
 | 82 | `lora` | LoRA | component | Classic | efficiency | — | cascade_dc, trainer, cascade_pass | compressed |
-| 83 | `quantizer` | Quantizer | component | Classic | efficiency | — | cascade_dc | compressed |
+| 83 | `quantizer` | Quantizer | component | Classic | efficiency | — | cascade_dc, victory_road | compressed |
 | 84 | `distiller` | Distiller | component | Classic | efficiency | — | cascade_dc, trainer | compressed |
 | 85 | `rlhf` | RLHF | component | Classic | alignment | — | trainer, summit | constitutional |
 | 86 | `guardrail` | Guardrail | component | Classic | alignment | — | trainer, summit | constitutional |
@@ -266,7 +266,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Evolution:** from Gemini Flash Lv30
 - **Base stats:** HP 80 / Atk 60 / Def 72 / SpA 108 / SpD 88 / Spe 82 (BST 490) · catch 45 · medium_fast
 - **Learnset:** Multimodal Beam (1), Grounding (1), Long Context (1), Next Token (30), Attend (35), TPU Slam (40), Analogy (45)
-- **Found:** evolve, seattle, cascade_pass
+- **Found:** evolve, seattle, cascade_pass, summit, victory_road
 - **Concept:** The big Gemini: long context, sharp multimodal eyes.
 - **Dex:** Twin Ray — "Holds a million tokens in mind and remembers where you left off."
 - **Visual brief:** The crystal manta grown into a twin-bodied sky ray: two mirrored blue mantas joined at the wingtips (the twins of Gemini), sharing one long tail that ends in a star. Rune fins now carry tiny image, sound and text glyphs. Gliding pose, wings spread across the full 64px width, deep blue to pale cyan.
@@ -343,7 +343,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Evolution:** from Mistral Medium Lv38
 - **Base stats:** HP 78 / Atk 92 / Def 70 / SpA 88 / SpD 70 / Spe 102 (BST 500) · catch 45 · medium_fast
 - **Learnset:** Tailwind (1), Le Chat (1), Cool Breeze (1), Brute Force (38), Quick Reply (44), Loss Spike (50)
-- **Found:** evolve, waterloo, cascade_pass
+- **Found:** evolve, waterloo, cascade_pass, summit, victory_road
 - **Concept:** The full mistral wind.
 - **Dex:** Storm Wolf — "When it runs down the valley the whole coast feels a cold, fast wind."
 - **Visual brief:** The wind-fox grown into a great orange storm-wolf whose body dissolves into a cyclone from the hips down. Four rune gusts orbit it; its scarf tail is now a long banner of wind. Howling pose, head up. Orange, cream and a cool slate-blue for the storm.
@@ -365,7 +365,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Evolution:** from DeepSeek Flash Lv36
 - **Base stats:** HP 88 / Atk 70 / Def 84 / SpA 100 / SpD 84 / Spe 48 (BST 474) · catch 45 · slow
 - **Learnset:** Expert Mix (1), Graph Paw (1), Pattern Guard (1), Distill (28), Deep Think (33), Knowledge Transfer (38), Summarize (42)
-- **Found:** evolve
+- **Found:** evolve, victory_road
 - **Concept:** Thinks out loud for pages, then lands it.
 - **Dex:** Deep Reason — "Thinks out loud for pages, then lands the answer. Shares its notes."
 - **Visual brief:** Existing sprite (keep): a deep navy sea serpent coiled upright, rune spines glowing.
@@ -398,7 +398,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Evolution:** from Command R Lv32
 - **Base stats:** HP 80 / Atk 70 / Def 82 / SpA 70 / SpD 74 / Spe 50 (BST 426) · catch 90 · medium_fast
 - **Learnset:** Autocomplete (1), Focus Token (1), Retrieval (1), Command (1), Rerank (26), Summarize (32), Knowledge Transfer (38)
-- **Found:** evolve, redmond
+- **Found:** evolve, redmond, victory_road
 - **Concept:** The enterprise retriever.
 - **Dex:** Retriever — "Digs up sources for the office and files them in perfect order."
 - **Visual brief:** Existing sprite (keep): a golden stag with tall antlers.
@@ -420,7 +420,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Evolution:** from Llama Scout Lv30; to Llama Behemoth at Lv50
 - **Base stats:** HP 80 / Atk 82 / Def 78 / SpA 66 / SpD 70 / Spe 64 (BST 440) · catch 90 · medium_fast
 - **Learnset:** Herd Charge (1), Fleece Wall (1), Augment (1), Long Trail (30), Brute Force (36), Behemoth Stomp (42)
-- **Found:** evolve, toronto, cascade_pass
+- **Found:** evolve, toronto, cascade_pass, victory_road
 - **Concept:** Many experts under one fleece.
 - **Dex:** Herd Llama — "Carries a dozen specialists in its fleece and asks the right one."
 - **Visual brief:** A tall blue-grey llama with a mane of braided fleece, each braid ending in a different small rune bead (many experts in one animal). Wears a short travelling cloak. Confident three-quarter stance, chest out. Same palette as Llama Scout with deeper navy accents.
@@ -431,7 +431,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Evolution:** from Llama Maverick Lv50
 - **Base stats:** HP 120 / Atk 100 / Def 100 / SpA 80 / SpD 90 / Spe 40 (BST 530) · catch 30 · slow
 - **Learnset:** Herd Charge (1), Fleece Wall (1), Long Trail (1), Behemoth Stomp (50), Summarize (56)
-- **Found:** evolve
+- **Found:** evolve, victory_road
 - **Concept:** The teacher of the herd.
 - **Dex:** Mountain Llama — "So large it mostly teaches the younger llamas. They listen."
 - **Visual brief:** A huge mountain-llama, fleece thick as cloud, with small Llama Scouts' hoof-print runes climbing its legs. A rune-carved yoke rests on its shoulders. Slow, heavy standing pose filling the frame. Blue-grey and snow white.
@@ -475,7 +475,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Evolution:** from Qwen Lv34
 - **Base stats:** HP 84 / Atk 76 / Def 78 / SpA 104 / SpD 82 / Spe 76 (BST 500) · catch 45 · medium_fast
 - **Learnset:** Polyglot Beam (1), Coder Strike (1), Param Sweep (1), Thousand Tongues (34), Analogy (40), Knowledge Transfer (46)
-- **Found:** evolve, redmond, cascade_dc
+- **Found:** evolve, redmond, cascade_dc, victory_road
 - **Concept:** The big Qwen.
 - **Dex:** Lantern Dragon — "Lights the way in every script it has ever read. That is many."
 - **Visual brief:** The violet dragon pup grown into a long lantern-dragon, body ringed with amber rune bands, whisker-ribbons now trailing whole sentences of glowing glyphs. S-curve flying pose. Same violet/amber palette, gold trim.
@@ -611,7 +611,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Evolution:** —
 - **Base stats:** HP 64 / Atk 74 / Def 62 / SpA 60 / SpD 62 / Spe 82 (BST 404) · catch 90 · fast
 - **Learnset:** Descent (1), Look Ahead (1), Adaptive Step (1), Backprop (36), Warmup (42)
-- **Found:** toronto, trainer
+- **Found:** toronto, trainer, summit, victory_road
 - **Concept:** Divides each step by a running average of recent gradients. First shown in a lecture.
 - **Dex:** Lecture Hare — "Was never published in a paper. Someone just explained it in class."
 - **Visual brief:** A snow hare with a long scarf of rune lines that gets thicker where the wind is strong and thinner where it is calm (running average). Bounding pose. White, slate and mint, matching the optimizer family glow.
@@ -655,7 +655,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Evolution:** from ReLU Lv42
 - **Base stats:** HP 76 / Atk 100 / Def 72 / SpA 80 / SpD 70 / Spe 92 (BST 490) · catch 45 · medium_fast
 - **Learnset:** Rectify (1), Smooth Curve (1), Quick Reply (1), Attend (42), Brute Force (48)
-- **Found:** evolve, seattle, cascade_pass
+- **Found:** evolve, seattle, cascade_pass, victory_road
 - **Concept:** A smooth ReLU, used in most Transformers.
 - **Dex:** Smooth Drake — "ReLU with the corner sanded off. Transformers like it that way."
 - **Visual brief:** The angular lizard smoothed into a sleek dragon whose elbow is now a soft curve with a tiny dip just below zero. Lime and teal scales with a gentle gradient; rune bands along the rising back. Elegant rearing pose.
@@ -732,7 +732,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Evolution:** —
 - **Base stats:** HP 68 / Atk 66 / Def 66 / SpA 74 / SpD 66 / Spe 66 (BST 406) · catch 120 · medium_fast
 - **Learnset:** Recur (1), Forget Gate (1), Next Token (1), Long Memory (34)
-- **Found:** highway_401
+- **Found:** highway_401, victory_road
 - **Concept:** A leaner gated RNN: two gates instead of three.
 - **Dex:** Two-Gate Marten — "Like LSTM with one less gate. Often just as good. Lighter."
 - **Visual brief:** A grey-blue marten passing through two gate-arches (update and reset), memory-bead on its back. Simpler and stockier than LSTM so the two read as cousins. Trotting pose.
@@ -743,7 +743,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Evolution:** —
 - **Base stats:** HP 80 / Atk 70 / Def 70 / SpA 100 / SpD 80 / Spe 70 (BST 470) · catch 60 · medium_slow
 - **Learnset:** Dilate (1), Recur (1), Long Memory (1), Generate (40), Loss Spike (46)
-- **Found:** waterloo, trainer
+- **Found:** waterloo, trainer, victory_road
 - **Concept:** Dilated convolutions: pairs, then pairs of pairs, see further.
 - **Dex:** Wave Jelly — "Hears one sample, then two, then four... until it hears the song."
 - **Visual brief:** A deep-blue jellyfish whose tentacles merge in a binary tree: many fine tendrils at the bottom join in pairs, then pairs of pairs, up into one bell. Ripples of rune sound-waves pulse from the bell. Floating pose. Navy, cyan and pale violet.
@@ -787,7 +787,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Evolution:** —
 - **Base stats:** HP 70 / Atk 56 / Def 60 / SpA 56 / SpD 60 / Spe 50 (BST 352) · catch 160 · medium_fast
 - **Learnset:** Residual Strike (1), Hidden Layer (1), Descent (1), Summarize (30)
-- **Found:** mountain_view
+- **Found:** mountain_view, victory_road
 - **Concept:** Adds the input back to the output so learning can skip around a layer.
 - **Dex:** Skip Newt — "Carries a copy of itself past every obstacle, just in case."
 - **Visual brief:** A small brass salamander with a glowing arc of light that leaps from its nose over its back to its tail (a skip connection). Crawling pose. Brass and cyan, matching the ResNet glow.
@@ -886,7 +886,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Evolution:** —
 - **Base stats:** HP 66 / Atk 60 / Def 60 / SpA 92 / SpD 70 / Spe 82 (BST 430) · catch 120 · medium_fast
 - **Learnset:** Attend (1), Next Token (1), Add Noise (1), Multi-Head (46)
-- **Found:** seattle, trainer
+- **Found:** seattle, trainer, summit, victory_road
 - **Concept:** Queries look for keys and pull in their values.
 - **Dex:** Focus Owl — "Asks "who matters to me?" and listens hardest to them."
 - **Visual brief:** An owl-like spirit with one enormous eye on its chest and many thin beams reaching out from it toward floating rune-keys. Its face-disk is a lens. Wings half-open as if focusing. Slate grey, white and gold beams.
@@ -930,7 +930,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Evolution:** —
 - **Base stats:** HP 70 / Atk 68 / Def 66 / SpA 78 / SpD 70 / Spe 58 (BST 410) · catch 120 · medium_fast
 - **Learnset:** Convolve (1), Max Pool (1), Augment (1), Generate (30), Regularize (36)
-- **Found:** mountain_view, trainer
+- **Found:** mountain_view, trainer, victory_road
 - **Concept:** Looks with several filter sizes at once and joins the results.
 - **Dex:** Many-Lens Lizard — "Looks close, near and far at the same time, then decides."
 - **Visual brief:** A chameleon with four eyes of different sizes on stalks, each looking at a different scale, and a curled tail spiral of rune rings nested inside each other. Perched on a branch. Leaf green, gold, violet eye-rings.
@@ -941,7 +941,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Evolution:** —
 - **Base stats:** HP 80 / Atk 70 / Def 90 / SpA 80 / SpD 86 / Spe 54 (BST 460) · catch 60 · medium_fast
 - **Learnset:** Convolve (1), Hidden Layer (1), Max Pool (1), Regularize (36)
-- **Found:** toronto, trainer
+- **Found:** toronto, trainer, victory_road
 - **Concept:** Groups of neurons that also know which way things face.
 - **Dex:** Pose Bug — "Knows not just what it sees, but which way it is pointing."
 - **Visual brief:** A snow-white pill bug curled into a glossy capsule with a small rune arrow on each plate pointing the way that part faces. Half-curled pose, head peeking out. White, ice blue, silver.
@@ -952,7 +952,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Evolution:** —
 - **Base stats:** HP 86 / Atk 60 / Def 78 / SpA 90 / SpD 84 / Spe 52 (BST 450) · catch 60 · medium_slow
 - **Learnset:** Sample (1), Generate (1), Hidden Layer (1), Normalize (36)
-- **Found:** toronto, trainer
+- **Found:** toronto, trainer, victory_road
 - **Concept:** A network of units that settle like particles cooling.
 - **Dex:** Settle Yak — "Shakes, then slowly settles into its most likely shape."
 - **Visual brief:** A big shaggy snow-yak whose coat is dotted with glowing nodes connected by threads; frost-breath forms small rune particles that slowly settle. Standing, calm. White, pale blue, warm amber nodes.
@@ -963,7 +963,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Evolution:** —
 - **Base stats:** HP 70 / Atk 66 / Def 70 / SpA 92 / SpD 76 / Spe 64 (BST 438) · catch 90 · medium_fast
 - **Learnset:** Generate (1), Convolve (1), Dilate (1), Sample (42)
-- **Found:** waterloo, trainer
+- **Found:** waterloo, trainer, victory_road
 - **Concept:** Paints an image one pixel at a time, top-left first.
 - **Dex:** Pixel Finch — "Paints one dot at a time and never peeks at the ones to come."
 - **Visual brief:** A small painter-bird with a brush tail, perched on a half-finished glowing grid canvas that is filled from the top-left corner down to where the bird is. Navy, coral and cream.
@@ -974,7 +974,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Evolution:** —
 - **Base stats:** HP 76 / Atk 70 / Def 80 / SpA 88 / SpD 80 / Spe 60 (BST 454) · catch 90 · medium_fast
 - **Learnset:** Generate (1), Merge (1), Hidden Layer (1), Regularize (42)
-- **Found:** waterloo, trainer
+- **Found:** waterloo, trainer, victory_road
 - **Concept:** Squeezes images into a codebook of discrete pieces.
 - **Dex:** Codebook Squid — "Keeps a box of little picture tiles and builds anything from them."
 - **Visual brief:** A hermit-octopus carrying a shell made of a neat grid of glowing tiles (a codebook); its tentacles pick tiles out and slot them back. Seated pose. Plum, teal and gold tiles.
@@ -1051,7 +1051,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Evolution:** —
 - **Base stats:** HP 72 / Atk 66 / Def 70 / SpA 80 / SpD 74 / Spe 74 (BST 436) · catch 90 · medium_fast
 - **Learnset:** Subword Split (1), Merge (1), Next Token (1), Seq2Seq (50)
-- **Found:** redmond, trainer
+- **Found:** redmond, trainer, victory_road
 - **Concept:** Treats spaces as characters too, so it works in any script.
 - **Dex:** Glide Possum — "Does not care where words begin. Even spaces are tokens to it."
 - **Visual brief:** A long-tailed sugar glider whose wing membrane shows a sentence of mixed-script rune glyphs with the spaces drawn as small lower-bar marks. Gliding pose. Plum and cream.
@@ -1073,7 +1073,7 @@ Generated from `src/game/data/roster.ts` (do not edit by hand; run `UPDATE_ROSTE
 - **Evolution:** —
 - **Base stats:** HP 70 / Atk 70 / Def 76 / SpA 70 / SpD 70 / Spe 70 (BST 426) · catch 120 · medium_fast
 - **Learnset:** Quantize (1), Prune (1), Byte Bite (1), Regularize (50)
-- **Found:** cascade_dc
+- **Found:** cascade_dc, victory_road
 - **Concept:** Rounds weights to fewer bits so models fit on smaller chips.
 - **Dex:** Step Chick — "Rounds every number to fit. Hardly anyone notices the difference."
 - **Visual brief:** A blocky pixel-feathered chick whose feathers are visibly chunky (few colours, stepped edges) with a rune ruler under its feet showing steps. Standing pose. Limited 4-colour palette on purpose: grey, mint, white, black.
