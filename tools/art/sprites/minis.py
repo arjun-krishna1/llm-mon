@@ -281,7 +281,6 @@ INK = (44, 26, 44)
 
 # sibling separation (critique: RNN / LSTM / Transformer(base), SGD / Momentum read alike)
 POST = {
-    'lstm': [_recolor_mini(_cool, (236, 168, 48))],          # LSTM's gates: amber marks
     'transformer_base': [_recolor_mini(_cool, (120, 150, 236))],  # deeper blue orbs
     'momentum': [_streaks(), _feat((0.1, 0.0, 2, 1, (250, 222, 150), True))],
     # hand-placed identifying features (critique round 3: lines that read alike at 1x)
@@ -309,8 +308,11 @@ POST = {
     'sgd': [_feat((0.4, 0.35, 1, 1, (110, 200, 90)), (0.65, 0.6, 1, 1, (110, 200, 90)))],
     'adam': [_feat((0.85, 0.55, 2, 2, (110, 220, 150)), (0.25, 0.2, 1, 1, INK))],
     'adamw': [_feat((0.85, 0.55, 2, 2, (110, 220, 150)), (0.3, 0.05, 2, 1, (210, 220, 230), True), (0.25, 0.2, 1, 1, INK))],
+    'byte': [_feat((0.3, 0.35, 1, 1, (120, 240, 180)), (0.5, 0.35, 1, 1, (120, 240, 180)), (0.7, 0.35, 1, 1, (120, 240, 180)))],
+    'bpe': [_feat((0.5, 0.0, 1, 10, (244, 186, 44)), (0.15, 0.5, 8, 1, (244, 186, 44)))],
+    'lstm': [_recolor_mini(_cool, (236, 168, 48)), _feat((0.3, -0.08, 4, 1, (236, 168, 48), True))],
     'mingpt': [_feat((0.3, 0.3, 1, 1, (40, 190, 140)), (0.6, 0.55, 2, 1, (60, 64, 90)))],
-    'nanogpt': [_feat((0.2, 0.3, 1, 1, (40, 190, 140)), (0.45, 0.25, 4, 1, (60, 64, 90)))],
+    'nanogpt': [_streaks((130, 236, 180)), _feat((0.2, 0.3, 1, 1, (40, 190, 140)), (0.45, 0.25, 4, 1, (60, 64, 90)))],
     'nanochat': [_feat((0.3, 0.3, 1, 1, (40, 190, 140)), (0.9, -0.05, 2, 2, (130, 236, 180), True))],
     'perceptron_mk1': [_feat((0.75, 0.55, 3, 3, (255, 220, 70)), (0.15, -0.06, 1, 1, GOLD, True), (0.3, -0.1, 1, 1, GOLD, True),
                              (0.1, 0.5, 1, 1, ORG))],
@@ -482,8 +484,13 @@ def _proxy(stage, size):
             IT.px(im, x, ey, PC['w']); IT.px(im, x + 1, ey, PC['B']); IT.px(im, x, ey + 1, PC['B']); IT.px(im, x + 1, ey + 1, PC['b'])
     IT.px(im, int(cx - 0.4 * k), int(cy + 1.4 * k), PC['m'])            # the fixed small smile
     my = int(cy + 2.8 * k)
-    if stage == 1:   # one medal
-        IT.px(im, int(cx - 0.4 * k), my, PC['g']); IT.px(im, int(cx - 0.4 * k), my + 1, PC['G'])
+    if stage == 1:   # one big medal + a navy graduation cap with a gold tassel (reads at 16 px)
+        mx = int(cx - 0.9 * k)
+        IT.rect(im, mx, my, mx + 1, my + 1, PC['g']); IT.px(im, mx + 1, my + 1, PC['G'])
+        top = int(cy - r - 0.6 * k)
+        IT.rect(im, int(cx - 3.4 * k), top, int(cx + 3.0 * k), top, (40, 48, 92))
+        IT.rect(im, int(cx - 1.8 * k), top + 1, int(cx + 1.4 * k), top + 1 + int(k), (60, 70, 130))
+        IT.px(im, int(cx + 3.0 * k), top + 1, PC['g']); IT.px(im, int(cx + 3.0 * k), top + 2, PC['g'])
     if stage == 2:   # three medals + gauge dials
         for mx in (-2.4, -0.4, 1.6):
             IT.px(im, int(cx + mx * k), my, PC['g'])

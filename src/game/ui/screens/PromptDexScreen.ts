@@ -14,7 +14,7 @@ import { audio } from '../../audio'
 import { state } from '../../state'
 import { dexOrder, speciesAreas, speciesDex, speciesName, speciesTypes } from '../../adapters/monInfo'
 import { ensureTexture, isPlaceholder } from '../../assets'
-import { PxText, measure, type TextStyle } from '../text'
+import { PxText, fitName, measure, type TextStyle } from '../text'
 import { Screen } from './Screen'
 import { orbFrames, triangle, typeChip, type Adders } from './screenKit'
 import type { WidgetStack } from '../WidgetStack'
@@ -116,6 +116,10 @@ export class PromptDexScreen extends Screen<void> {
     // caught: orb mark at the row's right end (names are ≤ 77px, so x 29..106 stays clear)
     const badge = this.scene.add.image(LIST_X + LIST_W - 10, y + 4, 'ui/orb_slots', '1').setOrigin(0, 0).setVisible(st === 'caught')
     const name = new PxText(this.scene, 29, y + 4, st === 'unseen' ? '----------' : speciesName(id))
+    if (st !== 'unseen') {   // long names (Positional Encoding) fit before the orb mark, no word dropped
+      const fit = fitName(this.scene, speciesName(id), LIST_X + LIST_W - 12 - 29)
+      if (fit.text !== speciesName(id) || fit.font !== FONT.dialog) name.setLabel(fit).setPosition(29, y + (fit.lines === 2 ? 2 : fit.font === FONT.mini ? 6 : 4))
+    }
     if (st === 'seen') name.setColorName('grey')
     if (st === 'unseen') name.setColor(0xa8a29a, 0xe0dccc)
     this.list.add([icon, badge, ...name.objects()])

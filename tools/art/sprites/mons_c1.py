@@ -536,6 +536,37 @@ PROMPTS['sigmoid']['back_p'] = ("Seen from DIRECTLY BEHIND and slightly above, l
     "the head raised and turned AWAY from the viewer (only the back of the head and its frills), the rock "
     "beyond it. Not a side view. ")
 
+
+# ---------------------------------------------------------------- round 4 (originality re-grade) ----
+TOKEN = ("A round-headed sea-otter-like 'token diver' creature (NOT a fox, NOT a cat, NOT a dog, no pointed "
+         "ears): sleek TEAL body with a CREAM belly and cream muzzle, a big round head, two SHORT ROUNDED "
+         "teal fins where ears would be, short flipper-paws the SAME teal as the legs, a long looping teal "
+         "ribbon tail that ends in a small GOLD glyph coin. ")
+R4 = {
+    'gpt_5_5': (['c1_gpt_5_4_mini_front'], "The evolution of the round teal orb creature in the attached "
+        "image. " + TOKEN + "A single gold glyph coin floats just above its forehead. Standing upright on its "
+        "hind flippers, friendly, big cyan eyes, small smile. Small and cute (a starter). Palette: teal, "
+        "cream, cyan, gold."),
+    'gpt_5_5_thinking': (['c1_gpt_5_5_front'], "The evolution of the creature in the attached image, the SAME "
+        "animal grown larger: " + TOKEN + "SITTING like a thinker, one flipper raised to its chin, eyes half "
+        "closed and thoughtful, a halo of four gold glyph coins floating above its round head. Palette: "
+        "teal, cream, cyan, gold."),
+    'gpt_5_5_xhigh': (['c1_gpt_5_5_thinking_front'], "The final evolution of the creature in the attached "
+        "image, the SAME animal grown large and powerful: " + TOKEN + "its arms have become two big spread "
+        "FIN-WINGS of lighter teal with gold edges, a crown of three gold glyph coins above its head, fierce "
+        "big cyan eyes, standing tall. Palette: teal, light teal, cream, gold."),
+    'gemini_flash': ([], "An original pair of small TWIN flying squirrels gliding side by side, one sky-blue "
+        "and one rose-pink, each with a round face, big dark eyes and a small smile, their outstretched "
+        "gliding membranes together forming a four-pointed star shape, white star markings on their "
+        "foreheads, fluffy tails. Palette: sky blue, rose pink, white, deep blue."),
+    'gemini_pro': (['c1_gemini_flash_front'], "The evolution of the twin gliders in the attached image: the "
+        "two flying squirrels grown larger and more elegant, linked by one ribbon of golden light held "
+        "between them, wide star-patterned gliding membranes (each wing shows a four-pointed star), big "
+        "eyes, calm. Palette: sky blue, rose pink, white, gold, deep blue."),
+}
+for _sid, (_refs, _desc) in R4.items():
+    PROMPTS[_sid] = dict(ref=_refs, p=SIMPLE + EYE + _desc)
+
 ROUTE = {}   # id -> 'redraw' | 'clean' | 'keep' (default 'clean')
 
 # per-species clean options (clean2.clean kwargs) and tune
@@ -721,8 +752,10 @@ def make(sid):
     ramp = (list(t['small_ramp'][1]) + [t['small_ramp'][2]] if t.get('small_ramp') else []) + list(t.get('swap', {}).values())
     fk = list(keep) + ramp + [tuple(c[:3]) for c in FACE.get(sid, {}).values()]
     bk = list(keep) + ramp + [tuple(c[:3]) for c in BACK_PX.get(sid, {}).values()]
+    if t.get('rehue'):   # round 4: a line's own second colour (e.g. beetle line brown -> plum)
+        front, back = C.rehue(front, *t['rehue']), C.rehue(back, *t['rehue'])
     # round 3: set-wide line weight (near-black <= 35% of the rim) and the shared eye convention
-    front = C.lift_rim(front)
+    front = C.lift_rim(front, ground_rows=t.get('rim_ground', 1))
     back = C.lift_rim(back, open_bottom=True)
     if sid in EYES:
         front = C.eyes(front, EYES[sid])
@@ -815,6 +848,9 @@ for _k in ('claude_fable', 'glm', 'gpt_5_5', 'claude_haiku', 'gpt_5_4_mini'):   
     TUNE.setdefault(_k, {}).update(back_dy=-6)
 for _k in ('rmsprop', 'rnn', 'lstm', 'phi', 'phi_mini', 'qwen', 'gpt_5_5_thinking'):
     TUNE.setdefault(_k, {}).update(simplify=5, simplify_final=4)
+for _k in ('perceptron', 'mlp', 'resnet'):   # beetle line: plum shells, so it no longer shares the optimisers' brown
+    TUNE.setdefault(_k, {}).update(rehue=(20, 75, 350, 0.55))
+TUNE.setdefault('sgd', {}).update(rim_ground=0)   # a ball: its wide bottom rim is not a foot
 TUNE.setdefault('mlp', {}).update(line_w=0.0, contrast=0.5)   # dark source outlines swamped the small beetles   # tall and thin: the stage-1 box left it tiny
 
 OR = (244, 138, 36)   # Claude line eye orange
@@ -873,8 +909,8 @@ FACE.update({
 # 16px icons (faces.py reads this table after its own)
 HEAD_C1 = {   # every C1 species, read off the final fronts on an 8-px grid (round 2)
     'claude_fable': (14, 26), 'claude_haiku': (19, 24), 'claude_sonnet': (12, 22), 'claude_opus': (12, 20),
-    'gpt_5_4_mini': (30, 38), 'gpt_5_5': (22, 22), 'gpt_5_5_thinking': (22, 24), 'gpt_5_5_xhigh': (22, 24),
-    'gemini_flash': (30, 30), 'gemini_pro': (14, 30), 'gemma_4': (26, 22), 'glm': (19, 24),
+    'gpt_5_4_mini': (30, 38), 'gpt_5_5': (32, 22), 'gpt_5_5_thinking': (30, 24), 'gpt_5_5_xhigh': (26, 18),
+    'gemini_flash': (22, 24), 'gemini_pro': (28, 22), 'gemma_4': (26, 22), 'glm': (19, 24),
     'glm_plus': (14, 18), 'glm_max': (20, 14), 'mistral_small': (14, 30), 'mistral_medium': (12, 26),
     'mistral_large': (12, 24), 'deepseek_flash': (16, 38), 'deepseek_pro': (14, 18), 'kimi': (24, 26),
     'command_r': (22, 20), 'command_a': (18, 22), 'llama_scout': (24, 22), 'llama_maverick': (16, 16),
@@ -905,6 +941,12 @@ EYES.update({   # round 3: the shared eye convention (clean2.gba_eye) placed on 
     'mistral_small': [(14, 30, dict(iris=OR)), (8, 31, dict(iris=OR))],
     'gemini_flash': [(21, 34), (32, 34)],
 })
+
+
+# round 4: the GPT 5.5 line and the Gemini line were redesigned; their round-3 hand data is void
+for _k in ('gpt_5_5', 'gpt_5_5_thinking', 'gpt_5_5_xhigh', 'gemini_flash', 'gemini_pro'):
+    EYES.pop(_k, None)
+    FACE.pop(_k, None)
 
 
 if __name__ == '__main__':

@@ -15,7 +15,7 @@ import { BagScreen } from './BagScreen'
 import { drawHpBar, drawPanel, drawStripes } from '../draw'
 import { ListMenu } from '../ListMenu'
 import { Window } from '../Window'
-import { PxText, fitLabel } from '../text'
+import { PxText, fitName } from '../text'
 import { Screen } from './Screen'
 import { SummaryScreen } from './SummaryScreen'
 import type { WidgetStack } from '../WidgetStack'
@@ -126,8 +126,9 @@ export class PartyScreen extends Screen<number> {
       drawPanel(g, 2, y, 236, 21, fill, border, sel ? COLORS.accent[2] : COLORS.paper[0])
       const max = monMaxHp(mon)
       // long species names (Boltzmann Machine, Positional Encoding) condense instead of running into Lv
-      const label = fitLabel(this.scene, monName(mon), NAME_MAX)
-      this.names[i].setLabel(label).setPosition(NAME_X, y + (label.font === FONT.mini ? 8 : 5))
+      // full names: dialog font, condensed, mini caps, then two mini lines (never drop words)
+      const label = fitName(this.scene, monName(mon), NAME_MAX)
+      this.names[i].setLabel(label).setPosition(NAME_X, y + (label.lines === 2 ? 4 : label.font === FONT.mini ? 8 : 5))
       this.levels[i].setText(`Lv${mon.level}`)
       const note = this.o.note?.(mon, i) ?? null
       if (note !== null) {

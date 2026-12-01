@@ -292,6 +292,30 @@ export function fitLabel(scene: Phaser.Scene, s: string, maxW: number): FittedLa
   return { text: t.trimEnd(), font: m, spacing: 0 }
 }
 
+/**
+ * fitLabel, but a name that would lose words is set on TWO lines of the mini font instead
+ * (full names in narrow menu columns: "Positional Encoding", "Perceptron Mk I").
+ * `lines` on the result is 2 in that case.
+ */
+export function fitName(scene: Phaser.Scene, s: string, maxW: number): FittedLabel & { lines: number } {
+  const f = fitLabel(scene, s, maxW)
+  if (f.text === s) return { ...f, lines: 1 }
+  const m = FONT.mini
+  const words = s.split(' ')
+  let best: string | null = null
+  let bestW = Infinity
+  for (let i = 1; i < words.length; i++) {
+    const a = words.slice(0, i).join(' ')
+    const b = words.slice(i).join(' ')
+    const w = Math.max(measure(scene, m, a), measure(scene, m, b))
+    if (w <= maxW && w < bestW) {
+      best = `${a}\n${b}`
+      bestW = w
+    }
+  }
+  return best ? { text: best, font: m, spacing: 0, lines: 2 } : { ...f, lines: 1 }
+}
+
 /** Re-filter every PxText in the given scenes (called when tampering changes). */
 export function refreshTamperedText(scenes: Phaser.Scene[]): void {
   const visit = (list: Phaser.GameObjects.GameObject[]) => {

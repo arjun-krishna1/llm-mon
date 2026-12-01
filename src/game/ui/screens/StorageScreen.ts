@@ -21,7 +21,7 @@ import { healMon, monName, speciesTypes } from '../../adapters/monInfo'
 import { ensureTexture } from '../../assets'
 import { DialogBox } from '../DialogBox'
 import { ListMenu } from '../ListMenu'
-import { PxText, fitLabel, measure, type TextStyle } from '../text'
+import { PxText, fitName, measure, type TextStyle } from '../text'
 import { Screen } from './Screen'
 import { SummaryScreen } from './SummaryScreen'
 import { fitText, handTexture, typePill, type Adders } from './screenKit'
@@ -220,7 +220,9 @@ export class StorageScreen extends Screen<void> {
       const m = state.party[i]
       this.setIcon(this.partyIcons[i], m)
       // never chop mid-word: condensed → mini caps → whole words (see fitLabel)
-      this.partyNames[i].setLabel(m ? fitLabel(this.scene, monName(m), PARTY_NAME_MAX) : { text: '', font: FONT.dialog, spacing: 0 })
+      // full names (critique: "Perceptron Mk I" / "Mistral Medium" lost words): two mini lines if needed
+      const fit = m ? fitName(this.scene, monName(m), PARTY_NAME_MAX) : { text: '', font: FONT.dialog, spacing: 0, lines: 1 }
+      this.partyNames[i].setLabel(fit).setPosition(PARTY_NAME_X, PARTY_Y + (fit.lines === 2 ? 2 : fit.font === FONT.mini ? 7 : 4) + i * PITCH)
       if (m && m.hp <= 0) this.partyNames[i].setColor(0xf0a8a0, 0x401a1a)
       else this.partyNames[i].setColor(WHITE.color!, WHITE.shadowColor)
     }

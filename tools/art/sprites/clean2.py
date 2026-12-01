@@ -680,3 +680,24 @@ def lift_rim(im, max_lum=45, target_L=0.36, ground_rows=1, open_bottom=False):
             cache[mat] = t
         out[y, x, :3] = cache[mat]
     return Image.fromarray(out)
+
+
+def rehue(im, h0, h1, to, max_L=0.62, min_C=0.03):
+    """Recolour one material: every pixel whose OKLab hue lies in [h0, h1] degrees, lightness <= max_L
+    and chroma >= min_C gets hue `to` (lightness and chroma kept), so a line can own a second colour
+    (e.g. brown shells -> plum) without redrawing."""
+    a = np.array(im.convert('RGBA'))
+    m = _mask(a)
+    cols = np.unique(a[m][:, :3], axis=0)
+    lut = {}
+    for c in cols:
+        L, A, B = to_oklab(c.astype(float))
+        Cc = np.hypot(A, B)
+        h = np.degrees(np.arctan2(B, A)) % 360
+        if h0 <= h <= h1 and L <= max_L and Cc >= min_C:
+            r = np.radians(to)
+            lut[tuple(c)] = tuple(int(v) for v in from_oklab(np.array([L, Cc * np.cos(r), Cc * np.sin(r)])))
+    for c, n in lut.items():
+        sel = m & (a[..., :3] == np.array(c)).all(-1)
+        a[sel, :3] = n
+    return Image.fromarray(a)

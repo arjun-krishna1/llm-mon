@@ -284,6 +284,7 @@ SET = {
         px([(7, 38), (8, 39), (9, 39)], (82, 108, 181))]),
     'alphago': dict(_NEW, box=(64, 63), mb=1, c1simplify=5, **RIM_DARK),
     'byte': dict(RIM_DARK, ground=0),
+    'bpe': dict(RIM_DARK),
     'attention_head': dict(c1simplify=5),
     'softmax': dict(_NEW, fix=[
         fill((11, 24, 27, 34), (253, 232, 214), only_dark=170),
@@ -425,6 +426,10 @@ R3_FACE = {        # id -> list of ops (eye / px / fill / swap / grid / cut / re
     'vgg': [ceye(25, 44, iris=(80, 60, 30)), ceye(31, 44, iris=(80, 60, 30))],
     'pixelcnn': [ceye(18, 23, socket=(250, 220, 120)), ceye(25, 23, socket=(250, 220, 120))],
     'hallucihound': [ceye(17, 21, iris=(230, 50, 90))],
+    # AGI (round 3c): the orb's calm face, redrawn so it reads at 1x (amber eyes, small smile)
+    'agi': [fill((13, 23, 38, 40), (252, 246, 222), only_dark=200), fill((14, 10, 44, 22), (252, 246, 222), only_dark=150),
+            ceye(19, 28, w=3, h=4, iris=(232, 150, 40)), ceye(29, 28, w=3, h=4, iris=(232, 150, 40)),
+            px([(24, 36), (25, 37), (26, 37), (27, 36)], (150, 90, 60))],
 }
 def _pink(c):
     r, g, b = c
@@ -441,13 +446,14 @@ R3_BACK = {         # id -> list of ops on the back
 }
 R3_TUNE = {k: dict(simplify=5, accent=170) for k in ('temperature', 'lenet', 'transformer', 'capsule', 'whisper',
                                           'micrograd', 'makemore', 'residual', 'markov_chain')}
-R3_TUNE['word2vec'] = dict(RIM_DARK)  # id -> overrides (box, back_box, back_vis, contrast, line_w, colors, feet, simplify)
+R3_TUNE['word2vec'] = dict(RIM_DARK)
+R3_TUNE['inception'] = dict(RIM_DARK)  # id -> overrides (box, back_box, back_vis, contrast, line_w, colors, feet, simplify)
 BIG = {'agi', 'perceptron_mk1', 'lenet', 'alexnet', 'transformer', 'alphago', 'proxy_ascendant'}
 
 
 # second round-3 designs (the first came back too close to existing creatures: a lilac
 # long-eared fox for AGI, a multi-tailed lilac fox for the minGPT line)
-R3_ALIAS = {'agi': 'agi_v2', 'mingpt': 'mingpt_v2', 'nanogpt': 'nanogpt_v2', 'nanochat': 'nanochat_v2'}
+R3_ALIAS = {'agi': 'agi_v3', 'mingpt': 'mingpt_v2', 'nanogpt': 'nanogpt_v3', 'nanochat': 'nanochat_v2', 'alexnet': 'alexnet_v3'}
 
 
 def r3raw(sid, side):

@@ -754,3 +754,46 @@ shipped C1 files):**
   skin (Vaswani ramp), tan trench coat, navy trousers, messenger bag; checks his wristwatch with a steel travel
   mug (commuter_f walks reading her phone). Loaded in `src/game/assets.ts` like commuter_f_front; only Sanjay's
   `sprite` changed in trainers.ts (the other commuter_f_front users are women or ungendered).
+
+### SPR-C1 round 4 (originality must-fixes from the round-3 re-grade)
+
+**The GPT 5.5 line has a new body plan.** All three forms are a round-headed, otter- or seal-like "token
+diver". 5.5 stands upright, Thinking sits with a flipper at its chin, and xhigh stands tall with two
+fin-wings. Every form has a teal body with a cream belly and muzzle, short rounded fins where ears would be,
+flipper-paws the same teal as the legs, and a looping teal ribbon tail that ends in a gold glyph coin. Gold
+glyph coins float above the head: one on 5.5, a halo of four on Thinking, a crown of three on xhigh. There is
+no forehead tuft. The first form is the smallest (front size 1457 px, then 1767, then 1881).
+gpt_5_4_mini (the round teal orb) is unchanged; the family link is teal + cream + the swirl markings.
+- Compared with the leaf-fox the critic named: that creature is a slim cream quadruped with tall leaf ears, a
+  leaf forehead tuft, a leaf tail and dark paws. The new line has a round head on a stocky upright otter body,
+  short rounded fins, no tuft, a ribbon-and-coin tail and same-colour paws. Its base colour is teal, not cream.
+- Compared with other famous starters: it is not a fire lizard, a turtle, a seed creature, an otter with a
+  shell blade, or a sea-lion clown. The teal-and-cream otter-seal shape with a coin tail and a coin halo does
+  not match any of them. The nearest family is the water-starter otters; the coin motif, the fins and the
+  absence of a shell or scalchop prop separate it.
+
+**The Gemini line is no longer a star with a face.**
+- Flash: a pair of small twin flying squirrels, one sky-blue and one rose-pink, gliding together, with white
+  star marks on their foreheads.
+- Pro: the twins grown, holding a ribbon of golden light between them; each gliding membrane carries a
+  four-pointed star.
+- Compared with the space platformer's star-children: those are star-shaped bodies with a face and stubby
+  limbs. These are mammals (round heads, ears, fluffy tails, gliding membranes) and the star exists only as a
+  marking. They are also no longer a manta (round 2).
+
+**Polish:**
+- The beetle line (perceptron, mlp, resnet) now has plum shells via the new `clean2.rehue`, so it no longer
+  shares the optimiser line's brown + mint.
+- sgd's rim is now 0% near-black (a ball has no feet, so ground contact is not kept dark there).
+- The new GPT fronts measure 12% near-black on the rim (xhigh was 35.9%).
+
+**Critic script numbers for the C1 fronts after round 4:**
+- Interior speckle: mean 1.7, median 1.2, max 7.0.
+- Near-black rim: mean 7.5%, none over 30%.
+- Colours at most 15; eye pairs detected on all five new fronts.
+
+Battle shots: `c1_ingame_r4_01..04`. Menu faces and icons for the five new fronts come from faces.py
+(SPR-C2), using the updated HEAD_C1.
+Not done this round:
+- The qwen / qwen_max faces among the lanterns and the adam / adamw / mlp simplification are unchanged.
+- The xhigh coins reduced to a dull bronze.

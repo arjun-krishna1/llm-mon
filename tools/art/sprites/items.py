@@ -123,22 +123,24 @@ def orb(sphere, ring=GOLD, star=True, size=N, r=None, tilt=-0.5, ring_open=0.0):
 
 
 # ------------------------------------------------------------- the icons ----
-def patch():           # a square plaster with a cross
+def patch():           # a square plaster with a stitched heart (no cross emblem)
     im = blank()
     rows(im, 2, 3, [
         "..mmmmmmmm..",
         ".mlllllllllm",
-        "mllllwwllllm",
-        "mlllwrrwlllm",
-        "mlllwrrwlllm",
-        "mllwrrrrwllm",
-        "mllwrrrrwllm",
-        "mlllwrrwlllm",
-        "mlllwrrwlllm",
-        "mllllwwllldm",
+        "mllllllllllm",
+        "mllhhllhhllm",
+        "mlhhhhhhhhlm",
+        "mlhhhhhhhhlm",
+        "mllhhhhhhllm",
+        "mlllhhhhlllm",
+        "mllllhhllllm",
+        "mllllllllldm",
         ".mdddddddddm",
         "..mmmmmmmm..",
-    ], {'m': (232, 170, 110), 'l': (250, 214, 160), 'd': (206, 140, 86), 'w': (255, 248, 236), 'r': (220, 70, 70)})
+    ], {'m': (232, 170, 110), 'l': (250, 214, 160), 'd': (206, 140, 86), 'h': (236, 112, 120)})
+    for x, y in ((6, 7), (8, 7), (7, 9)):   # stitch marks
+        px(im, x, y, (255, 236, 236))
     return outline(im)
 
 
@@ -149,7 +151,8 @@ def big_patch():       # a bandage roll
     rect(im, 8, 9, 14, 12, (244, 190, 120))
     rect(im, 8, 9, 14, 9, (255, 232, 190))
     rect(im, 8, 12, 14, 12, (206, 140, 86))
-    px(im, 12, 10, (220, 70, 70)); px(im, 12, 11, (220, 70, 70)); px(im, 11, 10, (220, 70, 70)); px(im, 13, 11, (220, 70, 70))
+    for x in (9, 11, 13):   # teal stitch dashes along the unrolled strip
+        px(im, x, 10, (52, 170, 160))
     return outline(im)
 
 
@@ -160,8 +163,15 @@ def max_patch():       # a gold first-aid case
     rect(im, 2, 4, 13, 13, GOLD[1])
     rect(im, 2, 4, 13, 5, GOLD[2])
     rect(im, 2, 12, 13, 13, GOLD[0])
-    rect(im, 7, 6, 8, 11, (255, 255, 255)); rect(im, 5, 8, 10, 9, (255, 255, 255))
-    rect(im, 7, 7, 8, 10, (220, 60, 60)); rect(im, 6, 8, 9, 9, (220, 60, 60))
+    # a green leaf sprout on the lid (no cross emblem)
+    rows(im, 4, 6, [
+        "....gg..",
+        "...gGg..",
+        ".gg.Gg..",
+        "gGGgG...",
+        ".ggGG...",
+        "...s....",
+    ], {'g': (120, 200, 90), 'G': (60, 140, 60), 's': (120, 80, 40)})
     return outline(im)
 
 
