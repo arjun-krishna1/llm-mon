@@ -1171,7 +1171,9 @@ export class Battle {
       }
     }
     if (this.phaseActive('keys')) {
-      const passed = chance(this.rng, Math.min(0.97, obedienceChance(getBond(mon)) + (this.adapterOn ? ADAPTER_BONUS : 0)))
+      // INTEG-S6: Proxy's offer pulls (`offer`, phase 4): even a well-raised LLMMON is tempted; Howard's adapter answers it
+      const offer = Number(this.param('keys', 'offer', 0)) || 0
+      const passed = chance(this.rng, Math.max(0, Math.min(0.97, obedienceChance(getBond(mon)) - offer + (this.adapterOn ? ADAPTER_BONUS : 0))))
       this.emit({ type: 'obedience_check', partyIndex: actor.active, passed })
       this.say(passed ? `Proxy offers ${displayName(mon)} a better score. ${displayName(mon)} stays on task.` : `Proxy offers ${displayName(mon)} a better score. ${displayName(mon)} hesitates...`)
       if (!passed) {

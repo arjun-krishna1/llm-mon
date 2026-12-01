@@ -8,6 +8,7 @@
 import { describe, expect, it } from 'vitest'
 import { STARTER_IDS } from '../../../data/index.ts'
 import { median, playProgression, replayFight, type Step } from './progression.ts'
+import { finaleWholeFight } from './finaleSim.ts'
 import type { PlayerPolicy } from './gauntlet.ts'
 
 const RUNS = 60
@@ -600,11 +601,21 @@ STORY.push(
   { kind: 'trainer', id: 'league_russell' },
   { kind: 'items', bag: { max_patch: 2 } }, // the prize money, spent at the lobby attendant on the way back in
   { kind: 'items', bag: { max_patch: 3 } }, // the lobby attendant again, before the Champion's door (the Four's prize money)
-  { kind: 'arrive', at: 'Karpathy', band: [61, 66] },
+  { kind: 'arrive', at: 'Karpathy', band: [61, 64] },
   { kind: 'trainer', id: 'champion_karpathy' },
 )
 
-describe('progression: a typical player, no grinding', () => {
+// ── Stage 6c (CONTENT-S6C, INTEG-S6): the Leaderboard World and the finale. The Hall of Fame and the World's checkpoint row
+// restore the team; the bag holds the Probe (Seattle), the Eval Suite and the Frontier Four's tools. The four-phase fight is
+// gated below ("the finale") at this party: it is played from the probe, not by the typical player's fight loop.
+STORY.push(
+  { kind: 'heal' }, // the Hall of Fame, then the World's checkpoint row
+  { kind: 'items', bag: { probe: 1, eval_suite: 1, tool_schedule: 1, tool_adapter: 1, tool_heldout: 1, tool_uncertainty: 1 } },
+  { kind: 'arrive', at: 'the Leaderboard', band: [62, 65] },
+  { kind: 'probe', id: 'finale' },
+)
+
+describe.skipIf(!!process.env.PROG_TUNE)('progression: a typical player, no grinding', () => {
   for (const starter of STARTER_IDS) {
     it(`${starter}: every fight won first try >= 85%, arrival levels in band`, () => {
       const r = playProgression(starter, STORY, RUNS, 101)
@@ -638,7 +649,7 @@ describe('progression: a typical player, no grinding', () => {
   }
 })
 
-describe('Act 2+ leaders: a sensible player wins 70-90% first try, a spammer and a careless player lose', () => {
+describe.skipIf(!!process.env.PROG_TUNE)('Act 2+ leaders: a sensible player wins 70-90% first try, a spammer and a careless player lose', () => {
   const POLICIES: PlayerPolicy[] = ['smart', 'spam', 'careless', 'mash']
   const last = Math.max(...Object.keys(LEADERS).map((id) => STORY.findIndex((s) => s.kind === 'trainer' && s.id === id)))
   for (const starter of STARTER_IDS) {
@@ -664,6 +675,40 @@ describe('Act 2+ leaders: a sensible player wins 70-90% first try, a spammer and
         expect.soft(r('careless'), `${starter} ${id} careless`).toBeLessThan(allow.maxCareless ?? 0.5)
       }
       console.log(`${starter} (leaders)\n${lines.join('\n')}`)
+    }, 180_000)
+  }
+})
+
+/**
+ * INTEG-S6: the finale (finaleBattle.ts: four phases of `proxy_finale`, finaleSim.ts) at the typical player's own party after
+ * the Champion, first try of the whole fight (a lost phase is retried in place in the game; here it is a loss). A sensible
+ * player who uses each League tool and the Probe in its phase wins 70-85%; without the tools (the Probe kept) it is nearly
+ * impossible; careless play cannot win. Each tool and the Probe must matter: dropping any one of them costs most of the wins.
+ */
+describe.skipIf(!!process.env.PROG_TUNE)('the finale: the typical player’s real party after the Champion', () => {
+  for (const starter of STARTER_IDS) {
+    it(`${starter}: tools 70-85% first try, without them near impossible, each tool needed`, () => {
+      const n = { runs: 0, tools: 0, notools: 0, careless: 0, lost: [0, 0, 0, 0, 0] }
+      const omit: Record<string, number> = {}
+      const OMIT = ['tool_heldout', 'tool_schedule', 'tool_adapter', 'probe']
+      playProgression(starter, STORY, RUNS, 101, (id, at) => {
+        if (id !== 'finale') return
+        n.runs++
+        const a = finaleWholeFight(at.party, at.bag, 'tools', 100 + at.run * 7)
+        if (a.win) n.tools++
+        else n.lost[a.lost]++
+        if (finaleWholeFight(at.party, at.bag, 'notools', 300 + at.run * 7).win) n.notools++
+        if (finaleWholeFight(at.party, at.bag, 'careless', 500 + at.run * 7).win) n.careless++
+        for (const o of OMIT) omit[o] = (omit[o] ?? 0) + (finaleWholeFight(at.party, at.bag, 'tools', 700 + at.run * 7, { omit: [o] }).win ? 1 : 0)
+      })
+      const pc = (x: number) => Math.round((100 * x) / Math.max(1, n.runs))
+      console.log(`finale ${starter} (real party): with the tools ${pc(n.tools)}% (lost at phase ${n.lost.slice(1).join('/')}), without ${pc(n.notools)}%, careless ${pc(n.careless)}%; without one: ${OMIT.map((o) => `${o} ${pc(omit[o])}%`).join(', ')}`)
+      expect(n.runs).toBe(RUNS)
+      expect.soft(n.tools / n.runs, `${starter} finale with the tools`).toBeGreaterThanOrEqual(0.7)
+      expect.soft(n.tools / n.runs, `${starter} finale with the tools (not a pushover)`).toBeLessThanOrEqual(0.85)
+      expect.soft(n.notools / n.runs, `${starter} finale without the tools`).toBeLessThan(0.1)
+      expect.soft(n.careless / n.runs, `${starter} finale careless`).toBeLessThan(0.05)
+      for (const o of OMIT) expect.soft(omit[o] / n.runs, `${starter} finale without ${o} (it must matter)`).toBeLessThanOrEqual(0.5)
     }, 180_000)
   }
 })

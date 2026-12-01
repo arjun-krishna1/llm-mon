@@ -58,7 +58,8 @@ const LIST: TutorDef[] = [
     // Stage 5b (CONTENT-S5B): the Token Works' guide (Redmond, Gym 8 lobby). Short names fit Sennrich's token budget:
     // one lesson is free (moveTutor free: true), the rest are for tokens.
     id: 'tutor_redmond', name: 'Typesetter', area: 'redmond', greeting: 'Short names fit. Want a move with a short name?',
-    moves: [{ move: 'attend', price: 2400 }, { move: 'merge', price: 2000 }, { move: 'byte_bite', price: 800 }],
+    // INTEG-S6: Prune (4 tokens, a 70-power physical hit) so a bench of long-named moves (the GPT line's) has a short one too
+    moves: [{ move: 'attend', price: 2400 }, { move: 'merge', price: 2000 }, { move: 'prune', price: 1500 }, { move: 'byte_bite', price: 800 }],
   },
   {
     id: 'tutor_labs', name: 'Lab Liaison', area: 'seattle', greeting: 'Each lab has a signature trick. I can teach the family moves.',

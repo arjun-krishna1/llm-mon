@@ -56,6 +56,11 @@ export type Step =
    * typical player teaches the starter, forgetting its weakest move if the new one hits harder.
    */
   | { kind: 'teach'; move: string | string[] }
+  /**
+   * INTEG-S6: a probe point with no fight (the finale's gate replays Proxy's four phases at the party as it walks in):
+   * the probe is called with `id` and copies of the party (restored at the World's checkpoint row) and the bag.
+   */
+  | { kind: 'probe'; id: string }
 
 export interface FightStat {
   id: string
@@ -215,6 +220,12 @@ function playOnce(starter: string, steps: Step[], seed: number, report: Progress
       fightOnce(s.id, () => new Battle({ request: trainerBattleRequest(id, rng), party, bag, rng, context: { badges, expShare: (bag.distill_link ?? 0) > 0 } }))
       const badge = getTrainer(id).badge
       if (badge) badges.push(badge)
+    } else if (s.kind === 'probe') {
+      if (probe) {
+        const copy = party.map((m) => structuredClone(m))
+        healParty(copy)
+        probe(s.id, { party: copy, bag: { ...bag }, badges: [...badges], run })
+      }
     } else if (s.kind === 'lead') {
       policy = s.policy
     } else if (s.kind === 'healpoint') {
@@ -266,6 +277,17 @@ export function replayFight(trainerId: string, starter: string, at: { party: Mon
   chooseLead(party, 'starter', false, starterUid)
   const b = new Battle({ request: trainerBattleRequest(trainerId.replace('*', starter), rng), party, bag, rng, context: { badges: at.badges, expShare: (at.bag.distill_link ?? 0) > 0 } })
   return battle(b, rng, bag, party, -1, policy)
+}
+
+/** INTEG-S6: the typical player's own first try at trainer `trainerId` from a probe's copies (even lead, switch-training). */
+export function replayTypical(trainerId: string, starter: string, at: { party: MonInstance[]; bag: Record<string, number>; badges: string[] }, seed: number): boolean {
+  const rng = createRng(seed)
+  const party = at.party.map((m) => structuredClone(m))
+  const bag = { ...at.bag }
+  const starterUid = party.find((m) => m.uid.startsWith(`${starter}-`))?.uid ?? party[0].uid
+  const swap = chooseLead(party, 'even', false, starterUid)
+  const b = new Battle({ request: trainerBattleRequest(trainerId.replace('*', starter), rng), party, bag, rng, context: { badges: at.badges, expShare: (at.bag.distill_link ?? 0) > 0 } })
+  return battle(b, rng, bag, party, swap)
 }
 
 export function playProgression(starter: string, steps: Step[], runs: number, seed = 1, probe?: Probe): ProgressionReport {
