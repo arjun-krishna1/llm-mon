@@ -1137,6 +1137,7 @@ def vr_clue():
         m.tile('detail', x, y - 1, 'cave_rock')
         m.sign(x, y - 1, script='vq.plaque', anySide=True, name='vq_plaque_' + tok)
     mat(m, 9, 'vr_dark', 'north')
+    m.npc('vq_nurse', 12, 12, 'hiker', script='vq.spring', facing='left')
     m.npc('vq_kai', 6, 8, 'overfit_m', facing='right', trainer='vr_kai', script='vq.kai')
     m.item(17, 4, 'big_patch', 'item_vq_patch', hidden=True)
     return m

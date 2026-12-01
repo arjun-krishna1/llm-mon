@@ -117,12 +117,14 @@ module.exports = async function stage6b(ctx) {
     await g.takeWarp((w) => w.props.toMap === 'league_lobby', { run: true })
     if (hurt && g.map('vr_summit')) {
       await g.takeWarp((w) => w.props.toMap === 'vr_summit', { run: true })
-      await g.talkTo('vs6_attendant_f', { choice: chooser([]) }).catch((e) => g.note('P2', `rest: ${e.message.slice(0, 80)}`))
+      await g.talkTo('vs6_attendant_f', { choice: async (p, labels) => { if (labels.includes('YES')) return /restore|see to/i.test(p || '') ? labels.indexOf('YES') : labels.indexOf('NO'); const q = labels.findIndex((l) => /SEE YA|QUIT|BYE|EXIT|CANCEL|NO/.test(l)); return q >= 0 ? q : labels.length - 1 } }).catch((e) => g.note('P2', `rest: ${e.message.slice(0, 80)}`))
       await g.takeWarp((w) => w.props.toMap === 'league_lobby', { run: true })
       g.restsOutside = (g.restsOutside || 0) + 1
     }
     s = await g.snap()
-    if ((s.bag.max_patch || 0) < 3) await require('./menu.cjs').buy(g, 'lg_clerk', 'Max Patch', 3 - (s.bag.max_patch || 0)).catch(() => {})
+    g.note('P3', `${map}: money ${s.money}, Max Patches ${s.bag.max_patch || 0}`)
+    const want = Math.min(3 - (s.bag.max_patch || 0), Math.floor((s.money || 0) / 2500))
+    if (want > 0) await require('./menu.cjs').buy(g, 'lg_clerk', 'Max Patch', want).catch(() => {})
     g.note('P3', `${map}: bag before the fight: ${(await g.snap()).bag.max_patch || 0} Max Patches`)
     await walkInFromLobby()
     check((await g.info()).map === map, `${map}: back in at the same member after resting outside`, (await g.info()).map)
@@ -230,6 +232,8 @@ module.exports = async function stage6b(ctx) {
         L.state.healPoint = lodge ? { map: 'summit_lodge', spawn: 'counter' } : { map: 'league_lobby', spawn: 'from_chamber' }
       }, { st: STARTER, fin: FINAL, lodge: !!g.map('summit_lodge') })
       await idle()
+      // (the new game's start money can land after the setup: the act's prize money, set again once the map is idle)
+      await g.page.evaluate(() => { window.__llmmon.state.money = 30000 })
     }
     s = await g.snap()
     check(s.info.map === 'league_lobby', 'in the League lobby', s.info.map)

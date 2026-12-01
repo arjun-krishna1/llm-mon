@@ -564,6 +564,14 @@ def('vq.query', async (s) => {
   s.sfx('stat_up')
   await say(s, 'The door reads “N”. POLARIS: the key that answers the query.', 'It takes the value and passes it on: the bars rise.\fAttention: compare the query with every key, take the\fvalue of the best match.')
 })
+def('vq.spring', async (s) => {
+  const K = 'Shelter Keeper Oskar'
+  await line(s, K, 'A spring comes up through the rock here. Clean and cold.\fClimbers have rested by it for a hundred years.')
+  if (!(await s.yesNo('Rest by the spring?'))) return line(s, K, 'It’ll be here. Springs are patient.')
+  await s.healParty()
+  s.setHealPoint('vr_clue', 'south')
+  await line(s, K, 'There. One more lake, and then the doors.')
+})
 def('vq.plaque', async (s) => {
   const tok = String((s.ctx.sign as { name?: string } | undefined)?.name ?? '').replace('vq_plaque_', '')
   const p = PLAQUE_TEXT[tok]

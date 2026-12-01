@@ -281,6 +281,9 @@ function phases(ctx) {
   // ================================================================== trail 1
   async function trail1() {
     await seg('s6a_trail1', async () => {
+      // on Victory Road the lib's heal-point trips cannot route through the puzzle rooms: the segment rests at the road's
+      // own rests (medic, hut, spring) and patches up from the bag before each fight
+      g.o.careful = false
       await g.shot('s6a_trail1', 'Victory Road: the lower switchbacks')
       await fight('vr1_ines', 'vr_climber_ines', 'Climber Ines')
       await talk('vr1_resting')
@@ -322,6 +325,7 @@ function phases(ctx) {
   }
   async function cave1() {
     await seg('s6a_cave1', async () => {
+      g.o.careful = false
       await fight('vc1_corwin', 'vr_vet_corwin', 'Ace Veteran Corwin')
       let f = await floor('vg')
       check(f && f.loss === 16 && f.steps === 1, 'the gallery: LOSS 16, one step', JSON.stringify(f && { loss: f.loss, steps: f.steps }))
@@ -380,6 +384,7 @@ function phases(ctx) {
   }
   async function cave2() {
     await seg('s6a_cave2', async () => {
+      g.o.careful = false
       await talk('vc2_echo')
       await read(9, 14)
       check(/T: \|{6}/.test(texts()), 'the climbers’ tally at fork 1 (T 6, A 3, Q 1)')
@@ -420,6 +425,7 @@ function phases(ctx) {
   })
   async function cave3() {
     await seg('s6a_cave3', async () => {
+      g.o.careful = false
       await rest('vc3_nurse')
       check((await g.page.evaluate(() => window.__llmmon.state.healPoint.map)) === 'vr_cave_3', 'the rope medic’s stove: a rest (and the heal point) at the sorting hall’s door')
       await fight('vc3_rhea', 'vr_climber_rhea', 'Climber Rhea')
@@ -463,6 +469,7 @@ function phases(ctx) {
   }
   async function river() {
     await seg('s6a_river', async () => {
+      g.o.careful = false
       await fight('vr4_kit', 'vr_hopeful_kit', 'League Hopeful Kit')
       await fight('vr4_arvid', 'vr_astro_arvid', 'Astronomer Arvid')
       await talk('vr4_keeper')
@@ -501,9 +508,9 @@ function phases(ctx) {
   }
   async function trail2() {
     await seg('s6a_trail2', async () => {
+      g.o.careful = false
       await idle()
       // the Halfway Hut first: rest (a player arriving from the river with a worn team does)
-      await fight('vr5_suki', 'vr_hopeful_suki', 'League Hopeful Suki')
       await go(32, 32)
       await warp('vr_hut')
       await g.shot('s6a_hut', 'The Halfway Hut')
@@ -512,6 +519,7 @@ function phases(ctx) {
       check(hp.map === 'vr_hut', 'the hut keeper rests the team; the hut is the heal point', JSON.stringify(hp))
       await talk('hut_climber')
       await warp('vr_trail_2')
+      await fight('vr5_suki', 'vr_hopeful_suki', 'League Hopeful Suki')
       await fight('vr5_juno', 'vr_climber_juno', 'Climber Juno')
       await fight('vr5_bram', 'vr_vet_bram', 'Ace Veteran Bram')
       await go(32, 32)
@@ -547,6 +555,7 @@ function phases(ctx) {
   // ================================================================== the blind gallery
   async function dark() {
     await seg('s6a_dark', async () => {
+      g.o.careful = false
       await idle()
       await g.press('SELECT')
       await sleep(FAST ? 300 : 900)
@@ -584,8 +593,10 @@ function phases(ctx) {
   // ================================================================== the query door
   async function clue() {
     await seg('s6a_clue', async () => {
+      g.o.careful = false
       await idle()
       await g.shot('s6a_clue', 'The query door')
+      await rest('vq_nurse')
       await talk('vq_kai')
       check(!!(await flags()).trainer_vr_kai_defeated && /learning properly/.test(texts()), 'Kai (ex-Team Overfit, learning properly)')
       await read(3, 4) // SIRIUS
@@ -612,6 +623,7 @@ function phases(ctx) {
   // ================================================================== the black lake
   async function scree() {
     await seg('s6a_scree', async () => {
+      g.o.careful = false
       await idle()
       await fight('vs_ossian', 'vr_vet_ossian', 'Ace Veteran Ossian')
       await fight('vs_tam', 'vr_hopeful_tam', 'League Hopeful Tam')
@@ -636,6 +648,7 @@ function phases(ctx) {
   // ================================================================== the League plaza
   async function summit() {
     await seg('s6a_summit', async () => {
+      g.o.careful = !process.argv.includes('--carry')
       await idle()
       await g.shot('s6a_plaza', 'The Frontier League')
       await musicAny(['summit_town', 'hayes_valley'], 'on the League plaza')

@@ -506,7 +506,8 @@ module.exports = async function stage5b(ctx) {
     await toRoom('gym8_lobby')
     await musicIs('gym_token', 'in the Token Works')
     await g.shot('s5b_gym_lobby', 'The Token Works')
-    const starterIdx = async () => (await g.snap()).party.findIndex((m) => m.id === FINAL)
+    // (the starter: the highest-level LLMMON of its line; a run can also carry a second, caught one)
+    const starterIdx = async () => { const p = (await g.snap()).party; let best = -1; p.forEach((m, i) => { if (m.id === FINAL && (best < 0 || m.lv > p[best].lv)) best = i }); return best }
     const screen = async (s) => {
       const top = s.ui.top
       if (top.cls === 'PartyScreen') {
@@ -519,7 +520,7 @@ module.exports = async function stage5b(ctx) {
       if (top.cls === 'ForgetMoveScreen') {
         // INTEG-S5: the lesson is taken over the weakest known move (the sim's typical player takes it for the meter since
         // the budget counts BPE tokens: a GPT that kept four long names had nothing that fitted and lost Sennrich 3 times)
-        const me = (await g.snap()).party.find((m) => m.id === FINAL) || {}
+        const me = (await g.snap()).party[await starterIdx()] || {}
         const known = top.powers ? top.powers.slice(0, 4) : (me.pow || [])
         const low = Math.min(...known)
         const slot = known.indexOf(low)
@@ -624,7 +625,7 @@ module.exports = async function stage5b(ctx) {
     // move id -> name for the bench's token costs (read-only: the battle kit's move table)
     g.moveNames = await g.page.evaluate(() => { const k = window.__llmmonBattleKit; const o = {}; for (const m of window.__llmmon.state.party) for (const x of m.moves) { try { o[x.id] = k.core.getMove(x.id).name } catch { /* none */ } } return o }).catch(() => null)
     g.handlers = { onText: shootOn(g, [[/typeset .* first/, 's5b_meter'], [/tokens ran out mid-move/, 's5b_cutoff']]) }
-    for (let k = 0; k < 3 && !(await flags()).badge_merge; k++) {
+    for (let k = 0; k < 6 && !(await flags()).badge_merge; k++) { // (INTEG-S5: up to six tries, as a player would)
       if (k === 1) g.note('WARN', 'Sennrich lost on the first attempt (leader-class: 70-90% first try)')
       if ((await g.info()).map !== 'gym8_top') { await healRd(); await toRoom('gym8_top') }
       await g.talkTo('g8_sennrich')

@@ -530,7 +530,7 @@ STORY.push(
 // water), the Halfway Hut (rest), the upper switchbacks (Juno, Bram, Suki; the hut is on the same shelf), the blind
 // gallery (Emil, Greta; one fall to the lower gallery and a wild in its fungus), Kai at the query door, the black lake
 // (Tam, Ossian), the League attendant at the doors (rest), rival 5. The free heals are the lodge, the rope medic, the
-// hut and the attendant; between them the typical player patches up from the bag and, when the team is spent, does what the road
+// hut, the spring at the query door and the attendant; between them the typical player patches up from the bag and, when the team is spent, does what the road
 // expects (the gate's ATTEND plaque): flies back to the lodge or the hut and walks the solved rooms back up. So the
 // heal point counts as near all the way (healpoint near), and each fight has to stand on its own.
 STORY.push(
@@ -569,6 +569,7 @@ STORY.push(
   { kind: 'trainer', id: 'vr_vet_greta' },
   { kind: 'items', bag: { max_patch: 1, rate_reset: 1, big_patch: 1 } }, // the blind gallery's hidden things (DILATE)
   { kind: 'wild', table: 'vr_deep', n: 1 }, // one fall to the lower gallery
+  { kind: 'heal' }, // the spring by the query door
   { kind: 'trainer', id: 'vr_kai' },
   { kind: 'trainer', id: 'vr_hopeful_tam' },
   { kind: 'trainer', id: 'vr_vet_ossian' },

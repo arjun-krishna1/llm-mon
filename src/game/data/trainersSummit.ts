@@ -104,9 +104,9 @@ const COUNTER_MOVES: Record<string, string[]> = {
 }
 /** Per the player's starter: [behemoth, deepseek, qwen, counter, grok] levels. */
 export const YILONG5: Record<string, number[]> = {
-  claude_fable: [52, 52, 53, 53, 59],
+  claude_fable: [55, 55, 55, 54, 60],
   gpt_5_5: [51, 51, 52, 48, 59],
-  glm: [52, 52, 52, 55, 59],
+  glm: [53, 53, 53, 55, 59],
 }
 for (const mine of Object.keys(RIVAL_FOR)) {
   const lv = YILONG5[mine]
@@ -126,7 +126,7 @@ for (const mine of Object.keys(RIVAL_FOR)) {
     postBattle: ['I’ll be at the lodge. Watching the boards.'],
     prize: 9600,
     aiTier: 'leader',
-    items: { max_patch: 2 },
+    items: { max_patch: 1 },
     background: TRAIL,
     music: 'battle_rival_final',
     lastMonMusic: 'leader_last',
