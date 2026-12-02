@@ -154,9 +154,10 @@ module.exports = async function stage2a(ctx) {
     // Token Mart before walking the grass for a catch (the shop says so) instead of fighting the walk out
     {
       const sb = await g.snap()
-      if ((sb.bag.prompt_orb || 0) + (sb.bag.great_orb || 0) < 3 && sb.money >= 600) {
+      const have = (sb.bag.prompt_orb || 0) + (sb.bag.great_orb || 0)
+      if (have < 4 && sb.money >= 200) {
         await g.takeWarp('mart', { run: true })
-        const n = await require('./menu.cjs').buy(g, 'clerk', 'Prompt Orb', 3).catch(() => 0)
+        const n = await require('./menu.cjs').buy(g, 'clerk', 'Prompt Orb', Math.min(4 - have, Math.floor(sb.money / 200))).catch(() => 0)
         g.note('INFO', `out of Prompt Orbs before the catch walk: bought ${n} at the Token Mart`)
         await g.takeWarp('overworld')
       }

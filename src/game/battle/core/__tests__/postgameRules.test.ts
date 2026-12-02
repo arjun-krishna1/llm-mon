@@ -109,3 +109,12 @@ describe('imitation (Turing)', () => {
     expect(b.validate({ type: 'item', itemId: 'question_card' })).not.toBeNull()
   })
 })
+
+describe('practised (the Act 1 rematches)', () => {
+  it('braces the same attack twice running', () => {
+    const { b } = battle([mon('glm_max', 60, ['quick_reply'])], [mon('mlp', 70)], [{ id: 'practised' }])
+    const all: string[] = []
+    for (let i = 0; i < 3 && b.getPrompt().kind === 'action'; i++) all.push(...texts(b.submit({ type: 'fight', moveIndex: 0 })))
+    expect(all.some((t) => /saw that one coming/.test(t))).toBe(true)
+  })
+})

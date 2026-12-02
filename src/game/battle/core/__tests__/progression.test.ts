@@ -751,7 +751,7 @@ export const POSTGAME: Step[] = [
   { kind: 'wild', table: 'pg_alphago', n: 1 },
   { kind: 'heal' },
   { kind: 'items', bag: { max_patch: 4, big_patch: 4 } }, // the rematches' prize money
-  { kind: 'arrive', at: 'the League again', band: [67, 74] },
+  { kind: 'arrive', at: 'the League again', band: [66, 72] }, // (the rematches heal and pay less exp than they did: 66-67)
   { kind: 'trainer', id: 'pg_league_radford' },
   { kind: 'heal' }, // (pg.record heals between members, as the game does: STAGE7_CRITIQUE BUG-6, one model)
   { kind: 'trainer', id: 'pg_league_howard' },

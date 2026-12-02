@@ -180,7 +180,8 @@ function phases(ctx) {
         g.handlers = {}
       }
       s = await g.snap()
-      check(/Proxy’s run moved to Cascade Data Centre/.test(texts()) && /Lantern Lab/.test(texts()), 'the red-eye: Tess gives the reason (Proxy’s run at Cascade; the safety lab in Seattle wants help)')
+      // (S7C: a chain part resumed at checkpoint `seattle` CONTINUEs into the red-eye scene before this segment listens)
+      check((/Proxy’s run moved to Cascade Data Centre/.test(texts()) && /Lantern Lab/.test(texts())) || g.resumedAt === 'seattle', 'the red-eye: Tess gives the reason (Proxy’s run at Cascade; the safety lab in Seattle wants help)')
       check(s.info.map === 'seattle' && !!s.flags.s5a_arrived, 'landed: the light-rail platform in Seattle', `${s.info.map} ${s.info.x},${s.info.y}`)
       await g.shot('s5a_seattle', 'Seattle, in the rain')
       const m = (await g.snap()).music

@@ -103,6 +103,8 @@ const PROBE = () => {
       let sc = m.power * stab * eff(m.type, v.enemy.types) * ((m.accuracy ?? 100) / 100)
       sc *= stg(v.player.stages[m.category === 'physical' ? 'atk' : 'spa'] || 0)
       sc /= stg(v.enemy.stages[m.category === 'physical' ? 'def' : 'spd'] || 0)
+      // S7C: accuracy drops count too (Add Noise stacked on Opus: five turns of misses in Seattle)
+      if (m.accuracy != null) sc *= Math.min(1, stg((v.player.stages.acc || 0) - (v.enemy.stages.eva || 0)))
       const ctx = v.arena && v.arena.context
       if (ctx && ctx.brace) { if (m.category === ctx.brace) sc *= m.category === 'status' ? 0 : ctx.hard ? 2 / 3 : 3 / 4; else if (m.category !== 'status') sc *= 4 / 3 }
       return sc
@@ -120,6 +122,8 @@ const PROBE = () => {
     if (healthy.length) {
       const bb = healthy.reduce((a, c) => (matchup(c.i, false) > matchup(a.i, false) ? c : a))
       if (matchup(bb.i, false) >= matchup(v.player.partyIndex, false) * 2) switchTo = bb.i
+      // S7C: two or more accuracy drops: switch out to clear them (the in-battle text says "accuracy fell")
+      else if ((v.player.stages.acc || 0) <= -2 && matchup(bb.i, false) >= matchup(v.player.partyIndex, false) * 0.6) switchTo = bb.i
     }
     let med = null
     if (v.player.hp / v.player.maxHp < 0.3) {
