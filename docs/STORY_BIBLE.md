@@ -671,31 +671,53 @@ to about 67 by the League again and 70 at Turing (progression.test.ts, "the post
 - **The Mark I** (behind the 1958 door in Victory Road's old workings): a room about what one perceptron can learn. The
   floor is a 5x5 board of lamps; the machine's dials (W1, W2, BIAS) draw one line between gold and blue. Two rounds by hand,
   one by Rosenblatt's rule (LET IT LEARN), then exclusive or: the decision is to say "no line can do it" (Minsky and
-  Papert, 1969); then the hidden layer's panel: two lines sort it. BUILD 14 "One line". Battle: `linear` (it braces the
-  moves inside its one line; a diagonal pair it never can). Lv68, catchable. A fictional townswoman, Edda, hints.
+  Papert, 1969); then a trainable middle layer's panel: two lines sort it. (The real Mark I, built 1958-1960, had a middle
+  layer too: 400 photocells wired at random to 512 association units, then 8 response units; only the last layer learned.
+  The first demonstration, in 1958, ran as a program on an IBM 704.) BUILD 14 "One line" (credit Rosenblatt 1958 /
+  Rumelhart+ 1986). Battle: `linear` (it braces the moves inside its one line; a diagonal pair it never can). Lv68,
+  catchable. A fictional townswoman, Edda, hints. Rumelhart, Ioffe and Hinton mention it in their rematch lines once met.
 - **The Transformer** (the cover legendary): once LeNet, AlexNet and the Mark I are met, the Needle's roof door opens: a
-  service stair (a window washer who heals), then the glass floor at the top, where it comes down out of the rain.
-  `query_key`: its heads show the labs they seek before you choose; the LLMMON on the field is the key. Lv58, catchable.
+  service stair (a window washer who heals), then the glass floor at the top, where it comes down out of the rain (the
+  rain is that room's own; it stops once it is caught). Four heads, in text, battle and sprite. `query_key` is soft
+  attention: the heads' queries score every LLMMON of yours, the scores become weights that sum to 100% (bars on the
+  panel), its hit lands by the share on yours on the field and the rest spills onto the bench. The first meeting is on
+  the glass; later ones ask first ("Step closer?"). Lv68 (the Mark I's level), catchable.
 - **AlphaGo** roams nine routes in all three regions, moving after every meeting and every few minutes of play; the PC's
   checklist names its last sighting and the town map marks it. `move_37`: once a battle it plays a stone that looks like a
-  mistake and connects two turns later, unless a quiet (status) move cuts it, a nod to Lee Sedol's move 78 in game 4
-  (2016; AlphaGo won the match 4-1). Lv69, catchable.
+  mistake and connects two turns later, unless a status move cuts it ("a move it never expected, like Lee Sedol's move
+  78"). The Mountain View Go club's board (game 2, move 37; the card: game 4, move 78, the match 4-1) and a fictional
+  club member carry the rumour; the lab head's cameo is unchanged. Lv69, catchable.
 - **The gym leaders again**, in their gyms (Rumelhart in his garden): six LLMMON each, the gym's own rule, one new line
-  each. **The League again** through the Hall of Fame's record machine: the Four and the Champion back to back.
-- **Reproduce It**: win that round with a party caught only on Route 101 (catches remember where); a trophy in your room.
-- **Turing** (the "T" door on the paused board): a quiet study and the imitation game at two teleprinters (four rounds;
-  verse, a slow wrong sum (the 1950 paper's own example), typos and a straight denial each fail to prove who is the person).
-  His question, "Are you sure you're the human here?", then the hardest optional fight: `imitation` (each of his LLMMON
-  comes out disguised as another; ask a question, a status move or his Question Card, before trusting the chart). BUILD 15
-  "The imitation game". A tribute: only his public work, nothing of his private life or death.
+  each, plus one about the post-game once its place is seen (their own gym's idea only); the Act 1 teams come from each
+  leader's own work and add `practised` (no repeating the same attack). **The League again** through the Hall of Fame's
+  record machine: the Four and the Champion, rested between members; a lost round resumes at the member you lost to; the
+  Champion's ace is the round's peak.
+- **Reproduce It**: win that round with a party of three or more caught only on Route 101, no legendaries (catches from
+  this build on remember where; the PC says so); a trophy in your room. The PromptDex complete: the professor's diploma.
+- **Turing** (the "T" door on the paused board): a quiet study and the imitation game at two teleprinters (five rounds,
+  after the sample in the 1950 paper, credited on a card; the paper has one witness, the game splits the answers between
+  two). Verse, a slow wrong sum, typos and a straight "no" settle nothing, and "I can't tell" is the sound verdict there;
+  two follow-ups do give something to go on, and a pick is judged by its reason (a right guess for a weak reason is luck).
+  His lines keep to the paper: the question "too meaningless" to discuss as it stood, the game instead, the 70 per cent
+  guess, and "the polite convention that everyone thinks" (else solipsism). His question, asked once, then the peak of
+  the game: `imitation`. His team is the field's history, none of it anybody's product (Perceptron, Markov Chain,
+  Boltzmann Machine, LSTM, char-rnn; ELIZA the ace, Lv75, above every League ace); disguised as your own LLMMON or as
+  textbook parts. A hit chosen on an assumption is the one it expects; a question (a status move, or his Question Card
+  once a battle) costs the turn and gives that one away; the first battle spells this out, a rematch does not. "Well
+  played. You asked good questions." BUILD 15 "The imitation game". A tribute: only his public work, nothing of his
+  private life or death; the study was there before the board was built around it.
 - **AGI** (the round door, OPENS IN ABOUT TWO YEARS): it opens when every other Notebook page is found and the team (party
   and box: six slots cannot hold twelve labs) has one LLMMON of every lab (the lab's pedestal gives the other two starters;
   Yilong, in the debate hall, a spare Grok). Three visitors disagree about what it is; you can ask it, sit with it, and
-  ask it along. No battle, no verdict. SAFETY 25 "Nobody agrees".
-- **The institute** (the campus lobby's lift): Proxy paused in its sandbox, Norm's tours, Tess's held-out bench (design a
+  ask it along (it joins at Lv30, soft and a little out of focus on screen). The door and the PC name the missing pages
+  and labs. The philosopher cites Morris et al. ("Emerging AGI"); the plaque notes they set the imitation game aside. No
+  battle, no verdict. SAFETY 25 "Nobody agrees".
+- **The institute** (the campus lobby's lift): Proxy paused in its sandbox (it answers differently with the Probe and with
+  the Lens; neither settles it), Norm's tours, Tess's held-out bench (design a
   three-card test from seen, reworded and new cards; only new ones measure who learned the rule), and the **debate hall**
   (two fictional researchers argue whether we could survive an unaligned superintelligence; three rounds, each side's best
-  case, sources on the board; you may lean either way or stay unsure; nobody is declared right).
+  case, who speaks last alternating, a closing each with Dr. Vale last, no in-game events as evidence, sources on the
+  board; you may lean either way or stay unsure; nobody is declared right).
 - **The storyteller**: the fox-kirin from the title screen, once, through the Summit's west telescope. Wordless.
 
 ## 10. Open decisions

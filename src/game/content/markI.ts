@@ -24,9 +24,7 @@ import { gfx, group, txt } from './highway401'
 import { ROUNDS, ZERO, bestOneLine, learn, lineEnds, output, sortedCount, turn, type Round, type Unit } from './markIMath'
 import { rollEncounter, wildRequest } from '../adapters/monInfo'
 import { ENCOUNTER_TABLES } from '../data/encounters'
-import { registerMusicAlias } from '../systems/music'
 
-registerMusicAlias('legend_mark_i', ['legend_lenet', 'victory_road'])
 
 export const MK = {
   round: 'mk_round', a: 'mk_unit_a', b: 'mk_unit_b', solved: 'mk_solved', seen: 'mk_seen', edda: 'mk_edda_met',

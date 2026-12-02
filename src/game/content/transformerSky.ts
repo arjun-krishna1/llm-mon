@@ -15,11 +15,7 @@ import { eggLine } from './eggs'
 import { params } from '../params'
 import { rollEncounter, wildRequest } from '../adapters/monInfo'
 import { ENCOUNTER_TABLES } from '../data/encounters'
-import { registerMusicAlias } from '../systems/music'
 
-registerMusicAlias('needle_ascent', ['seattle'])
-registerMusicAlias('needle_top', ['legend_alexnet', 'seattle'])
-registerMusicAlias('legend_transformer', ['battle_legend'])
 
 export const ND = { met: 'transformer_met', caught: 'transformer_caught', beaten: 'transformer_beaten', climbed: 'nd_climbed', washer: 'nd_washer' } as const
 const BATTLE = {

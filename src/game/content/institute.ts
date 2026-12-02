@@ -17,9 +17,7 @@ import { def, line, say } from './util'
 import { eggLine } from './eggs'
 import { TASKS, TEST_SIZE, runTest, shuffled, type Card } from './heldoutMath'
 import { getSpecies } from '../data'
-import { registerMusicAlias } from '../systems/music'
 
-registerMusicAlias('debate_hall', ['league_hall', 'epilogue'])
 
 export const IN = {
   visits: 'in_bench_runs', clean: (id: string) => `in_clean_${id}`, debate: 'db_round', lean: 'db_lean', yilong: 'db_yilong_gift', tour: 'in_tour',

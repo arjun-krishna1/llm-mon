@@ -14,9 +14,7 @@ import { params } from '../params'
 import { BUILD_PAGES, SAFETY_PAGES } from './notebookPages'
 import { getSpecies } from '../data'
 import { LAB_TYPE_IDS, TYPES } from '../data/typechart'
-import { registerMusicAlias } from '../systems/music'
 
-registerMusicAlias('agi_room', ['ending', 'epilogue'])
 
 export const AGI = { seen: 'agi_seen', met: 'agi_met', asked: 'agi_asked', sat: 'agi_sat', joined: 'agi_joined', open: 'agi_door_open' } as const
 /** The pages the door asks for: every page except the one this room gives. */

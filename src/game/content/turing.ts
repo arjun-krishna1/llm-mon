@@ -17,7 +17,6 @@
 import { def, line, say } from './util'
 import { eggLine } from './eggs'
 import { IMITATION_ROUNDS, judge } from './turingGame'
-import { registerMusicAlias } from '../systems/music'
 import { TRAINERS } from '../data/trainers'
 
 /** Turing's arena with the first battle's `hints` on (the panel and the move captions spell out the fix). */
@@ -25,7 +24,6 @@ function imitationArena(hints: boolean) {
   return (TRAINERS.pg_turing?.arena ?? []).map((r) => (r.id === 'imitation' ? { ...r, params: { ...r.params, hints } } : r))
 }
 
-registerMusicAlias('turing_study', ['lab', 'epilogue'])
 
 export const TU = { seen: 'tu_seen', played: 'tu_game_done', score: 'tu_game_score', asked: 'tu_asked', lost: 'tu_lost', beaten: 'turing_beaten' } as const
 const TURING = 'Turing'

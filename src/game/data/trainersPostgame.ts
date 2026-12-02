@@ -184,7 +184,7 @@ export const S7A_TRAINERS: TrainerDef[] = [
   // peak of the game. Patient machines (bulky, slow to hit: `PATIENT` IVs): a long game, which rewards asking early
   // (`seen`: one seen through takes your hits x1.65) over button-mashing. (`mirror: 0`: the copied-attack variant is off;
   // it favoured whichever starter had the weakest moves.)
-  t({ id: 'pg_turing', trainerClass: 'Mathematician', name: 'Turing', sprite: 'turing_front', overworldSprite: 'turing', background: 'library', aiTier: 'leader', music: 'battle_champion', lastMonMusic: 'leader_last',
+  t({ id: 'pg_turing', trainerClass: 'Mathematician', name: 'Turing', sprite: 'turing_front', overworldSprite: 'turing', background: 'library', aiTier: 'leader', music: 'battle_turing', lastMonMusic: 'leader_last',
     party: [
       p('perceptron', 72, { ivs: PATIENT }),
       p('markov_chain', 72, { ivs: PATIENT }),
