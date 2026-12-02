@@ -270,16 +270,19 @@ module.exports = async function stage7a(ctx) {
     await idle()
     let f = await flags()
     check(!!f.transformer_met, 'the Transformer came down and was met')
+    // (a lost first meeting whites out at home: a player comes back up; DEBUG warp)
+    if ((await g.info()).map !== 'pg_needle_top') { await heal(); await warp('pg_needle_top', 'stairs') }
     // BUG-10: crossing the glass again does not re-ambush; the middle of the glass asks first ("Step closer?" -> no)
     const before = Number(f.transformer_beaten || 0)
     const asked = []
     // (every yes/no here is the "Step closer?" one: answer no)
-    g.handlers = { ...H(), choice: (p, labels) => { asked.push(p); return idx(labels, /^NO/i, labels.length - 1) } }
+    const no = (p, labels) => { asked.push(p); return idx(labels, /^NO/i, labels.length - 1) }
+    g.handlers = { ...H(), choice: no }
     if (!f.transformer_caught) {
       await walkToCell(4, 6)
       await walkToCell(12, 6)
       await walkToCell(9, 5)
-      await read(9, 4)
+      await read(9, 4, no)
       f = await flags()
       check(asked.length > 0 && (g.texts || []).some((x) => /Something in it is paying attention/.test(x.t)), 'the Transformer: a later meeting asks first ("Step closer?")')
       check(Number(f.transformer_beaten || 0) === before && !(await g.info()).scenes.includes('Battle'), 'the Transformer: no ambush when crossing the glass again')
@@ -319,9 +322,13 @@ module.exports = async function stage7a(ctx) {
   // ================================================================== a gym leader again: Rumelhart
   await seg('s7a_rematch', async () => {
     await heal()
-    await warp('gym1_yard', 'lesson')
     g.handlers = { ...H(), choice: yes }
-    await talk('rumelhart_yard')
+    // leader-class: 70-90% first try by design; a lost rematch whites out at home and the player comes back
+    for (let k = 0; k < 3 && !(await flags()).pg_rematch_gym1; k++) {
+      await heal()
+      await warp('gym1_yard', 'lesson')
+      await talk('rumelhart_yard')
+    }
     const f = await flags()
     check(!!f.pg_rematch_gym1, 'Rumelhart\'s rematch won (six LLMMON, descent)')
   })
@@ -383,8 +390,16 @@ module.exports = async function stage7a(ctx) {
     const rec = (p, labels) => (/record machine hums/.test(p) ? idx(labels, /Call the League/) : yes(p, labels))
     g.handlers = { ...H(), choice: rec }
     // a lost round whites out at home: a player rests and comes back up (DEBUG warp back; leader-class 70-90% first try)
-    for (let k = 0; k < 6 && !(await flags()).pg_league_won; k++) {
-      if ((await g.info()).map !== 'hall_of_fame') { await heal(); await warp('hall_of_fame', 'record') }
+    for (let k = 0; k < 8 && !(await flags()).pg_league_won; k++) {
+      if ((await g.info()).map !== 'hall_of_fame') {
+        // a player who keeps losing trains a little before trying again (DEBUG: +1 level a loss after the second; P3)
+        if (k >= 2) {
+          await g.page.evaluate(() => { for (const m of window.__llmmon.state.party) m.level += 1 })
+          g.note('P3', `League again: lost ${k} times; DEBUG +1 level to the party (training between tries)`)
+        }
+        await heal()
+        await warp('hall_of_fame', 'record')
+      }
       // the prize money buys Max Patches at the League's shop before each try (DEBUG top-up to six; P3)
       await g.page.evaluate(() => { const L = window.__llmmon; const n = L.state.bag.max_patch || 0; if (n < 6) L.giveItem('max_patch', 6 - n) })
       if ((await g.info()).y === 7) await walkToCell(7, 6)

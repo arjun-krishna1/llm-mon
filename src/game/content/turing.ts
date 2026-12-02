@@ -140,7 +140,7 @@ def('tu.turing', async (s) => {
   }
   s.setFlag(TU.beaten)
   s.resumeMapMusic()
-  await line(s, TURING, 'Thank you for the game. You asked before you believed.', 'That is the whole of it, really.')
+  await line(s, TURING, 'Thank you for the game. You asked good questions.', 'Come back whenever you like.')
 })
 
 def('tu.books', (s) => eggLine(s, 'tu_books', [
