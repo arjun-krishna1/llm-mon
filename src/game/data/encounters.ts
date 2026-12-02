@@ -520,7 +520,7 @@ TABLE_LIST.push(
 // (a knock-out is not a loss: each can be met again). ─────────────────────────────────────────────────────────────────
 TABLE_LIST.push(
   { id: 'pg_mark_i', stepChance: 1, slots: [{ speciesId: 'perceptron_mk1', rate: 100, minLevel: 68, maxLevel: 68 }], arena: [{ id: 'linear', params: { brace: 0.5 } }] },
-  { id: 'pg_transformer', stepChance: 1, slots: [{ speciesId: 'transformer', rate: 100, minLevel: 58, maxLevel: 58 }], arena: [{ id: 'query_key' }] },
+  { id: 'pg_transformer', stepChance: 1, slots: [{ speciesId: 'transformer', rate: 100, minLevel: 68, maxLevel: 68 }], arena: [{ id: 'query_key' }] },
   { id: 'pg_alphago', stepChance: 1, slots: [{ speciesId: 'alphago', rate: 100, minLevel: 69, maxLevel: 69 }], arena: [{ id: 'move_37' }] },
 )
 

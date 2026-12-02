@@ -89,6 +89,8 @@ export interface PropOptions {
   offsetY?: number
   script?: string
   text?: string
+  /** Soft and a little out of focus (CONTENT-S7A, the AGI room): translucent, pale-tinted, blurred where WebGL allows. */
+  soft?: boolean
 }
 
 /** Frames a heavy block must be pushed against before it moves (a tap only turns to face it). */
@@ -237,6 +239,8 @@ export class OverworldScene extends Phaser.Scene implements WorldApi {
     const nraw: Array<Awaited<ReturnType<typeof ensureMapLoaded>>> = []
     for (const c of conns) nraw.push(await ensureMapLoaded(this, c.map)) // one loader run at a time
     const fresh = id !== this.map?.id
+    // CONTENT-S7A (STAGE7_CRITIQUE BUG-1): a script's weather override belongs to the map it was set on
+    if (fresh) this.weatherOverride = null
     // a same-map warp keeps running puzzle timers (Timer Run, gym time trials)
     const carriedTimers = fresh ? [] : this.puzzle?.exportTimers() ?? []
     // teardown
@@ -1489,6 +1493,15 @@ export class OverworldScene extends Phaser.Scene implements WorldApi {
 
   spawnProp(id: string, key: string, x: number, y: number, opts: PropOptions = {}): void {
     this.addProp(id, key, x, y, { ...opts, data: { script: opts.script, text: opts.text } })
+    const img = opts.soft ? this.props.get(id)?.img : undefined
+    if (img) {
+      img.setAlpha(0.72).setTint(0xf4f0ff)
+      try {
+        img.preFX?.addBlur(1, 1, 1, 0.8)
+      } catch {
+        /* canvas renderer: translucency and tint only */
+      }
+    }
   }
 
   despawnProp(id: string): void {

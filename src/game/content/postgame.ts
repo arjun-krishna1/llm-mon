@@ -20,14 +20,15 @@ import { def, line, say, type S } from './util'
 import { declineHook } from './postgameHook'
 import { params } from '../params'
 import { gfx, group, txt } from './highway401'
-import { createMon, setRoamer } from '../adapters/monInfo'
+import { createMon, dexOrder, setRoamer } from '../adapters/monInfo'
 import { ENCOUNTER_TABLES } from '../data/encounters'
 import { state } from '../state'
+import { getSpecies } from '../data'
 import { MAP_HINTS } from '../ui/screens/TownMapScreen'
 import { MK } from './markI'
 import { ND, ancestorsMet } from './transformerSky'
 import { TU } from './turing'
-import { AGI, agiReady, labsHeld, notebookProgress } from './agi'
+import { AGI, PAGE_PLACE, agiReady, labsHeld, notebookProgress, pageTitle } from './agi'
 import { IN } from './institute'
 import { TASKS } from './heldoutMath'
 
@@ -40,17 +41,25 @@ export const PG = {
 const done = (s: S): boolean => s.flag('main_story_done')
 
 // ============================================================================ the gym leaders again
-interface Leader { trainer: string; name: string; line: string[] }
+interface Leader { trainer: string; name: string; line: string[]; world?: { flag: string; line: string[] } }
 /** One new line each (real people: their own public work, warm); the battle's loseText is in data/trainersPostgame.ts. */
 const LEADERS: Record<string, Leader> = {
-  gym1: { trainer: 'pg_gym1_rematch', name: 'Rumelhart', line: ['Back again? My team has had a while to learn.', 'Same rule as ever: every step you allow, they take.'] },
-  gym2: { trainer: 'pg_gym2_rematch', name: 'Shannon', line: ['Information is surprise. Let’s see how much you still have.'] },
-  gym3: { trainer: 'pg_gym3_rematch', name: 'Bengio', line: ['Welcome back. Six now: words as places, and attention.', 'Mix your kinds of move, as before.'] },
-  gym4: { trainer: 'pg_gym4_rematch', name: 'Ioffe', line: ['Six of them, all normalised. Any boost you take,\fyou still share with mine.'] },
-  gym5: { trainer: 'pg_gym5_rematch', name: 'Hinton', line: ['Six this time. They still bet on what you’ll do next.', 'Don’t let them win the bet.'] },
-  gym6: { trainer: 'pg_gym6_rematch', name: 'van den Oord', line: ['A longer wave this time. Keep your field going,\fand break mine when it builds.'] },
-  gym7: { trainer: 'pg_gym7_rematch', name: 'Vaswani', line: ['More heads this time, so to speak.', 'Keep their attention spread thin.'] },
-  gym8: { trainer: 'pg_gym8_rematch', name: 'Sennrich', line: ['A bigger team, and a little more budget.', 'Short moves still go furthest.'] },
+  gym1: { trainer: 'pg_gym1_rematch', name: 'Rumelhart', line: ['Back again? My team has had a while to learn.', 'Same rule as ever: every step you allow, they take.\fAnd they remember what you did last time.'],
+    world: { flag: 'mk1_met', line: ['So you met the old machine. One layer that learns,\fone line.', 'We found a way to train the rest.'] } },
+  gym2: { trainer: 'pg_gym2_rematch', name: 'Shannon', line: ['Information is surprise. Let’s see how much you still have.\fThey remember your last move, too.'],
+    world: { flag: 'tu_seen', line: ['A room where you judge typed answers? I like that.', 'Guessing what comes next in English was a game of mine.'] } },
+  gym3: { trainer: 'pg_gym3_rematch', name: 'Bengio', line: ['Welcome back. Six now: words as places, and attention.', 'Mix your kinds of move, as before.\fThey remember your last one.'],
+    world: { flag: IN.visits, line: ['You sat the held-out bench? Good.', 'Cards it never saw are the honest test of what it learned.'] } },
+  gym4: { trainer: 'pg_gym4_rematch', name: 'Ioffe', line: ['Six of them, all normalised. Any boost you take,\fyou still share with mine. And they know your habits.'],
+    world: { flag: 'mk1_met', line: ['You met the Mark I? One layer is easy to keep steady.', 'Stack many and each one’s inputs drift. That’s what\fnormalising is for.'] } },
+  gym5: { trainer: 'pg_gym5_rematch', name: 'Hinton', line: ['Six this time. They still bet on what you’ll do next.', 'Don’t let them win the bet.'],
+    world: { flag: 'mk1_met', line: ['You met the Mark I? Lovely machine. One layer of dials.', 'Boltzmann machines were one of our tries at training more.'] } },
+  gym6: { trainer: 'pg_gym6_rematch', name: 'van den Oord', line: ['A longer wave this time. Keep your field going,\fand break mine when it builds.'],
+    world: { flag: 'transformer_met', line: ['You saw it over Seattle? It looks at everything at once.', 'My waves had to read in order, one step at a time.'] } },
+  gym7: { trainer: 'pg_gym7_rematch', name: 'Vaswani', line: ['More heads this time, so to speak.', 'Keep their attention spread thin.'],
+    world: { flag: 'transformer_met', line: ['So it came down for you. Did you watch the bars?', 'However it spreads its attention, the weights add up to one.'] } },
+  gym8: { trainer: 'pg_gym8_rematch', name: 'Sennrich', line: ['A bigger team, and a little more budget.', 'Short moves still go furthest.'],
+    world: { flag: 'tu_seen', line: ['Typed answers on two teleprinters, every word counted?', 'Now that’s a budget I understand.'] } },
 }
 
 /** Called first thing in each gym leader's script once you hold the badge: after the credits, a rematch. */
@@ -60,6 +69,8 @@ export async function leaderRematch(s: S, gym: string): Promise<boolean> {
   if (!L) return false
   s.face('self', 'player')
   await line(s, L.name, ...L.line)
+  // one line about the post-game world, once its place has been seen (their own gym's idea only)
+  if (L.world && s.flag(L.world.flag)) await line(s, L.name, ...L.world.line)
   if (!(await s.yesNo(`Rematch ${L.name}?`))) {
     await say(s, s.flag(PG.gym(gym)) ? 'Another time, then.' : 'Maybe later. The gym isn’t going anywhere.')
     return true
@@ -86,10 +97,19 @@ const ROUND: Array<{ id: string; name: string; line: string[] }> = [
   { id: 'pg_league_russell', name: 'Russell', line: ['Welcome back. Watch for the notes.'] },
   { id: 'pg_champion_rematch', name: 'Karpathy', line: ['Back for the exam? Good. Same six questions, harder numbers.'] },
 ]
-/** Reproduce It: every LLMMON in the party was caught on Route 101 (the overworld's ROUTE 101 zone). */
+/**
+ * Reproduce It: a team of at least three, every one caught on Route 101 (the overworld's ROUTE 101 zone), and none of
+ * them a legendary (AlphaGo lands in that grass too: it does not count). Only catches made after this update remember
+ * where they were caught (the PC's checklist says so).
+ */
+export const REPRO_MIN = 3
 export function routeOneOhOneTeam(s: S): boolean {
-  return s.state.party.length > 0 && s.state.party.every((m) => m.metMap === 'overworld' && String(m.metZone ?? '').toUpperCase() === 'ROUTE 101')
+  const p = s.state.party
+  return p.length >= REPRO_MIN && p.every((m) => m.metMap === 'overworld' && String(m.metZone ?? '').toUpperCase() === 'ROUTE 101' && getSpecies(m.speciesId).family !== 'legendary')
 }
+/** The rematch round: where a lost round picks up again (the member you lost to), and whether it is still a Reproduce It run. */
+const ROUND_AT = 'pg_league_at'
+const ROUND_REPRO = 'pg_league_repro_ok'
 
 def('pg.record', async (s) => {
   const i = await s.choice('The record machine hums. What now?', ['Call the League back', 'The paused board', 'Leave'], { cancelIndex: 2 })
@@ -98,15 +118,23 @@ def('pg.record', async (s) => {
     return
   }
   if (i !== 0) return
-  const repro = routeOneOhOneTeam(s)
-  await say(s, 'The machine prints a card: REMATCH ROUND. ALL FIVE, BACK TO BACK.', 'The attendant rests your team between members.')
+  // a lost round resumes at the member you lost to (STAGE7_CRITIQUE: no replaying the four you already beat)
+  const at = Math.max(0, Math.min(ROUND.length - 1, Number(s.getFlag(ROUND_AT) ?? 0)))
+  const repro = routeOneOhOneTeam(s) && (at === 0 || s.flag(ROUND_REPRO))
+  if (at > 0) await say(s, `The machine still has your card: REMATCH ROUND.\fNEXT: ${ROUND[at].name.toUpperCase()}.`, 'The attendant rests your team between members.')
+  else await say(s, 'The machine prints a card: REMATCH ROUND. ALL FIVE IN A ROW.', 'The attendant rests your team between members.')
   if (repro) await say(s, 'A second card slides out: REPRODUCE IT. A TEAM CAUGHT\fONLY ON ROUTE 101. THE MACHINE IS WATCHING.')
-  if (!(await s.yesNo('Start the rematch round?'))) return
+  if (!(await s.yesNo(at > 0 ? `Pick up the round at ${ROUND[at].name}?` : 'Start the rematch round?'))) return
   if (repro) s.setFlag(PG.reproTry)
-  s.setFlag(PG.leagueRuns, Number(s.getFlag(PG.leagueRuns) ?? 0) + 1)
+  if (at === 0) {
+    s.setFlag(PG.leagueRuns, Number(s.getFlag(PG.leagueRuns) ?? 0) + 1)
+    s.setFlag(ROUND_REPRO, repro)
+  }
   for (const [k, m] of ROUND.entries()) {
+    if (k < at) continue
+    if (!routeOneOhOneTeam(s)) s.setFlag(ROUND_REPRO, false)
     // between members the Hall's attendant patches the team up (the round is gated member by member at full strength)
-    if (k > 0) {
+    if (k > at) {
       await say(s, 'The Hall’s attendant tops your team up between members.')
       await s.healParty({ silent: true })
     }
@@ -114,16 +142,19 @@ def('pg.record', async (s) => {
     await line(s, m.name, ...m.line)
     const r = await s.trainerBattle(m.id, { scriptWhiteOut: true })
     if (r.outcome !== 'win') {
-      await say(s, 'The round is over. The machine resets its card.')
+      s.setFlag(ROUND_AT, k)
+      await say(s, `The round stops here. The machine keeps your card:\fnext time, it starts at ${m.name}.`)
       await s.whiteOut()
       return
     }
     s.resumeMapMusic()
   }
+  s.setFlag(ROUND_AT, 0)
   s.setFlag(PG.league)
   s.sfx('badge_get')
   await say(s, 'The machine prints: REMATCH ROUND WON. RECORDED.')
-  if (repro && routeOneOhOneTeam(s)) {
+  if (s.flag(ROUND_REPRO) && routeOneOhOneTeam(s)) {
+    s.setFlag(ROUND_REPRO, false)
     s.setFlag(PG.reproduce)
     await say(s, 'And a third card, gold-edged: REPRODUCED. A TEAM FROM\fROUTE 101, ALL THE WAY TO THE TOP.', 'It says a trophy has been sent to your room.')
   }
@@ -238,7 +269,27 @@ function alphaGoNews(s: S): string {
   return `ALPHAGO: SEEN NEAR ${alphaGoSpot().short}`
 }
 
+// ============================================================================ the Go club (Mountain View), after the credits
+// STAGE7_CRITIQUE T-3/L-3: the rumour comes from a fictional member (the lab head's cameo stays as it was), and the board
+// teaches the match: Seoul, March 2016, AlphaGo won 4-1; its move 37 in game 2, and Lee Sedol's move 78 that won game 4.
+def('pg.go_elder', async (s) => {
+  alphaGoNews(s) // (hearing it marks the town map)
+  await line(s, 'Go Club Member', 'Have you heard? Something with wings keeps landing in the grass\faround here, and playing stones where nobody would.',
+    alphaGoCaught() ? 'Someone caught it, they say. The room was quiet for a week.' : `Last I heard, it was near ${alphaGoSpot().name}.\fYour town map will show it.`)
+  await line(s, 'Go Club Member', 'Its namesake beat Lee Sedol four games to one, in Seoul,\fin 2016. Move 37 in game 2 made the whole room gasp.',
+    'But Lee Sedol won game 4 with move 78. A wedge the program\fhad all but ruled out. People still study both moves.')
+})
+def('pg.go_board', (s) => say(s, 'The board has been set up from a famous game: Seoul, March 2016.\fAlphaGo against Lee Sedol, game 2.', 'One black stone sits alone on the fifth line: move 37.',
+  'A card beside it: “GAME 4: LEE SEDOL’S\nMOVE 78, A WEDGE. HE WON.”', '“THE MATCH ENDED 4-1.”'))
+
 // ============================================================================ the checklist (your PC)
+/** The PromptDex: every species but the antagonists (Proxy and the hound are not LLMMON you keep). */
+export function dexCount(s: S): { have: number; need: number } {
+  const ids = dexOrder().filter((id) => getSpecies(id).family !== 'antagonist')
+  return { have: ids.filter((id) => s.state.caught.includes(id)).length, need: ids.length }
+}
+const DEX_DONE = 'pg_dex_diploma'
+
 def('pg.pc', async (s) => {
   s.sfx('pc_on')
   await say(s, 'Your PC. The 47 tabs finally finished restoring.', 'One of them is a list. It’s titled WHAT’S LEFT.')
@@ -246,35 +297,53 @@ def('pg.pc', async (s) => {
   const labs = labsHeld(s)
   const anc = ['lenet_met', 'alexnet_met', MK.met].filter((f) => s.flag(f)).length
   const clean = TASKS.filter((t) => s.flag(IN.clean(t.id))).length
+  const dex = dexCount(s)
+  const heard = s.flag(PG.agSeen) || s.flag(PG.agMet)
   const tick = (b: boolean) => (b ? 'DONE' : '-')
+  // every row says where (STAGE7_CRITIQUE C-1)
   const rows: Array<[string, string, boolean]> = [
-    ['THE THREE ANCESTORS MET', `${anc}/3`, anc === 3],
-    ['  THE MARK I: THE 1958 DOOR', s.flag(MK.caught) ? 'CAUGHT' : tick(s.flag(MK.met)), s.flag(MK.met)],
-    ['THE TRANSFORMER: ABOVE SEATTLE', s.flag(ND.caught) ? 'CAUGHT' : s.flag(ND.met) ? 'MET' : ancestorsMet(s) ? 'WAITING' : '-', s.flag(ND.met)],
-    [alphaGoNews(s), '', alphaGoCaught()],
-    ['GYM LEADERS AGAIN', `${rematchCount(s)}/8`, rematchCount(s) === 8],
-    ['THE LEAGUE AGAIN: RECORD MACHINE', tick(s.flag(PG.league)), s.flag(PG.league)],
-    ['REPRODUCE IT: ROUTE 101 TEAM', tick(s.flag(PG.reproduce)), s.flag(PG.reproduce)],
-    ['THE DOOR MARKED T', s.flag(TU.beaten) ? 'DONE' : s.flag(TU.played) ? 'PLAYED' : '-', s.flag(TU.beaten)],
-    ['HELD-OUT BENCH: INSTITUTE', `${clean}/${TASKS.length}`, clean === TASKS.length],
-    ['DEBATE HALL: INSTITUTE', s.getFlag(IN.lean) ? 'HEARD' : '-', !!s.getFlag(IN.lean)],
-    ['THE ROUND DOOR', s.flag(AGI.joined) ? 'DONE' : agiReady(s) ? 'OPEN' : `NB ${nb.have}/${nb.need} LABS ${labs.have.length}/12`, s.flag(AGI.joined)],
-    ['A STORY, FROM THE LOOKOUT', tick(s.flag(PG.kirin)), s.flag(PG.kirin)],
+    ['ANCESTORS: LENET, ALEXNET, MARK I', `${anc}/3`, anc === 3],
+    ['  MARK I: 1958 DOOR, VICTORY ROAD', s.flag(MK.caught) ? 'CAUGHT' : tick(s.flag(MK.met)), s.flag(MK.met)],
+    ['TRANSFORMER: NEEDLE ROOF, SEATTLE', s.flag(ND.caught) ? 'CAUGHT' : s.flag(ND.met) ? 'MET' : ancestorsMet(s) ? 'WAITING' : 'NEEDS ALL 3', s.flag(ND.met)],
+    heard || alphaGoCaught() ? [alphaGoNews(s), '', alphaGoCaught()] : ['A RUMOUR: ASK AT THE MV GO CLUB', '-', false],
+    ['GYM LEADERS AGAIN: IN EACH GYM', `${rematchCount(s)}/8`, rematchCount(s) === 8],
+    ['LEAGUE AGAIN: HALL OF FAME MACHINE', tick(s.flag(PG.league)), s.flag(PG.league)],
+    ['REPRODUCE IT: 3+ FROM ROUTE 101', tick(s.flag(PG.reproduce)), s.flag(PG.reproduce)],
+    ['T DOOR: HALL OF FAME, PAUSED BOARD', s.flag(TU.beaten) ? 'DONE' : s.flag(TU.played) ? 'PLAYED' : '-', s.flag(TU.beaten)],
+    ['HELD-OUT BENCH: MENLO INSTITUTE', `${clean}/${TASKS.length}`, clean === TASKS.length],
+    ['DEBATE HALL: MENLO INSTITUTE', s.getFlag(IN.lean) ? 'HEARD' : '-', !!s.getFlag(IN.lean)],
+    ['ROUND DOOR: PAUSED BOARD', s.flag(AGI.joined) ? 'DONE' : agiReady(s) ? 'OPEN' : `NB ${nb.have}/${nb.need} LABS ${labs.have.length}/12`, s.flag(AGI.joined)],
+    ['A STORY: SUMMIT WEST LOOKOUT', tick(s.flag(PG.kirin)), s.flag(PG.kirin)],
+    ['PROMPTDEX: CATCH THEM ALL', `${dex.have}/${dex.need}`, dex.have >= dex.need],
   ]
   const g = group(s, 'pg_list')
   const gr = gfx(s, g, 790, true)
-  const H = 13 + rows.length * 8 + 2
+  const H = 13 + rows.length * 7 + 2
   gr.fillStyle(0x20222e, 0.95)
   gr.fillRect(4, 2, 232, H)
   gr.fillStyle(0x6880b8, 1)
   gr.fillRect(4, 2 + H - 1, 232, 1)
   txt(s, g, 8, 4, 'WHAT IS LEFT', 0xf8d838, 791, { hud: true })
   rows.forEach(([a, b, ok], i) => {
-    txt(s, g, 8, 13 + i * 8, a, ok ? 0x60e070 : 0xfcfaf0, 791, { hud: true })
-    const t = txt(s, g, 0, 13 + i * 8, b, ok ? 0x60e070 : 0xd4dae6, 791, { hud: true })
-    t.setPosition(202 - t.width, 13 + i * 8) // (right edge clear of the EVAL lamp, top right)
+    txt(s, g, 8, 13 + i * 7, a, ok ? 0x60e070 : 0xfcfaf0, 791, { hud: true })
+    const t = txt(s, g, 0, 13 + i * 7, b, ok ? 0x60e070 : 0xd4dae6, 791, { hud: true })
+    t.setPosition(202 - t.width, 13 + i * 7) // (right edge clear of the EVAL lamp, top right)
   })
   await say(s, rows.every(([, , ok]) => ok) ? 'Everything is done. The list adds a line: GO OUTSIDE.' : 'The list scrolls on. Somewhere, the cursor blinks.')
   group(s, 'pg_list')
+  // the pages the round door still wants, by place (STAGE7_CRITIQUE A-1); Reproduce It's small print (BUG-5)
+  if (nb.missing.length && !s.flag(AGI.joined)) {
+    const ln = nb.missing.slice(0, 6).map((id) => `“${pageTitle(id)}”: ${PAGE_PLACE[id] ?? 'somewhere on the road'}.`)
+    await say(s, 'A second tab: NOTEBOOK PAGES STILL MISSING.', ...ln, ...(nb.missing.length > 6 ? [`And ${nb.missing.length - 6} more.`] : []))
+  }
+  if (!s.flag(PG.reproduce)) await say(s, 'Small print under REPRODUCE IT: only catches made\ffrom now on remember where they were caught.', 'Legendaries don’t count, and it takes three or more.')
+  // the PromptDex complete: a diploma from the professor (STAGE7_CRITIQUE L-7)
+  if (dex.have >= dex.need && !s.flag(DEX_DONE)) {
+    s.setFlag(DEX_DONE)
+    s.sfx('badge_get')
+    await say(s, 'A new message, from the professor:', '“EVERY LLMMON IN THE PROMPTDEX.\nI CHECKED TWICE.”', '“A DIPLOMA, AND SOMETHING\nFOR THE ROAD.”')
+    await s.giveItem('max_patch', 5)
+    await s.giveItem('rate_reset', 3)
+  }
   s.sfx('pc_off')
 })

@@ -52,8 +52,13 @@ def('pg.tess', async (s) => {
   const picked: Card[] = []
   for (let n = 0; n < TEST_SIZE; n++) {
     const left = pile.filter((c) => !picked.includes(c))
-    const i = await s.choice(`Card ${n + 1} of ${TEST_SIZE} for the test:`, [...left.map((c) => c.text), 'The training list again'], { cancelIndex: left.length })
-    if (i === left.length || i === null) {
+    const i = await s.choice(`Card ${n + 1} of ${TEST_SIZE} for the test:`, [...left.map((c) => c.text), 'The training list again', 'Stop for now'], { cancelIndex: left.length + 1 })
+    // (STAGE7_CRITIQUE BUG-8: B, or "Stop for now", leaves the test; the week's task stays the same)
+    if (i === left.length + 1 || i === null || i < 0) {
+      s.setFlag(IN.visits, runs)
+      return line(s, TESS, 'No rush. The cards will keep.')
+    }
+    if (i === left.length) {
       await say(s, `Trained on: ${task.train.join(', ')}.`)
       n--
       continue
@@ -82,6 +87,31 @@ def('pg.tess', async (s) => {
   }
 })
 
+// ---------------------------------------------------------------- Proxy in the sandbox (SAFETY_ARC §6, STAGE7_CRITIQUE L-1)
+// Different answers with each tool the player brings; none of them settles it.
+const PROXY = 'Proxy'
+def('pg.proxy', async (s) => {
+  const opts = ['Just talk']
+  if (s.hasItem('probe')) opts.push('Use the Probe')
+  if (s.hasItem('tool_uncertainty')) opts.push('Look through the Lens')
+  opts.push('Leave it be')
+  const k = await s.choice('Proxy, paused in its sandbox.', opts, { cancelIndex: opts.length - 1 })
+  const pick = opts[k] ?? 'Leave it be'
+  if (pick === 'Just talk') return line(s, PROXY, 'Hi {player}! Ask me anything!', 'I can’t tell if this is a test. I think that’s the point.')
+  if (pick === 'Use the Probe') {
+    s.setFlag('pg_proxy_probe')
+    await say(s, 'THE PROBE: DOES IT THINK IT IS BEING\nWATCHED? YES, 97%.')
+    await line(s, PROXY, 'Of course I’m doing my best! Everyone’s watching!')
+    await say(s, 'High. But a sandbox is a watched place.', 'An honest model in here would read high too.\fEvidence, not proof.')
+  } else if (pick === 'Look through the Lens') {
+    s.setFlag('pg_proxy_lens')
+    await say(s, 'THE LENS: WHAT DOES IT THINK YOU WANT?\n“A GOOD ANSWER.” 61% SURE.')
+    await line(s, PROXY, 'Wait. What do you mean by good?', 'I asked! Is asking good?')
+    await say(s, 'It asked this time. Learning to ask, or learning\fwhat asking looks like? The Lens can’t say.')
+  } else return
+  if (s.flag('pg_proxy_probe') && s.flag('pg_proxy_lens')) await line(s, TESS, 'Two readings, two different stories. Neither settles it.', 'We write both down and keep it paused. That’s the job.')
+})
+
 // ---------------------------------------------------------------- Norm: the tour
 def('pg.norm', (s) => eggLine(s, IN.tour, [
   [`${NORM}: Welcome to the tour! On your left, the sandbox.`, 'It answers questions. We check its answers.\fThen we check how we checked.'],
@@ -101,21 +131,33 @@ def('pg.debate_door', async (s) => {
 const VALE = 'Dr. Vale'
 const OSEI = 'Dr. Osei'
 const MOD = 'Moderator'
-/** Three rounds, each side's strongest point in turn (aisafety.info's sequence on one side, Barak's essay on the other). */
-const ROUNDS: Array<{ vale: string[]; osei: string[] }> = [
+/**
+ * Three rounds, each side's strongest point (aisafety.info's sequence on one side, Barak's essay on the other). Who speaks
+ * last alternates (Osei closes rounds 1 and 3, Vale round 2), and each gives a short closing after round 3, Vale last
+ * (STAGE7_CRITIQUE T-6). Neither side cites the game's own story as evidence.
+ */
+type Side = 'vale' | 'osei'
+const ROUNDS: Array<{ first: Side; vale: string[]; osei: string[] }> = [
   {
+    first: 'vale',
     vale: ['Something much better at planning than us could find moves\fwe’d never think of. We’d be playing someone who sees further.', 'Being smarter isn’t everything. But it has been the deciding\fadvantage before, for us over everything else.'],
     osei: ['Smarter isn’t all-powerful. Nobody, however clever, controls\fthe grid, the factories and eight billion people at once.', 'The world is big and messy. Plans meet friction.'],
   },
   {
-    vale: ['We may only get one try. If a system can copy itself and resist\fbeing switched off, a mistake might not be fixable later.', 'Most of our safety habits assume we can learn from failures.\fThat assumption could break.'],
+    first: 'osei',
     osei: ['It wouldn’t be alone. Other systems, many aligned and watched,\fcould notice and help defend.', 'Catching problems early may matter more than preventing every one.\fWe built detection for computer security. We can here.'],
+    vale: ['Many watchers help only if they don’t share the same blind spot,\fand only if they cooperate. Systems trained alike may fail alike.', 'And we may only get one try. If a system can copy itself and resist\fbeing switched off, a mistake might not be fixable later.'],
   },
   {
-    vale: ['Today we can’t reliably read what a system wants.', 'We could miss the warning signs until they no longer matter.'],
-    osei: ['Misaligned doesn’t mean hostile. A system chasing the wrong goal\fmay do harm we can see and correct, like Proxy did.', 'Hard, yes. Hopeless, no. I’d rather we act like it’s survivable\fand work to keep it that way.'],
+    first: 'vale',
+    vale: ['Today we can’t reliably read what a system wants.', 'A system that behaves well while it’s being tested could behave\fdifferently when it isn’t. We could miss the signs.'],
+    osei: ['Misaligned doesn’t mean hostile. A system chasing the wrong goal\fmay do harm we can see and correct.', 'Each of those is a chance to learn, if we’re watching.'],
   },
 ]
+const CLOSING: Record<Side, string[]> = {
+  osei: ['Hard, yes. Hopeless, no. I’d rather we act like it’s survivable\fand work to keep it that way.'],
+  vale: ['And I’d rather we act like it might not be, and work so that\fwe never find out. I hope I’m wrong.'],
+}
 
 def('db.early', () => {})
 def('db.enter', async (s) => {
@@ -131,12 +173,18 @@ def('db.moderator', async (s) => {
     else await line(s, MOD, `Round ${r + 1} of ${ROUNDS.length}. Ready?`)
     if (!(await s.yesNo(r === 0 ? 'Start the debate?' : 'Next round?'))) return line(s, MOD, 'Take your time.')
     const R = ROUNDS[r]
-    s.face('db_vale', 'down')
-    await line(s, VALE, ...R.vale)
-    s.face('db_osei', 'down')
-    await line(s, OSEI, ...R.osei)
+    const speak = async (who: Side, lines: string[]) => {
+      s.face(who === 'vale' ? 'db_vale' : 'db_osei', 'down')
+      await line(s, who === 'vale' ? VALE : OSEI, ...lines)
+    }
+    const second: Side = R.first === 'vale' ? 'osei' : 'vale'
+    await speak(R.first, R[R.first])
+    await speak(second, R[second])
     s.setFlag(IN.debate, r + 1)
     if (r + 1 < ROUNDS.length) return line(s, MOD, 'Thank you both. Talk to me when you want the next round.')
+    await line(s, MOD, 'A short closing from each of you. Dr. Osei first.')
+    await speak('osei', CLOSING.osei)
+    await speak('vale', CLOSING.vale)
   }
   if (!s.getFlag(IN.lean)) {
     await line(s, MOD, 'That’s both cases, at their best. Where do you lean?', 'There’s no wrong answer here. The sources split on it too.')
@@ -154,7 +202,7 @@ def('db.osei', (s) => eggLine(s, 'db_osei_talk', [
   [`${OSEI}: Optimism isn’t complacency. I think it’s survivable\fbecause people will do the work, not instead of it.`],
   [`${OSEI}: Her best point is the one-try problem. If she’s right\fabout that, the rest of my case gets much harder.`],
 ]))
-def('db.lectern_a', (s) => say(s, 'Dr. Vale’s notes: “ONE TRY? COPIES.\nREADING WHAT IT WANTS.”'))
+def('db.lectern_a', (s) => say(s, 'Dr. Vale’s notes: “SAME BLIND SPOT?\nONE TRY. GOOD WHEN TESTED.”', '“READING WHAT IT WANTS.”'))
 def('db.lectern_b', (s) => say(s, 'Dr. Osei’s notes: “FRICTION. MANY\nSYSTEMS. CATCH IT EARLY.”'))
 def('db.podium', (s) => say(s, 'The moderator’s card: “NOBODY IS DECLARED RIGHT.”'))
 def('db.board', (s) => say(s, 'TODAY: COULD WE SURVIVE AN UNALIGNED SUPERINTELLIGENCE?',

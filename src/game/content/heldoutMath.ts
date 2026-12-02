@@ -19,7 +19,7 @@ export const TASKS: Task[] = [
   {
     id: 'sum', title: 'SUMS', rule: 'add the two numbers',
     train: ['2+3: 5', '4+1: 5', '5+2: 7', '3+3: 6'],
-    pile: [{ text: '2+3', kind: 'seen' }, { text: '4+1', kind: 'seen' }, { text: '3+2', kind: 'near' }, { text: '1+4', kind: 'near' }, { text: '6+2', kind: 'new' }, { text: '7+1', kind: 'new' }, { text: '5+4', kind: 'new' }],
+    pile: [{ text: '2+3', kind: 'seen' }, { text: '4+1', kind: 'seen' }, { text: '2 + 3', kind: 'near' }, { text: 'two plus three', kind: 'near' }, { text: '6+2', kind: 'new' }, { text: '7+1', kind: 'new' }, { text: '5+4', kind: 'new' }],
   },
   {
     id: 'reverse', title: 'BACKWARDS', rule: 'spell the word backwards',

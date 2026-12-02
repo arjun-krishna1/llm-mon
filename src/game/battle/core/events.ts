@@ -163,11 +163,11 @@ export interface ArenaView {
   line?: { w: { w1: number; w2: number; b: number }; braced: string[]; used: string[]; wrong: number; epochs: number }
   /** CONTENT-S7A, the Transformer (query_key): each head's query (a lab) for its next hit; your active LLMMON's labs (the
    * key); the multiplier its next hit on that key gets. */
-  query?: { queries: string[]; keys: string[]; mult: number }
+  query?: { queries: string[]; keys: string[]; mult: number; weights?: Array<{ partyIndex: number; name: string; w: number }>; activeIndex?: number }
   /** CONTENT-S7A, AlphaGo (move_37): the odd stone played yet; end-of-turns until it connects (0: none on the board). */
-  stone?: { played: boolean; left: number }
+  stone?: { played: boolean; left: number; hints?: boolean }
   /** CONTENT-S7A, Turing (imitation): the LLMMON on his side is still in disguise. */
-  disguise?: { hidden: boolean }
+  disguise?: { hidden: boolean; looks?: string[]; card?: boolean; hints?: boolean }
 }
 
 /** League 1 (lr_schedule): `step` = this turn of his LLMMON's run (1 = its first turn out); `cap` = the largest move

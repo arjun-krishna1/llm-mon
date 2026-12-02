@@ -2,7 +2,7 @@
 // The motifs themselves live with the track that introduced them and are re-exported here
 // so the finale's tracks (and songs.test.ts) can quote them by name.
 
-import { serialize } from '../compose.ts'
+import { harmonyIvs, parseChart, serialize } from '../compose.ts'
 import { parseChannel } from '../pattern.ts'
 
 export { TITLE_MOTIF } from './title.ts'
@@ -35,4 +35,32 @@ export function chartT(chart: string, semis: number, spell: 'sharp' | 'flat' = '
     return names[pc]
   }
   return chart.replace(/(^|[\s|/])([A-G][#b]?)/g, (_m, pre: string, root: string) => pre + tr(root))
+}
+
+/**
+ * Stage 7: imitation (canon) for the post-game score. Copy a melody `delay` ticks later and
+ * `semis` semitones away, keeping only the copies that land on a tone of the chord sounding
+ * at their new place (triad, plus a dominant 7th's 7th), so the voices can only meet in
+ * consonances. Each copy is cut at the end of its chord; with `withinBar` a note whose copy
+ * would start in the next bar is dropped (a strict canon inside each bar, as in gym_attention).
+ */
+export function imitate(mel: string, chart: string, opts: { delay: number; semis: number; barTicks?: number; withinBar?: boolean }): string {
+  const bt = opts.barTicks ?? 192
+  const p = parseChannel(mel, { inst: 'lead', barTicks: bt })
+  const slots = parseChart(chart, bt)
+  const out = []
+  for (const e of p.events) {
+    if (e.midi < 0) continue
+    const t = e.tick + opts.delay
+    if (t >= p.ticks) continue
+    if (opts.withinBar && Math.floor(t / bt) !== Math.floor(e.tick / bt)) continue
+    const s = slots.find((x) => x.tick <= t && t < x.tick + x.ticks)
+    if (!s) continue
+    const m = e.midi + opts.semis
+    const pcs = harmonyIvs(s.chord).map((iv) => (s.chord.root + iv) % 12)
+    if (!pcs.includes(((m % 12) + 12) % 12)) continue
+    const end = Math.min(t + e.dur, s.tick + s.ticks, (Math.floor(t / bt) + 1) * bt)
+    out.push({ ...e, tick: t, dur: end - t, midi: m, arp: undefined, to: undefined })
+  }
+  return serialize(out, p.ticks, bt)
 }

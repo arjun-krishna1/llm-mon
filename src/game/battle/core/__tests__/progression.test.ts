@@ -718,7 +718,7 @@ describe('the finale: the typical player’s real party after the Champion', () 
 // party grows only from the post-game's own fights). After the credits: Mom's house (heal), the finale's prize money spent
 // at a Token Mart, the Mark I behind the 1958 door, the eight gym leaders again (six LLMMON each, each gym's rule; a Model
 // Center in every town), the Transformer above Seattle, AlphaGo wherever it roams, the League again through the Hall of
-// Fame's record machine (back to back: the bag between members, as in the story), and Turing behind the "T" door.
+// Fame's record machine (healed between members, as pg.record does), and Turing behind the "T" door.
 // Leader-class (the leader gate below): every rematch, the League again, Turing. Legendary (50-85% first try): the three.
 export const POSTGAME: Step[] = [
   { kind: 'heal' }, // home (main_story_done)
@@ -753,9 +753,13 @@ export const POSTGAME: Step[] = [
   { kind: 'items', bag: { max_patch: 4, big_patch: 4 } }, // the rematches' prize money
   { kind: 'arrive', at: 'the League again', band: [67, 74] },
   { kind: 'trainer', id: 'pg_league_radford' },
+  { kind: 'heal' }, // (pg.record heals between members, as the game does: STAGE7_CRITIQUE BUG-6, one model)
   { kind: 'trainer', id: 'pg_league_howard' },
+  { kind: 'heal' },
   { kind: 'trainer', id: 'pg_league_li' },
+  { kind: 'heal' },
   { kind: 'trainer', id: 'pg_league_russell' },
+  { kind: 'heal' },
   { kind: 'trainer', id: 'pg_champion_rematch' },
   { kind: 'heal' },
   { kind: 'items', bag: { max_patch: 4, big_patch: 4 } }, // the League's prize money: a Token Mart before the "T" door
@@ -764,12 +768,14 @@ export const POSTGAME: Step[] = [
   { kind: 'trainer', id: 'pg_turing' },
 ]
 /**
- * The Act 1 gyms' rematches (Rumelhart, Shannon, Bengio, Ioffe): as in the story, the spam gate is for Act 2+ rules (BATTLE_API
- * "Leader balance (Act 2+)"): descent counts a super-effective hit as noise (the best move is the counter-play),
- * normalisation acts on stat stages, and the first table and window rules are mild by design. The sensible (70-90%) and
- * careless (under 50%) gates apply to them as to the rest.
+ * Every post-game leader-class fight keeps the spam gate (STAGE7_CRITIQUE B-4): the Act 1 rematches add `practised` (the same
+ * attack twice running is braced for) to their gym's mild rule, for the rematch only.
  */
-const PG_NO_SPAM_GATE = new Set(['pg_gym1_rematch', 'pg_gym2_rematch', 'pg_gym3_rematch', 'pg_gym4_rematch'])
+const PG_NO_SPAM_GATE = new Set<string>()
+/** The peak (STAGE7_CRITIQUE B-1): Turing is no pushover, for any starter. */
+const PG_PEAK_MAX: Record<string, number> = { pg_turing: 0.85 }
+/** Replays per arrival state and policy (the leader gate's rates are means over runs x replays). */
+const PG_REPLAYS = Number(process.env.PG_REPLAYS ?? 3)
 const PG_LEGENDARY = new Set(['wild pg_mark_i', 'wild pg_transformer', 'wild pg_alphago'])
 /** The post-game's leader-class fights (BATTLE_API "Leader balance"): each keeps an arena rule. */
 export const PG_LEADERS: Record<string, { rule: boolean }> = Object.fromEntries(
@@ -791,7 +797,9 @@ describe('the post-game: the typical player plays on from the true ending', () =
         if (process.env.PG_DUMP) dump.push({ id, at: structuredClone(at) })
         seen[id] = (seen[id] ?? 0) + 1
         wins[id] ??= {}
-        POLICIES.forEach((p, k) => { wins[id][p] = (wins[id][p] ?? 0) + (replayFight(id, starter, at, p, 2000 + at.run * 31 + k) ? 1 : 0) })
+        // each arrival state is replayed PG_REPLAYS times per policy (different seeds), so a rate is a mean over
+        // runs x replays: at 40 runs a single replay's rate wanders +-7 points, which no 70-90 window survives
+        for (let rep = 0; rep < PG_REPLAYS; rep++) POLICIES.forEach((p, k) => { wins[id][p] = (wins[id][p] ?? 0) + (replayFight(id, starter, at, p, 2000 + at.run * 31 + k + rep * 7919) ? 1 / PG_REPLAYS : 0) })
       })
       const lines: string[] = []
       for (const [at, lv] of r.arrivals) if (POSTGAME.some((s) => s.kind === 'arrive' && s.at === at)) lines.push(`  arrive ${at}: Lv${median(lv)} (${Math.min(...lv)}-${Math.max(...lv)}) band ${r.bands.get(at)!.join('-')}, party e.g. ${r.parties.get(at)![0]}`)
@@ -802,7 +810,7 @@ describe('the post-game: the typical player plays on from the true ending', () =
         lines.push(`  ${id}: sensible ${Math.round(100 * rate('smart'))}%, spam ${Math.round(100 * rate('spam'))}%, careless ${Math.round(100 * rate('careless'))}%, mash ${Math.round(100 * rate('mash'))}%`)
         expect(n, `${id} reached`).toBe(runs)
         expect.soft(rate('smart'), `${starter} ${id} sensible`).toBeGreaterThanOrEqual(0.7)
-        expect.soft(rate('smart'), `${starter} ${id} sensible (not a pushover)`).toBeLessThanOrEqual(0.9)
+        expect.soft(rate('smart'), `${starter} ${id} sensible (not a pushover)`).toBeLessThanOrEqual(PG_PEAK_MAX[id] ?? 0.9)
         if (PG_LEADERS[id].rule) expect.soft(rate('spam'), `${starter} ${id} ignoring the arena rule`).toBeLessThan(0.35)
         expect.soft(rate('careless'), `${starter} ${id} careless`).toBeLessThan(0.5)
       }

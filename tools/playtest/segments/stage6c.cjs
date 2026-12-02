@@ -231,10 +231,11 @@ function phases(ctx) {
   async function sched() {
     await seg('s6c_sched', async () => {
       await idle()
+      const t0 = (g.texts || []).length // S7C: the chain has read Act 3's console ("SCHEDULE JOBS"); judge this board's lines only
       const stop = async (p, labels) => (/This copy/.test(p) ? idx(labels, /Stop it/) : yes(p, labels))
       await talk('sc_copy_1', stop)
       check(/flickers back/.test(texts()) && !(await flags()).s6c_sc_stop_1, 'a copy stopped before the revoke restarts (chasing copies)')
-      check(!/SCHEDULE JOBS/.test(texts()), 'the restart does not name the grant (no giveaway)')
+      check(!/SCHEDULE JOBS/.test((g.texts || []).slice(t0).map((x) => x.t).join(' ')), 'the restart does not name the grant (no giveaway)')
       await g.shot('sched_restart', 'Stop a copy: it restarts')
       // the Schedule Dial reads the restarted copy's run: a fresh run, warming up from zero
       await talk('sc_copy_1', async (p, labels) => (/This copy/.test(p) ? idx(labels, /Schedule Dial/) : 0))

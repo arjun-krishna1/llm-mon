@@ -74,10 +74,28 @@ export function lineErrors(w: LineWeights, used: Set<LineCell>): number {
 
 // ── query_key ───────────────────────────────────────────────────────────────────────────────────────────────────────
 /** Its hit's multiplier for 0, 1 or 2 heads whose query matches the key on the field. */
+/** (kept for old saves' notes) the hard lookup's multipliers; the rule is soft attention now (`attendTeam`). */
 export const QK_MULTS = [0.5, 1, 1.5]
 export function qkMult(queries: string[], keyTypes: string[], mults: number[] = QK_MULTS): number {
   const n = queries.filter((q) => keyTypes.includes(q)).length
   return mults[Math.min(mults.length - 1, n)]
+}
+/**
+ * Soft attention over your team (STAGE7_CRITIQUE T-2): every standing LLMMON of yours is a key; each of its heads' queries
+ * (labs) scores it 1 if the lab is one of its own, then a softmax with sharpness `sharp` turns the scores into weights that
+ * sum to 1. Its hit is the value mixed by those weights: the share on your LLMMON on the field sets how hard it lands
+ * (x(floor + span * w)), and every other share splashes onto the bench.
+ */
+export function attendTeam(queries: string[], team: string[][], sharp = 1): number[] {
+  if (!team.length) return []
+  const scores = team.map((types) => queries.filter((q) => types.includes(q)).length)
+  const ex = scores.map((x) => Math.exp(sharp * x))
+  const z = ex.reduce((a, b) => a + b, 0)
+  return ex.map((e) => e / z)
+}
+export const ATTN = { floor: 0.25, span: 0.8, splash: 0.1, heads: 4, sharp: 1 }
+export function attnMult(w: number, floor = ATTN.floor, span = ATTN.span): number {
+  return Math.round((floor + span * w) * 100) / 100
 }
 /**
  * Each head picks its next query from the labs on your side: with chance `focus` the key on the field now (it attends to

@@ -3,10 +3,12 @@
 // (tools/maps/postgame.py); the roof door is on the observation deck (`sea_needle`). Flags: FLAGS.md (Stage 7a).
 //
 // A short climb (the service stair, a window washer, the wind), then the glass floor at the top: the sky under your feet.
-// It comes down out of the rain with eight heads, each looking somewhere different. Its arena rule is attention as a
-// lookup (`query_key`): before you choose, each of its heads shows a QUERY (a lab); your LLMMON on the field is the KEY.
-// Every head whose query matches its key makes its hit land harder (none x0.5, one x1, both x1.5). Read the queries;
-// switch the key. Catchable (catch rate 8); knocked out, it climbs back into the cloud and can be met again.
+// It comes down out of the rain with four heads, each looking somewhere different. Its arena rule is soft attention
+// (`query_key`): each head asks for a lab; every LLMMON of yours still standing is a key, scored by how many heads ask for
+// what it is; the scores become weights that sum to 100% (bars on the panel). Its hit lands on your LLMMON on the field by
+// its share (x0.25 at none of it, up to x1.05 at all of it), and the rest of the mix spills onto your bench. Read the bars;
+// switch to the LLMMON it barely looks at. Catchable (catch rate 8); knocked out, it climbs back into the cloud. The first
+// meeting starts when you reach the middle of the glass; later ones ask first ("Step closer?").
 
 import { def, line, say, type S } from './util'
 import { eggLine } from './eggs'
@@ -56,20 +58,21 @@ def('nd.washer', async (s) => {
   if (s.flag(ND.washer)) {
     return eggLine(s, 'nd_washer_more', [
       ['Window Washer: It comes down when the rain’s heavy.', 'Watch its heads, not the whole of it. Each one wants\fsomething. Don’t give it what it’s looking for.'],
-      ['Window Washer: Eight heads, and every one looking\fsomewhere else. Makes my job look easy.'],
+      ['Window Washer: Four heads, and every one looking\fsomewhere else. Makes my job look easy.'],
     ])
   }
   s.setFlag(ND.washer)
   await line(s, 'Window Washer', 'You’re going up? In this?', 'I do the glass at the top. Some nights there’s something up\fthere I don’t clean around. I just come back down.')
   await line(s, 'Window Washer', 'It looks at everything at once. Every head asks for\fsomething different, and finds it in whoever’s in front of it.',
-    'If its heads are asking for what you are, step aside.\fThat’s all the advice I’ve got.')
+    'Mostly it looks at whoever matches what it’s asking for.\fGive it someone it barely sees. That’s all I’ve got.')
   await s.healParty()
   await line(s, 'Window Washer', 'Here. Have a sit and a cup from my flask first.', 'Your team looks better for it. Go on, then.')
 })
 
 // ---------------------------------------------------------------- the top
 def('nd.top_early', (s) => {
-  if (!s.flag(ND.caught)) s.setWeather('rain')
+  // the map rains (its own `weather`); once the Transformer is caught the sky over Seattle stays clear
+  if (s.flag(ND.caught)) s.setWeather('')
 })
 def('nd.top_enter', async (s) => {
   if (s.flag(ND.caught)) return say(s, 'The glass floor. The sky is clear now, all the way down.')
@@ -83,7 +86,17 @@ def('nd.top_scope', (s) => eggLine(s, 'nd_scope', [
   ['Through the telescope: the ferry, the lake, Redmond.', 'Every place you’ve been, all at once. Very attentive.'],
 ]))
 
-def('nd.top_approach', async (s) => {
+// the middle of the glass, once it has been met: ask first
+def('nd.top_glass', async (s) => {
+  if (s.flag(ND.caught)) return say(s, 'The glass floor. Clear sky all the way down.')
+  if (!s.flag(ND.met)) return say(s, 'The middle of the glass floor. The cloud hangs very low here.')
+  await say(s, 'The cloud hangs low over the middle of the glass.', 'Something in it is paying attention.')
+  if (!(await s.yesNo('Step closer?'))) return
+  await meet(s)
+})
+
+def('nd.top_approach', (s) => meet(s))
+async function meet(s: S): Promise<void> {
   if (s.flag(ND.caught)) return
   if (!s.state.party.some((m) => m.hp > 0)) return say(s, 'Your team is too worn out to face anything up here.')
   s.lock()
@@ -100,17 +113,17 @@ def('nd.top_approach', async (s) => {
     const me = s.pos('player')
     if (me) await s.cameraPan(9 - me.x, 3 - me.y, params.fast ? 10 : 600)
     await s.moveProp('nd_transformer', { x: 7, y: 1 }, params.fast ? 10 : 1800)
-    s.setWeather(null)
+    s.setWeather('')
     if (!again) {
       s.setFlag(ND.met)
-      await say(s, 'A white sky-dragon with eight long necks, every head turned\fa different way. Between its wings runs a road of light.',
+      await say(s, 'A white sky-dragon with four long necks, every head turned\fa different way. Between its wings runs a road of light.',
         'One head looks at you. Another at your LLMMON. Another\fat the city. It is paying attention to all of it at once.')
-      await say(s, 'Each head carries a little rune, like a question.', 'Whatever on the field matches the question, that head\ffinds it. Watch the runes.')
+      await say(s, 'Each head carries a little rune, like a question.', 'It weighs every one of your team against them, and\fspends most of its attention where they match.')
     }
     await s.wait(params.fast ? 10 : 400)
     await s.cameraReset(params.fast ? 10 : 400)
     const mon = rollEncounter('pg_transformer')
-    const req = mon ? wildRequest(mon, mon.level, BATTLE) : wildRequest('transformer', 58, BATTLE)
+    const req = mon ? wildRequest(mon, mon.level, BATTLE) : wildRequest('transformer', 68, BATTLE)
     const res = await s.startBattle(req)
     s.despawnProp('nd_transformer')
     if (res.outcome === 'lose') return
@@ -120,14 +133,14 @@ def('nd.top_approach', async (s) => {
     } else if (res.outcome === 'win') {
       s.setFlag(ND.beaten, Number(s.getFlag(ND.beaten) ?? 0) + 1)
       await say(s, 'The Transformer climbs back into the cloud, every head\fstill looking somewhere else.', 'The rain starts again. It will be back.')
-      s.setWeather('rain')
+      s.setWeather(null)
     } else {
       await say(s, 'The Transformer rises back into the cloud.')
-      s.setWeather('rain')
+      s.setWeather(null)
     }
-    if (!s.flag(ND.caught)) await s.move('player', 'down')
+    if (!s.flag(ND.caught) && !again) await s.move('player', 'down')
     s.resumeMapMusic()
   } finally {
     s.unlock()
   }
-})
+}

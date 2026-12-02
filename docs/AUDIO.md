@@ -595,6 +595,117 @@ Routing (maps and content are not AUDIO's files):
   roll is longer it loops cleanly); the epilogue walk-through `epilogue`; the sandbox
   visit can also use `epilogue` (or `proxy_theme`, the original cute waltz).
 
+## Stage 7 ids
+
+The post-game: the Perceptron Mk I, the Needle and the Transformer, Turing's study and
+battle, the AGI room and the Institute's debate hall. Registered under exactly these ids
+(`tracks/index.ts`), so each map's `music` property (`pg_mark_i`, `pg_needle_stair`,
+`pg_needle_top`, `pg_turing`, `pg_agi`, `pg_debate`) and each content `playMusic(id)` plays
+the real track; the `registerMusicAlias` stand-ins in `content/{markI,transformerSky,turing,
+agi,institute}.ts` are bypassed automatically (they can stay, harmlessly).
+
+| id | use | key, tempo | intro + loop |
+| --- | --- | --- | --- |
+| `legend_mark_i` | the Mark I wakes (`mk.wake`), and the `pg_mark_i` room | A dorian, 80 | 2 + 16 bars (48 s) |
+| `needle_ascent` | the Needle stair (`pg_needle_stair`), in the rain | C dorian, 136 | 2 + 32 bars (56 s) |
+| `needle_top` | the top of the Needle (`pg_needle_top`) | G mixolydian 3/4, 66 | 2 + 16 bars (44 s) |
+| `legend_transformer` | the Transformer comes down (`nd.top_approach`) and its battle | E major, 132 | 4 + 32 bars (58 s) |
+| `turing_study` | Turing's study (`pg_turing`) | F major, 72 | 2 + 16 bars (53 s) |
+| `battle_turing` | Turing's battle (`pg_turing`, the hardest optional fight). `{ fadeMs: 0 }` | D minor, 156 | 4 + 32 bars (49 s) |
+| `agi_room` | the AGI room (`pg_agi`; `agi.approach`) | D mixolydian, 64 | 2 + 16 bars (60 s) |
+| `debate_hall` | the Institute's debate hall (`pg_debate`) | B dorian, 104 | 2 + 24 bars (55 s) |
+
+Six of the eight keys are new to the soundtrack (A, C and B dorian; G and D mixolydian); E
+major and D minor are reused at new tempos. Every key/tempo/metre is new.
+
+No `battle_legend_ancestor`: `battle_legend` (Eb minor, built on `LENET_MOTIF`, "LeNet first;
+any Ancestor or legendary after it") suits the Mark I, which is LeNet's ancestor, and
+markI.ts already uses it. The Transformer's battle plays `legend_transformer` itself
+(transformerSky.ts's `BATTLE.music`); that track runs at a battle pulse (132, full kit) for
+that reason. `battle_legend` remains a fine alternative there.
+
+### Motifs
+
+| motif | from | where |
+| --- | --- | --- |
+| `MARK_I_MOTIF` (legend_mark_i.ts) | new | `LENET_MOTIF`'s five notes (5 1 2 3 1) a semitone up, in equal quarter notes: LeNet before it learned rhythm |
+| `TITLE_MOTIF` | title | `legend_transformer` A and A', a tone up (`TRANSFORMER_TITLE`) |
+| `TURING_MOTIF` (turing_study.ts) | new | `turing_study` A; `battle_turing`'s fugue subject (`TURING_SUBJECT`, the motif a diatonic third down in D minor, same rhythm), its answer on F (the motif itself), its stretto and its augmentation (`TURING_AUGMENTED`) |
+
+`tracks/motifs.ts` adds `imitate(mel, chart, { delay, semis, withinBar })`: a melody copied
+`delay` ticks later and `semis` away, keeping only the copies that land on a tone of the chord
+sounding there (cut at the chord/bar end). Two voices that both play only chord tones can only
+meet in consonances, so canons pass the strict audit by construction.
+
+### Plans
+
+- **legend_mark_i** (the oldest ancestor). Intro: relay clicks (`m`, `ka`, `gl`), then an
+  on/off blink (E A E A). A `Am | Am | D | Em | Am | G | D Em | Am`: the single voice alone,
+  `stac`, over relays and a half-note root/5th bass; `MARK_I_MOTIF` opens it. A' (same
+  chart): the same tune on `lead`, and the second voice grows: `harm` copies it one beat
+  later an octave down (`imitate`, within the bar). Em -> Am at both ends; the seam returns to
+  one voice.
+- **needle_ascent** (a climb in the rain). 16th shaker and glass drips, a wind swell per
+  phrase. A `Cm | Bb | F | Gm | Cm | Bb | F Gm | Cm`: a hook up the triad to a held top note,
+  tine 16ths, octave bass. B `Eb | F | Gm | Cm | Eb | F | Dm | Gm` (half cadence): the long
+  view up, Alberti 8ths. A' on `lead50` over chip-chord pulses. C `F | Gm | Bb | Cm | Eb | F |
+  Gm | Gm`: the stair, one up-and-back 8th figure a step higher each bar over a walking bass.
+- **needle_top** (still, high, glassy; 3/4, one strong beat a bar). A `G | F | C | G | Em | F
+  | C | G` on the music box, high, over tine 8ths and a held bass (C -> G plagal). B `Am | Em
+  | F | C | Am | Em | F | Dm` on flute over soft Alberti 8ths, half cadence on Dm.
+- **legend_transformer** (the grandest legendary). Intro `C#m | A | B | B`: brass up three
+  triads over timpani. A `E | A:2 C#m:4. B:8 | E | B | E | A C#m | F#m B | E`: `TITLE_MOTIF`
+  in E on brass (the chart is split so its second bar implies its chords), chip-chord
+  pulses. B `C#m | A | E | B | C#m | A | F#m | B`: a strict canon, the second voice one beat
+  behind an octave down. C `A | B | G#m | C#m | A | B | C#m B | E`: the heads turn round, the
+  second voice leads from below and the lead answers it an octave up. A': the title motif
+  with the second voice imitating it one beat behind.
+- **turing_study** (warm, humane; a study). A clock on every beat (glass tick, soft rim), soft
+  kick per phrase. A `F | Dm | Bb | C | F | Bb | Gm C | F`: `TURING_MOTIF` (a rising question
+  5 1 2 3 5, settling 4 3 1) on flute over Alberti 8ths. B `Dm | Am | Bb | F | Gm | Dm | Bb |
+  C` (half cadence) on `leadsoft` over soft rising 8ths.
+- **battle_turing** (dignified, intricate, fugal). Intro: the subject alone, then a timpani
+  roll on A. A (exposition) `Dm | Gm | F | Bb | Gm | C | A | A`: subject in the lead over an
+  8th countersubject; the answer on F in the second voice under the countersubject; the
+  entry on G minor; a flourish on A. B (episode) `Dm | Bb | Gm | A | Dm | Bb | Gm A | Dm`:
+  16th arpeggio sequences, then the subject's head on D and Bb. C (stretto, chart as A): the
+  three entries, each chased one beat behind by the second voice. A' `Dm | Dm | Gm | Gm | Bb
+  | Gm | A | Dm`: the subject in augmentation on brass over 16th broken chords. A always
+  carries C#. The subject's passing 16ths are never attacked together with another voice and
+  the bass plays the 5th, not the root, under them (riff `R O R F`), so they pass the audit.
+- **agi_room** (soft, open, peacefully unresolved). A `G | D | C | G | Em | C | G | Am`
+  (flute), B `C | G | D | Bm | C | G | Em | Am` (music box), tine ripples, held bass, wind
+  and glass. Every phrase ends on Am (half cadence) and the loop starts on G: the tonic is
+  passed through, never arrived at. Mixolydian has no leading tone and nothing is dissonant.
+- **debate_hall** (two voices of equal weight). Both voices `harm50`, the same gain, panned
+  ±0.45, no echo, the same number of notes and the same time speaking; each answers the
+  other's line upside down. A `Bm | A | E | Bm | D | A | E | F#m`: two-bar turns. B `Bm | E |
+  D | A | Bm | E | D | F#m`: one-bar turns. C `D | A | Bm | F#m | D | A | E | F#m`: both at
+  once in contrary motion, ending together on an open fourth on F#m: neither wins.
+
+All eight pass `auditSong()` with 0 errors and 0 warnings, bass on roots/5ths on 100 % of
+strong beats (`songs.test.ts`: the STRICT list plus a "Stage 7 soundtrack" block: ids,
+loop lengths 40-70 s, keys and tempos distinct within Stage 7 and every key/tempo/metre new
+to the soundtrack, `MARK_I_MOTIF` vs `LENET_MOTIF`, the Mark I's second voice, the title
+quotes and both canons in `legend_transformer`, the fugue's subject/answer/stretto/
+augmentation, the study's clock, the AGI charts' half cadences, the debate's equal weight
+and strict turn-taking).
+
+Offline render check (harness `songReport`, same method as Stages 3-6; `palo_alto`
+re-rendered as the reference at −21.9 dBFS): a first pass read −18.2 to −22.1 dBFS; the
+gains of `needle_top`, `turing_study`, `battle_turing`, `agi_room` and `debate_hall` were then
+scaled by the exact dB difference to −22. Final loop RMS (dBFS): `legend_mark_i` −22.1,
+`needle_ascent` −21.9, `needle_top` −22.0, `legend_transformer` −21.9, `turing_study` −22.0,
+`battle_turing` −22.0, `agi_room` −22.0, `debate_hall` −21.9; peak ≤ 0.43, loop-envelope correlation 0.98-1.0, seam
+jump ratios 0.03-1.17 (the ≈1.15 in `legend_mark_i` is the first relay click of loop bar 1).
+
+Routing (content is not AUDIO's): the maps already name every area id. `markI.ts` plays
+`legend_mark_i` on waking and `battle_legend` for the fight (keep it). `transformerSky.ts`
+plays `legend_transformer` for the descent and the fight. **Turing's battle**
+(`pg_turing` in `data/trainersPostgame.ts`) still says `music: 'battle_champion'`: it should
+say `music: 'battle_turing'` (keep `lastMonMusic: 'leader_last'`). `agi.ts` plays `agi_room`
+on the reveal; the debate hall is the `pg_debate` map's `debate_hall`.
+
 ## Pattern format
 
 Each channel of a section is one string of whitespace-separated tokens:

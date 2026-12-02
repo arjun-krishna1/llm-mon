@@ -21,7 +21,7 @@ import { CRIT_CHANCE, HIGH_CRIT_CHANCE, catchOdds, computeDamage, escapeChance, 
 import { addBond, addExp, calcStats, displayName, evolutionTarget, evolveMon, expProgress, getBond, learnMove } from './mon.ts'
 import { chance, pick, randInt, randRange, type Rng } from './rng.ts'
 import { ADAPTER_BONUS, HELD_OUT_TURNS, OFFERS, TOOL_TEXT, isFinaleTool, nextOffer, toolRefusal, type OfferKind } from './finaleRules.ts'
-import { LINE_CELLS, QK_MULTS, STONE, cellOf, disguiseOf, lineErrors, lineFires, perceptronEpoch, pickQueries, qkMult, separable, type LineCell, type LineWeights } from './postgameRules.ts'
+import { ATTN, LINE_CELLS, STONE, attendTeam, attnMult, cellOf, disguiseOf, lineErrors, lineFires, perceptronEpoch, pickQueries, separable, type LineCell, type LineWeights } from './postgameRules.ts'
 import { MAX_LEVEL, MAX_STAGE, MIN_STAGE, STAT_NAMES, accuracyStageMultiplier, expForLevel, stageMultiplier } from './stats.ts'
 
 /** Gym 3's braced-for line: "braced for physical moves!" */
@@ -257,6 +257,11 @@ export class Battle {
   private stoneCut = false
   /** CONTENT-S7A, Turing (imitation): the uids of his LLMMON whose disguise you have seen through. */
   private revealed = new Set<string>()
+  /** Turing: what each `mirror` disguise turned out to show (your LLMMON on the field when it came out), by uid. */
+  private mirrored = new Map<string, string>()
+  /** Turing: the Question Card asks once a battle; the move his LLMMON copied from yours this turn. */
+  private cardUsed = false
+  private mirrorPlanned: string | null = null
   /** Number of completed action turns. */
   turn = 0
 
@@ -327,7 +332,9 @@ export class Battle {
       const info = ARENA_RULES[id as ArenaRuleId]
       if (!info || id === 'proxy_finale') continue
       this.emit({ type: 'arena_rule', ruleId: id, name: info.name })
-      this.say(info.text)
+      // Turing (STAGE7_CRITIQUE P-1): the fix is spelled out in the first battle only; after that, only the premise
+      if (id === 'imitation' && !this.param('imitation', 'hints', false)) this.say('His LLMMON come out looking like something else.')
+      else this.say(info.text)
     }
     this.examEnter()
     if (this.rule('query_key')) this.qkPick()
@@ -510,10 +517,15 @@ export class Battle {
       if (this.rule('linear')) a.line = { w: { ...this.lineW }, braced: this.lineBraced(), used: [...new Set(this.lineHist)], wrong: this.lineWrong, epochs: this.lineEpochs }
       if (this.rule('query_key')) {
         const keys = [...getSpecies(this.activeMon(this.player).speciesId).types] as string[]
-        a.query = { queries: [...this.qkQueries], keys, mult: qkMult(this.qkQueries, keys, this.qkMults()) }
+        const att = this.qkWeights()
+        const wa = att.find((x) => x.i === this.player.active)?.w ?? 0
+        a.query = { queries: [...this.qkQueries], keys, mult: attnMult(wa, this.qkFloor(), this.qkSpan()), weights: att.map((x) => ({ partyIndex: x.i, name: displayName(this.player.party[x.i]), w: x.w })), activeIndex: this.player.active }
       }
-      if (this.rule('move_37')) a.stone = { played: this.stonePlayed, left: this.stoneLeft }
-      if (this.rule('imitation')) a.disguise = { hidden: !!this.disguise(this.enemy, this.activeMon(this.enemy)) }
+      if (this.rule('move_37')) a.stone = { played: this.stonePlayed, left: this.stoneLeft, hints: !!this.param('move_37', 'hints', false) }
+      if (this.rule('imitation')) {
+        const d = this.disguise(this.enemy, this.activeMon(this.enemy))
+        a.disguise = { hidden: !!d, looks: d ? [...getSpecies(d).types] as string[] : [], card: !this.cardUsed, hints: !!this.param('imitation', 'hints', false) }
+      }
       const ex = this.examView()
       if (ex) {
         a.exam = ex
@@ -594,7 +606,7 @@ export class Battle {
       if (forced !== undefined && this.activeMon(this.player).moves[forced]?.pp > 0) slot = forced
       plans.push({ side: 'player', slot })
     }
-    if (enemyAction.kind === 'move') plans.push({ side: 'enemy', slot: enemyAction.slot, moveId: this.baseModelMove() })
+    if (enemyAction.kind === 'move') plans.push({ side: 'enemy', slot: enemyAction.slot, moveId: this.baseModelMove() ?? this.mirrorMove() })
     this.orderPlans(plans)
     // Gym 6: a side that chose a move that isn't a hit breaks the other side's field at once (before anyone moves)
     if (this.rule('receptive_field')) for (const plan of plans) this.fieldQuietTurn(plan)
@@ -1000,18 +1012,46 @@ export class Battle {
         }
       }
     }
-    // CONTENT-S7A, Turing (imitation): a question gets an answer, and the answer gives the machine away. Until then you
-    // are fighting what it looks like: your hits land at x`veil`.
+    // CONTENT-S7A, Turing (imitation, STAGE7_CRITIQUE P-1): a question (any status move) gets an answer, and the answer
+    // gives that one machine away. A hit chosen on an assumption is exactly what it expected: x`trap`. That is a hit super
+    // effective on its looks but not on what it is, a hit of its looks' own lab when that is not its own, or the attack you
+    // used last turn (it imitates you: it has just seen that one, and plays it back). Anything else lands as usual.
     if (actor.side === 'player' && move.category === 'status' && this.rule('imitation')) this.interrogate()
-    else if (actor.side === 'player' && move.category !== 'status' && this.rule('imitation') && this.disguise(foe, this.activeMon(foe))) {
-      budgetScale *= Number(this.param('imitation', 'veil', 0.6))
-      if (this.activeMon(foe).hp > 0) this.say(`You aim at what it looks like. ${this.nameOf(foe)} isn't quite there.`)
+    else if (actor.side === 'player' && move.category !== 'status' && !move.typeless && this.rule('imitation') && this.activeMon(foe).hp > 0) {
+      const d = this.disguise(foe, this.activeMon(foe))
+      // seen through, it has nothing left to hide behind: x`seen` (the payoff for the turn the question cost)
+      if (!d && this.revealed.has(this.activeMon(foe).uid)) budgetScale *= Number(this.param('imitation', 'seen', 1))
+      if (d) {
+        const mt = this.effectiveMoveType(actor, move)
+        const onLooks = effectiveness(mt, getSpecies(d).types)
+        const real = getSpecies(this.activeMon(foe).speciesId).types as string[]
+        const looks = getSpecies(d).types as string[]
+        const onReal = effectiveness(mt, real as never)
+        const ownLab = mt !== 'classic' && looks.includes(mt) && !real.includes(mt)
+        if ((onLooks > 1 && onReal <= 1) || ownLab || repeated) {
+          budgetScale *= Number(this.param('imitation', 'trap', 0.5))
+          this.say(`${this.nameOf(foe)} answered exactly as you expected it to. It was ready for that.`)
+        }
+      }
+    }
+    // the Act 1 rematches (practised): they have seen your team; the same attack twice running is braced for
+    if (actor.side === 'player' && repeated && move.category !== 'status' && this.rule('practised') && this.activeMon(foe).hp > 0) {
+      budgetScale *= Number(this.param('practised', 'mult', 0.6))
+      this.say(`${this.nameOf(foe)} saw that one coming. It braced.`)
+    }
+    // Turing: a disguised LLMMON of his plays your own move back at you
+    if (actor.side === 'enemy' && this.mirrorPlanned && move.id === this.mirrorPlanned) {
+      this.mirrorPlanned = null
+      // (an imitation of your move: it lands as yours would, without its own lab's edge on it)
+      const own = (getSpecies(this.activeMon(actor).speciesId).types as string[]).includes(move.type)
+      budgetScale *= (Number(this.param('imitation', 'mirror', 1)) / (own ? 1.5 : 1)) * Math.min(1, Number(this.param('imitation', 'cap', 70)) / Math.max(1, move.power))
+      this.say(`It answers the way you would.`)
     }
     // CONTENT-S7A, AlphaGo (move_37): a quiet move of yours while the stone stands cuts it
     if (actor.side === 'player' && move.category === 'status' && this.stoneLeft > 0 && this.activeMon(foe).hp > 0) {
       this.stoneLeft = 0
       this.stoneCut = true
-      this.say(`A quiet move, right where the stone needed to connect. ${this.nameOf(foe)}'s plan falls apart!`)
+      this.say(`A move it never expected, like Lee Sedol's move 78, right where the stone needed to connect. ${this.nameOf(foe)}'s plan falls apart!`)
     }
     // CONTENT-S7A, AlphaGo: the odd stone. It seems to waste the turn: a light touch, and a plan nobody can read yet.
     if (actor.side === 'enemy' && this.rule('move_37') && move.id === 'move_37' && !this.stonePlayed) {
@@ -1021,12 +1061,16 @@ export class Battle {
       this.say(`${name} plays a stone somewhere strange. It looks like a mistake.`)
     }
     // CONTENT-S7A, the Transformer (query_key): each head whose query matches the key on the field adds to its hit
+    // (soft attention: the share of its heads' attention on your LLMMON on the field sets the hit; the rest splashes onto
+    // your bench after the hit, below)
+    let qkSplash: Array<{ i: number; w: number }> = []
     if (actor.side === 'enemy' && move.category !== 'status' && this.rule('query_key') && this.qkQueries.length) {
-      const keys = getSpecies(this.activeMon(foe).speciesId).types as string[]
-      const m = qkMult(this.qkQueries, keys, this.qkMults())
-      const hits = this.qkQueries.filter((q) => keys.includes(q)).length
+      const att = this.qkWeights()
+      const wa = att.find((x) => x.i === foe.active)?.w ?? 0
+      const m = attnMult(wa, this.qkFloor(), this.qkSpan())
       budgetScale *= m
-      if (this.activeMon(foe).hp > 0) this.say(hits ? `${hits === 1 ? 'One head finds' : 'Both heads find'} its key in ${this.nameOf(foe)}! (x${m})` : `No head finds its key. Its attention is spread thin. (x${m})`)
+      qkSplash = att.filter((x) => x.i !== foe.active && x.w >= 0.05)
+      if (this.activeMon(foe).hp > 0) this.say(`${Math.round(wa * 100)}% of its attention is on ${this.nameOf(foe)}. (x${m})`)
     }
     const selfOnly = move.category === 'status' && !move.effect?.foe && !move.effect?.status && !move.obey && move.resetStages !== 'foe'
     // Gym 7 (attention, CONTENT-S5A): his heads attend over the moves you have shown (keys: how often and how
@@ -1074,6 +1118,19 @@ export class Battle {
 
     if (move.category === 'status') this.runStatusMove(actor, foe, move)
     else this.runDamagingMove(actor, foe, move, budgetScale)
+    // the Transformer: the rest of the mix lands on the bench, each share of it
+    if (qkSplash.length) {
+      const sp = Number(this.param('query_key', 'splash', ATTN.splash))
+      let any = false
+      for (const x of qkSplash) {
+        const m = this.player.party[x.i]
+        if (!m || m.hp <= 0) continue
+        const d = Math.max(1, Math.floor(calcStats(m).hp * x.w * sp))
+        this.applyDamage(this.player, d, 1, false, 'move', x.i)
+        any = true
+      }
+      if (any) this.say('The rest of its attention spills over your bench.')
+    }
     // Radford: an overshooting step spikes the loss: the user is knocked back
     if (this.lrOvershot) {
       this.lrOvershot = false
@@ -1832,7 +1889,7 @@ export class Battle {
     if (!item.usableInBattle) return "That can't be used in battle!"
     if (itemId === 'probe') return null
     // CONTENT-S7A: Turing's Question Card asks the LLMMON in front of you (imitation)
-    if (itemId === 'question_card') return !this.rule('imitation') ? 'There is nobody here to question.' : this.disguise(this.enemy, this.activeMon(this.enemy)) ? null : 'It has already answered your question.'
+    if (itemId === 'question_card') return !this.rule('imitation') ? 'There is nobody here to question.' : this.cardUsed ? 'The card holds one question a battle. You asked it.' : this.disguise(this.enemy, this.activeMon(this.enemy)) ? null : 'It has already answered your question.'
     if (isFinaleTool(itemId)) return toolRefusal(itemId, this.phase) ?? (itemId === 'tool_schedule' && this.scheduleCut ? 'The dial has already found the restarted job.' : itemId === 'tool_adapter' && this.adapterOn ? 'The adapter is already on.' : null)
     if (item.effect.kind === 'catch') {
       if (this.request.kind === 'trainer') return "You can't catch another trainer's LLMMON!"
@@ -1871,6 +1928,7 @@ export class Battle {
     if (itemId === 'question_card') {
       // CONTENT-S7A, key item: never consumed. A question, the turn's action.
       this.say('You hold up the Question Card and ask one plain question.')
+      this.cardUsed = true
       this.emit({ type: 'item_used', itemId, side: 'player' })
       this.interrogate()
       return
@@ -3189,8 +3247,35 @@ export class Battle {
   private disguise(c: Combatant, mon: MonInstance): string {
     if (c.side !== 'enemy' || !this.rule('imitation') || this.revealed.has(mon.uid)) return ''
     const i = this.enemy.party.indexOf(mon)
-    const d = disguiseOf({ id: 'imitation', params: this.rules.get('imitation') }, i)
+    let d = disguiseOf({ id: 'imitation', params: this.rules.get('imitation') }, i)
+    // `mirror`: it comes out looking like your own LLMMON on the field (fixed the first time it is seen)
+    if (d === 'mirror') {
+      if (!this.mirrored.has(mon.uid)) this.mirrored.set(mon.uid, this.activeMon(this.player).speciesId)
+      d = this.mirrored.get(mon.uid)!
+    }
     return d && d !== mon.speciesId ? d : ''
+  }
+  /** Turing: every other turn a disguised LLMMON of his plays your last attack (or else your strongest) back at you. */
+  private mirrorMove(): string | undefined {
+    this.mirrorPlanned = null
+    if (!this.rule('imitation') || this.turn % 2 === 0 || Number(this.param('imitation', 'mirror', 1)) <= 0) return undefined
+    const e = this.activeMon(this.enemy)
+    if (!this.disguise(this.enemy, e)) return undefined
+    const last = this.player.lastMove ? getMove(this.player.lastMove) : undefined
+    const best = last && last.category !== 'status' && last.power > 0 ? last.id : this.strongestOf(this.activeMon(this.player))
+    if (!best) return undefined
+    this.mirrorPlanned = best
+    return best
+  }
+  /** A mon's strongest attack (highest power, the first of equals; with PP left). */
+  private strongestOf(m: MonInstance): string | undefined {
+    let best: { id: string; power: number } | undefined
+    for (const s of m.moves) {
+      const mv = getMove(s.id)
+      if (mv.category === 'status' || mv.power <= 0 || s.pp <= 0) continue
+      if (!best || mv.power > best.power) best = { id: mv.id, power: mv.power }
+    }
+    return best?.id
   }
   /** What the screen shows of a mon: a disguised one wears its disguise's name, picture and lab (its HP and level are its own). */
   private viewMon(c: Combatant, mon: MonInstance): MonView {
@@ -3232,15 +3317,19 @@ export class Battle {
   }
   /** The Transformer (query_key): each head picks its next query. */
   private qkPick(): void {
-    const heads = Number(this.param('query_key', 'heads', 2))
+    const heads = Number(this.param('query_key', 'heads', ATTN.heads))
     const act = this.activeMon(this.player)
     const team = [...new Set(this.player.party.filter((m, i) => m.hp > 0 && !this.isCopy(i)).flatMap((m) => getSpecies(m.speciesId).types as string[]))]
     this.qkQueries = pickQueries(heads, act.hp > 0 ? [...getSpecies(act.speciesId).types] : [], team, Number(this.param('query_key', 'focus', 0.5)), () => this.rng.next())
   }
-  private qkMults(): number[] {
-    const m = this.param('query_key', 'mults', QK_MULTS as unknown)
-    return Array.isArray(m) ? (m as number[]) : QK_MULTS
+  /** The Transformer: its attention weights over your standing team (party index, weight; they sum to 1). */
+  private qkWeights(): Array<{ i: number; w: number }> {
+    const idx = this.player.party.map((m, i) => ({ m, i })).filter(({ m, i }) => m.hp > 0 && !this.isCopy(i))
+    const w = attendTeam(this.qkQueries, idx.map(({ m }) => [...getSpecies(m.speciesId).types] as string[]), Number(this.param('query_key', 'sharp', ATTN.sharp)))
+    return idx.map(({ i }, k) => ({ i, w: w[k] }))
   }
+  private qkFloor(): number { return Number(this.param('query_key', 'floor', ATTN.floor)) }
+  private qkSpan(): number { return Number(this.param('query_key', 'span', ATTN.span)) }
   /** AlphaGo (move_37): the stone connects. */
   private stoneConnects(): void {
     this.stoneLeft = 0

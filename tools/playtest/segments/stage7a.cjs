@@ -8,7 +8,8 @@
 //   s7a_mark_i     the 1958 door; the Mark I's five rounds (one wrong "no line" claim, two lines by hand, LET IT LEARN,
 //                  exclusive or: a dial turned, LET IT LEARN never settles, NO LINE CAN DO IT; the hidden layer's two
 //                  panels); BUILD 14; the Mark I's battle (`linear`: moves outside its line)
-//   s7a_needle     the roof door, the service stair (the washer), the glass floor; the Transformer (`query_key`)
+//   s7a_needle     the roof door, the service stair (the washer), the glass floor; the Transformer (`query_key`, soft
+//                  attention); no ambush on the way back ("Step closer?"); no rain on the stair after
 //   s7a_alphago    Route 101's north grass until AlphaGo lands (`move_37`: a status move cuts the stone)
 //   s7a_rematch    Rumelhart in the Gradient Gym's garden: the rematch (six LLMMON, descent)
 //   s7a_institute  the campus lobby's lift; Tess's held-out bench twice (a leaky test, then a clean one); the debate hall
@@ -89,17 +90,17 @@ module.exports = async function stage7a(ctx) {
     const once = async (k, label) => { if (!shot[k]) { shot[k] = true; await g.shot(k, label) } }
     if (a.disguise) await once('s7a_battle_turing', 'Turing: the imitation game (a disguise, the panel says ask)')
     if (a.line) await once('s7a_battle_mark_i', 'The Mark I: its one line (the braced cells)')
-    if (a.query) await once('s7a_battle_transformer', 'The Transformer: its heads seek two labs')
+    if (a.query) await once('s7a_battle_transformer', 'The Transformer: its attention over your team (bars summing to 100%)')
     if (a.stone && a.stone.left > 0) await once('s7a_battle_stone', 'AlphaGo: the strange stone (a status move cuts it)')
     if (a.disguise && a.disguise.hidden) {
+      if (a.disguise.card && (s.bag.question_card || 0) > 0) return { action: 'bag', item: 'Question Card' }
       if (status >= 0) return { action: 'fight', move: status }
-      if ((s.bag.question_card || 0) > 0) return { action: 'bag', item: 'Question Card' }
     }
     if (a.stone && a.stone.left > 0 && status >= 0) return { action: 'fight', move: status }
-    if (a.query && a.query.mult >= 1.5 && !(b.disabled || []).includes('switch')) {
-      const free = s.party.map((m, i) => ({ m, i })).filter(({ m, i }) => i !== me.partyIndex && m.hp > m.max * 0.5)
-      const kit = await g.page.evaluate((ids) => ids.map((id) => window.__llmmonBattleKit.core.getSpecies(id).types), free.map(({ m }) => m.id)).catch(() => null)
-      const pick = kit ? free.find((_, k) => !a.query.queries.some((q) => kit[k].includes(q))) : null
+    // the Transformer: most of its attention on yours: bring in a healthy one whose bar is short
+    if (a.query && a.query.mult >= 1.4 && !(b.disabled || []).includes('switch')) {
+      const wOf = (i) => ((a.query.weights || []).find((w) => w.partyIndex === i) || { w: 1 }).w
+      const pick = s.party.map((m, i) => ({ m, i })).find(({ m, i }) => i !== me.partyIndex && m.hp > m.max * 0.5 && wOf(i) < 0.2)
       if (pick) return { action: 'party', index: pick.i }
     }
     if (a.line) {
@@ -232,7 +233,7 @@ module.exports = async function stage7a(ctx) {
       return ix(/STEP AWAY/)
     }
     const choice = (p, labels, s) => (/Turn a dial|Four lamps/.test(p) ? dialPick(labels, s) : yes(p, labels))
-    g.handlers = { ...H(), choice, onText: shootOn(g, [[/HIDDEN LAYER, says/, 's7a_mk_hidden'], [/never settles/, 's7a_mk_xor_learn'], [/Minsky and Papert proved/, 's7a_mk_xor_claim'], [/A great brass beetle/, 's7a_mk_wake']]) }
+    g.handlers = { ...H(), choice, onText: shootOn(g, [[/MIDDLE LAYER, says/, 's7a_mk_hidden'], [/never settles/, 's7a_mk_xor_learn'], [/Minsky and Papert proved/, 's7a_mk_xor_claim'], [/A great brass beetle/, 's7a_mk_wake']]) }
     await read(9, 1)
     check((await g.info()).map === 'pg_mark_i', 'the 1958 door opens after the credits')
     await idle()
@@ -267,13 +268,38 @@ module.exports = async function stage7a(ctx) {
     await g.press('up', 300)
     await sleep(300)
     await idle()
-    const f = await flags()
+    let f = await flags()
     check(!!f.transformer_met, 'the Transformer came down and was met')
+    // BUG-10: crossing the glass again does not re-ambush; the middle of the glass asks first ("Step closer?" -> no)
+    const before = Number(f.transformer_beaten || 0)
+    const asked = []
+    g.handlers = { ...H(), choice: (p, labels) => { asked.push(p); return /Step closer/.test(p) ? idx(labels, /^NO/i, 1) : yes(p, labels) } }
+    if (!f.transformer_caught) {
+      await walkToCell(4, 6)
+      await walkToCell(12, 6)
+      await walkToCell(9, 5)
+      await read(9, 4)
+      f = await flags()
+      check(asked.some((p) => /Step closer/.test(p)), 'the Transformer: a later meeting asks first ("Step closer?")')
+      check(Number(f.transformer_beaten || 0) === before && !(await g.info()).scenes.includes('Battle'), 'the Transformer: no ambush when crossing the glass again')
+    }
+    // BUG-1: the rain belongs to the top of the Needle only: down the stair, no weather
+    await g.takeWarp('pg_needle_stair').catch((e) => g.note('P2', `down the stair: ${e.message.slice(0, 60)}`))
+    await idle()
+    const inf = await g.info()
+    check(inf.map === 'pg_needle_stair' && !inf.weather, `the rain stays at the top (on the stair: weather '${inf.weather}')`)
   })
 
   // ================================================================== AlphaGo, roaming
   await seg('s7a_alphago', async () => {
     await heal()
+    // the rumour comes from a Go club member in Mountain View; the board shows the 2016 match (move 37, move 78)
+    await warp('mv_goclub', 'entrance')
+    g.handlers = { choice: yes, onText: shootOn(g, [[/Lee Sedol won game 4/, 's7a_goclub']]) }
+    await talk('gc_player')
+    await read(4, 4)
+    check((g.texts || []).some((x) => /Lee Sedol/.test(x.t)) && (g.texts || []).some((x) => /4-1/.test(x.t)), 'the Go club: Lee Sedol, game 4 and the 4-1 result where the player can see them')
+    check(!!(await flags()).pg_ag_seen_at, 'the Go club: the rumour marks the town map')
     // the roaming spot is play time and meetings: put it on Route 101 for this run (meetings 6, the clock at zero)
     await g.page.evaluate(() => { const L = window.__llmmon; L.state.playTimeMs = 0; L.setFlag('pg_ag_meetings', 6) })
     await warp('overworld', 29, 43)
@@ -323,11 +349,24 @@ module.exports = async function stage7a(ctx) {
     check(!!f.in_clean_sum, 'the held-out bench: a clean test (new cards only) separates the two models')
     check((g.texts || []).some((x) => /It caught them/.test(x.t)), 'the held-out bench: a leaky test is called out')
     await talk('ep_norm')
+    // the sandbox: Proxy with the Probe, then the Lens (different answers; neither settles it)
+    const tool = (want) => (p, labels) => (/Proxy, paused/.test(p) ? idx(labels, want, 0) : yes(p, labels))
+    g.handlers = { choice: tool(/Probe/) }
+    await talk('ep_proxy', tool(/Probe/))
+    g.handlers = { choice: tool(/Lens/) }
+    await talk('ep_proxy', tool(/Lens/))
+    check((g.texts || []).some((x) => /Neither settles it/.test(x.t)), 'Proxy in the sandbox: the Probe and the Lens read differently; neither settles it')
+    // BUG-8: the bench can be left mid-test
+    const quit = (p, labels) => (/Design a test/.test(p) ? idx(labels, /Yes/) : /^Card \d/.test(p) ? idx(labels, /Stop for now/) : yes(p, labels))
+    const runsBefore = Number((await flags()).in_bench_runs || 0)
+    g.handlers = { choice: quit }
+    await talk('ep_tess', quit)
+    check(Number((await flags()).in_bench_runs || 0) === runsBefore, 'the held-out bench: "Stop for now" leaves the test (the week stays)')
     g.handlers = { choice: yes }
     await read(11, 1)
     check((await g.info()).map === 'pg_debate', 'the debate hall door')
     const lean = (p, labels) => (/Where do you lean/.test(p) ? idx(labels, /Still unsure/) : yes(p, labels))
-    g.handlers = { choice: lean, onText: shootOn(g, [[/We may only get one try/, 's7a_debate']]) }
+    g.handlers = { choice: lean, onText: shootOn(g, [[/may only get one try/, 's7a_debate']]) }
     for (let k = 0; k < 4 && !(await flags()).db_lean; k++) await talk('db_moderator', lean)
     await read(9, 1)
     await talk('db_yilong')
@@ -352,7 +391,8 @@ module.exports = async function stage7a(ctx) {
       await idle()
     }
     const f = await flags()
-    check(!!f.pg_league_won, 'the League again: five back to back through the record machine')
+    check(!!f.pg_league_won, 'the League again: five through the record machine (a lost round resumes at that member)')
+    check(!Number(f.pg_league_at || 0), 'the League again: the card is reset after the round is won')
   })
 
   // ================================================================== Turing
@@ -368,23 +408,31 @@ module.exports = async function stage7a(ctx) {
     g.handlers = { choice: yes }
     await read(2, 2)
     check((await g.info()).map === 'pg_turing', 'the "T" door')
-    const answers = ['A is the person', 'B is the person', 'I can’t tell', 'A is the person']
+    // the five rounds: "can't tell" where nothing settles it; the sound reason where something does; one lucky guess
+    const answers = ['A is the person', 'I can’t tell', 'A is the person', 'B is the person', 'I can’t tell']
+    const reasons = [null, null, /changed its answer/, /remembered the conversation/, null]
     let round = 0
     const game = (p, labels) => {
       if (/Which one is the person/.test(p)) return idx(labels, new RegExp(answers[round++ % answers.length].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 0)
+      if (/^Why\?/.test(p)) return idx(labels, reasons[(round - 1) % reasons.length] || /./, 0)
       if (/Are you sure/.test(p)) return idx(labels, /I think so/)
       return yes(p, labels)
     }
     g.handlers = { ...H(), choice: game, onText: shootOn(g, [[/^A: Count me out/, 's7a_teleprinter'], [/Are you sure you’re the human here/, 's7a_turing_question']]) }
     await read(5, 5, game)
     let f = await flags()
-    check(!!f.tu_game_done && !!f.nb_build_imitation, 'the imitation game: four rounds judged; BUILD page 15')
+    check(!!f.tu_game_done && !!f.nb_build_imitation, 'the imitation game: five rounds judged; BUILD page 15')
+    check(Number(f.tu_game_score || 0) === 4, `the imitation game: "can't tell" honoured, reasons judged, a lucky guess not counted (score ${f.tu_game_score})`)
+    check((g.texts || []).some((x) => /AFTER THE SAMPLE IN HIS 1950/.test(x.t)), 'the teleprinters credit the 1950 paper\'s sample')
+    let asks = 0
+    const count = (p, labels) => { if (/Are you sure\?/.test(p)) asks++; return game(p, labels) }
     for (let k = 0; k < 3 && !(await flags()).turing_beaten; k++) {
-      await talk('tu_turing', game)
+      await talk('tu_turing', count)
       if ((await g.info()).map !== 'pg_turing') { await heal(); await warp('pg_turing', 'entrance'); await walkToCell(7, 7) }
     }
     f = await flags()
     check(!!f.turing_beaten, 'Turing beaten (the hardest optional fight)')
+    check(asks <= 1, `Turing asks his question once (${asks})`)
     await g.takeWarp('lb_throne').catch((e) => g.note('P2', `leave the study: ${e.message.slice(0, 60)}`))
   })
 

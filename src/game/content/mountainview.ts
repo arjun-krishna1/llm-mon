@@ -15,6 +15,7 @@
 // differently while it is on, and Team Overfit's Ren has an "eval-tuned" hound (arena eval_light)
 // that is polite and unbeatable-by-attrition while the light is on, and fights for real when off.
 
+import { pgOr } from './postgameHook'
 import { def, line, say, starterName, walkTo, type S } from './util'
 import { eggLine } from './eggs'
 import { location, registerLocation } from '../systems/locations'
@@ -824,12 +825,12 @@ def('mv.demis', async (s) => {
   await say(s, `${s.speciesName(mon.speciesId)} learned GROUNDING!`)
   await line(s, D, 'It anchors a hit in what it can look up. It never misses.\fGood luck at the tower.')
 })
-def('mv.go_elder', (s) => rotate(s, 'goelder', [
+def('mv.go_elder', pgOr('pg.go_elder', (s) => rotate(s, 'goelder', [ // CONTENT-S7A: after the credits, the AlphaGo rumour (postgame.ts)
   ['I’ve played here forty years. Last week someone played a stone\fon the fifth line and the whole room gasped.', 'Like that famous move 37 people still talk about.'],
   ['Don’t tell him, but I’m losing on purpose. I’m learning a lot.'],
-]))
+])))
 def('mv.go_kid', (s) => rotate(s, 'gokid', [['I’m keeping score. It’s one-nil to the guy with the nice jacket.', 'Wait, that’s a different guy. Two different jackets. Very confusing.']]))
-def('mv.go_board', (s) => say(s, 'A Go board, mid-game. Black stones and white stones\fswirl around the middle.', 'One white stone sits alone on the fifth line.', 'It looks very pleased with itself.'))
+def('mv.go_board', pgOr('pg.go_board', (s) => say(s, 'A Go board, mid-game. Black stones and white stones\fswirl around the middle.', 'One white stone sits alone on the fifth line.', 'It looks very pleased with itself.')))
 def('mv.go_books', (s) => say(s, 'Books on Go openings, chess endgames,\fand one on protein folding. Someone has wide interests.'))
 
 // helpers for the lab-head tutor (BATTLE-CORE via the adapter)

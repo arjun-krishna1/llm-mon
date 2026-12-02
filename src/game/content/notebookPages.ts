@@ -168,8 +168,8 @@ export const BUILD_PAGES: PageData[] = [
       'Its edge is one straight line, so it can never learn XOR.',
       'A hidden layer adds lines; backprop made them trainable.',
     ],
-    credit: 'Rosenblatt 1958 / Minsky+Papert 1969',
-    source: 'Perceptrons: Minsky and Papert',
+    credit: 'Rosenblatt 1958 / Rumelhart+ 1986',
+    source: 'Minsky+Papert 1969: Perceptrons',
   },
   {
     id: 'build_imitation', tab: 'build', order: 15, title: 'The imitation game',

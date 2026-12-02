@@ -52,12 +52,23 @@ describe('the held-out bench', () => {
 })
 
 describe('the imitation game', () => {
-  it('four rounds, a person in each, and "can\'t tell" is never scored wrong', () => {
-    expect(IMITATION_ROUNDS.length).toBe(4)
+  it('five rounds, judged by verdict and reason', () => {
+    expect(IMITATION_ROUNDS.length).toBe(5)
+    const settles = IMITATION_ROUNDS.filter((r) => r.settles)
+    expect(settles.length).toBeGreaterThanOrEqual(2)
+    expect(settles.length).toBeLessThan(IMITATION_ROUNDS.length)
     for (const r of IMITATION_ROUNDS) {
-      expect(judge(r, r.person)).toBe('right')
-      expect(judge(r, r.person === 'A' ? 'B' : 'A')).toBe('wrong')
-      expect(judge(r, '?')).toBe('unsure')
+      const other = r.person === 'A' ? 'B' : 'A'
+      expect(judge(r, other, 0)).toBe('wrong')
+      if (r.settles) {
+        expect(r.why).toBeDefined()
+        expect(judge(r, r.person, r.why!.sound)).toBe('right')
+        for (let k = 0; k < r.why!.options.length; k++) if (k !== r.why!.sound) expect(judge(r, r.person, k)).toBe('lucky')
+        expect(judge(r, '?')).toBe('unsure')
+      } else {
+        expect(judge(r, '?')).toBe('right')
+        expect(judge(r, r.person)).toBe('lucky')
+      }
     }
     // the paper's sum: its answer is off by a hundred
     expect(34957 + 70764).toBe(105721)

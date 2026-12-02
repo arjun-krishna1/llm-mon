@@ -69,6 +69,14 @@ import { battle_proxy_1, battle_proxy_2, battle_proxy_3, battle_proxy_4 } from '
 import { ending_bad, ending_true } from './endings.ts'
 import { credits } from './credits.ts'
 import { epilogue } from './epilogue.ts'
+import { legend_mark_i } from './legend_mark_i.ts'
+import { needle_ascent } from './needle_ascent.ts'
+import { needle_top } from './needle_top.ts'
+import { legend_transformer } from './legend_transformer.ts'
+import { turing_study } from './turing_study.ts'
+import { battle_turing } from './battle_turing.ts'
+import { agi_room } from './agi_room.ts'
+import { debate_hall } from './debate_hall.ts'
 
 /** Every music id in docs/VERTICAL_SLICE_PLAN.md §4.7, plus round-3 additions. */
 export const SONGS: Record<string, SongDef> = {
@@ -152,6 +160,15 @@ export const SONGS: Record<string, SongDef> = {
   ending_true,
   credits,
   epilogue,
+  // Stage 7 (the post-game: the Mark I, the Needle and the Transformer, Turing, AGI, the debate hall)
+  legend_mark_i,
+  needle_ascent,
+  needle_top,
+  legend_transformer,
+  turing_study,
+  battle_turing,
+  agi_room,
+  debate_hall,
   // `battle_proxy` is the id data/trainers.ts gives the finale (proxy_finale): it plays phase 1
   battle_proxy: { ...battle_proxy_1, id: 'battle_proxy' },
 }

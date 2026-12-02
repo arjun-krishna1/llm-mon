@@ -6,7 +6,7 @@ import { Battle } from '../battle.ts'
 import type { BattleEvent } from '../events.ts'
 import { createMon } from '../mon.ts'
 import { createRng } from '../rng.ts'
-import { LINE_CELLS, cellOf, lineErrors, lineFires, perceptronEpoch, qkMult, separable, type LineCell, type LineWeights } from '../postgameRules.ts'
+import { LINE_CELLS, cellOf, lineErrors, lineFires, perceptronEpoch, attendTeam, attnMult, separable, type LineCell, type LineWeights } from '../postgameRules.ts'
 
 let seq = 1
 const IV = { hp: 8, atk: 8, def: 8, spa: 8, spd: 8, spe: 8 }
@@ -46,16 +46,27 @@ describe('linear (the Perceptron Mk I)', () => {
 })
 
 describe('query_key (the Transformer)', () => {
-  it('multiplies by how many heads match the key', () => {
-    expect(qkMult([], ['openai'])).toBe(0.5)
-    expect(qkMult(['openai', 'google'], ['openai'])).toBe(1)
-    expect(qkMult(['openai', 'openai'], ['openai'])).toBe(1.5)
+  it('turns its heads\' scores over your team into weights that sum to 1', () => {
+    const w = attendTeam(['openai', 'openai', 'google', 'zhipu'], [['openai'], ['google'], ['anthropic']])
+    expect(w.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 6)
+    expect(w[0]).toBeGreaterThan(w[1])
+    expect(w[1]).toBeGreaterThan(w[2])
+    expect(attnMult(1)).toBeGreaterThan(attnMult(0.2))
   })
-  it('shows its queries before you choose', () => {
+  it('shows four queries and a bar per standing LLMMON before you choose', () => {
     const { b } = battle([mon('glm_max', 60), mon('claude_opus', 60)], [mon('transformer', 60)], [{ id: 'query_key' }])
     const q = b.getView().arena?.query
-    expect(q?.queries.length).toBe(2)
+    expect(q?.queries.length).toBe(4)
     for (const t of q!.queries) expect(['zhipu', 'anthropic']).toContain(t)
+    expect(q!.weights!.length).toBe(2)
+    expect(q!.weights!.reduce((a, x) => a + x.w, 0)).toBeCloseTo(1, 6)
+  })
+  it('splashes the rest of its attention onto the bench', () => {
+    const { b } = battle([mon('glm_max', 60, ['quick_reply']), mon('claude_opus', 60)], [mon('transformer', 70)], [{ id: 'query_key' }])
+    const all: string[] = []
+    for (let i = 0; i < 6 && b.getPrompt().kind === 'action'; i++) all.push(...texts(b.submit({ type: 'fight', moveIndex: 0 })))
+    expect(all.some((t) => /% of its attention/.test(t))).toBe(true)
+    expect(all.some((t) => /spills over your bench/.test(t))).toBe(true)
   })
 })
 

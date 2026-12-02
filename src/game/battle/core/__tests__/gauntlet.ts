@@ -170,11 +170,19 @@ function playerInputRaw(b: Battle, rng: Rng, policy: PlayerPolicy, bag: Record<s
   for (const tool of ['tool_schedule', 'tool_adapter']) if ((bag[tool] ?? 0) > 0 && b.validate({ type: 'item', itemId: tool }) === null) return { type: 'item', itemId: tool }
   // CONTENT-S7A, Turing (imitation): its looks are not evidence. Before trusting the chart (for a switch or a move), ask a
   // question: any status move. (The spam policy trusts the looks: it is the player ignoring the rule.)
+  // (STAGE7_CRITIQUE P-1: asking costs the turn and reveals only the one in front of you; the card works once a battle.
+  // When asking is not worth it (no question left, or its HP is nearly gone), it does not lean on the looks: no hit chosen
+  // for being super effective on them or of their lab.)
   if (policy === 'smart' && v.arena?.disguise?.hidden) {
+    const looks = v.arena.disguise.looks as never[]
+    const worth = v.enemy.hp / v.enemy.maxHp > 0.35
+    if (worth && v.arena.disguise.card && (bag.question_card ?? 0) > 0 && b.validate({ type: 'item', itemId: 'question_card' }) === null) return { type: 'item', itemId: 'question_card' }
     const q = v.player.moves.findIndex((m) => m.category === 'status' && m.pp > 0)
-    if (q >= 0) return { type: 'fight', moveIndex: q }
-    // no question among its moves: the Question Card Turing hands over before the battle
-    if ((bag.question_card ?? 0) > 0 && b.validate({ type: 'item', itemId: 'question_card' }) === null) return { type: 'item', itemId: 'question_card' }
+    if (worth && q >= 0) return { type: 'fight', moveIndex: q }
+    const top = lastMoveOf.get(b) ?? ''
+    const pick = leagueMove(b, (m, sc) => (m.power > 0 && (m.id === top || (m.type !== 'classic' && (looks as string[]).includes(m.type)) || effectiveness(m.type as never, looks) > 1) ? sc * 0.3 : sc / (effectiveness(m.type as never, looks) || 1)))
+    lastMoveOf.set(b, v.player.moves[pick]?.id ?? '')
+    return { type: 'fight', moveIndex: pick }
   }
   // Heal when low, but never twice in a row (a heal that only trades with the foe's hit is a wasted turn).
   const healedLast = lastHealTurn.get(b) === b.turn
@@ -200,10 +208,12 @@ function playerInputRaw(b: Battle, rng: Rng, policy: PlayerPolicy, bag: Record<s
     const q = v.player.moves.findIndex((m) => m.category === 'status' && m.pp > 0)
     if (q >= 0) return { type: 'fight', moveIndex: q }
   }
-  // The Transformer (query_key): both heads have found this key: bring in a healthy LLMMON neither head is asking for.
-  if (v.arena?.query && v.arena.query.mult >= 1.5 && !disabled.includes('switch')) {
-    const qs = v.arena.query.queries
-    const free = alive.filter(({ m }) => m.hp / m.maxHp > 0.5 && !qs.some((q) => (m.types as string[]).includes(q)))
+  // The Transformer (query_key): most of its attention is on your LLMMON on the field: bring in a healthy one it barely
+  // looks at (its bar is short).
+  if (v.arena?.query && v.arena.query.mult >= 1.4 && !disabled.includes('switch')) {
+    const ws = v.arena.query.weights ?? []
+    const wOf = (i: number) => ws.find((w) => w.partyIndex === i)?.w ?? 1
+    const free = alive.filter(({ m, i }) => m.hp / m.maxHp > 0.5 && wOf(i) < 0.2)
     const to = free.length ? free.reduce((a, c) => (matchup(b, c.i, false) > matchup(b, a.i, false) ? c : a)) : undefined
     if (to && b.validate({ type: 'switch', partyIndex: to.i }) === null) return { type: 'switch', partyIndex: to.i }
   }
@@ -228,6 +238,14 @@ function playerInputRaw(b: Battle, rng: Rng, policy: PlayerPolicy, bag: Record<s
   if (v.arena?.temperature !== undefined && tempBand(v.arena.temperature) === 'cold') {
     const last = lastMoveOf.get(b)
     const pick = leagueMove(b, (m, s) => (m.id === last && m.category !== 'status' ? s * 0.5 : s))
+    lastMoveOf.set(b, v.player.moves[pick]?.id ?? '')
+    return { type: 'fight', moveIndex: pick }
+  }
+  // The Act 1 rematches (practised): never the same attack twice running. (Before the gym rule's own counter-play.)
+  if (v.arena?.rules?.includes('practised')) {
+    const last = lastMoveOf.get(b)
+    let pick = v.arena?.bigramTable ? surprisingMove(b) : v.arena?.context ? unbracedMove(b) : -1
+    if (pick < 0 || (v.player.moves[pick]?.id === last && v.player.moves[pick]?.category !== 'status')) pick = leagueMove(b, (m, s) => (m.id === last && m.category !== 'status' ? s * 0.6 : s))
     lastMoveOf.set(b, v.player.moves[pick]?.id ?? '')
     return { type: 'fight', moveIndex: pick }
   }

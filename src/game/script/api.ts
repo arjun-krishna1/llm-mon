@@ -61,6 +61,8 @@ export interface PropOpts {
   /** A-press while facing it. */
   script?: string
   text?: string
+  /** Soft and a little out of focus (translucent, pale, blurred where WebGL allows). */
+  soft?: boolean
 }
 
 /** What a scene must provide for world commands (OverworldScene implements it). */

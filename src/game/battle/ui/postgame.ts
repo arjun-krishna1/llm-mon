@@ -3,9 +3,10 @@
 //
 //   the Mark I (linear)        ITS LINE: a 2x2 board (PHYS / SPEC across, STRONG / LIGHT down): the braced cells lit gold
 //                              with the line between them; "NO LINE FITS" when your last attacks sit on a diagonal
-//   the Transformer (query_key) HEADS SEEK: the two queries (labs), and what its next hit on your LLMMON lands at
+//   the Transformer (query_key) ATTENTION: its four queries (labs), a bar per LLMMON of yours (the weights, summing to
+//                              100%; yours on the field in gold/red) and what its next hit on it lands at
 //   AlphaGo (move_37)           a stone on the board: "CONNECTS NEXT TURN" and the fix ("A STATUS MOVE CUTS IT")
-//   Turing (imitation)          "IN DISGUISE" and the fix ("ASK: A STATUS MOVE OR THE CARD")
+//   Turing (imitation)          "IN DISGUISE" and, in the first battle only, the fix ("ASK: STATUS MOVE OR CARD")
 // The move menu's captions (`postgameMoveKinds`): the Mark I's board (BRACED x0.5 / OUTSIDE ITS LINE), Turing's disguise.
 
 import Phaser from 'phaser'
@@ -97,11 +98,24 @@ export class PostgamePanels {
     if (a.query) {
       const name = (t: string) => (TYPES[t as keyof typeof TYPES]?.name ?? String(t ?? '?')).toUpperCase()
       const m = a.query.mult
+      const ws = (a.query.weights ?? []).slice(0, 6)
+      // the heads' queries, then one bar per LLMMON of yours still standing: its share of the attention (they sum to 100%)
       this.box([
-        { t: 'ITS HEADS SEEK', c: GOLD },
-        { t: a.query.queries.map(name).join(' + ') },
-        { t: `ON YOURS NOW: x${m}`, c: m >= 1.5 ? RED : m <= 0.5 ? GREEN : PAPER },
-      ], 0, m >= 1.5 ? RED : LINE)
+        { t: 'ATTENTION ON YOUR TEAM', c: GOLD },
+        { t: a.query.queries.map(name).join(' ') },
+        { t: `ON YOURS NOW: x${m}`, c: m >= 1.4 ? RED : m <= 0.8 ? GREEN : PAPER },
+      ], ws.length * 6, m >= 1.4 ? RED : LINE)
+      const g = this.g!
+      ws.forEach((w, k) => {
+        const y = Y + 11 + k * 6
+        const active = a.query!.activeIndex === w.partyIndex
+        this.texts.push(new PxText(this.scene, X0 + 3, y - 1, fit(this.scene, w.name.toUpperCase(), 44), { font: FONT.mini, color: active ? GOLD : 0xd4dae6, shadow: 'none' }).setDepth(D + 1))
+        g.fillStyle(0x405070, 1)
+        g.fillRect(X0 + 50, y + 1, 50, 3)
+        g.fillStyle(active ? RED : GOLD, 1)
+        g.fillRect(X0 + 50, y + 1, Math.max(1, Math.round(50 * w.w)), 3)
+      })
+      this.shown = `ATTENTION ${ws.map((w) => `${w.name} ${Math.round(w.w * 100)}%`).join(', ')} x${m}`
       return true
     }
     if (a.stone && a.stone.left > 0) {
@@ -109,7 +123,8 @@ export class PostgamePanels {
       return true
     }
     if (a.disguise) {
-      if (a.disguise.hidden) this.box([{ t: 'IN DISGUISE', c: GOLD }, { t: 'YOUR HITS LAND SOFT', c: RED }, { t: 'ASK: STATUS MOVE OR CARD', c: GREEN }])
+      // (the fix is spelled out in the first battle only: `hints`)
+      if (a.disguise.hidden) this.box(a.disguise.hints ? [{ t: 'IN DISGUISE', c: GOLD }, { t: 'IT EXPECTS THE OBVIOUS HIT', c: RED }, { t: 'ASK: STATUS MOVE OR CARD', c: GREEN }] : [{ t: 'IN DISGUISE?', c: GOLD }, { t: 'LOOKS ARE NOT EVIDENCE' }])
       else this.box([{ t: 'SEEN THROUGH', c: GREEN }, { t: 'THE CHART READS TRUE' }])
       return true
     }
@@ -138,7 +153,8 @@ export function postgameMoveKinds(moves: MoveView[], a: ArenaView | undefined): 
       return braced.includes(c) ? { label: 'INSIDE ITS LINE x0.5', braced: true, warn: true } : { label: 'OUTSIDE ITS LINE', braced: false }
     })
   }
-  if (a.disguise?.hidden) return moves.map((m) => (m.category === 'status' ? { label: 'ASKS A QUESTION', braced: false } : { label: 'AT ITS LOOKS: SOFT', braced: false, warn: true }))
+  // Turing: captions in the first battle only (`hints`); after that the menu reads plain
+  if (a.disguise?.hidden && a.disguise.hints) return moves.map((m) => (m.category === 'status' ? { label: 'ASKS A QUESTION', braced: false } : { label: 'A GUESS AT WHAT IT IS', braced: false }))
   if (a.stone && a.stone.left > 0) return moves.map((m) => (m.category === 'status' ? { label: 'CUTS THE STONE', braced: false } : { label: 'LEAVES THE STONE', braced: false, warn: true }))
   return null
 }

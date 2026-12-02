@@ -12,6 +12,12 @@ import { FINETUNE_ORNATE, FINETUNE_THEME } from '../tracks/league_finetune.ts'
 import { PALO_ALTO_MEL_A } from '../tracks/palo_alto.ts'
 import { TORONTO_MEL_A } from '../tracks/toronto.ts'
 import { SEATTLE_MEL_A } from '../tracks/seattle.ts'
+import { MARK_I_MOTIF } from '../tracks/legend_mark_i.ts'
+import { TRANSFORMER_CANON_LEAD, TRANSFORMER_LOW_LEAD } from '../tracks/legend_transformer.ts'
+import { TURING_MOTIF } from '../tracks/turing_study.ts'
+import { TURING_AUGMENTED, TURING_SUBJECT } from '../tracks/battle_turing.ts'
+import { AGI_CHART_A, AGI_CHART_B } from '../tracks/agi_room.ts'
+import { DEBATE_V1, DEBATE_V2 } from '../tracks/debate_hall.ts'
 
 // The harmony audit (docs/AUDIO.md "Harmony rules"). Every track: 0 errors. Tracks written
 // since the owner's "grinding subharmonies" note: 0 warnings as well (the strict setting).
@@ -31,6 +37,9 @@ const STRICT = [
   'league_eval', 'league_align', 'battle_league', 'champion', 'battle_champion', 'leaderboard_world',
   'battle_proxy_1', 'battle_proxy_2', 'battle_proxy_3', 'battle_proxy_4', 'ending_bad', 'ending_true',
   'credits', 'epilogue', 'battle_proxy',
+  // Stage 7
+  'legend_mark_i', 'needle_ascent', 'needle_top', 'legend_transformer', 'turing_study', 'battle_turing',
+  'agi_room', 'debate_hall',
 ]
 
 describe('music harmony audit', () => {
@@ -294,5 +303,123 @@ describe('Stage 6 soundtrack', () => {
   })
   it('LENET_MOTIF and the other earlier motifs are still exported for later quotation', () => {
     expect(pitches(LENET_MOTIF).length).toBeGreaterThan(3)
+  })
+})
+
+describe('Stage 7 soundtrack', () => {
+  // ids the post-game content asks for (maps' `music` and content playMusic calls), plus Turing's battle
+  const IDS = ['legend_mark_i', 'needle_ascent', 'needle_top', 'legend_transformer', 'turing_study', 'battle_turing', 'agi_room', 'debate_hall']
+  const sig = (id: string) => `${SONGS[id].key}|${SONGS[id].bpm}|${(SONGS[id].sig ?? [4, 4]).join('/')}`
+  const notes = (id: string, ch: string, from: number, bars: number, sec: 'loop' | 'intro' = 'loop') => {
+    const c = compileSong(SONGS[id])
+    const bt = c.barTicks
+    return c[sec]
+      .filter((e) => e.ch === ch && e.midi >= 0 && e.tick >= from * bt && e.tick < (from + bars) * bt)
+      .map((e) => ({ t: e.tick - from * bt, m: e.midi, d: e.dur }))
+  }
+  const shape = (src: string, semis = 0, k = 1, barTicks = 192) =>
+    parseChannel(src, { inst: 'lead', barTicks }).events.filter((e) => e.midi >= 0).map((e) => ({ t: e.tick * k, m: e.midi + semis, d: e.dur * k }))
+  const pitches = (src: string, semis = 0) => shape(src, semis).map((n) => n.m)
+  /** Every note of `follow` is a note of `lead` moved `delay` ticks later and `semis` away (same length or cut shorter). */
+  const imitates = (follow: { t: number; m: number; d: number }[], lead: { t: number; m: number; d: number }[], delay: number, semis: number) =>
+    follow.every((f) => lead.some((l) => l.t + delay === f.t && l.m + semis === f.m && f.d <= l.d))
+
+  it('registers every Stage 7 id under its own name', () => {
+    for (const id of IDS) expect(SONGS[id]?.id).toBe(id)
+  })
+  it('loops are 40-70 s', () => {
+    for (const id of IDS) {
+      const { loop } = songLengths(compileSong(SONGS[id]))
+      expect(loop, id).toBeGreaterThanOrEqual(40)
+      expect(loop, id).toBeLessThanOrEqual(70)
+    }
+  })
+  it('each new theme has its own key, and a key/tempo/metre no other track uses', () => {
+    expect(new Set(IDS.map((id) => SONGS[id].key)).size).toBe(IDS.length)
+    expect(new Set(IDS.map((id) => SONGS[id].bpm)).size).toBe(IDS.length)
+    const others = new Set(Object.keys(SONGS).filter((id) => !IDS.includes(id)).map(sig))
+    for (const id of IDS) expect(others.has(sig(id)), `${id} ${sig(id)}`).toBe(false)
+  })
+
+  it("legend_mark_i: LeNet's motif before it learned rhythm (same five notes, equal steps), alone, then with a second voice", () => {
+    expect(pitches(MARK_I_MOTIF)).toEqual(pitches(LENET_MOTIF, 1))
+    const steps = shape(MARK_I_MOTIF)
+    expect(steps.slice(0, -1).every((n) => n.d === 48)).toBe(true)
+    expect(notes('legend_mark_i', 'p1', 0, 2)).toEqual(steps)
+    expect(notes('legend_mark_i', 'p2', 0, 8)).toEqual([])
+    const second = notes('legend_mark_i', 'p2', 8, 8)
+    expect(second.length).toBeGreaterThan(16)
+    expect(imitates(second, notes('legend_mark_i', 'p1', 8, 8), 48, -12)).toBe(true)
+  })
+  it('legend_transformer quotes the title motif (a tone up) and is built on canons in both directions', () => {
+    expect(notes('legend_transformer', 'p1', 0, 2)).toEqual(shape(TITLE_MOTIF, 2))
+    expect(notes('legend_transformer', 'p1', 24, 2)).toEqual(shape(TITLE_MOTIF, 2))
+    // B: the second voice follows the lead one beat later, an octave down
+    expect(notes('legend_transformer', 'p1', 8, 8)).toEqual(shape(TRANSFORMER_CANON_LEAD))
+    const follow = notes('legend_transformer', 'p2', 8, 8)
+    expect(follow.length).toBeGreaterThanOrEqual(30)
+    expect(imitates(follow, shape(TRANSFORMER_CANON_LEAD), 48, -12)).toBe(true)
+    // C: the second voice leads from below and the lead follows, an octave up
+    expect(notes('legend_transformer', 'p2', 16, 8)).toEqual(shape(TRANSFORMER_LOW_LEAD))
+    const answer = notes('legend_transformer', 'p1', 16, 8)
+    expect(answer.length).toBeGreaterThanOrEqual(20)
+    expect(imitates(answer, shape(TRANSFORMER_LOW_LEAD), 48, 12)).toBe(true)
+    // A': the second voice imitates the title motif itself
+    expect(imitates(notes('legend_transformer', 'p2', 24, 8), notes('legend_transformer', 'p1', 24, 8), 48, -12)).toBe(true)
+  })
+  it("battle_turing is a fugue on the study's motif: subject in D minor, answer on F (the motif itself), stretto, augmentation", () => {
+    expect(notes('turing_study', 'p1', 0, 2)).toEqual(shape(TURING_MOTIF))
+    // the subject: the motif a diatonic third lower (F major degrees -> D minor), same rhythm
+    const down3: Record<number, number> = { 0: -3, 5: -3, 7: -3, 9: -4, 10: -3 }
+    const subj = shape(TURING_SUBJECT)
+    expect(subj.map((n) => ({ t: n.t, d: n.d }))).toEqual(shape(TURING_MOTIF).map((n) => ({ t: n.t, d: n.d })))
+    expect(subj.map((n) => n.m)).toEqual(pitches(TURING_MOTIF).map((m) => m + down3[m % 12]))
+    expect(notes('battle_turing', 'p1', 0, 2, 'intro')).toEqual(subj) // the subject alone opens the fight
+    expect(notes('battle_turing', 'p1', 0, 2)).toEqual(subj)
+    expect(notes('battle_turing', 'p2', 2, 2)).toEqual(shape(TURING_MOTIF, -12))
+    expect(notes('battle_turing', 'p1', 4, 2)).toEqual(shape(TURING_SUBJECT, 5))
+    // stretto: the entries again with the second voice one beat behind, an octave down
+    expect(notes('battle_turing', 'p1', 16, 2)).toEqual(subj)
+    const chase = notes('battle_turing', 'p2', 16, 6)
+    expect(chase.length).toBeGreaterThanOrEqual(12)
+    expect(imitates(chase, notes('battle_turing', 'p1', 16, 6), 48, -12)).toBe(true)
+    // augmentation: twice as slow
+    expect(shape(TURING_AUGMENTED)).toEqual(shape(TURING_SUBJECT, 0, 2))
+    expect(notes('battle_turing', 'p1', 24, 4)).toEqual(shape(TURING_AUGMENTED))
+  })
+  it('turing_study keeps a clock: a tick on every beat of the loop', () => {
+    const c = compileSong(SONGS.turing_study)
+    const beats = new Set(c.loop.filter((e) => e.ch === 'n').map((e) => e.tick))
+    for (let t = 0; t < c.loopTicks; t += 48) expect(beats.has(t), `beat at ${t}`).toBe(true)
+  })
+  it('agi_room never arrives: every phrase ends on the dominant (Am), the loop starts on G, no V7', () => {
+    for (const chart of [AGI_CHART_A, AGI_CHART_B]) {
+      const bars = chart.split('|').map((b) => b.trim())
+      expect(bars[bars.length - 1]).toBe('Am')
+      expect(bars.some((b) => b.includes('7'))).toBe(false)
+    }
+    expect(AGI_CHART_A.startsWith('G')).toBe(true)
+  })
+  it('debate_hall: two voices of equal weight that take turns, and neither has the last word', () => {
+    const ch = SONGS.debate_hall.channels!
+    expect(ch.p1!.inst).toBe(ch.p2!.inst)
+    expect(ch.p1!.gain).toBe(ch.p2!.gain)
+    expect(ch.p1!.pan).toBe(-ch.p2!.pan!)
+    expect(ch.p1!.echo).toBe(0)
+    const v1 = shape(DEBATE_V1)
+    const v2 = shape(DEBATE_V2)
+    expect(v1.length).toBe(v2.length)
+    expect(v1.reduce((a, n) => a + n.d, 0)).toBe(v2.reduce((a, n) => a + n.d, 0))
+    // A and B: strictly one voice at a time, alternating
+    for (let b = 0; b < 16; b++) {
+      const a = notes('debate_hall', 'p1', b, 1).length > 0
+      const z = notes('debate_hall', 'p2', b, 1).length > 0
+      expect(a !== z, `bar ${b + 1}`).toBe(true)
+    }
+    // the last bar: both end together on a held note
+    const end1 = notes('debate_hall', 'p1', 23, 1).at(-1)!
+    const end2 = notes('debate_hall', 'p2', 23, 1).at(-1)!
+    expect(end1.t).toBe(end2.t)
+    expect(end1.d).toBe(end2.d)
   })
 })

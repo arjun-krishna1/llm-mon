@@ -94,6 +94,7 @@ def pg_needle_stair():
 
 def pg_needle_top():
     m = room('pg_needle_top', 18, 12, 'attention', 'starfield', 'needle_top', 'THE TOP OF THE NEEDLE', seed=703)
+    m.props['weather'] = 'rain'                 # (the map's own weather: transformerSky.ts clears it once it is caught)
     m.props['onEnterEarly'] = 'nd.top_early'
     m.props['onEnter'] = 'nd.top_enter'
     S = m.stamp
@@ -102,8 +103,11 @@ def pg_needle_top():
     signs(m, [(2, 8), (3, 8), (14, 8), (15, 8)], 'nd.top_bench')
     S('globe', 15, 3)
     signs(m, [(15, 4)], 'nd.top_scope')
-    # where it lands (x 7..10, y 2..4): kept clear; reaching the middle of the glass starts the scene
-    m.trigger(1, 6, 16, 1, 'nd.top_approach', unlessFlag='transformer_caught', name='nd.approach')
+    # where it lands (x 7..10, y 2..4): kept clear; reaching the middle of the glass starts the first meeting; later ones
+    # ask first, at the middle of the glass (STAGE7_CRITIQUE BUG-10: never an ambush on the way out with a hurt team)
+    m.trigger(1, 6, 16, 1, 'nd.top_approach', unlessFlag='transformer_met', name='nd.approach')
+    for x in range(7, 11):
+        m.sign(x, 4, script='nd.top_glass', anySide=True)
     m.tile('detail', 9, m.h - 2, 'mat_exit_teal')
     ts, first = m.ts('interior')
     m.set('ground', 9, m.h - 1, first + ts.cat['walls']['attention']['rim_door_gap'])

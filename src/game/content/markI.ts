@@ -9,8 +9,10 @@
 //   3     let it learn: Rosenblatt's rule turns the dials, one wrong lamp at a time, and stops when every lamp is right;
 //   4     exclusive or: two gold lamps on one diagonal, two blue on the other. The most any line sorts is three. The
 //         decision is to say "no line can do it" (claiming it in rounds 1-3 is answered: a line exists);
-//   5     the second panel (HIDDEN LAYER, added later): two units, each a line, and an output that lights when either does.
-//         Two lines sort exclusive or.
+//   5     the second panel (a middle layer you can TRAIN): two units, each a line, and an output that lights when either
+//         does. Two lines sort exclusive or. (The real Mark I, built 1958-1960, had a middle layer too: 400 photocells wired
+//         at random to 512 association units, then 8 response units; only that last layer's weights learned. Its limit was
+//         not a missing layer but no way to train one: STAGE7_CRITIQUE T-1.)
 // Then the Mark I wakes: a hard, fair legendary battle under its own rule (`linear`: it braces the moves inside its one line;
 // a diagonal pair it can never fence off together). Catchable; knocked out, it settles back into its alcove.
 
@@ -101,10 +103,13 @@ function drawBoard(s: S): void {
   drawPanel(s)
 }
 
+/** The dial panel is drawn only while the dial menu is open (STAGE7_CRITIQUE BUG-2: it covered the board at the door). */
+let panelOpen = false
+
 function drawPanel(s: S): void {
   const g = group(s, 'mk_panel')
   const r = roundOf(s)
-  if (!r || s.flag(MK.solved)) return
+  if (!r || s.flag(MK.solved) || !panelOpen) return
   const a = unit(s, MK.a)
   const b = r.hidden ? unit(s, MK.b) : undefined
   const n = sortedCount(r.pts, a, b)
@@ -174,12 +179,12 @@ def('mk.edda', async (s) => {
     2: ['Same machine, new lamps. The gold ones climb to the top left.', 'Tip the line: one dial up, the other down.'],
     3: ['This time let it turn its own dials. That was the whole idea:\fa machine that learns from its mistakes.', 'Each lamp it gets wrong nudges the dials towards it.'],
     4: ['Gold on one diagonal, blue on the other.', 'Turn the dials as long as you like. Then decide:\fcan one straight line do this at all?'],
-    5: ['That second panel was added later. A hidden layer.', 'Each panel draws a line. The lamp goes gold if either line\fsays so. Give it two lines.'],
+    5: ['The real Mark I had a middle layer too, wired at random.\fOnly its last layer learned. This second panel can learn.', 'Each panel draws a line. The lamp goes gold if either line\fsays so. Give it two lines.'],
   }
   await line(s, EDDA, ...hints[r.id])
 })
 
-def('mk.photocells', (s) => say(s, 'A bank of tiny light cells, twenty by twenty: 400 in all.', 'The Mark I’s eye. It read pictures one cell at a time,\fand every cell was an input to its sums.'))
+def('mk.photocells', (s) => say(s, 'A bank of tiny light cells, twenty by twenty: 400 in all.', 'The Mark I’s eye. The cells were wired at random to 512 units,\fand those to 8 more. Only that last set of dials learned.'))
 def('mk.scope', (s) => say(s, 'An oscilloscope. A green trace climbs, steps, and settles.', 'A label in pencil: ERRORS PER PASS.'))
 def('mk.alcove', async (s) => {
   if (s.flag(MK.caught)) return say(s, 'The alcove is empty. The beams are scratched where its wings rested.')
@@ -191,7 +196,8 @@ def('mk.bench', (s) => eggLine(s, 'mk_bench', [
   ['A workbench: a soldering iron, spare dials, and a notebook.', 'The last page says it can tell a triangle from a square,\fbut not whether a shape is all in one piece.'],
   ['A box of motors, each the size of a fist.', 'A note says the weights are stored on dials, and a motor\fturns each dial when the machine is wrong.'],
 ]))
-def('mk.plaque', (s) => say(s, 'A brass plate on a reading stand:', '“THE PERCEPTRON. F. ROSENBLATT, 1958.\nIT LEARNS FROM ITS MISTAKES.”',
+def('mk.plaque', (s) => say(s, 'A brass plate on a reading stand:', '“THE MARK I PERCEPTRON. F. ROSENBLATT.”', '“BUILT 1958-1960. IT LEARNS FROM ITS\nMISTAKES.”',
+  'A smaller card: “SHOWN FIRST IN 1958,\nAS A PROGRAM ON AN IBM 704.”',
   'Under it, a newer card: “PERCEPTRONS.\nMINSKY AND PAPERT, 1969.”', 'In smaller type: “WHAT ONE LAYER CANNOT LEARN.”',
   'Someone has added, in pencil: “Both right.”'))
 
@@ -243,7 +249,7 @@ async function nextRound(s: S, r: Round): Promise<void> {
   const next = ROUNDS[r.id]
   await say(s, `The lamps go out and light again in a new pattern:\fround ${next.id}, ${next.title}.`)
   if (next.id === 4) await say(s, 'Only four lamps this time. Gold on one diagonal,\fblue on the other.')
-  if (next.id === 5) await say(s, 'With a clunk, the second panel by the wall lights up.\fHIDDEN LAYER, says its label. ADDED LATER.')
+  if (next.id === 5) await say(s, 'With a clunk, the second panel by the wall lights up.\fMIDDLE LAYER, says its label. THIS ONE LEARNS TOO.')
 }
 
 /** Rosenblatt's rule, pass by pass, on the board in front of you. */
@@ -259,7 +265,15 @@ async function letItLearn(s: S, r: Round): Promise<boolean> {
   }
   s.setFlag(MK.learned)
   if (res.settled) return checkSolved(s)
-  await say(s, `Pass after pass, the line swings back and forth.\fIt never settles. Best so far: ${bestOneLine(r.pts)} of ${r.pts.length}.`)
+  // (STAGE7_CRITIQUE BUG-3: the rule's cycle can end on all-zero dials, no line at all; leave the dials on the best line
+  // it swung through, so the board shows a line and the count matches the text)
+  const best = res.trace.filter((u) => u.w1 !== 0 || u.w2 !== 0).reduce<Unit | undefined>((a, u) => (!a || sortedCount(r.pts, u) > sortedCount(r.pts, a) ? u : a), undefined)
+  if (best) {
+    setUnit(s, MK.a, best)
+    drawBoard(s)
+  }
+  await say(s, `Pass after pass, the line swings back and forth.\fIt never settles. Best so far: ${bestOneLine(r.pts)} of ${r.pts.length}.`,
+    'The dials stop on the best line it swung through.')
   return false
 }
 
@@ -288,6 +302,8 @@ async function dialMenu(s: S, key: string): Promise<void> {
   const r = roundOf(s)
   if (!r) return
   await lookAtBoard(s)
+  panelOpen = true
+  drawPanel(s)
   try {
     for (let guard = 0; guard < 200; guard++) {
       const cur = roundOf(s)
@@ -311,6 +327,8 @@ async function dialMenu(s: S, key: string): Promise<void> {
       if (done) return
     }
   } finally {
+    panelOpen = false
+    group(s, 'mk_panel')
     await s.cameraReset(params.fast ? 10 : 300)
   }
 }
@@ -324,8 +342,8 @@ def('mk.dials', async (s) => {
 })
 def('mk.hidden', async (s) => {
   const r = roundOf(s)
-  if (s.flag(MK.solved)) return say(s, 'The hidden layer’s panel. Its dials are warm.')
-  if (!r || !r.hidden) return say(s, 'A second panel of dials, its cables unplugged.', 'A label: HIDDEN LAYER. ADDED LATER.')
+  if (s.flag(MK.solved)) return say(s, 'The middle layer’s panel. Its dials are warm.')
+  if (!r || !r.hidden) return say(s, 'A second panel of dials, its cables unplugged.', 'A label: MIDDLE LAYER. THIS ONE LEARNS TOO.')
   await say(s, 'The second panel: unit B. Its line is drawn in pink.')
   await dialMenu(s, MK.b)
 })
@@ -348,7 +366,7 @@ def('mk.wake', async (s) => {
     if (!again) {
       s.setFlag(MK.met)
       await say(s, 'A great brass beetle, its wing cases engraved like old dials,\fa crown of wires glowing above it.', 'It looks at the floor, at the two lines you drew.\fThen at you. Its one lamp burns gold.')
-      await line(s, EDDA, 'It still has only the one layer. One line.', 'Show it a pair it can’t fence off together.\fCorners. Like the lamps.')
+      await line(s, EDDA, 'Its middle layer is wired at random. Only the last one learns,\fso it still draws one line.', 'Show it a pair it can’t fence off together.\fCorners. Like the lamps.')
     }
     await s.wait(params.fast ? 10 : 400)
     await s.cameraReset(params.fast ? 10 : 400)

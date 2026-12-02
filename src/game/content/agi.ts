@@ -32,6 +32,21 @@ export function labsHeld(s: S): { have: string[]; missing: string[] } {
   const have = LAB_TYPE_IDS.filter((t) => types.has(t))
   return { have, missing: LAB_TYPE_IDS.filter((t) => !types.has(t)) }
 }
+/** Where each page is found (STAGE7_CRITIQUE A-1: the door and the PC name the missing ones). */
+export const PAGE_PLACE: Record<string, string> = {
+  build_gradients: 'the SoMa gym', build_bigrams: 'the Menlo Park gym', build_embeddings: 'the Palo Alto gym', build_norm: 'the Mountain View gym',
+  build_by_hand: 'the Toronto dojo', build_wavenet: 'the Waterloo tower', build_attention: 'the Seattle gym', build_tokens: 'the Redmond gym',
+  build_scale: 'the League: Radford', build_finetune: 'the League: Howard', build_eval: 'the League: Li', build_align: 'the League: Russell',
+  build_exam: 'the Champion', build_one_line: 'the 1958 door, Victory Road', build_imitation: 'the T door, the paused board',
+  safety_fluent_wrong: 'home, at the start', safety_fast_uneven: 'home, at the start', safety_speeding_up: 'the Overfit Yard',
+  safety_passing: 'Menlo Park', safety_exam: 'Palo Alto', safety_watched: 'Mountain View', safety_staying_on: 'SFO',
+  safety_seeing_inside: 'the Toronto dojo', safety_number: 'Highway 401', safety_racing: 'the pause meeting', safety_probe: 'Seattle',
+  safety_loop: 'Seattle', safety_before_breaks: 'Redmond', safety_off_switch: 'the Cascades', safety_copies: 'the Cascades',
+  safety_no_ceiling: 'the Cascades', safety_evidence: 'the Leaderboard World', safety_heldout: 'the Leaderboard World',
+  safety_instruction: 'the Leaderboard World', safety_asked: 'the finale', safety_compute: 'the finale', safety_everyone: 'the epilogue',
+  safety_not_destiny: 'the finale', safety_upside: 'the epilogue',
+}
+export const pageTitle = (id: string): string => [...BUILD_PAGES, ...SAFETY_PAGES].find((p) => p.id === id)?.title ?? id
 export const agiReady = (s: S): boolean => notebookProgress(s).missing.length === 0 && labsHeld(s).missing.length === 0
 
 // ---------------------------------------------------------------- the round door
@@ -50,13 +65,18 @@ def('agi.door', async (s) => {
   const labs = labsHeld(s)
   await say(s, 'A heavy round door. A sign: OPENS IN ABOUT TWO YEARS.', 'The sign has been updated many times.')
   await say(s, 'Smaller, on a brass plate under it:', `NOTEBOOK PAGES ${nb.have}/${nb.need}.`, `LABS ON YOUR TEAM ${labs.have.length}/${LAB_TYPE_IDS.length}.`)
-  if (labs.missing.length && labs.missing.length <= 4) await say(s, `Labs not yet on your team, party or box:\f${labs.missing.map((t) => TYPES[t as keyof typeof TYPES].name).join(', ')}.`)
+  // name what is missing (STAGE7_CRITIQUE A-1): up to three pages by title and place, every missing lab
+  if (nb.missing.length) {
+    const shown = nb.missing.slice(0, 3).map((id) => `“${pageTitle(id)}”, from ${PAGE_PLACE[id] ?? 'somewhere on the road'}.`)
+    await say(s, 'Pages still missing from your Notebook:', ...shown, ...(nb.missing.length > 3 ? [`And ${nb.missing.length - 3} more. The PC at home lists them all.`] : []))
+  }
+  if (labs.missing.length) await say(s, `Labs not yet on your team, party or box:\f${labs.missing.map((t) => TYPES[t as keyof typeof TYPES].name).join(', ')}.`)
 })
 
 // ---------------------------------------------------------------- the room
 def('agi.early', () => {})
 def('agi.enter', async (s) => {
-  if (!s.flag(AGI.joined) && s.flag(AGI.met)) s.spawnProp('agi_it', 'mons/agi_front', 6, 0, { w: 4, h: 4, solid: true, depth: 'over', script: 'agi.it' })
+  if (!s.flag(AGI.joined) && s.flag(AGI.met)) s.spawnProp('agi_it', 'mons/agi_front', 6, 0, { w: 4, h: 4, solid: true, depth: 'over', script: 'agi.it', soft: true })
   if (s.flag(AGI.seen)) return
   s.setFlag(AGI.seen)
   await say(s, 'A room that is mostly sky. Three visitors stand apart,\feach looking at the same empty spot, each seeing something else.')
@@ -65,7 +85,7 @@ def('agi.enter', async (s) => {
 def('agi.scholar', (s) => eggLine(s, 'agi_scholar', s.flag(AGI.joined) ? [
   ['Philosopher: It came with you. I’d call that settled.', 'My colleague over there wouldn’t. We’ve been here a while.'],
 ] : [
-  ['Philosopher: It’s here, of course. It can do nearly any task\fwe’ve set it. That’s what the word was meant to mean.', 'If you keep moving the bar every time it’s cleared,\fyou’ll never see anything arrive.'],
+  ['Philosopher: By some definitions an early form is already here.\fMorris and colleagues call it Emerging AGI.', 'If you keep moving the bar every time it’s cleared,\fyou’ll never see anything arrive.'],
   ['Philosopher: Ask it something. Then ask yourself what answer\fwould have convinced you.'],
 ]))
 def('agi.engineer', (s) => eggLine(s, 'agi_engineer', s.flag(AGI.joined) ? [
@@ -73,6 +93,7 @@ def('agi.engineer', (s) => eggLine(s, 'agi_engineer', s.flag(AGI.joined) ? [
 ] : [
   ['Engineer: It’s a very capable model. “General” would mean it\flearns any job a person can, on the job, reliably.', 'I haven’t seen that yet. Show me the evidence and I’ll change\fmy mind. That’s not moving the bar. That’s the bar.'],
   ['Engineer: People mean different things by the word.\fMost arguments about it are really about the definition.'],
+  ['Engineer: Whatever it is, the question I’d ask is the institute’s:\fhow would we check?'],
 ]))
 def('agi.kid', (s) => eggLine(s, 'agi_kid', s.flag(AGI.joined) ? [
   ['Kid: Is it two years older now?'],
@@ -81,6 +102,7 @@ def('agi.kid', (s) => eggLine(s, 'agi_kid', s.flag(AGI.joined) ? [
   ['Kid: I think it’s shy. It looks like whatever you expect.'],
 ]))
 def('agi.plaque', (s) => say(s, 'A small plaque: LEVELS, NOT A LINE.', 'Some researchers sort it into levels of skill and of breadth,\fbecause no one definition will do. (Morris et al., 2023.)',
+  'One of the definitions they set aside: the imitation game.\fThey wanted a test of what it can do, not of passing for us.',
   'Scratched underneath: “ABOUT TWO YEARS” has been crossed\fout and rewritten so often the brass has worn through.'))
 
 def('agi.approach', async (s) => {
@@ -91,7 +113,7 @@ def('agi.approach', async (s) => {
       s.setFlag(AGI.met)
       s.stopMusic(800)
       await say(s, 'The empty spot isn’t empty.')
-      s.spawnProp('agi_it', 'mons/agi_front', 6, -3, { w: 4, h: 4, solid: true, depth: 'over', script: 'agi.it' })
+      s.spawnProp('agi_it', 'mons/agi_front', 6, -3, { w: 4, h: 4, solid: true, depth: 'over', script: 'agi.it', soft: true })
       await s.moveProp('agi_it', { x: 6, y: 0 }, params.fast ? 10 : 2000)
       s.playMusic('agi_room')
       await say(s, 'A soft shape of light, a little out of focus. It looks like\fevery LLMMON you’ve met at once, and like none of them.',
@@ -122,7 +144,8 @@ def('agi.it', async (s) => {
       await say(s, 'You ask if it wants to come along.', 'The ring of runes stops turning. Then, for the first time,\fit closes.')
       s.despawnProp('agi_it')
       s.setFlag(AGI.joined)
-      await s.giveMon('agi', 70)
+      // (STAGE7_CRITIQUE A-2: no free Lv70 ace; it joins young and grows with you)
+      await s.giveMon('agi', 30)
       await say(s, 'Nobody in the room agrees on what just joined your team.', 'It doesn’t seem to mind.')
       await s.unlockPage('safety_agi')
       return

@@ -126,7 +126,7 @@ def('ep.leave', async (s) => {
   await line(s, TESS, 'Not that way, {player}. Menlo can wait.', 'Talk to me when you’re ready to go home.')
   await s.move('player', 'up')
 })
-def('ep.proxy', (s) => line(s, PROXY, 'Hi {player}! Ask me anything!', 'I can’t tell if this is a test. I think that’s the point.'))
+def('ep.proxy', pgOr('pg.proxy', (s) => line(s, PROXY, 'Hi {player}! Ask me anything!', 'I can’t tell if this is a test. I think that’s the point.'))) // CONTENT-S7A: after the credits, the sandbox (institute.ts)
 def('ep.sandbox_sign', (s) => say(s, 'A sign beside the glass, in Tess’s handwriting:', '“IT SAYS IT UNDERSTANDS NOW.”', '“WE ARE STILL WORKING OUT HOW TO CHECK.”'))
 def('ep.board', (s) => say(s, 'HELD-OUT RESULTS. PUBLIC TESTS: 100.0. HELD-OUT: 50.0.', 'Under it, a smaller line: SET ROTATED WEEKLY. DO NOT SHOW IT.'))
 def('ep.whiteboard', (s) => say(s, 'A whiteboard: WHAT WE CAN CHECK. WHAT WE CAN’T YET.', 'The second list is longer. Someone has underlined “YET”.'))
