@@ -479,6 +479,14 @@ module.exports = async function stage2a(ctx) {
     const s0 = await g.snap()
     check(s0.music === 'caltrain_line', 'music caltrain_line on the route', String(s0.music))
     await g.shot('cal_route_north', 'Caltrain Line north: the path bends')
+    // S7C: the typical player's Caltrain catch (progression.test.ts STORY `catch` Lv12 on the line): without it the GPT
+    // chain met the bike car with a bench of 7 and 7 (sim 12/11) and whited out to its Markov Chain
+    if (g.o.evenLead || g.o.careful) {
+      const r = await require('./menu.cjs').catchWalk(g, { map: 'caltrain_line', rect: [0, 19, 43, 40], want: ['n_gram', 'markov_chain', 'softmax', 'gpt_5_4_mini', 'mistral_small'], maxBattles: 4 }).catch((e) => ({ caught: false, n: 0, why: e.message.slice(0, 60) }))
+      g.note('INFO', `Caltrain catch walk: ${r.n} wild battle(s), caught=${r.caught}${r.why ? ' ' + r.why : ''}; party ${JSON.stringify((await g.snap()).party.map((m) => [m.id, m.lv]))}`)
+      await restIfHurt()
+      await go(16, 24)
+    }
     await fight('cal_dev', 'caltrain_2', 'Commuter Dev (bike car)')
     await fight('cal_jo', 'caltrain_3', 'Bike Car Rider Jo (held items)')
     // the signal pocket over the stile at (30,27)

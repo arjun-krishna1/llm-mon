@@ -25,6 +25,8 @@ function t(def: Omit<TrainerDef, 'postBattle' | 'preBattle'> & { preBattle?: str
 const PATIENT = { hp: 15, atk: 4, def: 12, spa: 4, spd: 12, spe: 4 }
 /** Gyms 1 and 3 again: sturdier against physical hits, softer against special ones (evens out the three starters). */
 const STURDY = { hp: 10, atk: 10, def: 15, spa: 10, spd: 3, spe: 10 }
+/** Gym 2 again: softer against physical hits, sturdier against special ones (evens out the three starters). */
+const AIRY = { hp: 12, atk: 12, def: 6, spa: 12, spd: 15, spe: 12 }
 const LEADER = { aiTier: 'leader' as const, music: 'battle_leader', lastMonMusic: 'leader_last' }
 
 export const S7A_TRAINERS: TrainerDef[] = [
@@ -35,22 +37,22 @@ export const S7A_TRAINERS: TrainerDef[] = [
     party: [
       p('perceptron', 61, { ivs: STURDY, heldItem: 'cache_berry' }),
       p('sigmoid', 61, { ivs: STURDY }),
-      p('tanh', 61, { ivs: STURDY, heldItem: 'cache_berry' }),
+      p('tanh', 62, { ivs: STURDY, heldItem: 'cache_berry' }),
       p('rnn', 62, { ivs: STURDY }),
       p('boltzmann_machine', 63, { ivs: STURDY, heldItem: 'heat_sink' }),
-      p('mlp', 64, { ivs: STURDY, heldItem: 'checkpoint' }),
+      p('mlp', 65, { ivs: STURDY, heldItem: 'checkpoint' }),
     ],
     loseText: 'Downhill, every step. You never needed the whole map.', prize: 7000, items: { max_patch: 1 },
-    arena: [{ id: 'gradient_descent', params: { loss: 4, start: -1 } }, { id: 'practised', params: { mult: 0.45 } }] }),
+    arena: [{ id: 'gradient_descent', params: { loss: 4, start: -1 } }, { id: 'practised', params: { mult: 0.4 } }] }),
   // Shannon (bigram_table): what usually comes next.
   t({ id: 'pg_gym2_rematch', trainerClass: 'Leader', name: 'Shannon', sprite: 'shannon_front', overworldSprite: 'leader_shannon', background: 'gym', ...LEADER,
     party: [
-      p('markov_chain', 59, { ivs: iv(12), heldItem: 'cache_berry' }),
-      p('softmax', 59, { ivs: iv(12) }),
-      p('embedding', 60, { ivs: iv(12), heldItem: 'cache_berry' }),
-      p('temperature', 60, { ivs: iv(12) }),
-      p('char_rnn', 60, { ivs: iv(12), heldItem: 'heat_sink' }),
-      p('entropy', 64, { ivs: iv(12), heldItem: 'checkpoint', moves: ['sample', 'add_noise', 'normalize_odds', 'stale_cache'] }),
+      p('markov_chain', 59, { ivs: AIRY, heldItem: 'cache_berry' }),
+      p('softmax', 59, { ivs: AIRY }),
+      p('embedding', 60, { ivs: AIRY, heldItem: 'cache_berry' }),
+      p('temperature', 60, { ivs: AIRY }),
+      p('char_rnn', 60, { ivs: AIRY, heldItem: 'heat_sink' }),
+      p('entropy', 64, { ivs: AIRY, heldItem: 'checkpoint', moves: ['sample', 'add_noise', 'normalize_odds', 'stale_cache'] }),
     ],
     loseText: 'Still surprising. Several bits’ worth.', prize: 7000, items: { max_patch: 1 }, arena: [{ id: 'bigram_table' }, { id: 'practised', params: { mult: 0.45 } }] }),
   // Bengio (context_window): the neural language model (2003: an embedding, an MLP, tanh and a softmax), the GRU (Cho et
@@ -68,21 +70,21 @@ export const S7A_TRAINERS: TrainerDef[] = [
   // Ioffe (stage_reset): normalisation, and the network it was first used in (Inception, with Szegedy).
   t({ id: 'pg_gym4_rematch', trainerClass: 'Leader', name: 'Ioffe', sprite: 'ioffe_front', overworldSprite: 'leader_ioffe', background: 'gym_tower', ...LEADER,
     party: [
-      p('layernorm', 63, { ivs: iv(10), heldItem: 'cache_berry' }),
-      p('dropout', 63, { ivs: iv(10) }),
-      p('relu', 63, { ivs: iv(10), heldItem: 'cache_berry' }),
-      p('residual', 64, { ivs: iv(10) }),
-      p('inception', 65, { ivs: iv(10), heldItem: 'heat_sink' }),
-      p('batchnorm', 66, { ivs: iv(10), heldItem: 'checkpoint' }),
+      p('layernorm', 62, { ivs: iv(8), heldItem: 'cache_berry' }),
+      p('dropout', 62, { ivs: iv(8) }),
+      p('relu', 62, { ivs: iv(8), heldItem: 'cache_berry' }),
+      p('residual', 63, { ivs: iv(8) }),
+      p('inception', 64, { ivs: iv(8), heldItem: 'heat_sink' }),
+      p('batchnorm', 65, { ivs: iv(8), heldItem: 'checkpoint' }),
     ],
     loseText: 'Steady statistics. Steady you.', prize: 7000, items: { max_patch: 1 }, arena: [{ id: 'stage_reset' }, { id: 'practised' }] }),
   // Hinton (cross_entropy): Boltzmann machines, backprop's multilayer nets (1986), RMSProp, dropout, ReLUs, capsules.
   t({ id: 'pg_gym5_rematch', trainerClass: 'Leader', name: 'Hinton', sprite: 'hinton_front', overworldSprite: 'leader_hinton', background: 'gym_dojo', ...LEADER,
     party: [
-      p('boltzmann_machine', 62, { ivs: iv(15), heldItem: 'cache_berry' }),
-      p('dropout', 64, { ivs: iv(15), moves: ['drop_units', 'quick_reply', 'fire_neuron', 'backprop'] }),
+      p('boltzmann_machine', 61, { ivs: iv(15), heldItem: 'cache_berry' }),
+      p('dropout', 63, { ivs: iv(15), moves: ['drop_units', 'quick_reply', 'fire_neuron', 'backprop'] }),
       p('rmsprop', 64, { ivs: iv(15), heldItem: 'cache_berry', moves: ['look_ahead', 'adaptive_step', 'descent', 'backprop'] }),
-      p('mlp', 65, { ivs: iv(15) }),
+      p('mlp', 64, { ivs: iv(15) }),
       p('relu', 65, { ivs: iv(15), heldItem: 'heat_sink', moves: ['fire_neuron', 'rectify', 'quick_reply', 'backprop'] }),
       p('capsule', 67, { ivs: iv(15), heldItem: 'checkpoint', moves: ['convolve', 'max_pool', 'hidden_layer', 'regularize'] }),
     ],
@@ -101,9 +103,9 @@ export const S7A_TRAINERS: TrainerDef[] = [
   // Vaswani (attention + copy_best_move): the Transformer's own parts (2017), nothing built after it.
   t({ id: 'pg_gym7_rematch', trainerClass: 'Leader', name: 'Vaswani', sprite: 'vaswani_front', overworldSprite: 'leader_vaswani', background: 'gym_attention', ...LEADER,
     party: [
-      p('positional_encoding', 66, { ivs: iv(0), heldItem: 'cache_berry' }),
+      p('positional_encoding', 65, { ivs: iv(0), heldItem: 'cache_berry' }),
       p('attention_head', 66, { ivs: iv(0), moves: ['multi_head', 'attend', 'next_token'] }),
-      p('layernorm', 67, { ivs: iv(0), heldItem: 'cache_berry' }),
+      p('layernorm', 66, { ivs: iv(0), heldItem: 'cache_berry' }),
       p('softmax', 67, { ivs: iv(0), heldItem: 'heat_sink' }),
       p('residual', 68, { ivs: iv(0) }),
       p('transformer_base', 70, { ivs: iv(0), moves: ['multi_head', 'attend', 'next_token', 'seq2seq'], heldItem: 'checkpoint' }),
@@ -128,7 +130,7 @@ export const S7A_TRAINERS: TrainerDef[] = [
       p('dcgan', 68, { ivs: iv(8), heldItem: 'cache_berry', moves: ['convolve', 'generate', 'adversarial', 'loss_spike'] }),
       p('whisper', 69, { ivs: iv(8), heldItem: 'heat_sink', moves: ['next_token', 'subword_split', 'attend', 'seq2seq'] }),
       p('clip', 69, { ivs: iv(8), heldItem: 'cache_berry', moves: ['embed', 'knowledge_transfer', 'attend', 'analogy'] }),
-      p('gpt_2', 69, { ivs: iv(8), heldItem: 'checkpoint', moves: ['next_token', 'big_batch', 'generate', 'loss_spike'] }),
+      p('gpt_2', 70, { ivs: iv(8), heldItem: 'checkpoint', moves: ['next_token', 'big_batch', 'generate', 'loss_spike'] }),
     ],
     loseText: 'Same schedule, bigger run. Still yours.', prize: 9000, items: { max_patch: 1 },
     arena: [{ id: 'lr_schedule', params: { overshoot: 0.35, recoil: 0.17, peak: 1.3, caps: [85, 85, 999, 999, 95, 85, 75] } }] }),
@@ -144,7 +146,7 @@ export const S7A_TRAINERS: TrainerDef[] = [
   t({ id: 'pg_league_li', trainerClass: 'Frontier Four', name: 'Li', sprite: 'li_front', overworldSprite: 'league_li', background: 'league_eval', aiTier: 'champion', music: 'battle_league', lastMonMusic: 'leader_last',
     party: [
       p('softmax', 69, { ivs: iv(12), heldItem: 'firewall_mesh', moves: ['normalize_odds', 'sample', 'small_talk', 'add_noise'] }),
-      p('vgg', 69, { ivs: iv(12), heldItem: 'cache_berry', moves: ['convolve', 'max_pool', 'big_batch', 'brute_force'] }),
+      p('vgg', 70, { ivs: iv(12), heldItem: 'cache_berry', moves: ['convolve', 'max_pool', 'big_batch', 'brute_force'] }),
       p('inception', 70, { ivs: iv(12), heldItem: 'firewall_mesh', moves: ['convolve', 'max_pool', 'generate', 'regularize'] }),
       p('resnet', 70, { ivs: iv(12), heldItem: 'cache_berry', moves: ['backprop', 'residual_strike', 'big_batch', 'brute_force'] }),
       p('temperature', 71, { ivs: iv(12), heldItem: 'checkpoint', moves: ['sample', 'normalize_odds', 'loss_spike', 'regularize'] }),
@@ -164,7 +166,7 @@ export const S7A_TRAINERS: TrainerDef[] = [
     party: [
       p('micrograd', 57, { ivs: iv(2), heldItem: 'cache_berry', moves: ['backprop', 'descent', 'fire_neuron', 'next_token'] }),
       p('makemore', 57, { ivs: iv(2), heldItem: 'cache_berry', moves: ['bigram_bite', 'sample', 'embed', 'next_token'] }),
-      p('wavenet', 59, { ivs: iv(2), heldItem: 'heat_sink', moves: ['dilate', 'recur', 'generate', 'loss_spike'] }),
+      p('wavenet', 58, { ivs: iv(2), heldItem: 'heat_sink', moves: ['dilate', 'recur', 'generate', 'loss_spike'] }),
       p('nanogpt', 60, { ivs: iv(2), heldItem: 'cache_berry', moves: ['attend', 'multi_head', 'backprop', 'next_token'] }),
       p('bpe', 60, { ivs: iv(2), heldItem: 'cache_berry', moves: ['merge', 'subword_split', 'big_batch', 'brute_force'] }),
       p('nanochat', 72, { ivs: iv(2), heldItem: 'cache_berry', moves: ['attend', 'next_token', 'knowledge_transfer', 'embed'] }),

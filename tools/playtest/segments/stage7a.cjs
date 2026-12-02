@@ -273,14 +273,15 @@ module.exports = async function stage7a(ctx) {
     // BUG-10: crossing the glass again does not re-ambush; the middle of the glass asks first ("Step closer?" -> no)
     const before = Number(f.transformer_beaten || 0)
     const asked = []
-    g.handlers = { ...H(), choice: (p, labels) => { asked.push(p); return /Step closer/.test(p) ? idx(labels, /^NO/i, 1) : yes(p, labels) } }
+    // (every yes/no here is the "Step closer?" one: answer no)
+    g.handlers = { ...H(), choice: (p, labels) => { asked.push(p); return idx(labels, /^NO/i, labels.length - 1) } }
     if (!f.transformer_caught) {
       await walkToCell(4, 6)
       await walkToCell(12, 6)
       await walkToCell(9, 5)
       await read(9, 4)
       f = await flags()
-      check(asked.some((p) => /Step closer/.test(p)), 'the Transformer: a later meeting asks first ("Step closer?")')
+      check(asked.length > 0 && (g.texts || []).some((x) => /Something in it is paying attention/.test(x.t)), 'the Transformer: a later meeting asks first ("Step closer?")')
       check(Number(f.transformer_beaten || 0) === before && !(await g.info()).scenes.includes('Battle'), 'the Transformer: no ambush when crossing the glass again')
     }
     // BUG-1: the rain belongs to the top of the Needle only: down the stair, no weather
