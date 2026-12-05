@@ -94,6 +94,13 @@ const PROBE = () => {
     const core = kit.core
     const eff = (t, ts) => core.effectiveness(t, ts)
     const stg = (n) => (n >= 0 ? 1 + n / 2 : 2 / (2 - n))
+    // S7C: the Act 1 rematches' Practised rule braces for the same damaging move twice running (x0.6), so the page keeps the
+    // pick of the last turn per LLMMON (the battle view does not carry lastMove); a sensible player alternates
+    const P = window.__ptPick || (window.__ptPick = {})
+    const key = v.player.uid ?? v.player.partyIndex
+    if (P.turn !== v.turn) { P.prevKey = P.key; P.prev = P.move; P.turn = v.turn }
+    const lastId = P.prevKey === key ? P.prev : null
+    const practised = !!(v.arena && (v.arena.rules || []).includes('practised'))
     const score = (m) => {
       if (!m || m.pp <= 0) return -1
       // AlexNet's dropout (CONTENT-S5C): the move that dropped out this turn can't be chosen
@@ -107,10 +114,13 @@ const PROBE = () => {
       if (m.accuracy != null) sc *= Math.min(1, stg((v.player.stages.acc || 0) - (v.enemy.stages.eva || 0)))
       const ctx = v.arena && v.arena.context
       if (ctx && ctx.brace) { if (m.category === ctx.brace) sc *= m.category === 'status' ? 0 : ctx.hard ? 2 / 3 : 3 / 4; else if (m.category !== 'status') sc *= 4 / 3 }
+      if (practised && m.id === lastId) sc *= 0.6
       return sc
     }
     const scores = v.player.moves.map(score)
     const best = scores.reduce((bi, x, i) => (x > scores[bi] ? i : bi), 0)
+    P.key = key
+    P.move = v.player.moves[best] && v.player.moves[best].id
     const matchup = (i, withHp = true) => {
       const mon = v.playerParty[i]
       return (eff(mon.types[0], v.enemy.types) / eff(v.enemy.types[0], mon.types)) * (withHp ? mon.hp / mon.maxHp : 1) * mon.level

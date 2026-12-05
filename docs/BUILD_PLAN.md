@@ -109,7 +109,7 @@ Victory Road using all eight skills. The Frontier Four, each handing over a
 tool. Champion. The Leaderboard World and the four-phase Proxy fight, bad
 ending and recovery, epilogue.
 
-### Stage 7 — Post-game and polish ☐
+### Stage 7 — Post-game and polish ☑ (deployed 2026-12-05)
 Sandbox, debate hall, rematches, legendary hunts, Turing, AGI. Full-game
 balance, pacing and bug pass. Accuracy review of all teaching text.
 

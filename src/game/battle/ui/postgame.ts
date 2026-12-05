@@ -102,18 +102,18 @@ export class PostgamePanels {
       // the heads' queries, then one bar per LLMMON of yours still standing: its share of the attention (they sum to 100%)
       this.box([
         { t: 'ATTENTION ON YOUR TEAM', c: GOLD },
-        { t: a.query.queries.map(name).join(' ') },
+        { t: fit(this.scene, queryLine(a.query.queries.map(name)), 98) },
         { t: `ON YOURS NOW: x${m}`, c: m >= 1.4 ? RED : m <= 0.8 ? GREEN : PAPER },
       ], ws.length * 6, m >= 1.4 ? RED : LINE)
       const g = this.g!
       ws.forEach((w, k) => {
         const y = Y + 11 + k * 6
         const active = a.query!.activeIndex === w.partyIndex
-        this.texts.push(new PxText(this.scene, X0 + 3, y - 1, fit(this.scene, w.name.toUpperCase(), 44), { font: FONT.mini, color: active ? GOLD : 0xd4dae6, shadow: 'none' }).setDepth(D + 1))
+        this.texts.push(new PxText(this.scene, X0 + 3, y - 1, fit(this.scene, w.name.replace(/\s*\(.*\)$/, '').toUpperCase(), 52), { font: FONT.mini, color: active ? GOLD : 0xd4dae6, shadow: 'none' }).setDepth(D + 1))
         g.fillStyle(0x405070, 1)
-        g.fillRect(X0 + 50, y + 1, 50, 3)
+        g.fillRect(X0 + 58, y + 1, 42, 3)
         g.fillStyle(active ? RED : GOLD, 1)
-        g.fillRect(X0 + 50, y + 1, Math.max(1, Math.round(50 * w.w)), 3)
+        g.fillRect(X0 + 58, y + 1, Math.max(1, Math.round(42 * w.w)), 3)
       })
       this.shown = `ATTENTION ${ws.map((w) => `${w.name} ${Math.round(w.w * 100)}%`).join(', ')} x${m}`
       return true
@@ -134,6 +134,13 @@ export class PostgamePanels {
     }
     return false
   }
+}
+
+/** The heads' queries on one line: repeats collapse to "NAME x2" so four labs fit the panel. */
+function queryLine(names: string[]): string {
+  const n = new Map<string, number>()
+  for (const q of names) n.set(q, (n.get(q) ?? 0) + 1)
+  return [...n].map(([q, k]) => (k > 1 ? `${q} x${k}` : q)).join(' ')
 }
 
 function fit(scene: Phaser.Scene, s: string, w: number): string {

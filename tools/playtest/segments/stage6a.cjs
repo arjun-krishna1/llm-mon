@@ -106,6 +106,17 @@ function phases(ctx) {
     await idle()
     return r
   }
+  /** S7C: a team with someone fainted, or under half, rests at the last heal point first (fights, and the raft: the river's
+   * wild water is a sight line of its own). Returns true when it made the trip. */
+  async function restIfWorn(label) {
+    const q = await g.snap()
+    const tot = q.party.reduce((a, m) => a + m.hp, 0) / Math.max(1, q.party.reduce((a, m) => a + (m.max || 1), 0))
+    if (!(q.party.some((m) => m.hp <= 0) || tot < 0.5)) return false
+    const ok = await g.healAtPoint(14).catch(() => false)
+    g.note('INFO', `rest trip before ${label} (fainted ${q.party.filter((m) => m.hp <= 0).length}, team ${Math.round(tot * 100)}%): ${ok ? 'healed' : 'no trip'}`)
+    await idle()
+    return true
+  }
   async function fight(npc, trainer, label) {
     const flag = `trainer_${trainer}_defeated`
     let first = true
@@ -116,13 +127,7 @@ function phases(ctx) {
       await idle()
       // INTEG-S6: like the progression sim's typical player (STORY healpoint near: the road expects ATTEND or the walk back),
       // a team with someone fainted, or under half, goes back to the last rest (lodge, hut, plaza) before the next fight
-      const q = await g.snap()
-      const tot = q.party.reduce((a, m) => a + m.hp, 0) / Math.max(1, q.party.reduce((a, m) => a + (m.max || 1), 0))
-      if (q.party.some((m) => m.hp <= 0) || tot < 0.5) {
-        const ok = await g.healAtPoint(14).catch(() => false)
-        g.note('INFO', `rest trip before ${label} (fainted ${q.party.filter((m) => m.hp <= 0).length}, team ${Math.round(tot * 100)}%): ${ok ? 'healed' : 'no trip'}`)
-        await idle()
-      }
+      await restIfWorn(label)
     }
     const wo0 = (g.whiteouts || []).length
     const here = (await g.info()).map
@@ -544,16 +549,30 @@ function phases(ctx) {
       let v = await vars()
       check(!!v.calm1 && !!v.calm3 && !v.calm2 && /POWER 2\/2/.test(textsSince(n0)), 'stations 1 and 3 on; a third is refused (power for two)', JSON.stringify(v))
       await g.shot('s6a_river', 'The river: rapids 2 and 4 still white')
-      await require('./menu.cjs').useMedicine(g, { sleep, FAST, min: 0.8, keep: 0 }).catch(() => 0)
-      await idle()
-      // NORMALIZE onto the rough water at (12,14)
-      await useAt(12, 15, 'up')
-      let s = await g.snap()
-      check(!!s.info.rafting, 'NORMALIZE: a raft onto the river', JSON.stringify({ x: s.info.x, y: s.info.y }))
-      await rstep('left', 8) // (4,14)
-      await rstep('up', 10) // up the west channel past rapid 1 (calm) to (4,4)
-      await rstep('right', 7) // across the north-west pool past rapid 3 (calm) to (11,4)? ashore
-      s = await g.snap()
+      let s
+      // S7C: the raft crosses wild water; a worn team rests first (Kit and Arvid can leave three fainted), and a white-out
+      // on the water (back at the stove) walks back and rafts again, as a player would
+      for (let k = 0; k < 3; k++) {
+        await require('./menu.cjs').useMedicine(g, { sleep, FAST, min: 0.8, keep: 0 }).catch(() => 0)
+        await idle()
+        if (await restIfWorn('the raft')) await backTo('vr_river')
+        const wo = (g.whiteouts || []).length
+        // NORMALIZE onto the rough water at (12,14)
+        await useAt(12, 15, 'up')
+        s = await g.snap()
+        if (k === 0) check(!!s.info.rafting, 'NORMALIZE: a raft onto the river', JSON.stringify({ x: s.info.x, y: s.info.y }))
+        await rstep('left', 8) // (4,14)
+        await rstep('up', 10) // up the west channel past rapid 1 (calm) to (4,4)
+        await rstep('right', 7) // across the north-west pool past rapid 3 (calm) to (11,4)? ashore
+        s = await g.snap()
+        if ((g.whiteouts || []).length > wo) {
+          g.note('WARN', `white-out on the raft (try ${k + 1}): back to the river and raft again`)
+          await idle()
+          await backTo('vr_river')
+          continue
+        }
+        break
+      }
       check(!s.info.rafting && s.info.x >= 11 && s.info.y <= 4, 'up the west channel, across the north-west pool, ashore at the landing', `${s.info.x},${s.info.y}`)
       await go(11, 2)
       await idle()
